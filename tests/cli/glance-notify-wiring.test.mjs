@@ -38,7 +38,17 @@ function fixture() {
   chmodSync(notifier, 0o755);
   const env = { ...process.env, HOME: home, PROPAGATE_STATE_DIR: state, PROPAGATE_SEARCH_ROOTS: ws, PROPAGATE_GH_BIN: gh, PROPAGATE_NOTIFIER: notifier, PROPAGATE_NOTIFIED: path.join(dir, "notified.jsonl"), PROPAGATE_MONITOR_LOG: path.join(dir, "monitor.log"), NO_COLOR: "1" };
   const run = (args) => spawnSync(process.execPath, [CLI, ...args], { encoding: "utf8", timeout: 240000, env });
-  const calls = () => readdirSync(rec).sort().map((f) => {
+  // notify() spawns the notifier detached and returns at once (#462), so the CLI can exit before the recorder has
+  // written. Every recorder was spawned before the CLI exited, so it is either still running or finished: wait until
+  // no process runs this fixture's notifier path, then read. Deterministic, no guessed sleep; silence stays exact (#471).
+  const settle = () => {
+    for (let i = 0; i < 100; i++) {
+      if (spawnSync("pgrep", ["-f", notifier]).status !== 0) return;
+      spawnSync("sleep", ["0.05"]);
+    }
+    throw new Error(`a recorder for ${notifier} was still running after 5 s`);
+  };
+  const calls = () => (settle(), readdirSync(rec)).sort().map((f) => {
     const argv = readFileSync(path.join(rec, f), "utf8").split("\0").slice(0, -1);
     const get = (flag) => { const i = argv.indexOf(flag); return i >= 0 ? argv[i + 1] : null; };
     return { argv, title: get("-title"), body: get("-message"), execute: get("-execute"), group: get("-group") };
