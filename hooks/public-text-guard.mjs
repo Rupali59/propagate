@@ -19,13 +19,15 @@
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { dropHeredocs } from "./background-guard.mjs";
+import { stateDir as pathsStateDir } from "../lib/core/paths.mjs";
 
 const TTL_MS = 24 * 3600 * 1000;
-const stateDir = (env = process.env) => env.PROPAGATE_STATE_DIR || path.join(os.homedir(), ".propagate");
+// The state dir comes from lib/core/paths.mjs, never a literal here (#489, path-registry-literals). `env` stays a
+// parameter so tests can point it at a temp dir.
+const stateDir = (env = process.env) => env.PROPAGATE_STATE_DIR || pathsStateDir();
 const escaped = (command) => /#\s*public-ok:\s*\S/.test(command);
 
 /** Split on shell operators outside quotes. */
