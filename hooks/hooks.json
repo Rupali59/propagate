@@ -1,6 +1,6 @@
 {
   "_comment": [
-    "TWENTY registrations, not twelve hooks (lane-live SubagentStart and SubagentStop added #463, create-guard Pre and Post added #460, attention-queue Notification added #445, session-title added #442, close-guard 2026-11-27, #280). gotcha-guard.mjs and rule-guard.mjs are each registered TWICE, against",
+    "TWENTY-ONE registrations, not twelve hooks (public-text-guard added #481, lane-live SubagentStart and SubagentStop added #463, create-guard Pre and Post added #460, attention-queue Notification added #445, session-title added #442, close-guard 2026-11-27, #280). gotcha-guard.mjs and rule-guard.mjs are each registered TWICE, against",
     "different matchers (Edit|Write and Bash), because it guards two different hazard",
     "classes. A verification phrased as 'all four hooks fire' counts it once and would",
     "pass green while the Bash matcher silently stopped firing — the same shape as the",
@@ -182,6 +182,20 @@
             "type": "command",
             "if": "Bash(*gh *)",
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/create-guard.mjs\""
+          }
+        ]
+      },
+      {
+        "_comment": [
+          "public-text-guard PreToolUse, added 2026-11-29 (#481). Denies gh issue/pr create, comment and edit text that names an identity-map name or a /Users/ path when the repo is public.",
+          "No map or a failed visibility read allows with a WARNING. Escape: a `# public-ok: <why>` comment."
+        ],
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "Bash(*gh *)",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/public-text-guard.mjs\""
           }
         ]
       }
