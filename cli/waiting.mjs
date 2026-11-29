@@ -40,7 +40,7 @@ export function waitingRepos(inject = {}) {
 export function readWaiting(inject = {}) {
   try {
     const rv = inject.reviewsRoot !== undefined ? { ok: !!inject.reviewsRoot, dir: inject.reviewsRoot } : reviewsDir(inject.integrations ?? INTEGRATIONS);
-    return collectWaiting({ gh: inject.gh ?? makeGh(), repos: inject.repos ?? waitingRepos(inject), reviewsRoot: rv.ok ? rv.dir : null, stateDirPath: inject.stateDirPath ?? stateDir(), queueDirPath: inject.queueDir !== undefined ? inject.queueDir : inject.stateDirPath ? null : queueDir(), now: inject.now });
+    return collectWaiting({ gh: inject.gh ?? makeGh(), repos: inject.repos ?? waitingRepos(inject), reviewsRoot: rv.ok ? rv.dir : null, stateDirPath: inject.stateDirPath ?? stateDir(), releaseRoot: inject.releaseRoot !== undefined ? inject.releaseRoot : inject.stateDirPath ? null : PLUGIN_ROOT, queueDirPath: inject.queueDir !== undefined ? inject.queueDir : inject.stateDirPath ? null : queueDir(), now: inject.now });
   } catch (e) {
     return { rows: [], errors: [`waiting could not run (${e.message})`], sources: [] };
   }

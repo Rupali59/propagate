@@ -347,6 +347,17 @@ Nothing sets board fields when an issue is created, so items land with every fie
 - **A failed read** is named: `board <n> COULD NOT BE READ: <why>` (or `COULD NOT LIST BOARDS`), the row is kept, and the section says it is not a clean result. It never reads as 0 gaps. The read is information beside the verdict and never moves `day close`'s exit.
 - **`day close --apply` never fills fields.** The check is a dry run in both modes; filling is `board fill --apply`, a person's call. `tests/unit/day-close-board-fields.test.mjs` proves it on the stub `gh` call log: no non-GET call under `--apply`.
 
+### `waiting`: the release-staleness row (propagate#454)
+
+`propagate waiting` measures propagate's own checkout with `releaseStaleness(cwd, {now, maxCommits = 10, maxDays = 7})` (`lib/report/release-staleness.mjs`), local read-only git, run on every call.
+
+- **The measure.** The baseline is the newest plain version tag (`v*` or `propagate-v*`, release candidates skipped). Commits are `git rev-list --count --no-merges <tag>..<ref>`, `<ref>` being `origin/main` when it resolves, else `main`; the result names the ref. Age is the oldest of those commits' committer dates. It is stale when commits > 10 OR days > 7, so exactly 10 commits is not stale and 11 is.
+- **The row.** `kind: release`, `what: "N commits over D days since <tag>; next release is <kind>"`, `recommendation: "cut v<next> (docs/RELEASE.md; release notes --write --version <next>)"`, `answer: approve`. `<kind>` and `<next>` come from `classify`, `requiredBump` and `nextVersion` over the same commits. Fresh means no row, and `release staleness` is named in the sources.
+- **Never silent.** No version tag, or a failed git call, is `{error}`, and `waiting` shows a `release` row reading `release staleness could not be measured: <why>`, answer `defer`.
+- **Scope.** Only the checkout the CLI runs from; `collectWaiting` measures nothing unless given `releaseRoot`.
+
+`tests/unit/release-staleness.test.mjs` pins the thresholds, the merge exclusion and the error row on a temp git repo with set commit dates.
+
 ## `hooks/create-guard.mjs`: board fields at creation (propagate#460)
 
 One file, registered twice on Bash (PreToolUse and PostToolUse), narrowed to commands that mention `gh`. It branches on `hook_event_name`.
