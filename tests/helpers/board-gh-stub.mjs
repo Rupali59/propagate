@@ -5,6 +5,9 @@
  * routes: [{match: "<regex over 'METHOD path'>", responses: [{status?, stdout?, stderr?}, ...]}]. The first route whose
  * regex matches answers; its responses are consumed in order and the last one repeats. No match is exit 1 with a loud
  * message, so an unplanned call can never read as an empty answer.
+ *
+ * A route may carry `afterWrite`: responses used once any non-GET call has been made, so a board can change its answer
+ * after a PATCH instead of replaying a scripted second read.
  */
 import { chmodSync, mkdtempSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -20,17 +23,23 @@ if (xi >= 0) method = argv[xi + 1];
 if (argv[0] === "api" && argv.includes("graphql")) method = "POST";
 const target = argv.slice(1).find((a, i) => (a.startsWith("/") || a === "graphql" || a === "user") && argv[i] !== "-X") || "";
 const input = argv.includes("--input") ? fs.readFileSync(0, "utf8") : null;
-fs.appendFileSync(dir + "/calls.jsonl", JSON.stringify({ method, path: target, argv, input }) + "\\n");
+const callsPath = dir + "/calls.jsonl";
+// STATEFUL: once any non-GET call has been logged, a route that has \`afterWrite\` answers from it instead (a board that changed).
+const wrote = fs.existsSync(callsPath) && fs.readFileSync(callsPath, "utf8").split("\\n").filter(Boolean).some((l) => JSON.parse(l).method !== "GET");
+fs.appendFileSync(callsPath, JSON.stringify({ method, path: target, argv, input }) + "\\n");
 const routes = JSON.parse(fs.readFileSync(dir + "/routes.json", "utf8"));
 const key = method + " " + target;
 const statePath = dir + "/counts.json";
 const counts = fs.existsSync(statePath) ? JSON.parse(fs.readFileSync(statePath, "utf8")) : {};
 for (let i = 0; i < routes.length; i++) {
   if (!new RegExp(routes[i].match).test(key)) continue;
-  const n = counts[i] || 0;
-  counts[i] = n + 1;
+  const useAfter = wrote && routes[i].afterWrite;
+  const ck = useAfter ? i + "w" : i;
+  const list = useAfter ? routes[i].afterWrite : routes[i].responses;
+  const n = counts[ck] || 0;
+  counts[ck] = n + 1;
   fs.writeFileSync(statePath, JSON.stringify(counts));
-  const r = routes[i].responses[Math.min(n, routes[i].responses.length - 1)];
+  const r = list[Math.min(n, list.length - 1)];
   process.stdout.write(r.stdout || "");
   process.stderr.write(r.stderr || "");
   process.exit(r.status || 0);

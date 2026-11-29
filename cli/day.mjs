@@ -23,6 +23,8 @@ import { discoverBacklogFiles } from "../lib/report/backlog.mjs";
 import { ghFetcher, loadWidget } from "./sprint.mjs";
 import { hubOwnerOf } from "./broadcast.mjs";
 import { readWaiting } from "./waiting.mjs";
+import { writeBoardFieldsRow } from "../lib/report/waiting.mjs";
+import { boardFieldsRow, readBoardFields, renderBoardFields } from "../lib/board/day-row.mjs";
 import { refreshIndex, writeIndex } from "../lib/broadcast/index.mjs";
 import { stateDir } from "../lib/core/paths.mjs";
 import { runGlance } from "../lib/glance/compute.mjs";
@@ -164,7 +166,16 @@ export async function dayCmd(args, inject = {}) {
     // A crash is still an outcome the next session must see (propagate#339): record it, then say so.
     r = { command: "day close", exit: 2, graphqlCalls: 0, notes: [], reason: `day close crashed: ${e?.message ?? e}` };
   }
-  const lines = json ? [JSON.stringify(r, null, 2)] : renderDayClose(r, { apply });
+  // propagate#460: the open-item board-field gaps. READ-ONLY, even under --apply: filling is `board fill --apply`, a person's call.
+  // Information beside the verdict (like waiting on day open): a failed read is named in the section and the row, and never moves the exit.
+  const bf = await (inject.boardFields ?? (() => readBoardFields({ boardDefaults: INTEGRATIONS.boardDefaults, ...(inject.boardFill ?? {}) })))();
+  r.boardFields = bf;
+  try {
+    writeBoardFieldsRow(dir, boardFieldsRow(bf, { date: ymd(now) }));
+  } catch (e) {
+    err(`day close: could not write the board-fields row (${e.message}); \`propagate waiting\` will not show it`);
+  }
+  const lines = json ? [JSON.stringify(r, null, 2)] : [...renderDayClose(r, { apply }), ...renderBoardFields(bf)];
   for (const line of lines) out(line);
   leaveRecord({ dir, r, apply, now, text: lines.join("\n"), err });
   return r.exit;

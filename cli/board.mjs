@@ -67,7 +67,7 @@ export async function boardCmd(args, inject = {}) {
   for (const r of run.boards) {
     if (!r.ok) { err(`  board ${r.board}: READ FAILED: ${r.error}`); continue; }
     out(`  board ${r.board}: ${r.items} items, ${r.would_write} with a rule fill${r.applied ? `, ${r.written} written` : ""}`);
-    const left = r.remaining ?? r.empty;
+    const left = r.empty;
     const names = Object.keys(left);
     out(names.length ? `    ${r.applied ? "still empty" : "empty"}: ${names.map((f) => `${f} ${left[f]}`).join(", ")}` : `    nothing is empty`);
     for (const [why, n] of Object.entries(r.gaps.Model)) out(`    Model not filled for ${n}: ${why}`);
