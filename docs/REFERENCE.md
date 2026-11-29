@@ -1961,6 +1961,17 @@ Lists the registry: one line per entry (`live` or `expired`, `heavy` or `light`,
 
 Not in this repo: the APFS clone of `node_modules` at lane creation is the hub's `scripts/worktree-new.sh` (#463 item 3). Tests: `tests/unit/lane-guards.test.mjs`.
 
+## `hooks/public-text-guard.mjs`: leak guard for text posted to a public repo (propagate#481)
+
+PreToolUse on Bash, narrowed to commands that mention `gh`. Covers `gh issue create|comment|edit|close --comment` and `gh pr create|comment|edit`.
+
+- **Repo and visibility.** The repo is `-R`/`--repo`, else the payload cwd's `gh repo view`. Public or private is `gh api repos/o/r --jq .private`, cached 24 hours in `<state>/public-repos.json`. A private repo is allowed silently.
+- **What is scanned.** `--title`, `--body`, `--comment`, any heredoc in the segment, and `--body-file` (read relative to the payload cwd). Against the KEYS of `<state>/identity-map.json` (case-insensitive, word-bounded, names under 3 characters ignored) and any `/Users/<name>` path. The map is operator-local and never in the repo.
+- **On a hit.** Deny, naming the field and the term. The term appears only in the deny text, which goes to the session and never to GitHub. Escape: a `# public-ok: <why>` comment with a non-empty reason.
+- **Fails open, out loud.** No identity map (or an empty or unreadable one), a failed visibility read, `--body-file -` (stdin is unseen) and an unreadable body file each allow with a WARNING naming what was NOT checked. A bug in the hook exits 0 with no output.
+
+`tests/hooks/public-text-guard.test.mjs` injects the visibility reader and the map, with fake names, and spawns the hook against a stub `gh` (`PROPAGATE_GH_BIN`).
+
 <!-- propagate:docs-reference:body:start -->
 
 ## Doc kind guidelines (generated)
