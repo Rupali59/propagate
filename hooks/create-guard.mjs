@@ -1,0 +1,257 @@
+#!/usr/bin/env node
+/**
+ * PreToolUse + PostToolUse (Bash) — an issue is created WITH its board fields, not filled in later (propagate#460).
+ *
+ * WHY A HOOK. `gh issue create` makes an issue on no board and `gh project item-add` adds one with every field empty;
+ * nothing set Size, Priority, Status, Goal or Model at creation. Measured 2026-11-28/29: 2,766 empty-field items filled by
+ * hand, 11 issues on no board, then #470 the same way. close-guard (#280) checks cost fields, and only at close.
+ *
+ * PRE (`gh issue create`): if the repo is linked to a board, the body (`--body`, `--body-file`, or a heredoc in the command)
+ * must carry `size: <XS|S|M|L|XL>` and `priority: <P0|P1|P2|P3>`. A missing one DENIES, naming the line and the format.
+ * `gh project item-add` is allowed here: the item does not exist yet, so its fields cannot be read; POST handles it.
+ * A repo with no linked board is allowed with one note. Escape: a `# fields-ok: <why>` comment, reason non-empty.
+ *
+ * POST: after a `gh issue create` that printed an issue URL, add the issue to every linked board and set Status=Backlog,
+ * Size, Priority, Goal (a `goal:` line the boardDefaults list allows, else Parked) and Model (boardDefaults.defaultModel,
+ * else left empty and named) in one PATCH per board, over the Projects REST API (lib/board/fields.mjs). After a
+ * `gh project item-add` it fills that item's EMPTY rule fields the same way; Size and Priority are named as missing.
+ *
+ * FAILS OPEN, OUT LOUD. A failed board read or write allows the command and writes an additionalContext WARNING naming the
+ * failure and `propagate board fill --board <n> --apply`, the repair. It never allows silently (rule:discernment-checks
+ * section 2), and a failed linkedBoards read is NOT read as "no board". A bug in this hook exits 0 with no output.
+ */
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { dropHeredocs } from "./background-guard.mjs";
+import { addItem, defaultGh, ghJson, linkedBoards, listItems, readFields, setFields } from "../lib/board/fields.mjs";
+
+export const SIZES = Object.freeze(["XS", "S", "M", "L", "XL"]);
+export const PRIORITIES = Object.freeze(["P0", "P1", "P2", "P3"]);
+
+const stripQuotes = (s) => s.replace(/'[^']*'|"(?:\\.|[^"\\])*"/g, " ");
+const escaped = (command) => /#\s*fields-ok:\s*\S/.test(command);
+const SIZE_RE = /(?:^|[\s"'`])size:\s*(XS|S|M|L|XL)\b/im;
+const PRIORITY_RE = /(?:^|[\s"'`])priority:\s*(P[0-3])\b/im;
+const GOAL_RE = /(?:^|[\s"'`])goal:[ \t]*([^\n"'`]+)/im;
+const ISSUE_URL = /https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/issues\/(\d+)/;
+
+/** The create targets: [{kind:"issue-create", args} | {kind:"item-add", args}]. Quoted text and heredocs are ignored. */
+export function targets(command) {
+  const out = [];
+  for (const seg of stripQuotes(dropHeredocs(command)).split(/&&|\|\||;|\||\n/)) {
+    const s = seg.trim().replace(/^(?:[A-Za-z_][A-Za-z0-9_]*=\S*\s+)*/, "");
+    let m = /^gh\s+issue\s+create\b(.*)$/.exec(s);
+    if (m) out.push({ kind: "issue-create", args: m[1] });
+    m = /^gh\s+project\s+item-add\b(.*)$/.exec(s);
+    if (m) out.push({ kind: "item-add", args: m[1] });
+  }
+  return out;
+}
+
+/** The size/priority/goal a text carries. Pure. */
+export function linesOf(text) {
+  return {
+    size: SIZE_RE.exec(text)?.[1]?.toUpperCase() ?? null,
+    priority: PRIORITY_RE.exec(text)?.[1]?.toUpperCase() ?? null,
+    goal: GOAL_RE.exec(text)?.[1]?.trim() || null,
+  };
+}
+
+const repoFlag = (args) => /(?:^|\s)(?:-R|--repo)[=\s]+([\w.-]+\/[\w.-]+)/.exec(args)?.[1] ?? null;
+
+function repoFromCwd(cwd) {
+  try {
+    const url = String(execFileSync("git", ["-C", cwd || ".", "remote", "get-url", "origin"], { encoding: "utf8", timeout: 10000, stdio: ["ignore", "pipe", "pipe"] })).trim();
+    const m = /github\.com[:/]([\w.-]+\/[\w.-]+?)(?:\.git)?$/.exec(url);
+    if (m) return m[1];
+    throw new Error(`origin is not a github.com remote (${url})`);
+  } catch (e) {
+    throw new Error(`cannot tell which repository this is (${String(e?.stderr ?? e?.message ?? e).trim().split("\n")[0]})`);
+  }
+}
+
+/** The text the body can live in: the whole command (covers `--body`, heredocs) plus a `--body-file` read from disk. */
+function bodyText(command, cwd, readFile) {
+  let text = command;
+  const f = /(?:--body-file|(?:^|\s)-F)[=\s]+("[^"]+"|'[^']+'|\S+)/.exec(command)?.[1]?.replace(/^["']|["']$/g, "");
+  if (f && f !== "-") {
+    try { text += "\n" + readFile(path.resolve(cwd || ".", f)); } catch (e) { return { text, warn: `--body-file ${f} could not be read (${String(e?.message ?? e).split("\n")[0]})` }; }
+  } else if (f === "-") return { text, warn: "--body-file - reads stdin, which this hook cannot see" };
+  return { text };
+}
+
+const defaultApi = () => ({ linkedBoards, readFields, addItem, setFields, listItems, ghJson, repoFromCwd, readFile: (p) => readFileSync(p, "utf8") });
+
+/**
+ * PRE. Pure but for the injected `api`.
+ * @param {object} input the PreToolUse payload
+ * @param {{api?: object, env?: object}} [o]
+ * @returns {{deny: boolean, reason?: string, warn?: string, note?: string}}
+ */
+export function decide(input, { api = defaultApi(), env = process.env } = {}) {
+  if (input?.tool_name !== "Bash") return { deny: false };
+  const command = String(input.tool_input?.command ?? "");
+  if (!/\bgh\b/.test(command)) return { deny: false };
+  const create = targets(command).find((t) => t.kind === "issue-create");
+  if (!create) return { deny: false };
+  if (escaped(dropHeredocs(command))) return { deny: false };
+
+  try {
+    const repo = repoFlag(create.args) ?? (api.repoFromCwd ?? repoFromCwd)(input.cwd);
+    const [owner, name] = repo.split("/");
+    const gh = defaultGh(env);
+    const linked = api.linkedBoards(owner, name, { gh });
+    if (linked.error) return { deny: false, warn: `the boards linked to ${repo} could not be read (${linked.error}); the body was NOT checked for size: and priority:` };
+    if (!linked.boards.length) return { deny: false, note: `${repo} is linked to no board, so size: and priority: are not required` };
+    const { text, warn } = bodyText(command, input.cwd, api.readFile ?? ((p) => readFileSync(p, "utf8")));
+    const l = linesOf(text);
+    const missing = [];
+    if (!l.size) missing.push(`size: <${SIZES.join("|")}>`);
+    if (!l.priority) missing.push(`priority: <${PRIORITIES.join("|")}>`);
+    if (missing.length) {
+      return { deny: true, reason: `${repo} is on a board and the issue body lacks ${missing.map((m) => `a \`${m}\` line`).join(" and ")}. Put each on its own line in the body (a \`goal: <name>\` line is optional). To create anyway add a \`# fields-ok: <why>\` comment` };
+    }
+    return warn ? { deny: false, warn } : { deny: false };
+  } catch (e) {
+    return { deny: false, warn: `the create was NOT checked for size: and priority: (${e?.message ?? e})` };
+  }
+}
+
+function stdoutOf(r) {
+  if (typeof r === "string") return r;
+  if (typeof r?.persistedOutputPath === "string") { try { return readFileSync(r.persistedOutputPath, "utf8"); } catch { /* use stdout */ } }
+  return typeof r?.stdout === "string" ? r.stdout : "";
+}
+
+const repair = (n) => `repair: \`propagate board fill --board ${n} --apply\``;
+const isEmpty = (v) => v === null || v === undefined || v === "";
+
+/** The values to write for one item, and the fields that stay empty with the reason. Pure. */
+function valuesFor({ lines, defaults, defaultsReason, board, itemType, body, closed = false, have = {}, fields }) {
+  const want = {};
+  const empty = [];
+  const put = (name, v) => { if (!Object.hasOwn(fields, name)) { empty.push(`${name} (board ${board} has no ${name} field)`); return; } if (isEmpty(have[name])) want[name] = v; };
+  put("Status", closed ? "Done" : "Backlog");
+  const size = lines.size ?? have.Size ?? null;
+  if (lines.size) put("Size", lines.size); else if (isEmpty(have.Size)) empty.push("Size (no size: line)");
+  if (lines.priority) put("Priority", lines.priority); else if (isEmpty(have.Priority)) empty.push("Priority (no priority: line)");
+  let goals = null;
+  try { const g = defaults?.goalsFor?.(board); goals = Array.isArray(g) ? g : null; } catch { goals = null; }
+  put("Goal", lines.goal && goals?.includes(lines.goal) ? lines.goal : "Parked");
+  if (Object.hasOwn(fields, "Model") && isEmpty(have.Model)) {
+    let m = null;
+    if (size && defaults) { try { m = defaults.defaultModel(itemType, size, body); } catch { m = null; } }
+    if (isEmpty(m)) empty.push(`Model (${!size ? "no Size" : (defaultsReason ?? "boardDefaults returned no model")})`);
+    else want.Model = m;
+  }
+  return { want, empty };
+}
+
+async function loadDefaults(o) {
+  if (o.defaults !== undefined) return { defaults: o.defaults, reason: o.defaultsReason ?? (o.defaults ? null : "boardDefaults not configured") };
+  const { loadBoardDefaults } = await import("../lib/board/fill.mjs");
+  const file = o.env?.PROPAGATE_BOARD_DEFAULTS ?? (await import("../lib/core/config.mjs")).INTEGRATIONS.boardDefaults;
+  const r = await loadBoardDefaults(file);
+  return { defaults: r.defaults ?? null, reason: r.reason ?? null };
+}
+
+const summary = (b, set, empty) => `board ${b}: set ${Object.entries(set).map(([k, v]) => `${k}=${v}`).join(", ") || "nothing"}${empty.length ? `; left empty: ${empty.join(", ")}` : ""}`;
+
+/**
+ * POST. Never throws: every failure becomes a warning that names the repair.
+ * @returns {Promise<{context?: string}>}
+ */
+export async function settle(input, o = {}) {
+  const env = o.env ?? process.env;
+  const api = { ...defaultApi(), ...(o.api ?? {}) };
+  try {
+    if (input?.tool_name !== "Bash") return {};
+    const command = String(input.tool_input?.command ?? "");
+    if (!/\bgh\b/.test(command)) return {};
+    const found = targets(command)[0];
+    if (!found) return {};
+    const out = stdoutOf(input.tool_response);
+    const url = ISSUE_URL.exec(out) ?? (found.kind === "item-add" ? ISSUE_URL.exec(command) : null);
+    if (!url) return found.kind === "issue-create" ? {} : { context: "propagate create-guard WARNING: no issue URL in `gh project item-add`, so its fields were NOT set; run `propagate board fill --board <n> --apply`." };
+    const [, owner, name, num] = url;
+    const repo = `${owner}/${name}`;
+    const gh = o.gh ?? defaultGh(env);
+    const io = { gh, ...(o.sleep ? { sleep: o.sleep } : {}) };
+    const { defaults, reason } = await loadDefaults({ ...o, env });
+    const lines = [];
+    const warns = [];
+
+    if (found.kind === "issue-create") {
+      const linked = api.linkedBoards(owner, name, io);
+      if (linked.error) return { context: `propagate create-guard WARNING: ${repo}#${num} was created but the boards linked to ${repo} could not be read (${linked.error}), so it was NOT added to a board; run \`propagate board fill --all --apply\` once it is linked.` };
+      if (!linked.boards.length) return {};
+      let issue;
+      try { issue = api.ghJson(["api", `repos/${repo}/issues/${num}`], { ...io, label: `read ${repo}#${num}` }); } catch (e) {
+        return { context: `propagate create-guard WARNING: ${repo}#${num} was created but could not be read (${e.message}), so it was NOT added to a board; ${linked.boards.map((b) => repair(b.number)).join("; ")}.` };
+      }
+      const body = `${issue?.body ?? ""}\n${command}`;
+      const l = linesOf(body);
+      const closed = false;
+      for (const b of linked.boards) {
+        const bo = b.owner ?? owner;
+        let added = false;
+        try {
+          const fields = api.readFields(bo, b.number, io);
+          const itemId = api.addItem(bo, b.number, issue.id, io);
+          added = true;
+          const { want, empty } = valuesFor({ lines: l, defaults, defaultsReason: reason, board: b.number, itemType: issue?.type?.name ?? null, body, closed, fields });
+          api.setFields(bo, b.number, itemId, want, { ...io, fields });
+          lines.push(summary(b.number, want, empty));
+        } catch (e) {
+          warns.push(`board ${b.number}: ${added ? "the issue was added but its fields were NOT all set" : "the issue was NOT added"} (${e.message}); ${repair(b.number)}`);
+        }
+      }
+    } else {
+      const n = Number(/(?:^|\s)(\d+)(?=\s|$)/.exec(stripQuotes(found.args))?.[1]);
+      const bo = /--owner[=\s]+["']?([\w.-]+)/.exec(found.args)?.[1] ?? owner;
+      if (!Number.isInteger(n)) return { context: "propagate create-guard WARNING: could not read the board number from `gh project item-add`, so the item's fields were NOT set; run `propagate board fill --all --apply`." };
+      try {
+        const fields = api.readFields(bo, n, io);
+        const ids = ["Status", "Size", "Priority", "Goal", "Model"].filter((f) => fields[f]).map((f) => fields[f].id);
+        const item = api.listItems(bo, n, { fieldIds: ids, ...io }).find((it) => it.repo === repo && String(it.number) === num);
+        if (!item) throw new Error(`${repo}#${num} is not on board ${n} after the add`);
+        const { want, empty } = valuesFor({ lines: linesOf(item.body ?? ""), defaults, defaultsReason: reason, board: n, itemType: item.values["Item type"] ?? null, body: item.body ?? "", closed: item.state === "closed", have: item.values, fields });
+        api.setFields(bo, n, item.id, want, { ...io, fields });
+        lines.push(summary(n, want, empty));
+      } catch (e) {
+        warns.push(`board ${n}: the item's empty fields were NOT filled (${e.message}); ${repair(n)}`);
+      }
+    }
+    const parts = [];
+    if (lines.length) parts.push(`${repo}#${num}: ${lines.join(" | ")}`);
+    if (warns.length) parts.push(`WARNING ${repo}#${num}: ${warns.join(" | ")}`);
+    return parts.length ? { context: `propagate create-guard${warns.length ? " WARNING" : ""}: ${parts.join(" || ")}.` } : {};
+  } catch (e) {
+    return { context: `propagate create-guard WARNING: the board fields were NOT set (${e?.message ?? e}); run \`propagate board fill --all --apply\`.` };
+  }
+}
+
+/** Branch on `hook_event_name`, write the hook output. */
+export async function respond(input, o = {}, write = (s) => process.stdout.write(s)) {
+  if (input?.hook_event_name === "PostToolUse") {
+    const r = await settle(input, o);
+    if (r.context) write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: r.context } }));
+    return r;
+  }
+  const d = decide(input, o);
+  if (d.deny) write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: `propagate create-guard: ${d.reason}.` } }));
+  else if (d.warn) write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", additionalContext: `propagate create-guard WARNING: ${d.warn}.` } }));
+  else if (d.note) write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", additionalContext: `propagate create-guard: ${d.note}.` } }));
+  return d;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  try {
+    await respond(JSON.parse(readFileSync(0, "utf8") || "{}"));
+  } catch {
+    // unreadable payload or a bug here: not ours to judge
+  }
+  process.exit(0);
+}

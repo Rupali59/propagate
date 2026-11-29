@@ -54,7 +54,7 @@ function skillJoinTargets(src) {
 
 test("hooks/ contains the hooks the plugin ships", () => {
   const names = hookFiles().map((f) => path.basename(f)).sort();
-  assert.deepEqual(names, ["agent-guard.mjs", "agent-nudge.mjs", "background-guard.mjs", "close-guard.mjs", "dispatch-model.mjs", "doc-authority.mjs", "gotcha-guard.mjs", "load-rules.mjs", "plan-goal.mjs", "rule-guard.mjs", "session-guide.mjs", "session-title.mjs", "subagent-cost.mjs"],
+  assert.deepEqual(names, ["agent-guard.mjs", "agent-nudge.mjs", "background-guard.mjs", "close-guard.mjs", "create-guard.mjs", "dispatch-model.mjs", "doc-authority.mjs", "gotcha-guard.mjs", "load-rules.mjs", "plan-goal.mjs", "rule-guard.mjs", "session-guide.mjs", "session-title.mjs", "subagent-cost.mjs"],
     "a hook was added or removed without updating this assertion");
 });
 
@@ -100,7 +100,7 @@ test("doc-authority distinguishes ABSENT from BROKEN", () => {
  * silently stop guarding every shell command while the check still passed. That is the
  * doc-authority failure shape reproduced inside the verification written to catch it.
  */
-test("hooks.json declares exactly 16 registrations, and every command resolves", () => {
+test("hooks.json declares exactly 18 registrations, and every command resolves", () => {
   const manifest = JSON.parse(readFileSync(path.join(HOOKS, "hooks.json"), "utf8"));
   const seen = [];
   for (const [event, groups] of Object.entries(manifest.hooks)) {
@@ -113,9 +113,10 @@ test("hooks.json declares exactly 16 registrations, and every command resolves",
 
   // 13 -> 14: close-guard (#280) is a new Bash registration, narrowed by an `if`.
   // 14 -> 15: session-title (#442) is the first UserPromptSubmit registration.
-  assert.equal(seen.length, 16,
-    `expected 16 registrations, found ${seen.length}. gotcha-guard is registered twice by ` +
+  assert.equal(seen.length, 18,
+    `expected 18 registrations, found ${seen.length}. gotcha-guard is registered twice by ` +
       `design (Edit|Write and Bash); collapsing it to one silently stops guarding Bash.`);
+  // 16 -> 18: create-guard (#460) Pre and Post.
   // 15 -> 16: attention-queue (#445) is the first Notification registration; its script lives under scripts/, not hooks/.
   assert.ok(seen.some((s) => s.event === "Notification" && /scripts\/attention-queue\/hook\.mjs/.test(s.command)),
     "Notification must run scripts/attention-queue/hook.mjs (#445)");
@@ -144,6 +145,11 @@ test("hooks.json declares exactly 16 registrations, and every command resolves",
   // #280: rule:record-completion-cost is enforced only by this registration, and only for gh commands (the `if`).
   const closeReg = manifest.hooks.PreToolUse.find((g) => g.matcher === "Bash" && g.hooks.some((h) => h.command.includes("close-guard")));
   assert.equal(closeReg?.hooks[0].if, "Bash(*gh *)", "PreToolUse on Bash must run hooks/close-guard.mjs, narrowed to gh commands (#280)");
+
+  // #460: create-guard is one file registered TWICE (PreToolUse deny, PostToolUse fill); dropping either leaves half the behaviour.
+  for (const ev of ["PreToolUse", "PostToolUse"]) {
+    assert.ok(seen.some((s) => s.event === ev && s.matcher === "Bash" && /create-guard\.mjs/.test(s.command)), `${ev} on Bash must run hooks/create-guard.mjs (#460)`);
+  }
 
   // rule-guard's matcher must cover subagent dispatch. This is the ONLY surface on which
   // rule:model-routing is observable — an omitted `model` is an absent key in a `Agent`

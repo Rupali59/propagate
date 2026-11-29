@@ -1,6 +1,6 @@
 {
   "_comment": [
-    "SIXTEEN registrations, not eleven hooks (attention-queue Notification added #445, session-title added #442, close-guard 2026-11-27, #280). gotcha-guard.mjs and rule-guard.mjs are each registered TWICE, against",
+    "EIGHTEEN registrations, not twelve hooks (create-guard Pre and Post added #460, attention-queue Notification added #445, session-title added #442, close-guard 2026-11-27, #280). gotcha-guard.mjs and rule-guard.mjs are each registered TWICE, against",
     "different matchers (Edit|Write and Bash), because it guards two different hazard",
     "classes. A verification phrased as 'all four hooks fire' counts it once and would",
     "pass green while the Bash matcher silently stopped firing — the same shape as the",
@@ -170,6 +170,20 @@
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/close-guard.mjs\""
           }
         ]
+      },
+      {
+        "_comment": [
+          "create-guard PreToolUse, added 2026-11-29 (#460). Denies `gh issue create` in a board-linked repo whose body lacks",
+          "`size:` or `priority:` lines. A failed board read allows with a WARNING. Escape: a `# fields-ok: <why>` comment."
+        ],
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "Bash(*gh *)",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/create-guard.mjs\""
+          }
+        ]
       }
     ],
     "UserPromptSubmit": [
@@ -232,6 +246,20 @@
           {
             "type": "command",
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/agent-nudge.mjs\""
+          }
+        ]
+      },
+      {
+        "_comment": [
+          "create-guard PostToolUse, added 2026-11-29 (#460). After a successful `gh issue create` or `gh project item-add`,",
+          "adds the issue to its linked boards and sets Status, Size, Priority, Goal, Model over REST. Failure warns with the repair."
+        ],
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "Bash(*gh *)",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/create-guard.mjs\""
           }
         ]
       }
