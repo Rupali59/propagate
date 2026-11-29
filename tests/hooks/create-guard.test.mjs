@@ -66,6 +66,21 @@ test("--body-file is read from disk, relative to the payload cwd", () => {
   assert.equal(bad.deny, true);
 });
 
+// ---- unexpanded --body-file paths (propagate#487): warn and allow, never deny ----
+test("--body-file with an unexpanded $VAR warns and allows, and the file is never read", () => {
+  const readFile = () => { throw new Error("must not read an unexpanded path"); };
+  const d = decide(bash("gh issue create -R fake-owner/fake-repo --title t --body-file $X/b.md"), { api: preApi({ boards: [BOARD] }, { readFile }) });
+  assert.equal(d.deny, false);
+  assert.match(d.warn, /unexpanded path.*lines are not checked/);
+});
+
+test("--body-file with a backtick warns and allows", () => {
+  const readFile = () => { throw new Error("must not read an unexpanded path"); };
+  const d = decide(bash("gh issue create -R fake-owner/fake-repo --title t --body-file `pwd`/b.md"), { api: preApi({ boards: [BOARD] }, { readFile }) });
+  assert.equal(d.deny, false);
+  assert.match(d.warn, /unexpanded path/);
+});
+
 test("the escape is honoured; an empty reason is not", () => {
   const api = preApi({ boards: [BOARD] });
   assert.deepEqual(decide(bash(CREATE("x") + " # fields-ok: tracking stub"), { api }), { deny: false });
