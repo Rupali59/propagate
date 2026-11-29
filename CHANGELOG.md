@@ -6,6 +6,8 @@ Releases v0.15.50 to v0.15.59 were backfilled once, from their tags' ranges (`gi
 
 ## [Unreleased]
 
+## [0.21.0] — 2026-11-29
+
 ### Added
 
 - lane-checks: a repo's `.lane-checks` (test paths, `run: <cmd>`, `#` comments) lists the checks a lane runs before it reports; `propagate lane-checks [--repo <dir>] [--json]` runs them (exit 0 pass, 1 failed, 2 could not run, never a blind pass), and `dispatch-model` denies a code lane in such a repo whose brief has no `lane-checks:` line or `lane_checks_reason:`; gates never read the file (#453).
@@ -15,6 +17,58 @@ Releases v0.15.50 to v0.15.59 were backfilled once, from their tags' ranges (`gi
 - refs: `propagate refs record-pruned` records a branch an outside tool prunes, validated (`detected_by` allowlist, evidence JSON, head equal to the snapshot's), dry run unless `--apply`; the next `migrate-refs` drops the duplicate `pruned` or emits one `prune-incomplete`, which `doctor` warns on (#448).
 - attention: `propagate attention next|list|clear` and a `Notification` hook queue the Claude Code sessions that need you, and `next` focuses the Ghostty tab of the one that has waited longest (skipping closed tabs, exit 1 when none wait); bind it to a global hotkey (#445). Needs `/reload-plugins`.
 - sessions: a session's board item is derived from the work it does (`gh issue close|comment|edit`, `gh pr create|merge`, a `<type>/<n>-<slug>` branch start) by the PostToolUse hook, and the newest association wins, dispatch included; the new `session-title` UserPromptSubmit hook prefixes the session title with `owner/repo#n` (#442). Needs `/reload-plugins`.
+- hooks: close-guard refuses closing a board item without Size, Finished, Minutes, Tokens (#280) (#441)
+- test: opt propagate into the test queue: .test-queue, npm run test:queued, lane guidance (#437) (#440)
+- kb: kb watch add|list|check|mark|rm with per-source seen state (#402) (#438)
+- waiting: gate-pass checks the run outcome; load-sensitive tests become a waiting row (#428) (#433)
+- waiting: read the test queue; a gate pass needs run evidence (#428) (#432)
+- background-guard: test-queue gates are HEAVY, denied in subagents; warn on bare test runners (#428) (#431)
+- dispatch-model: deny a propagate code lane whose brief has no live smoke (#409) (#427)
+- readers: one unread() convention and a test over the whole class of blind readers (#408) (#426)
+- waiting: one list of what needs the maintainer, ready only on a recorded gate pass (#411) (#424)
+- kb: a model second rater; the maintainer adjudicates only capped disagreements (#412) (#417)
+- kb: kb survey and kb survey verify, a discovery command any agent can call (#401) (#407)
+- kb: discover engines github, npm, skills, plugins, mcp, and --sources groups (#400) (#406)
+- kb: discover records carry kind, key and updated, and dedupe across engines on key (#399) (#405)
+- kb: fetch records carry a reason; citation-only bodies are not ok (#367, #366) (#375)
+- kb: the researcher identifies each file from its own text; assemble refuses a lane that does not (#368) (#370)
+- kb: literature-review agent, researcher lane and kb review assemble (#327) (#361)
+- kb: kb review protocol, brief schema and gate (#325, #326) (#360)
+- kb: kb fetch and lib/research/quotes.mjs (#324) (#358)
+- kb: kb discover, deterministic scholarly search (#357)
+- search-usage: derive external-search use from session transcripts (#255) (#349)
+- day: day close runs itself, the first session of each day catching up (#339) (#350)
+- kb: kb search, one derived search over standards, references and registers (#323) (#347)
+
+### Fixed
+
+- test: glance-notify-wiring waits for the detached recorder before reading, so #462's detached notify no longer fails the full suite (#471) (#472)
+- doctor: sandboxes no longer read the hub beside the checkout or the real rules dir (#454) (#457)
+- costs: readingAt falls back to the widget's samples archive (#456)
+- background-guard: classify a command by its longest registered name (#434) (#436)
+- hooks: background-guard false positives on an ampersand in a heredoc or $&, and bash -c scripts (#420) (#421)
+- hooks: G56 and G72 are denies in background-guard, not warnings (#410) (#414)
+- kb: a lane can mark a handed source not_retrieved, and it never reaches the agreement sample (#388) (#390 5bf886ea)
+- goals: a Derived-by command that cannot fail is refused by allow and listed by check (#383) (#387)
+- kb: the CLI accepts agree --rater and --rater-kind, and a test pins kb review flags to the registry (#384) (#385)
+- kb: agree samples included rows, never scores not_retrieved, and records who rated (#377, #376) (#382)
+- hooks: dispatch-model serves the issue: marker, refuses ambiguity, moves only the served issue (#346, #273) (#381)
+- status: status and check --changed name a rejected sidecar instead of reading it as clean (#355) (#372)
+- verify: refuse a cited commit HEAD does not contain, warn when behind upstream (#354) (#371)
+- kb: discover waits out an engine's spacing across separate runs, and every exit-2 line names its engine (#364) (#369)
+- kb: a stalled response body no longer crashes kb fetch and loses the batch (ISSUE-004) (#365)
+- #373: the sidecar walk skips git submodule working trees
+- qa: kb review tiers, arXiv preprints no longer tier 1, and the tier table resolves from the hub (#363)
+
+### Changed
+
+- widget: retire the Ubersicht queue widget; the SwiftUI panel renders it (#415) (#449)
+- widget: say where the queue widget moved; keep what still has readers (#415) (#447)
+- survey: survey skill, literature-review link and REFERENCE rows (#403) (#439)
+- cli: move ledger and migration commands to cli/ledger.mjs, verbatim (#163) (#398)
+- reference: docs --reference renders every kind, not the ten kinds (#391 2d44f05d)
+- cli: move doctor to cli/doctor.mjs, verbatim (#162) (#394 151a777a)
+- design-workflow: step 1 reads the kb references registry; a rejected entry is not re-proposed (#359)
 
 ## [0.20.0] — 2026-11-19
 
