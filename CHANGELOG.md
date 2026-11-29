@@ -18,6 +18,7 @@ Releases v0.15.50 to v0.15.59 were backfilled once, from their tags' ranges (`gi
 
 ### Fixed
 
+- tests: public-text-guard reads the state dir from lib/core/paths.mjs instead of building it by hand (main was red on path-registry-literals since #484), and propagate's .lane-checks now runs path-registry-literals (#489).
 - hooks: `create-guard` handled one create per command: PostToolUse boarded only the first issue URL, and PreToolUse read flags across the whole command, so `gh api ... -F x=y` before a create was taken for `--body-file` and a second create's missing `size:` went unchecked. It now boards every created issue (one failure warns, the rest proceed) and checks each `gh issue create` segment on its own, denying and naming the one that lacks the lines (#482).
 - board: `board fill --apply` reported `empty` and `gaps` from before its writes; it now re-reads the board and reports the re-read's counts, keeping the earlier ones as `empty_before` (#460).
 
