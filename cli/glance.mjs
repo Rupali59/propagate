@@ -17,7 +17,8 @@
  * is shown as acked and not notified; its verdict is unchanged (lib/glance/acks.mjs). Exit 0 written, 2 usage error.
  */
 import { stateDir } from "../lib/core/paths.mjs";
-import { INTEGRATIONS } from "../lib/core/config.mjs";
+import { INTEGRATIONS, CONFIG } from "../lib/core/config.mjs";
+import { laneLimits } from "../lib/lanes/guards.mjs";
 import { runGlance, exitCodeOf } from "../lib/glance/compute.mjs";
 import { renderLines, shouldColor } from "../lib/glance/render.mjs";
 import { glanceLine, queueDir, readStatus } from "../lib/report/test-queue.mjs";
@@ -31,6 +32,7 @@ export function envPaths(env = process.env) {
   // The cleaner checkout for the cleaner row (#446): env, else integrations.cleanerDir, else null (the row is skipped).
   const cleanerDir = env.PROPAGATE_CLEANER_DIR || INTEGRATIONS.cleanerDir;
   if (cleanerDir) p.cleanerDir = cleanerDir;
+  p.maxHeavy = laneLimits({ env, config: CONFIG }).maxHeavy; // the cleaner row's `lanes N/<cap>` (#463)
   return p;
 }
 

@@ -34,13 +34,15 @@
  * FAILS OPEN ON ITS OWN BUGS, LOUDLY: any exception allows the dispatch and says so in additionalContext.
  * Exit code is always 0.
  */
-import { readFileSync, readdirSync, writeFileSync, renameSync, mkdirSync, appendFileSync, rmSync } from "node:fs";
+import { readFileSync, statfsSync, writeFileSync, renameSync, mkdirSync, appendFileSync, rmSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
-import { pathToFileURL, fileURLToPath } from "node:url";
+import { pathToFileURL } from "node:url";
 
 import { associateSession, existingAssociation, readSnapshot } from "../lib/sessions/assoc-write.mjs";
 import { gitRootOf, readLaneChecks, LANE_CHECKS_FILE } from "../lib/lanes/lane-checks.mjs";
+import { noWriteAgentTypes, normalizeAgentType } from "../lib/lanes/agent-types.mjs";
+import { diskGuard, capGuard } from "../lib/lanes/guards.mjs";
 
 // Re-exported: tests and callers import these from here (they moved to lib/sessions/assoc-write.mjs, #442).
 export { associateSession, existingAssociation };
@@ -99,30 +101,8 @@ export function extractMarker(prompt) {
  * frontmatter lists none of Edit, Write or NotebookEdit (Bash is allowed: a reviewer may run commands, not edit).
  * The built-ins below have no agent file here, so they are an explicit list; the harness defines them as read-only.
  */
-const BUILTIN_READ_ONLY = Object.freeze(["Explore", "Plan"]);
-const WRITE_TOOLS = ["Edit", "Write", "NotebookEdit"];
-const AGENTS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "agents");
-
-export function readOnlyAgentTypes(dir = AGENTS_DIR) {
-  const names = new Set(BUILTIN_READ_ONLY);
-  let files = [];
-  try {
-    files = readdirSync(dir).filter((f) => f.endsWith(".md"));
-  } catch {
-    return names; // no agents dir: only the built-ins are known read-only
-  }
-  for (const f of files) {
-    try {
-      const fm = /^---\n([\s\S]*?)\n---/.exec(readFileSync(path.join(dir, f), "utf8"))?.[1] ?? "";
-      const name = /^name:[ \t]*(\S+)/m.exec(fm)?.[1];
-      const tools = /^tools:[ \t]*(.+)$/m.exec(fm)?.[1];
-      if (name && tools && !WRITE_TOOLS.some((t) => new RegExp(`\\b${t}\\b`).test(tools))) names.add(name);
-    } catch {
-      /* an unreadable agent file is not exempt */
-    }
-  }
-  return names;
-}
+// The no-write list lives in lib/lanes/agent-types.mjs, once: the guards and the live-lane registry all import it.
+export const readOnlyAgentTypes = noWriteAgentTypes;
 
 function liveSmokeDeny(input, prompt, ref) {
   if (!/\/propagate#\d+$/.test(ref)) return null;
@@ -170,10 +150,29 @@ const matches = (expected, actual) => actual !== null && actual.includes(expecte
  * @param {Date} now
  * @returns {{refs: string[], deny?: string, notes: string[], overrides: object[], moves: object[]}}
  */
-export function decide(input, snapshot, now = new Date()) {
+export function decide(input, snapshot, now = new Date(), guards = null) {
   const out = { refs: [], notes: [], overrides: [], moves: [], assoc: null };
   if (input?.tool_name !== "Agent" && input?.tool_name !== "Task") return out;
   const prompt = String(input?.tool_input?.prompt ?? "");
+  // LANE-START GUARDS (#463), code lanes only. `guards` is {statfs, lanes, limits}: null skips them (the pure callers that
+  // predate them), main() always passes it. Disk first, then the cap; a deny moves nothing and records nothing.
+  if (guards) {
+    const noWrite = noWriteAgentTypes();
+    if (!noWrite.has(normalizeAgentType(input?.tool_input?.subagent_type))) {
+      const disk = diskGuard({ dir: typeof input?.cwd === "string" && input.cwd ? input.cwd : process.cwd(), statfs: guards.statfs, limits: guards.limits, prompt });
+      if (disk.deny) {
+        out.deny = disk.deny;
+        return out;
+      }
+      if (disk.note) out.notes.push(disk.note);
+      const cap = capGuard({ lanes: guards.lanes, limits: guards.limits, prompt, noWrite });
+      if (cap.deny) {
+        out.deny = cap.deny;
+        return out;
+      }
+      if (cap.note) out.notes.push(cap.note);
+    }
+  }
   const marker = extractMarker(prompt);
   if (marker) {
     if (!marker.ref) {
@@ -277,6 +276,19 @@ function writeSnapshot(file, snapshot) {
   }
 }
 
+/** The guards' inputs, read once per dispatch: limits (config + env), statfs, and the live registry. */
+async function laneGuards(state) {
+  let config = {};
+  try {
+    config = (await import("../lib/core/config.mjs")).CONFIG ?? {};
+  } catch {
+    /* an unreadable config means the defaults, as everywhere */
+  }
+  const { laneLimits } = await import("../lib/lanes/guards.mjs");
+  const { liveLanes, liveDir } = await import("../lib/lanes/live.mjs");
+  return { statfs: statfsSync, limits: laneLimits({ config }), lanes: liveLanes(liveDir(state)) };
+}
+
 async function main() {
   let input;
   try {
@@ -289,9 +301,10 @@ async function main() {
   try {
     const { stateDir } = await import("../lib/core/paths.mjs");
     const dir = path.join(stateDir(), "day");
+    const guards = await laneGuards(stateDir());
     const file = path.join(dir, "items.json");
     const snapshot = readSnapshot(file);
-    const d = decide(input, snapshot);
+    const d = decide(input, snapshot, new Date(), guards);
     if (d.deny) {
       emit({ permissionDecision: "deny", permissionDecisionReason: `propagate dispatch-model: ${d.deny}` });
       process.exit(0);

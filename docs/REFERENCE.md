@@ -1937,6 +1937,30 @@ A session whose tab is gone is skipped, printed as `skipped <session> (tab close
 
 A tab you focus by hand stays queued until `next` passes it or `clear` runs. Needs `/reload-plugins` after the hook is added.
 
+## Lane-start guards and the live-lane registry (propagate#463)
+
+A lane starts with no regard for disk or load unless something asks. `hooks/dispatch-model.mjs` now asks, for a CODE lane only: every agent type outside the one no-write list (`lib/lanes/agent-types.mjs`, derived from `agents/*.md` `tools:` plus the built-ins `Explore` and `Plan`) is a code lane, and the same list defines "heavy" when lanes are counted. Read-only agents are exempt from both guards.
+
+| Guard | Reads | Below or at | Result | Escape line in the brief |
+|---|---|---|---|---|
+| Disk | `fs.statfsSync` on the payload's `cwd` volume, at decision time (never summed `du`: APFS clones double-count) | under `refuseGiB` | deny, naming the free GiB and `/clean` / `propagate worktrees --apply` | `disk_reason: <why>` |
+| | | under `warnGiB` | allow, with a warning | |
+| | | `statfs` fails | allow, with a warning naming the failure (never a silent pass) | |
+| Cap | the live-lane registry, heavy entries only | heavy lanes `>= maxHeavy` | deny, naming each running lane (agent type, short id, age) | `lane_cap_reason: <why>` |
+| | | registry unreadable or missing | allow, with a warning naming the error | |
+
+**Limits.** `lanes.disk.warnGiB` (default 40), `lanes.disk.refuseGiB` (30), `lanes.maxHeavy` (3) in `~/.propagate/config.yml`; env overrides `PROPAGATE_LANE_WARN_GIB`, `PROPAGATE_LANE_REFUSE_GIB`, `PROPAGATE_LANE_MAX_HEAVY`. Precedence env, then file, then default; an unusable value falls back to the default, and the warn limit is never below the refuse limit.
+
+**The registry.** `hooks/lane-live.mjs` is registered on `SubagentStart` and `SubagentStop`. Start writes `<state>/lanes/live/<agent_id>.json` (`{agent_id, agent_type, session_id, started}`); stop deletes it. Every agent is recorded; heaviness is decided when counting. `liveLanes()` (`lib/lanes/live.mjs`) derives the count: an entry older than 4 hours is EXPIRED (a stop event can be missed when a lane is killed), reported and never counted as live and never deleted automatically; a file that does not parse is listed as unreadable and counted nowhere; a missing directory is an error, because "the hook has not run" must not read as "no lanes". The hook exits 0 always, prints nothing, and logs a failed write to `<state>/lanes/errors.log`.
+
+```
+propagate lanes live [--json]
+```
+
+Lists the registry: one line per entry (`live` or `expired`, `heavy` or `light`, agent type, id, age) and a summary; exit 2 when the registry could not be read. The `cleaner` glance row ends with `lanes <heavy live>/<cap>` (`(+N stale)` for expired entries) and `free <GiB>` read from statfs now; an unreadable registry reads `lanes unknown`, an unreadable volume `free unknown`, never 0.
+
+Not in this repo: the APFS clone of `node_modules` at lane creation is the hub's `scripts/worktree-new.sh` (#463 item 3). Tests: `tests/unit/lane-guards.test.mjs`.
+
 <!-- propagate:docs-reference:body:start -->
 
 ## Doc kind guidelines (generated)

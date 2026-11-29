@@ -41,7 +41,8 @@ test("a fresh audit reads the stated row, awaiting-merge 'not built' and never 0
   const { items } = row(cleanerWith(sample()));
   assert.equal(items.length, 1);
   assert.equal(items[0].verdict, "working");
-  assert.equal(items[0].what, "disk 36.9G free · worktrees: awaiting-merge not built · Tier B 71 · stale-lock 54 (audit 3m)");
+  // the lane fields (#463) follow the audit text; this state dir has no registry, so lanes read unknown and free is statfs now
+  assert.match(items[0].what, /^disk 36\.9G free · worktrees: awaiting-merge not built · Tier B 71 · stale-lock 54 \(audit 3m\) · lanes unknown · free \d+\.\dG$/);
 });
 
 test("a null Tier B and stale-lock read 'not built' too; a real 0 stays 0", () => {
@@ -94,8 +95,31 @@ test("with free_kb absent the free figure falls back to statfs, and says unknown
 test("`propagate glance` prints the whole cleaner row on its own line, and nothing for a cleaner that is not configured", async () => {
   const lines = [];
   await glanceCmd(["--no-write", "--no-color"], { stateDirPath: tmp(), now: NOW, cleanerDir: cleanerWith(sample()), queueDir: null, color: false, out: (s) => lines.push(s) });
-  assert.ok(lines.includes("cleaner: disk 36.9G free · worktrees: awaiting-merge not built · Tier B 71 · stale-lock 54 (audit 3m)"), lines.join("\n"));
+  // #463: the row now ends with the lane fields; this state dir has no registry yet, so lanes read "unknown" (never 0).
+  assert.ok(lines.some((l) => /^cleaner: disk 36\.9G free · worktrees: awaiting-merge not built · Tier B 71 · stale-lock 54 \(audit 3m\) · lanes unknown · free \d+\.\dG$/.test(l)), lines.join("\n"));
   const none = [];
   await glanceCmd(["--no-write", "--no-color"], { stateDirPath: tmp(), now: NOW, queueDir: null, color: false, out: (s) => none.push(s) });
   assert.equal(none.some((l) => l.startsWith("cleaner:")), false);
+});
+
+// ── the lane fields (#463) ───────────────────────────────────────────────────────────────────────────────────────
+
+import { registerLane, liveDir } from "../../lib/lanes/live.mjs";
+
+test("the cleaner row gains `lanes <heavy>/<cap>` (+N stale) and `free` from statfs now; unknown is unknown, never 0", () => {
+  const dir = cleanerWith(sample());
+  const state = mkdtempSync(path.join(tmpdir(), "glance-lanes-"));
+  const at = (ms) => new Date(NOW - ms);
+  registerLane(state, { agent_id: "h1", agent_type: "general-purpose" }, at(600000));
+  registerLane(state, { agent_id: "h2", agent_type: "general-purpose" }, at(300000));
+  registerLane(state, { agent_id: "l1", agent_type: "Explore" }, at(300000));
+  registerLane(state, { agent_id: "s1", agent_type: "general-purpose" }, at(9 * 3600000));
+  const statfs = () => ({ bavail: 33 * 1048576, bsize: 1024 });
+  const r = cleanerRow({ cleanerDir: dir, now: NOW, statfs, lanesDir: liveDir(state), maxHeavy: 3 });
+  assert.match(r.working.what, / · lanes 2\/3 \(\+1 stale\) · free 33\.0G$/);
+  const none = cleanerRow({ cleanerDir: dir, now: NOW, statfs: () => { throw new Error("x"); }, lanesDir: path.join(state, "absent"), maxHeavy: 3 });
+  assert.match(none.working.what, / · lanes unknown · free unknown$/);
+  assert.equal(/lanes 0/.test(none.working.what), false);
+  const off = cleanerRow({ cleanerDir: dir, now: NOW, statfs });
+  assert.equal(/lanes/.test(off.working.what), false, "no lanesDir keeps the old row");
 });
