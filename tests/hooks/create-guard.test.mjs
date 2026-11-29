@@ -92,6 +92,36 @@ test("gh project item-add and a non-gh command are allowed untouched", () => {
   assert.deepEqual(decide({ tool_name: "Edit", tool_input: {} }, { api }), { deny: false });
 });
 
+// ---- multi-create and flag scope (propagate#482) ----
+const CREATE2 = (b1, b2, repo2 = "fake-owner/fake-repo2") => `gh issue create -R fake-owner/fake-repo --title first --body "${b1}" && gh issue create -R ${repo2} --title second --body "${b2}"`;
+
+test("two creates, the second lacking size: is denied, naming the second", () => {
+  const d = decide(bash(CREATE2("size: M\npriority: P1", "priority: P1")), { api: preApi({ boards: [BOARD] }) });
+  assert.equal(d.deny, true);
+  assert.match(d.reason, /fake-owner\/fake-repo2 .*\(create 2, --title second\) lacks a `size:/);
+  assert.doesNotMatch(d.reason, /create 1/);
+});
+
+test("two creates both carrying the lines are allowed", () => {
+  assert.deepEqual(decide(bash(CREATE2("size: M\npriority: P1", "size: S\npriority: P2")), { api: preApi({ boards: [BOARD] }) }), { deny: false });
+});
+
+test("a heredoc body in the first create does not leak its lines into the second", () => {
+  const cmd = "gh issue create -R fake-owner/fake-repo --title one --body \"$(cat <<'EOF'\nsize: S\npriority: P0\nEOF\n)\"\ngh issue create -R fake-owner/fake-repo --title two --body \"nothing\"";
+  const d = decide(bash(cmd), { api: preApi({ boards: [BOARD] }) });
+  assert.equal(d.deny, true);
+  assert.match(d.reason, /create 2, --title two/);
+});
+
+test("a gh api -F x=y segment before a create raises no body-file warning", () => {
+  const cmd = `gh api repos/fake-owner/fake-repo -F x=y && ${CREATE("size: M\npriority: P1")}`;
+  assert.deepEqual(decide(bash(cmd), { api: preApi({ boards: [BOARD] }, { readFile: () => { throw new Error("must not read"); } }) }), { deny: false });
+  const cmd2 = `gh api repos/fake-owner/fake-repo -F id=$(gh x) ; ${CREATE("x")}`;
+  const d = decide(bash(cmd2), { api: preApi({ boards: [BOARD] }) });
+  assert.equal(d.deny, true);
+  assert.equal(d.warn, undefined);
+});
+
 // ---- POST ----
 const URL1 = "https://github.com/fake-owner/fake-repo/issues/7";
 const post = (command, stdout = `${URL1}\n`) => bash(command, { hook_event_name: "PostToolUse", tool_response: { stdout } });
@@ -119,6 +149,31 @@ test("PostToolUse success: addItem once per linked board, setFields gets Status/
   assert.equal(calls.set.length, 2);
   assert.deepEqual(calls.set[0][3], { Status: "Backlog", Size: "M", Priority: "P1", Goal: "G3", Model: "Sonnet" });
   assert.match(r.context, /board 901: set Status=Backlog, Size=M, Priority=P1, Goal=G3, Model=Sonnet/);
+});
+
+test("two creates in one command, two board-linked repos: both are added and set", async () => {
+  const U2 = "https://github.com/fake-owner/fake-repo2/issues/8";
+  const { api, calls } = postApi({
+    linkedBoards: (o, n) => ({ boards: [n === "fake-repo2" ? { number: 902, title: "b", owner: "fake-owner" } : BOARD] }),
+    ghJson: (args) => ({ id: args[1].includes("fake-repo2") ? 666 : 555, body: "", type: null }),
+  });
+  const cmd = CREATE2("size: M\npriority: P1", "size: XL\npriority: P0", "fake-owner/fake-repo2");
+  const r = await settle(post(cmd, `${URL1}\n${U2}\n`), { api, defaults: DEFAULTS });
+  assert.deepEqual(calls.add, [["fake-owner", 901, 555], ["fake-owner", 902, 666]]);
+  assert.equal(calls.set.length, 2);
+  assert.equal(calls.set[0][3].Size, "M");
+  assert.equal(calls.set[1][3].Size, "XL");
+  assert.match(r.context, /fake-repo#7: board 901.*fake-repo2#8: board 902/);
+});
+
+test("two creates: one board write failing warns and the other still proceeds", async () => {
+  const U2 = "https://github.com/fake-owner/fake-repo/issues/8";
+  const { api, calls } = postApi({ addItem: (o, n, id) => { if (id === 555) throw new Error("HTTP 502"); calls.add.push([o, n, id]); return "i"; }, ghJson: (args) => ({ id: args[1].endsWith("/7") ? 555 : 777, body: "", type: null }) });
+  const r = await settle(post(CREATE2("size: M\npriority: P1", "size: S\npriority: P2", "fake-owner/fake-repo"), `${URL1}\n${U2}\n`), { api, defaults: DEFAULTS });
+  assert.match(r.context, /WARNING fake-owner\/fake-repo#7: board 901: the issue was NOT added \(HTTP 502\)/);
+  assert.equal(calls.add.length, 1);
+  assert.equal(calls.set.length, 1);
+  assert.match(r.context, /fake-repo#8: board 901: set/);
 });
 
 test("a goal: line not allowed by goalsFor falls back to Parked", async () => {
