@@ -39,7 +39,7 @@ function sandbox() {
   return { root, cleanup: () => rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }) };
 }
 
-test("a changed file given by REALPATH resolves against a workspace held by its symlinked path", () => {
+test("a changed file given by REALPATH resolves against a workspace held by its symlinked path", { tags: ["component"] }, () => {
   const s = sandbox();
   try {
     // `real/ws` is the workspace; `link` is a symlink to `real`. Discovery walked in via
@@ -63,7 +63,7 @@ test("a changed file given by REALPATH resolves against a workspace held by its 
   }
 });
 
-test("NEGATIVE CONTROL: a file genuinely outside every workspace still resolves to null", () => {
+test("NEGATIVE CONTROL: a file genuinely outside every workspace still resolves to null", { tags: ["component"] }, () => {
   // Without this, the test above could be satisfied by a fallback that matches anything,
   // which would make the gate fire on unrelated files instead of not firing at all —
   // trading a silent miss for a noisy false positive.
@@ -79,7 +79,7 @@ test("NEGATIVE CONTROL: a file genuinely outside every workspace still resolves 
   }
 });
 
-test("the lexical case still wins, unchanged — no realpath is consulted when it matches", () => {
+test("the lexical case still wins, unchanged — no realpath is consulted when it matches", { tags: ["component"] }, () => {
   // Strategy order is load-bearing. N32's fix translates real -> link and must keep
   // running before any realpath comparison, or a markered symlink inside a workspace
   // starts resolving to its real path and lands outside the sidecar's namespace.

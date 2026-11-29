@@ -34,19 +34,19 @@ function row(state) {
   };
 }
 
-test("the floor: the table covers the states and every disposition", () => {
+test("the floor: the table covers the states and every disposition", { tags: ["component"] }, () => {
   // A parity test over an empty population passes by matching nothing.
   assert.ok(STATES.length >= 4);
   assert.ok(DISPOSITIONS.length >= 8, `only ${DISPOSITIONS.length} dispositions — the loop below has gone blind`);
 });
 
-test("DIVERGED accepts only both-reconciled", () => {
+test("DIVERGED accepts only both-reconciled", { tags: ["component"] }, () => {
   const a = allowedDispositions(row("DIVERGED"), []);
   assert.deepEqual(a.allowed, ["both-reconciled"]);
   assert.deepEqual(a.viaOutOfOrder, []);
 });
 
-test("a blocked non-DIVERGED edge accepts only the GUARD_EXEMPT set; the rest are the --out-of-order route", () => {
+test("a blocked non-DIVERGED edge accepts only the GUARD_EXEMPT set; the rest are the --out-of-order route", { tags: ["component"] }, () => {
   const a = allowedDispositions(row("DRIFTED"), [BLOCKER]);
   assert.deepEqual([...a.allowed].sort(), [...GUARD_EXEMPT].sort());
   assert.ok(a.blocked);
@@ -55,19 +55,19 @@ test("a blocked non-DIVERGED edge accepts only the GUARD_EXEMPT set; the rest ar
   assert.ok(!a.viaOutOfOrder.includes("both-reconciled"), "refused by the DIVERGED pairing, not by ordering");
 });
 
-test("a DIVERGED edge that is also blocked reaches both-reconciled only via --out-of-order", () => {
+test("a DIVERGED edge that is also blocked reaches both-reconciled only via --out-of-order", { tags: ["component"] }, () => {
   const a = allowedDispositions(row("DIVERGED"), [BLOCKER]);
   assert.deepEqual(a.allowed, []);
   assert.deepEqual(a.viaOutOfOrder, ["both-reconciled"]);
 });
 
-test("baselined is offered wherever verify accepts it, and wontfix/baselined require a reason", () => {
+test("baselined is offered wherever verify accepts it, and wontfix/baselined require a reason", { tags: ["component"] }, () => {
   const a = allowedDispositions(row("DRIFTED"), []);
   assert.ok(a.allowed.includes("baselined"));
   assert.deepEqual([...a.needsReason].sort(), ["baselined", "wontfix"]);
 });
 
-test("PARITY: states x blocked x dispositions — pure fn, queue, and both UI gates agree in every cell", () => {
+test("PARITY: states x blocked x dispositions — pure fn, queue, and both UI gates agree in every cell", { tags: ["component"] }, () => {
   let cells = 0;
   for (const state of STATES) {
     for (const blocked of [false, true]) {
@@ -104,20 +104,20 @@ test("PARITY: states x blocked x dispositions — pure fn, queue, and both UI ga
   assert.equal(cells, STATES.length * 2 * VERIFY_DISPOSITIONS.length, "every cell was visited");
 });
 
-test("a queue row with no worklist entry is not silently treated as blocked or unblocked-and-verified", () => {
+test("a queue row with no worklist entry is not silently treated as blocked or unblocked-and-verified", { tags: ["component"] }, () => {
   const [item] = buildQueue([row("DRIFTED")], new Map(), {});
   assert.equal(item.blocked, null);
   assert.match(item.orderMissing, /no worklist/);
 });
 
-test("verifyCommand always selects with --edge, never --glob, and quotes the reason as one argument", () => {
+test("verifyCommand always selects with --edge, never --glob, and quotes the reason as one argument", { tags: ["component"] }, () => {
   const cmd = verifyCommand({ edge: "abc12345", disposition: "wontfix", reason: `it's "quoted" $HOME \`x\`` });
   assert.match(cmd, /^propagate verify --edge abc12345 --disposition wontfix --reason '/);
   assert.doesNotMatch(cmd, /--glob/);
   assert.equal(shellQuote("a'b"), `'a'\\''b'`);
 });
 
-test("the DIVERGED refusal keeps its warning AND prints the corrected command", () => {
+test("the DIVERGED refusal keeps its warning AND prints the corrected command", { tags: ["component"] }, () => {
   const msg = divergedRefusal({ edge_id: "dead0001", state: "DIVERGED" }, "propagated");
   assert.match(msg, /a human must look at both sides first/);
   assert.match(msg, /propagate verify --edge dead0001 --disposition both-reconciled --reason '/);

@@ -100,7 +100,7 @@ function priorRollupState(inputs = {}) {
 // computeDiff — (a) the STATE-based facts (fileStale/handEdited/artifactExists)
 // ─────────────────────────────────────────────────────────────────────────
 
-test("first run, but the on-disk file is fully current: zero ecosystem lines", () => {
+test("first run, but the on-disk file is fully current: zero ecosystem lines", { tags: ["integration"] }, () => {
   const snapshot = baseSnapshot({ rollup: rollupSnap({ inputs: { a: "hash1" }, artifactExists: true }) });
   const diff = computeDiff(snapshot, null);
   assert.equal(diff.firstRun, true);
@@ -109,14 +109,14 @@ test("first run, but the on-disk file is fully current: zero ecosystem lines", (
   assert.deepEqual(diff.ecosystemLines, []);
 });
 
-test("artifact does not exist yet: reported regardless of firstRun (state-based, not diff-based)", () => {
+test("artifact does not exist yet: reported regardless of firstRun (state-based, not diff-based)", { tags: ["integration"] }, () => {
   const snapshot = baseSnapshot({ rollup: rollupSnap({ artifactExists: false, fileStale: true }) });
   const diff = computeDiff(snapshot, null);
   assert.equal(diff.fileStale, true);
   assert.ok(diff.ecosystemLines.some((l) => l.includes("does not exist yet")));
 });
 
-test("hand-edited file is reported distinctly from a plain-stale one", () => {
+test("hand-edited file is reported distinctly from a plain-stale one", { tags: ["integration"] }, () => {
   const snapshot = baseSnapshot({ rollup: rollupSnap({ artifactExists: true, handEdited: true, fileStale: true }) });
   const diff = computeDiff(snapshot, priorRollupState({}));
   assert.equal(diff.handEdited, true);
@@ -124,7 +124,7 @@ test("hand-edited file is reported distinctly from a plain-stale one", () => {
   assert.ok(!diff.ecosystemLines.some((l) => l.includes("is stale —")), "hand-edited message must win over the generic stale message");
 });
 
-test("stale-but-not-hand-edited file gets the plain stale message", () => {
+test("stale-but-not-hand-edited file gets the plain stale message", { tags: ["integration"] }, () => {
   const snapshot = baseSnapshot({ rollup: rollupSnap({ artifactExists: true, handEdited: false, fileStale: true }) });
   const diff = computeDiff(snapshot, priorRollupState({}));
   assert.equal(diff.fileStale, true);
@@ -132,7 +132,7 @@ test("stale-but-not-hand-edited file gets the plain stale message", () => {
   assert.ok(diff.ecosystemLines.some((l) => l.includes("is stale —")));
 });
 
-test("vanished-signal: rollup was available last run and is not now -> explicit failure line, fileStale/handEdited stay null (unknown, never false)", () => {
+test("vanished-signal: rollup was available last run and is not now -> explicit failure line, fileStale/handEdited stay null (unknown, never false)", { tags: ["integration"] }, () => {
   const snapshot = baseSnapshot({ rollup: { available: false, error: "derivation boom" } });
   const prior = { ...emptyPriorLedgers, rollup: priorRollupState({ a: "hash1" }) };
   const diff = computeDiff(snapshot, prior);
@@ -141,7 +141,7 @@ test("vanished-signal: rollup was available last run and is not now -> explicit 
   assert.ok(diff.ecosystemLines.some((l) => l.includes("!! ecosystem rollup unavailable: derivation boom")));
 });
 
-test("missing snapshot.rollup entirely does not crash computeDiff (older/synthetic snapshots)", () => {
+test("missing snapshot.rollup entirely does not crash computeDiff (older/synthetic snapshots)", { tags: ["integration"] }, () => {
   const snapshot = baseSnapshot();
   const diff = computeDiff(snapshot, emptyPriorLedgers);
   assert.deepEqual(diff.ecosystemLines, []);
@@ -159,7 +159,7 @@ test("missing snapshot.rollup entirely does not crash computeDiff (older/synthet
 // gaining state) and hash -> UNREADABLE.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("probe comes online with no prior rollup baseline: states it once, no full diff", () => {
+test("probe comes online with no prior rollup baseline: states it once, no full diff", { tags: ["integration"] }, () => {
   const snapshot = baseSnapshot({
     rollup: rollupSnap({ inputs: { "A/STATE.md": "hash1", "B/STATE.md": "hash2" } }),
   });
@@ -168,7 +168,7 @@ test("probe comes online with no prior rollup baseline: states it once, no full 
   assert.ok(diff.ecosystemLines.some((l) => /ecosystem rollup online: 2 tracked input/.test(l)));
 });
 
-test("no change: identical input maps produce zero transitions", () => {
+test("no change: identical input maps produce zero transitions", { tags: ["integration"] }, () => {
   const inputs = { "A/STATE.md": "hash1" };
   const snapshot = baseSnapshot({ rollup: rollupSnap({ inputs }) });
   const diff = computeDiff(snapshot, { ...emptyPriorLedgers, rollup: priorRollupState(inputs) });
@@ -179,7 +179,7 @@ test("no change: identical input maps produce zero transitions", () => {
   assert.deepEqual(diff.ecosystemLines, []);
 });
 
-test("ABSENT -> hash: a workspace gaining state is reported as appeared", () => {
+test("ABSENT -> hash: a workspace gaining state is reported as appeared", { tags: ["integration"] }, () => {
   const before = { "A/STATE.md": "ABSENT" };
   const after = { "A/STATE.md": "newhash1" };
   const snapshot = baseSnapshot({ rollup: rollupSnap({ inputs: after }) });
@@ -189,7 +189,7 @@ test("ABSENT -> hash: a workspace gaining state is reported as appeared", () => 
   assert.ok(diff.ecosystemLines.some((l) => l === "+ A/STATE.md (newhash1)"));
 });
 
-test("hash -> ABSENT: a workspace's state file disappearing is reported as vanished", () => {
+test("hash -> ABSENT: a workspace's state file disappearing is reported as vanished", { tags: ["integration"] }, () => {
   const before = { "A/STATE.md": "hash1" };
   const after = { "A/STATE.md": "ABSENT" };
   const snapshot = baseSnapshot({ rollup: rollupSnap({ inputs: after }) });
@@ -199,7 +199,7 @@ test("hash -> ABSENT: a workspace's state file disappearing is reported as vanis
   assert.ok(diff.ecosystemLines.some((l) => l === "- A/STATE.md (was hash1)"));
 });
 
-test("hash -> different hash: a plain content edit is reported as changed", () => {
+test("hash -> different hash: a plain content edit is reported as changed", { tags: ["integration"] }, () => {
   const before = { "A/STATE.md": "hash1" };
   const after = { "A/STATE.md": "hash2" };
   const snapshot = baseSnapshot({ rollup: rollupSnap({ inputs: after }) });
@@ -209,7 +209,7 @@ test("hash -> different hash: a plain content edit is reported as changed", () =
   assert.ok(diff.ecosystemLines.some((l) => l === "~ A/STATE.md (hash1 -> hash2)"));
 });
 
-test("hash -> UNREADABLE: a file that stops being readable is becameUnreadable, not changed", () => {
+test("hash -> UNREADABLE: a file that stops being readable is becameUnreadable, not changed", { tags: ["integration"] }, () => {
   const before = { "A/STATE.md": "hash1" };
   const after = { "A/STATE.md": "UNREADABLE:EACCES" };
   const snapshot = baseSnapshot({ rollup: rollupSnap({ inputs: after }) });
@@ -220,7 +220,7 @@ test("hash -> UNREADABLE: a file that stops being readable is becameUnreadable, 
   assert.ok(diff.ecosystemLines.some((l) => l === "! A/STATE.md became unreadable (hash1 -> UNREADABLE:EACCES)"));
 });
 
-test("UNREADABLE -> hash: recovering from unreadable is reported as changed, per compareInputs' own contract", () => {
+test("UNREADABLE -> hash: recovering from unreadable is reported as changed, per compareInputs' own contract", { tags: ["integration"] }, () => {
   const before = { "A/STATE.md": "UNREADABLE:EACCES" };
   const after = { "A/STATE.md": "hash1" };
   const snapshot = baseSnapshot({ rollup: rollupSnap({ inputs: after }) });
@@ -230,7 +230,7 @@ test("UNREADABLE -> hash: recovering from unreadable is reported as changed, per
   assert.deepEqual(diff.becameUnreadable, []);
 });
 
-test("multiple simultaneous transitions across different keys are all reported, not just the first", () => {
+test("multiple simultaneous transitions across different keys are all reported, not just the first", { tags: ["integration"] }, () => {
   const before = { a: "h1", b: "h2", c: "h3", d: "ABSENT" };
   const after = { a: "h1", b: "h2x", c: "ABSENT", d: "h4" };
   const snapshot = baseSnapshot({ rollup: rollupSnap({ inputs: after }) });
@@ -245,7 +245,7 @@ test("multiple simultaneous transitions across different keys are all reported, 
 // formatDigest — rendering + quiet-day participation
 // ─────────────────────────────────────────────────────────────────────────
 
-test("formatDigest renders an ECOSYSTEM section with one changed and one appeared input", () => {
+test("formatDigest renders an ECOSYSTEM section with one changed and one appeared input", { tags: ["integration"] }, () => {
   const before = { "A/STATE.md": "hash1", "B/STATE.md": "hash2" };
   const after = { "A/STATE.md": "hash1x", "B/STATE.md": "hash2", "C/STATE.md": "hash3" };
   const snapshot = baseSnapshot({ rollup: rollupSnap({ inputs: after }) });
@@ -256,7 +256,7 @@ test("formatDigest renders an ECOSYSTEM section with one changed and one appeare
   assert.match(text, /\+ C\/STATE\.md \(hash3\)/);
 });
 
-test("formatDigest stays quiet (no ECOSYSTEM section, quiet-day line) when the file is current and nothing changed", () => {
+test("formatDigest stays quiet (no ECOSYSTEM section, quiet-day line) when the file is current and nothing changed", { tags: ["integration"] }, () => {
   const inputs = { "A/STATE.md": "hash1" };
   const snapshot = baseSnapshot({ rollup: rollupSnap({ inputs, artifactExists: true, fileStale: false, handEdited: false }) });
   const diff = computeDiff(snapshot, { ...emptyPriorLedgers, rollup: priorRollupState(inputs) });
@@ -265,7 +265,7 @@ test("formatDigest stays quiet (no ECOSYSTEM section, quiet-day line) when the f
   assert.match(text, /no change/);
 });
 
-test("formatDigest renders the hand-edited line when the artifact was edited by hand", () => {
+test("formatDigest renders the hand-edited line when the artifact was edited by hand", { tags: ["integration"] }, () => {
   const inputs = { "A/STATE.md": "hash1" };
   const snapshot = baseSnapshot({ rollup: rollupSnap({ inputs, artifactExists: true, handEdited: true, fileStale: true }) });
   const diff = computeDiff(snapshot, { ...emptyPriorLedgers, rollup: priorRollupState(inputs) });
@@ -285,7 +285,7 @@ test("formatDigest renders the hand-edited line when the artifact was edited by 
 // catch").
 // ─────────────────────────────────────────────────────────────────────────
 
-test("source: digest.mjs contains no writeFileSync call anywhere", () => {
+test("source: digest.mjs contains no writeFileSync call anywhere", { tags: ["integration"] }, () => {
   // digest.mjs uses ONLY the async fs/promises `writeFile` (for its own
   // digest-state file and DAILY.md, both via atomic temp+rename) — never the
   // synchronous `writeFileSync` cli/rollup.mjs uses for ECOSYSTEM.md.
@@ -295,7 +295,7 @@ test("source: digest.mjs contains no writeFileSync call anywhere", () => {
   assert.equal(DIGEST_SRC.match(/writeFileSync\(/g), null, "digest.mjs must never call writeFileSync");
 });
 
-test("source: digest.mjs has exactly its two known writeFile() call sites, and neither targets an artifact/ECOSYSTEM path", () => {
+test("source: digest.mjs has exactly its two known writeFile() call sites, and neither targets an artifact/ECOSYSTEM path", { tags: ["integration"] }, () => {
   const matches = DIGEST_SRC.match(/writeFile\([^)]*\)/g) || [];
   assert.equal(matches.length, 2, `expected exactly 2 writeFile() call sites (digest-state + DAILY.md), found ${matches.length}: ${JSON.stringify(matches)}`);
   for (const m of matches) {
@@ -304,7 +304,7 @@ test("source: digest.mjs has exactly its two known writeFile() call sites, and n
   }
 });
 
-test("source: rollupSnapshot() never calls renderRollup and then writes — it only calls it to hash", () => {
+test("source: rollupSnapshot() never calls renderRollup and then writes — it only calls it to hash", { tags: ["integration"] }, () => {
   // Extract rollupSnapshot()'s own body textually (from its declaration to
   // the next top-level `function` declaration) and assert no write-shaped
   // call appears inside it at all.
@@ -346,7 +346,7 @@ function runRollupSnapshotInSubprocess(searchRoot) {
   });
 }
 
-test("real execution: rollupSnapshot() against an artifact-absent fixture leaves ECOSYSTEM.md absent", async () => {
+test("real execution: rollupSnapshot() against an artifact-absent fixture leaves ECOSYSTEM.md absent", { tags: ["integration"] }, async () => {
   const searchRoot = await scopedRoot();
   try {
     const artifact = path.join(searchRoot, "ECOSYSTEM.md");
@@ -367,7 +367,7 @@ test("real execution: rollupSnapshot() against an artifact-absent fixture leaves
   }
 });
 
-test("real execution: rollupSnapshot() against a pre-existing hand-edited ECOSYSTEM.md leaves it byte-identical", async () => {
+test("real execution: rollupSnapshot() against a pre-existing hand-edited ECOSYSTEM.md leaves it byte-identical", { tags: ["integration"] }, async () => {
   const searchRoot = await scopedRoot();
   try {
     const artifact = path.join(searchRoot, "ECOSYSTEM.md");

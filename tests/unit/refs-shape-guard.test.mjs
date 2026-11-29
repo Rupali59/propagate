@@ -79,7 +79,7 @@ const FLAT = {
 /** Neither: a version nobody wrote, with no projects map. */
 const FUTURE = { schema_version: 99, captured_at: "2026-09-28T00:00:00Z" };
 
-test("a V1 snapshot is refused, and the message says how to convert it", () => {
+test("a V1 snapshot is refused, and the message says how to convert it", { tags: ["unit"] }, () => {
   assert.throws(
     () => diffSnapshots(V1, VALID),
     /refusing to diff the previous snapshot[\s\S]*v1 snapshot[\s\S]*migrate-refs/,
@@ -87,7 +87,7 @@ test("a V1 snapshot is refused, and the message says how to convert it", () => {
   );
 });
 
-test("a FLAT single-repo snapshot is refused — the shape that actually cost rows", () => {
+test("a FLAT single-repo snapshot is refused — the shape that actually cost rows", { tags: ["unit"] }, () => {
   // This is G26 exactly: 36 refs read as zero, 4 spurious `created` events.
   assert.throws(
     () => diffSnapshots(FLAT, VALID),
@@ -96,7 +96,7 @@ test("a FLAT single-repo snapshot is refused — the shape that actually cost ro
   );
 });
 
-test("an unrecognised version is refused and the version is NAMED", () => {
+test("an unrecognised version is refused and the version is NAMED", { tags: ["unit"] }, () => {
   assert.throws(
     () => diffSnapshots(FUTURE, VALID),
     /schema_version 99 and has no projects map/,
@@ -104,7 +104,7 @@ test("an unrecognised version is refused and the version is NAMED", () => {
   );
 });
 
-test("the three hints are DIFFERENT — one message for three causes helps nobody", () => {
+test("the three hints are DIFFERENT — one message for three causes helps nobody", { tags: ["unit"] }, () => {
   const msg = (prev) => {
     try { diffSnapshots(prev, VALID); return null; } catch (e) { return e.message; }
   };
@@ -115,14 +115,14 @@ test("the three hints are DIFFERENT — one message for three causes helps nobod
   assert.notEqual(a, c);
 });
 
-test("the NEXT snapshot is guarded too, not only the previous one", () => {
+test("the NEXT snapshot is guarded too, not only the previous one", { tags: ["unit"] }, () => {
   // Two call sites, and a guard applied to one argument is the shape
   // rule:safety-flag-needs-a-test is about: one path gated, one not.
   assert.throws(() => diffSnapshots(VALID, V1), /refusing to diff the next snapshot/);
   assert.throws(() => diffSnapshots(VALID, FLAT), /the next snapshot/);
 });
 
-test("REFUSING EMITS NOTHING — the whole point, asserted on the effect", () => {
+test("REFUSING EMITS NOTHING — the whole point, asserted on the effect", { tags: ["unit"] }, () => {
   // The stake is not the error, it is that no events are produced. A guard that
   // threw AFTER pushing rows would satisfy every assertion above.
   for (const [label, prev] of [["v1", V1], ["flat", FLAT], ["future", FUTURE]]) {
@@ -136,7 +136,7 @@ test("REFUSING EMITS NOTHING — the whole point, asserted on the effect", () =>
   }
 });
 
-test("a null previous snapshot is ALLOWED — a first run is a baseline, not a foreign shape", () => {
+test("a null previous snapshot is ALLOWED — a first run is a baseline, not a foreign shape", { tags: ["unit"] }, () => {
   // The negative control that matters most: if the guard refused null, every
   // first run would fail and the fix would be to delete the guard.
   const ev = diffSnapshots(null, VALID);
@@ -144,12 +144,12 @@ test("a null previous snapshot is ALLOWED — a first run is a baseline, not a f
   assert.deepEqual(ev.map((e) => e.type), ["baseline"]);
 });
 
-test("two valid snapshots pass — if this failed the guard would refuse everything", () => {
+test("two valid snapshots pass — if this failed the guard would refuse everything", { tags: ["unit"] }, () => {
   const ev = diffSnapshots(VALID, VALID);
   assert.deepEqual(ev, [], "identical valid snapshots produce no events and no error");
 });
 
-test("schema_version 2 with NO projects map is refused, not treated as empty", () => {
+test("schema_version 2 with NO projects map is refused, not treated as empty", { tags: ["unit"] }, () => {
   // The subtle one: the right version number is not enough. A truncated write
   // that lost `projects` would otherwise read as "every ref was pruned".
   const truncated = { ...VALID, projects: undefined };

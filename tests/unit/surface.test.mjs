@@ -67,7 +67,7 @@ const item = (o = {}) => ({
 
 // ── RULE 1 · a zero over nothing is not a pass ─────────────────────────────
 
-test("toneFor CANNOT return ok without a real denominator", () => {
+test("toneFor CANNOT return ok without a real denominator", { tags: ["unit"] }, () => {
   // The N87 defect as a type constraint: `0 actionable of 0 declared` rendered
   // green, so an unscanned tree and a clean tree were indistinguishable.
   assert.equal(toneFor(0, { denominator: 1003 }), "ok");
@@ -76,7 +76,7 @@ test("toneFor CANNOT return ok without a real denominator", () => {
   assert.equal(toneFor(0, {}), "unknown", "an omitted denominator is not an implicit pass");
 });
 
-test("COLOUR MUST BE EARNED — a non-zero count is neutral unless a threshold is named", () => {
+test("COLOUR MUST BE EARNED — a non-zero count is neutral unless a threshold is named", { tags: ["unit"] }, () => {
   // It used to default to warnAt:1, so ANY non-zero count went amber. Measured
   // on the live tree that painted 6 of 9 rows amber, which means the colour was
   // answering "is this greater than zero" — the question the number beside it
@@ -93,7 +93,7 @@ test("COLOUR MUST BE EARNED — a non-zero count is neutral unless a threshold i
   assert.equal(toneFor(0, { denominator: 10 }), "ok");
 });
 
-test("drift goes amber on OVERDUE work, not on having any", () => {
+test("drift goes amber on OVERDUE work, not on having any", { tags: ["unit"] }, () => {
   const fresh = buildEdgeRows(queueOf([item({ lastDays: 1 }), item({ edge_id: "b", lastDays: 2 })]), { now: NOW })[0];
   assert.equal(fresh.tone, "none", "48 actionable with nothing stale is not an alarm");
 
@@ -101,12 +101,12 @@ test("drift goes amber on OVERDUE work, not on having any", () => {
   assert.equal(stale.tone, "warn", "one edge unjudged for 40 days IS");
 });
 
-test("a register row is never coloured for merely having entries", () => {
+test("a register row is never coloured for merely having entries", { tags: ["unit"] }, () => {
   const rows = buildRegisterRows({ totals: { hot: { issues: 999 }, rotatable: { issues: 1 } } }, null);
   assert.equal(rows.find((r) => r.key === "issues").tone, "none");
 });
 
-test("gotchas are neutral, and amber ONLY when nothing in them can fire", () => {
+test("gotchas are neutral, and amber ONLY when nothing in them can fire", { tags: ["unit"] }, () => {
   // Green asserted "this is good" because one entry had a trigger, which is not
   // an achievement. rule:every-project-carries-gotchas says most gotchas have no
   // mechanical trigger by design.
@@ -116,7 +116,7 @@ test("gotchas are neutral, and amber ONLY when nothing in them can fire", () => 
   assert.equal(none.find((r) => r.key === "gotchas").tone, "warn", "a corpus that can never fire is documented and not delivered");
 });
 
-test("doctor's warns are COUNTED but not coloured; only a fail is", () => {
+test("doctor's warns are COUNTED but not coloured; only a fail is", { tags: ["unit"] }, () => {
   // doctor grades 355 things `warn` tree-wide. Mirroring that onto this card
   // paints most of it amber and says nothing, so the count is printed and the
   // hue is withheld.
@@ -128,7 +128,7 @@ test("doctor's warns are COUNTED but not coloured; only a fail is", () => {
   assert.equal(failing.tone, "fail");
 });
 
-test("exactly ONE thing is coloured red on a card with one failing check", () => {
+test("exactly ONE thing is coloured red on a card with one failing check", { tags: ["unit"] }, () => {
   // The read order the design asked for and the implementation did not deliver.
   const s = buildSurface({
     queue: queueOf([item({ lastDays: 1 })]),
@@ -145,7 +145,7 @@ test("exactly ONE thing is coloured red on a card with one failing check", () =>
 
 // ── the hub / workspace line ───────────────────────────────────────────────
 
-test("sideOf puts contracts in the hub and everything else in its workspace", () => {
+test("sideOf puts contracts in the hub and everything else in its workspace", { tags: ["unit"] }, () => {
   // docs/HUB-AND-WORKSPACE.md: the hub owns contracts, workspaces own instances.
   const R = "/h/";
   assert.equal(sideOf("/h/rules/tool-priority.md", R), "hub");
@@ -157,7 +157,7 @@ test("sideOf puts contracts in the hub and everything else in its workspace", ()
   assert.equal(sideOf("/h/propagate/lib/report/surface.mjs", R), "propagate", "code is an instance");
 });
 
-test("boundarySplit separates the edges that CROSS the line", () => {
+test("boundarySplit separates the edges that CROSS the line", { tags: ["unit"] }, () => {
   // A crossing edge is a contract that has not reached its instances — the
   // failure the two-way flow exists to catch, and previously indistinguishable
   // from a typo in one workspace's README.
@@ -176,7 +176,7 @@ test("boundarySplit separates the edges that CROSS the line", () => {
   assert.deepEqual(b.byWorkspace, { Tathya: 2, Keerti: 1 });
 });
 
-test("the crossing count reaches the card", () => {
+test("the crossing count reaches the card", { tags: ["unit"] }, () => {
   const row = buildEdgeRows(
     { items: [{ edge_id: "a", state: "DRIFTED", source: "/h/rules/a.md", downstream: "/h/Tathya/b.md", last: null }],
       summary: { total: 1, byState: { DRIFTED: 1 } }, declared: 1, expanded: 1 },
@@ -186,12 +186,12 @@ test("the crossing count reaches the card", () => {
   assert.ok(row.extra.some((e) => /cross hub/.test(e)), "and it is visible, not merely carried");
 });
 
-test("an empty queue over a real population is ok; over nothing it is unknown", () => {
+test("an empty queue over a real population is ok; over nothing it is unknown", { tags: ["unit"] }, () => {
   assert.equal(buildEdgeRows(queueOf([]))[0].tone, "ok");
   assert.equal(buildEdgeRows(queueOf([], { declared: 0, expanded: 0 }))[0].tone, "unknown");
 });
 
-test("the headline refuses to print 0 when nothing was scanned", () => {
+test("the headline refuses to print 0 when nothing was scanned", { tags: ["unit"] }, () => {
   const clean = buildSurface({ queue: queueOf([]), now: NOW });
   assert.equal(clean.headline.value, 0);
   assert.equal(clean.headline.tone, "ok");
@@ -202,7 +202,7 @@ test("the headline refuses to print 0 when nothing was scanned", () => {
   assert.match(unscanned.headline.label, /nothing scanned/);
 });
 
-test("ratio never divides by zero and never exceeds 1", () => {
+test("ratio never divides by zero and never exceeds 1", { tags: ["unit"] }, () => {
   assert.equal(ratio(5, 0), null, "no bar and an empty bar must differ");
   assert.equal(ratio(5, null), null);
   assert.equal(ratio(2000, 1000), 1, "a bar cannot overflow its track");
@@ -211,7 +211,7 @@ test("ratio never divides by zero and never exceeds 1", () => {
 
 // ── RULE 2 · declared and expanded are different numbers ───────────────────
 
-test("declared and expanded are carried SEPARATELY, never conflated", () => {
+test("declared and expanded are carried SEPARATELY, never conflated", { tags: ["unit"] }, () => {
   // `reconcile` reports stats.edges 493 and stats.expanded 1003. Three
   // renderers said "of 1003 declared" and all three were wrong (§5).
   const s = buildSurface({ queue: queueOf([item()]), now: NOW });
@@ -219,7 +219,7 @@ test("declared and expanded are carried SEPARATELY, never conflated", () => {
   assert.notEqual(s.edges.declared, s.edges.expanded, "the whole point");
 });
 
-test("the drift bar is measured against EXPANDED, the set the queue is drawn from", () => {
+test("the drift bar is measured against EXPANDED, the set the queue is drawn from", { tags: ["unit"] }, () => {
   const row = buildEdgeRows(queueOf([item(), item({ edge_id: "e2" })]))[0];
   assert.equal(row.ratio, 2 / 1003, "not 2/493 — the actionable set comes from expanded rows");
   assert.deepEqual(row.denominator, { declared: 493, expanded: 1003 });
@@ -227,7 +227,7 @@ test("the drift bar is measured against EXPANDED, the set the queue is drawn fro
 
 // ── RULE 3 · a census states its scope ─────────────────────────────────────
 
-test("gotchaCensus counts two DIFFERENT populations and names its scope", () => {
+test("gotchaCensus counts two DIFFERENT populations and names its scope", { tags: ["unit"] }, () => {
   // `parseEntries` skips any entry with no `**Trigger:**` line, so it returns a
   // strict subset of the `### ` headings. Reporting either as "the" gotcha
   // count without saying which is how N80 happened.
@@ -245,7 +245,7 @@ test("gotchaCensus counts two DIFFERENT populations and names its scope", () => 
   });
 });
 
-test("a discovered-but-unreadable gotcha file is attributed, not swallowed", () => {
+test("a discovered-but-unreadable gotcha file is attributed, not swallowed", { tags: ["unit"] }, () => {
   const deps = {
     sourcesFor: () => ["/w/GOTCHAS.md"],
     parseEntries: () => ({ entries: [], bad: [] }),
@@ -257,7 +257,7 @@ test("a discovered-but-unreadable gotcha file is attributed, not swallowed", () 
   });
 });
 
-test("a gotcha file whose entries can never fire warns, rather than reading as stock", () => {
+test("a gotcha file whose entries can never fire warns, rather than reading as stock", { tags: ["unit"] }, () => {
   const rows = buildRegisterRows({}, { files: 2, entries: 40, triggered: 0, scope: "x" });
   const g = rows.find((r) => r.key === "gotchas");
   assert.equal(g.tone, "warn", "40 entries, none deliverable — documented and not delivered");
@@ -276,7 +276,7 @@ const snap = (sections, extra = {}) => ({
 });
 const sec = (name, o = {}) => ({ name, pass: o.pass ?? 0, warn: o.warn ?? 0, fail: o.fail ?? 0, info: 0, note: 0, entries: [] });
 
-test("a FAILING section outside the curated list still gets a row", () => {
+test("a FAILING section outside the curated list still gets a row", { tags: ["unit"] }, () => {
   // A curated list that can hide a failure is the same defect one level up as a
   // population that excludes its own failures (N87).
   const rows = buildHealthRows(snap([sec("Delivery", { warn: 3 }), sec("Something Nobody Curated", { fail: 2, pass: 9 })]));
@@ -285,12 +285,12 @@ test("a FAILING section outside the curated list still gets a row", () => {
   assert.equal(hidden.tone, "fail");
 });
 
-test("a PASSING section outside the curated list is not rendered — that is just noise", () => {
+test("a PASSING section outside the curated list is not rendered — that is just noise", { tags: ["unit"] }, () => {
   const rows = buildHealthRows(snap([sec("Delivery", { warn: 3 }), sec("Quiet", { pass: 4 })]));
   assert.equal(rows.find((r) => r.key === "Quiet"), undefined);
 });
 
-test("sixteen workspace sections collapse to one row that keeps the scale", () => {
+test("sixteen workspace sections collapse to one row that keeps the scale", { tags: ["unit"] }, () => {
   const ws = [sec("Workspace: A", { pass: 5 }), sec("Workspace: B", { warn: 7, pass: 2 }), sec("Workspace: C", { warn: 1 })];
   const row = buildHealthRows(snap(ws)).find((r) => r.key === "workspaces");
   assert.equal(row.value, 8, "the outstanding count, so the bar reads like every other bar");
@@ -298,7 +298,7 @@ test("sixteen workspace sections collapse to one row that keeps the scale", () =
   assert.match(row.detail, /1 of 3 clean/, "the clean split is still legible");
 });
 
-test("EVERY bar on the card means 'how much is outstanding' — never the reverse", () => {
+test("EVERY bar on the card means 'how much is outstanding' — never the reverse", { tags: ["unit"] }, () => {
   // The first version measured the workspace row as the fraction CLEAN while
   // every other row measured the fraction OUTSTANDING, so one card carried two
   // opposite meanings for the same visual and a fuller bar was the better
@@ -327,7 +327,7 @@ test("EVERY bar on the card means 'how much is outstanding' — never the revers
   }
 });
 
-test("a CLEAN section is labelled with what it has, not with the name of a problem", () => {
+test("a CLEAN section is labelled with what it has, not with the name of a problem", { tags: ["unit"] }, () => {
   // `Backlog  0 warn` labels a healthy row with a defect unit.
   const row = buildHealthRows(snap([sec("Backlog", { pass: 4 })])).find((r) => r.key === "Backlog");
   assert.equal(row.value, 4);
@@ -336,7 +336,7 @@ test("a CLEAN section is labelled with what it has, not with the name of a probl
   assert.equal(row.tone, "ok");
 });
 
-test("the Instruction budget doctor section renders as its own health row, and a failing one is red (plan budget-2)", () => {
+test("the Instruction budget doctor section renders as its own health row, and a failing one is red (plan budget-2)", { tags: ["unit"] }, () => {
   const clean = buildHealthRows(snap([sec("Instruction budget", { pass: 1, info: 2 })])).find((r) => r.key === "Instruction budget");
   assert.ok(clean, "named in HEALTH_SECTIONS, so it renders even though it is not failing");
   assert.equal(clean.label, "Instruction budget");
@@ -350,14 +350,14 @@ test("the Instruction budget doctor section renders as its own health row, and a
   assert.equal(buildHealthRows(snap([sec("Delivery", { pass: 1 })])).some((r) => r.key === "Instruction budget"), false, "no section, no row — never a fabricated one");
 });
 
-test("a MISSING snapshot renders as unknown carrying the reason — never as healthy", () => {
+test("a MISSING snapshot renders as unknown carrying the reason — never as healthy", { tags: ["unit"] }, () => {
   const rows = buildHealthRows({ ok: false, reason: "doctor failed on its last run — git exploded" });
   assert.equal(rows.length, 1);
   assert.equal(rows[0].tone, "unknown", "ok here would reproduce N87 in a new file");
   assert.match(rows[0].detail, /git exploded/, "the cause must reach the reader");
 });
 
-test("buildSurface reports snapshot failure at the top level too", () => {
+test("buildSurface reports snapshot failure at the top level too", { tags: ["unit"] }, () => {
   const s = buildSurface({ queue: queueOf([]), snapshot: { ok: false, reason: "no snapshot yet" }, now: NOW });
   assert.equal(s.snapshot.ok, false);
   assert.match(s.snapshot.reason, /no snapshot/);
@@ -366,7 +366,7 @@ test("buildSurface reports snapshot failure at the top level too", () => {
 
 // ── the grid: grouped by state, so colour is redundant ─────────────────────
 
-test("the grid groups into counted runs — position carries the meaning, not hue", () => {
+test("the grid groups into counted runs — position carries the meaning, not hue", { tags: ["unit"] }, () => {
   // DECISION 2. Amber/red/violet on a 7px cell with no hover is unreadable for
   // ~8% of men; grouping puts the meaning in position instead.
   const g = buildGrid([
@@ -378,20 +378,20 @@ test("the grid groups into counted runs — position carries the meaning, not hu
   assert.equal(g.find((r) => r.state === "REVERSED").cells.length, 2);
 });
 
-test("an empty state produces NO run rather than a zero-width one", () => {
+test("an empty state produces NO run rather than a zero-width one", { tags: ["unit"] }, () => {
   const g = buildGrid([item({ state: "DRIFTED" })], { now: NOW });
   assert.equal(g.length, 1);
   assert.equal(g.every((r) => r.count > 0), true);
 });
 
-test("a state the grid has never heard of is still rendered", () => {
+test("a state the grid has never heard of is still rendered", { tags: ["unit"] }, () => {
   const g = buildGrid([item({ state: "SOMETHING_NEW" })], { now: NOW });
   assert.equal(g.find((r) => r.state === "SOMETHING_NEW")?.count, 1, "an unknown state must not vanish");
 });
 
 // ── ages ───────────────────────────────────────────────────────────────────
 
-test("never-judged is its OWN bucket, not folded into 'old'", () => {
+test("never-judged is its OWN bucket, not folded into 'old'", { tags: ["unit"] }, () => {
   // Folding them loses the distinction between "nobody has looked" and
   // "somebody looked and deferred" — only one of those is a backlog.
   assert.equal(ageBucket(null), "never");
@@ -400,7 +400,7 @@ test("never-judged is its OWN bucket, not folded into 'old'", () => {
   assert.equal(ageBucket(20 * DAY), "stale");
 });
 
-test("age buckets are counted across the queue and surfaced as extras", () => {
+test("age buckets are counted across the queue and surfaced as extras", { tags: ["unit"] }, () => {
   const row = buildEdgeRows(queueOf([
     item({ edge_id: "a", lastDays: 20 }),
     item({ edge_id: "b", lastDays: 20 }),
@@ -414,7 +414,7 @@ test("age buckets are counted across the queue and surfaced as extras", () => {
 
 // ── registers ──────────────────────────────────────────────────────────────
 
-test("the four registers are FIRST-CLASS rows, not one summary line", () => {
+test("the four registers are FIRST-CLASS rows, not one summary line", { tags: ["unit"] }, () => {
   // Today they are one dim `·` line inside doctor, and the first draft of this
   // surface compressed that further to `Registers  ok` — 329 written-down items
   // rendered as a word.
@@ -428,7 +428,7 @@ test("the four registers are FIRST-CLASS rows, not one summary line", () => {
   assert.equal(rows.find((r) => r.key === "gotchas").value, 158);
 });
 
-test("every row routes to a control, and no row routes nowhere", () => {
+test("every row routes to a control, and no row routes nowhere", { tags: ["unit"] }, () => {
   // The design review's finding: a CTA that opens a 2800-line markdown file has
   // relocated the problem, not solved it.
   const s = buildSurface({
@@ -446,7 +446,7 @@ test("every row routes to a control, and no row routes nowhere", () => {
   }
 });
 
-test("every row declares whether it is live or from the snapshot", () => {
+test("every row declares whether it is live or from the snapshot", { tags: ["unit"] }, () => {
   // Staleness is per-row: the queue is 239ms and current, the health rows can be
   // hours old. A surface that does not say which is which invites acting on the
   // wrong one.
@@ -464,7 +464,7 @@ test("every row declares whether it is live or from the snapshot", () => {
 
 // ── the headline counts READY, not actionable ──────────────────────────────
 
-test("the headline reports READY once the fix-order join is present", () => {
+test("the headline reports READY once the fix-order join is present", { tags: ["unit"] }, () => {
   // 18 of 49 actionable edges have an unsettled ancestor and cli.mjs refuses
   // them with exit 3. "49 actionable" overstates the available work by 37% and
   // walks a person into a refusal the page could have predicted.
@@ -479,7 +479,7 @@ test("the headline reports READY once the fix-order join is present", () => {
   assert.match(row.detail, /1 blocked/, "the other half is named, never dropped");
 });
 
-test("without the join it reports the actionable total and SAYS so", () => {
+test("without the join it reports the actionable total and SAYS so", { tags: ["unit"] }, () => {
   // The fallback is deliberate. A payload predating the join cannot tell READY
   // from BLOCKED, and relabelling an unsplit number as "ready" would be the
   // count lying about what it counted (rule:discernment-checks §5). Every
@@ -491,7 +491,7 @@ test("without the join it reports the actionable total and SAYS so", () => {
   assert.doesNotMatch(row.detail ?? "", /blocked/, "and it claims nothing about blocking");
 });
 
-test("a partially-joined payload takes the honest fallback, not a wrong split", () => {
+test("a partially-joined payload takes the honest fallback, not a wrong split", { tags: ["unit"] }, () => {
   // One row joined and one not is a join failure, not a 1-ready result.
   const row = buildEdgeRows(queueOf([
     { ...item({ edge_id: "a" }), blocked: false },
@@ -503,7 +503,7 @@ test("a partially-joined payload takes the honest fallback, not a wrong split", 
 
 // ── the CHANGED badge — one number, not a re-fold ───────────────────────────
 
-test("buildChangedSummary reads streamPayload's summary VERBATIM — no re-fold (G20)", () => {
+test("buildChangedSummary reads streamPayload's summary VERBATIM — no re-fold (G20)", { tags: ["unit"] }, () => {
   // The whole point: this function must not know how to fold events, only how
   // to read a fold someone else already did. Feeding it a summary with numbers
   // that could not come from a real fold (open > total) proves it never
@@ -513,7 +513,7 @@ test("buildChangedSummary reads streamPayload's summary VERBATIM — no re-fold 
   assert.equal(c.tone, "none", "something is still open");
 });
 
-test("zero changed is a CLEAN result, not an unknown one — the inverse of toneFor's rule", () => {
+test("zero changed is a CLEAN result, not an unknown one — the inverse of toneFor's rule", { tags: ["unit"] }, () => {
   // toneFor's zero-denominator case means "nothing was scanned" (N87). Here a
   // total of 0 means the fold genuinely found nothing in the window, which is
   // a real, common answer and must read as ok, never as unknown.
@@ -522,13 +522,13 @@ test("zero changed is a CLEAN result, not an unknown one — the inverse of tone
   assert.equal(c.tone, "ok");
 });
 
-test("everything that changed is already closed — still ok, not neutral", () => {
+test("everything that changed is already closed — still ok, not neutral", { tags: ["unit"] }, () => {
   const c = buildChangedSummary({ summary: { total: 4, open: 0, closed: 4 } });
   assert.equal(c.value, 4);
   assert.equal(c.tone, "ok", "nothing open among what changed is a clean result");
 });
 
-test("a missing or erroring stream payload is UNKNOWN, never a bare zero", () => {
+test("a missing or erroring stream payload is UNKNOWN, never a bare zero", { tags: ["unit"] }, () => {
   // rule:discernment-checks §2 — "streamPayload could not run" and "it ran and
   // found nothing" must not collapse into the same rendered value.
   assert.deepEqual(buildChangedSummary(null), { value: null, label: "no stream", tone: "unknown" });
@@ -538,7 +538,7 @@ test("a missing or erroring stream payload is UNKNOWN, never a bare zero", () =>
   );
 });
 
-test("buildSurface wires changed at the TOP LEVEL, beside headline, not as a fourth group", () => {
+test("buildSurface wires changed at the TOP LEVEL, beside headline, not as a fourth group", { tags: ["unit"] }, () => {
   const withChanges = buildSurface({ queue: queueOf([]), changed: { summary: { total: 5, open: 2, closed: 3 } }, now: NOW });
   assert.equal(withChanges.changed.value, 5);
   assert.equal(withChanges.changed.tone, "none");
@@ -568,7 +568,7 @@ const blockedItem = (id, state, blockers, o = {}) => ({
   blockedBy: blockers.map((b) => ({ edge_id: b, from: `/r/${b}-from.md`, to: `/r/${b}-to.md`, state: "DRIFTED" })),
 });
 
-test("toJudge counts a DIVERGED+blocked edge ONCE, from item flags (not ready - blocked)", () => {
+test("toJudge counts a DIVERGED+blocked edge ONCE, from item flags (not ready - blocked)", { tags: ["unit"] }, () => {
   // 4 edges: A free DRIFTED, B free DIVERGED, C blocked DRIFTED, D blocked DIVERGED.
   // ready = 2 (A, B), blocked = 2 (C, D). The old formula `ready - blocked` = 0.
   // Correct: only A is unblocked AND not DIVERGED -> 1. D is both blocked and
@@ -587,13 +587,13 @@ test("toJudge counts a DIVERGED+blocked edge ONCE, from item flags (not ready - 
   assert.equal(buildSurface({ queue: queueOf(items), now: NOW }).worklist.toJudge, 1);
 });
 
-test("toJudge is null with a reason when the fix-order join is missing", () => {
+test("toJudge is null with a reason when the fix-order join is missing", { tags: ["unit"] }, () => {
   const w = buildWorklist([{ ...item(), blocked: null }]);
   assert.equal(w.toJudge, null, "an unjoined set cannot tell unblocked from blocked");
   assert.match(w.toJudgeReason, /join/);
 });
 
-test("the queue splits by action: toJudge + decide + blocked === total whenever the join is present", () => {
+test("the queue splits by action: toJudge + decide + blocked === total whenever the join is present", { tags: ["unit"] }, () => {
   // A free DRIFTED (judge), B free DIVERGED (pick a side), C blocked DRIFTED, D blocked DIVERGED,
   // E free REVERSED (judge), F free UNMATCHED (BROKEN: it leaves the split, as status files it —
   // counting it as judge made the widget say 102 where status said 101, 2026-11-04).
@@ -617,14 +617,14 @@ test("the queue splits by action: toJudge + decide + blocked === total whenever 
   assert.equal(surfaced.toJudge + surfaced.decide + surfaced.blocked, surfaced.total);
 });
 
-test("decide and blocked are null (not 0) with toJudge when the fix-order join is missing", () => {
+test("decide and blocked are null (not 0) with toJudge when the fix-order join is missing", { tags: ["unit"] }, () => {
   const w = buildWorklist([{ ...item(), blocked: null }, { ...item(), blocked: false }]);
   assert.deepEqual([w.toJudge, w.decide, w.blocked], [null, null, null], "an unjoined set cannot be split by action");
   assert.equal(w.total, 2);
   assert.match(w.toJudgeReason, /join/);
 });
 
-test("ages bucket last.ts with ageBucket, sum to total, and keep never apart", () => {
+test("ages bucket last.ts with ageBucket, sum to total, and keep never apart", { tags: ["unit"] }, () => {
   const now = Date.parse("2026-10-28T12:00:00Z");
   const ago = (days) => new Date(now - days * 86400000).toISOString();
   const items = [
@@ -647,7 +647,7 @@ test("ages bucket last.ts with ageBucket, sum to total, and keep never apart", (
   assert.deepEqual(buildWorklist([]).ages, { never: 0, today: 0, week: 0, fortnight: 0, stale: 0 });
 });
 
-test("velocity.idleDays counts the trailing run of zero-verdict days", () => {
+test("velocity.idleDays counts the trailing run of zero-verdict days", { tags: ["unit"] }, () => {
   const day = (n, total) => ({ day: `2026-10-${String(n).padStart(2, "0")}`, total, noChange: 0, changed: total });
   const vel = (days) => buildVelocity({ charts: { dispositionsByDay: { error: null, windowDays: days.length, days, events: 0, noChangeEvents: 0, noChangeShareOfEvents: null } } });
   assert.equal(vel([day(24, 11), day(25, 3), day(26, 5), day(27, 2), day(28, 4)]).idleDays, 0, "a verdict today means 0 idle days");
@@ -658,7 +658,7 @@ test("velocity.idleDays counts the trailing run of zero-verdict days", () => {
   assert.equal(buildVelocity(undefined).idleDays, undefined, "an unknown velocity carries no idleDays: the widget says can't tell");
 });
 
-test("changed carries the stream window's start, or null - never an invented time", () => {
+test("changed carries the stream window's start, or null - never an invented time", { tags: ["unit"] }, () => {
   const c = buildChangedSummary({ since: "2026-10-21T06:16:31.556Z", sinceSource: "default-7d", summary: { total: 36, open: 1, closed: 35 } });
   assert.equal(c.since, "2026-10-21T06:16:31.556Z");
   assert.equal(c.sinceSource, "default-7d");
@@ -667,7 +667,7 @@ test("changed carries the stream window's start, or null - never an invented tim
   assert.equal(buildChangedSummary({ since: "", summary: { total: 1, open: 0, closed: 1 } }).since, null);
 });
 
-test("changed says 'cursor' only when a marked cursor was read; missing or corrupt is the 7-day default", () => {
+test("changed says 'cursor' only when a marked cursor was read; missing or corrupt is the 7-day default", { tags: ["unit"] }, () => {
   const base = { since: "2026-10-27T09:00:00.000Z", sinceSource: "given", summary: { total: 3, open: 1, closed: 2 } };
   assert.equal(buildChangedSummary({ ...base, cursorStatus: "ok" }).sinceSource, "cursor");
   // streamPayload labels ANY passed since as "given"; without the cursor status that would read
@@ -677,7 +677,7 @@ test("changed says 'cursor' only when a marked cursor was read; missing or corru
   assert.equal(buildChangedSummary(base).sinceSource, "given", "no cursor status: the payload's own label stands");
 });
 
-test("calendar buckets last.ts by LOCAL day: 2026-10-12T20:00Z is 10-13 in Asia/Kolkata", () => {
+test("calendar buckets last.ts by LOCAL day: 2026-10-12T20:00Z is 10-13 in Asia/Kolkata", { tags: ["unit"] }, () => {
   const items = [
     blockedItem("a", "DRIFTED", [], { ts: "2026-10-12T20:00:00Z" }),
     blockedItem("b", "DRIFTED", [], { ts: "2026-10-13T01:00:00Z" }),
@@ -694,7 +694,7 @@ test("calendar buckets last.ts by LOCAL day: 2026-10-12T20:00Z is 10-13 in Asia/
   assert.equal(localDay("not a date"), null);
 });
 
-test("velocity buckets events by local day and reports the share over EVENTS", () => {
+test("velocity buckets events by local day and reports the share over EVENTS", { tags: ["unit"] }, () => {
   const ev = (ts, disposition) => ({ ts, disposition });
   const events = [
     ev("2026-10-12T20:00:00Z", "no-change-needed"), // 10-13 IST
@@ -721,7 +721,7 @@ test("velocity buckets events by local day and reports the share over EVENTS", (
   assert.equal(buildVelocity(undefined).status, "unknown");
 });
 
-test("lastLocalDays is 14 distinct consecutive local days ending today", () => {
+test("lastLocalDays is 14 distinct consecutive local days ending today", { tags: ["unit"] }, () => {
   const d = withTZ("Asia/Kolkata", () => lastLocalDays(14, Date.parse("2026-10-12T20:00:00Z")));
   assert.equal(d.length, 14);
   assert.equal(d.at(-1), "2026-10-13");
@@ -729,7 +729,7 @@ test("lastLocalDays is 14 distinct consecutive local days ending today", () => {
   assert.equal(new Set(d).size, 14);
 });
 
-test("leverage: sole vs shared blockers decide freesNow; needAllRoots counts multi-blocker edges", () => {
+test("leverage: sole vs shared blockers decide freesNow; needAllRoots counts multi-blocker edges", { tags: ["unit"] }, () => {
   const items = [
     blockedItem("R1", "DRIFTED", []),                 // root, in the queue
     blockedItem("X1", "DRIFTED", ["R1"]),             // sole blocker R1
@@ -757,7 +757,7 @@ test("leverage: sole vs shared blockers decide freesNow; needAllRoots counts mul
   assert.equal(l.bottleneck.blockedEdges, 4);
 });
 
-test("leverage: nothing blocked gives zeros AND a reason for the missing bottleneck", () => {
+test("leverage: nothing blocked gives zeros AND a reason for the missing bottleneck", { tags: ["unit"] }, () => {
   const l = buildLeverage([blockedItem("A", "DRIFTED", [])]);
   assert.equal(l.blocked, 0);
   assert.deepEqual(l.roots, []);
@@ -765,7 +765,7 @@ test("leverage: nothing blocked gives zeros AND a reason for the missing bottlen
   assert.equal(l.bottleneckReason, "nothing is blocked");
 });
 
-test("leverage keeps only the top 3 roots", () => {
+test("leverage keeps only the top 3 roots", { tags: ["unit"] }, () => {
   const items = ["a", "b", "c", "d"].flatMap((r) => [blockedItem(`x${r}`, "DRIFTED", [r])]);
   assert.equal(buildLeverage(items).roots.length, 3);
   assert.equal(buildLeverage(items).rootsTotal, 4);
@@ -774,7 +774,7 @@ test("leverage keeps only the top 3 roots", () => {
 // THE CASCADE (widget Leverage, direction A, 2026-10-15). segments + several + rest must equal
 // blocked EXACTLY: the bar draws all three, so a miscount shows as a bar that lies about how much
 // settling the top roots frees.
-test("leverage cascade: top-root segments + several + rest add up to blocked, exactly", () => {
+test("leverage cascade: top-root segments + several + rest add up to blocked, exactly", { tags: ["unit"] }, () => {
   const items = [
     ...["a", "a", "a", "b", "b", "c", "d"].map((r, i) => blockedItem(`s${i}`, "DRIFTED", [r])),
     blockedItem("m1", "DRIFTED", ["a", "b"]),
@@ -789,12 +789,12 @@ test("leverage cascade: top-root segments + several + rest add up to blocked, ex
   assert.equal(c.blocked, 9);
 });
 
-test("leverage cascade: nothing blocked is an empty cascade, not a NaN bar", () => {
+test("leverage cascade: nothing blocked is an empty cascade, not a NaN bar", { tags: ["unit"] }, () => {
   const c = buildLeverage([]).cascade;
   assert.deepEqual(c, { segments: [], freed: 0, several: 0, rest: 0, blocked: 0 });
 });
 
-test("pathParts keeps the whole file name and the first + immediate folder, so two ends tell apart", () => {
+test("pathParts keeps the whole file name and the first + immediate folder, so two ends tell apart", { tags: ["unit"] }, () => {
   assert.deepEqual(pathParts("/r/rules/conventions/CONTEXT-BUDGET.md", "/r"), { name: "CONTEXT-BUDGET.md", dir: "rules/conventions" });
   assert.deepEqual(pathParts("/r/Vipin Kaushik/astro/docs/conventions/CONTEXT-BUDGET.md", "/r/"), { name: "CONTEXT-BUDGET.md", dir: "Vipin Kaushik/\u2026/conventions" });
   assert.deepEqual(pathParts("/r/CLAUDE.md", "/r"), { name: "CLAUDE.md", dir: "hub" });
@@ -813,14 +813,14 @@ const chainItems = () => [
   { ...blockedItem("L", "DRIFTED", ["R", "OUT"]), downstream: "/r/other/file.md" },
 ];
 
-test("leverage: an intermediate blocker (in the queue AND blocked) is not a root", () => {
+test("leverage: an intermediate blocker (in the queue AND blocked) is not a root", { tags: ["unit"] }, () => {
   const l = buildLeverage(chainItems(), { root: "/r/" });
   assert.ok(!l.allRoots.some((r) => r.edge_id === "I"), "I is blocked by R; settling it frees nothing yet");
   assert.deepEqual(l.allRoots.map((r) => r.edge_id).sort(), ["OUT", "R"]);
   assert.equal(l.rootsTotal, 2, "rootsTotal counts true roots only");
 });
 
-test("leverage: allRoots is every true root in roots' own order; roots stays the first 3", () => {
+test("leverage: allRoots is every true root in roots' own order; roots stays the first 3", { tags: ["unit"] }, () => {
   // Five out-of-queue roots with distinct freesNow so the order is decided by the sort.
   const items = [
     ...["a", "b", "c", "d", "e"].map((r, i) => blockedItem(`x${r}`, "DRIFTED", [r])),
@@ -835,7 +835,7 @@ test("leverage: allRoots is every true root in roots' own order; roots stays the
   assert.equal(l.rootsTotal, 5);
 });
 
-test("leverage: byFile groups JOINT blockers by the BLOCKED edge's downstream file", () => {
+test("leverage: byFile groups JOINT blockers by the BLOCKED edge's downstream file", { tags: ["unit"] }, () => {
   const l = buildLeverage(chainItems(), { root: "/r/" });
   // J and K flow into shared/target.md; L into other/file.md. All three have two
   // true roots (R, OUT). E has one true root (I is intermediate) so it is NOT joint.
@@ -847,7 +847,7 @@ test("leverage: byFile groups JOINT blockers by the BLOCKED edge's downstream fi
   assert.ok(!l.byFile.some((g) => g.file === "R-to.md" || g.file === "OUT-to.md"));
 });
 
-test("usage: no command records is none-recorded with a reason, never zeros", () => {
+test("usage: no command records is none-recorded with a reason, never zeros", { tags: ["unit"] }, () => {
   // The 330+ legacy records carry no `command`; they are not usage.
   const legacy = [{ run_id: "x", ts: "2026-10-01T00:00:00Z", durationMs: 5 }];
   const u = buildUsage(legacy, { now: NOW });
@@ -858,7 +858,7 @@ test("usage: no command records is none-recorded with a reason, never zeros", ()
   assert.equal(buildUsage(null, { now: NOW }).status, "unknown", "an unreadable store is not 'none recorded'");
 });
 
-test("usage: interactive by default, top 5, failures/refusals, origins shown separately", () => {
+test("usage: interactive by default, top 5, failures/refusals, origins shown separately", { tags: ["unit"] }, () => {
   const r = (command, o = {}) => ({ ts: ago(o.d ?? 0), command, outcome: o.outcome ?? "ok", origin: o.origin ?? "interactive" });
   const runs = [
     r("verify"), r("verify"), r("verify", { outcome: "refused" }), r("doctor", { outcome: "error" }),
@@ -881,7 +881,7 @@ test("usage: interactive by default, top 5, failures/refusals, origins shown sep
   assert.equal(buildUsage(runs, { now: NOW, origin: "all" }).total, 11);
 });
 
-test("health: an accepted finding is NOT a failure; unknown stays unknown", () => {
+test("health: an accepted finding is NOT a failure; unknown stays unknown", { tags: ["unit"] }, () => {
   const snap = {
     ok: true,
     payload: {
@@ -908,7 +908,7 @@ test("health: an accepted finding is NOT a failure; unknown stays unknown", () =
   assert.equal(none.reason, "no snapshot yet");
 });
 
-test("headroom: read from the snapshot's instruction-budget line; thin only under 1,000", () => {
+test("headroom: read from the snapshot's instruction-budget line; thin only under 1,000", { tags: ["unit"] }, () => {
   const snapOf = (detail) => ({
     ok: true,
     payload: { sections: [{ name: "Instruction budget", entries: [{ kind: "info", label: "instruction budget", detail }] }] },
@@ -925,7 +925,7 @@ test("headroom: read from the snapshot's instruction-budget line; thin only unde
   assert.equal(buildHeadroom({ ok: false, reason: "no snapshot" }).reason, "no snapshot");
 });
 
-test("buildSurface carries every widget section alongside the existing fields", () => {
+test("buildSurface carries every widget section alongside the existing fields", { tags: ["unit"] }, () => {
   const s = buildSurface({ queue: queueOf([]), now: NOW });
   for (const k of ["health", "worklist", "leverage", "velocity", "usage", "headroom", "groups", "grid", "headline", "changed", "snapshot", "edges"]) {
     assert.ok(k in s, `surface must carry ${k}`);
@@ -934,7 +934,7 @@ test("buildSurface carries every widget section alongside the existing fields", 
   assert.equal(s.velocity.status, "unknown");
 });
 
-test("#127 phase 1: the worklist carries parked and broken from the queue, null (never 0) when it does not", () => {
+test("#127 phase 1: the worklist carries parked and broken from the queue, null (never 0) when it does not", { tags: ["unit"] }, () => {
   const items = [blockedItem("A", "DRIFTED", [])];
   const withCounts = buildSurface({ queue: queueOf(items, { declared: 4, expanded: 4, parked: 10, broken: 2 }), now: NOW }).worklist;
   assert.equal(withCounts.parked, 10);

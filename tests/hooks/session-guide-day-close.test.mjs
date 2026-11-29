@@ -47,7 +47,7 @@ const reap = (f) => {
   }
 };
 
-test("last-close dated before today: the hook starts exactly one detached run, with --apply", async () => {
+test("last-close dated before today: the hook starts exactly one detached run, with --apply", { tags: ["integration"] }, async () => {
   const f = fixture();
   f.put({ ...base, date: EARLIER, caughtUpDate: EARLIER });
   const r = runHook(f);
@@ -60,7 +60,7 @@ test("last-close dated before today: the hook starts exactly one detached run, w
   reap(f);
 });
 
-test("last-close dated today: no run, and the guide line carries the counts", () => {
+test("last-close dated today: no run, and the guide line carries the counts", { tags: ["integration"] }, () => {
   const f = fixture();
   f.put({ ...base, date: TODAY, caughtUpDate: TODAY, finishedAt: new Date().toISOString() });
   const r = runHook(f);
@@ -68,7 +68,7 @@ test("last-close dated today: no run, and the guide line carries the counts", ()
   assert.ok(ctx(r).includes(`day close ${TODAY}: 2 promoted, 3 closed → Done, 1 In progress to look at (close-${TODAY}.txt)`), ctx(r));
 });
 
-test("two concurrent SessionStarts start ONE run (the lock)", async () => {
+test("two concurrent SessionStarts start ONE run (the lock)", { tags: ["integration"] }, async () => {
   const f = fixture(4);
   f.put({ ...base, date: EARLIER, caughtUpDate: EARLIER });
   const one = () => new Promise((res) => {
@@ -84,7 +84,7 @@ test("two concurrent SessionStarts start ONE run (the lock)", async () => {
   reap(f);
 });
 
-test("the hook returns within its budget with the run still going", async () => {
+test("the hook returns within its budget with the run still going", { tags: ["integration"] }, async () => {
   const f = fixture(8);
   f.put({ ...base, date: EARLIER, caughtUpDate: EARLIER });
   const t0 = process.hrtime.bigint();
@@ -99,7 +99,7 @@ test("the hook returns within its budget with the run still going", async () => 
   reap(f);
 });
 
-test("off switch: PROPAGATE_DAY_CLOSE_AUTO=0 and the config key start nothing and say so", async () => {
+test("off switch: PROPAGATE_DAY_CLOSE_AUTO=0 and the config key start nothing and say so", { tags: ["integration"] }, async () => {
   const f = fixture();
   f.put({ ...base, date: EARLIER, caughtUpDate: EARLIER });
   const a = runHook(f, { PROPAGATE_DAY_CLOSE_AUTO: "0" });
@@ -111,7 +111,7 @@ test("off switch: PROPAGATE_DAY_CLOSE_AUTO=0 and the config key start nothing an
   assert.match(ctx(b), /day close: auto catch-up is off \(config\.yml dayCloseAuto is off\)/);
 });
 
-test("every outcome is on the next session's line: failed, rate-limited, 5xx, timeout, partial", () => {
+test("every outcome is on the next session's line: failed, rate-limited, 5xx, timeout, partial", { tags: ["integration"] }, () => {
   const f = fixture();
   const cases = [
     [{ exit: 2, status: "failed", reason: "board listing failed: nope" }, /failed \(exit 2\): board listing failed: nope/],
@@ -128,7 +128,7 @@ test("every outcome is on the next session's line: failed, rate-limited, 5xx, ti
   assert.equal(f.started().length, 0);
 });
 
-test("a corrupt last-close.json is reported and the catch-up still starts", async () => {
+test("a corrupt last-close.json is reported and the catch-up still starts", { tags: ["integration"] }, async () => {
   const f = fixture();
   writeFileSync(lastClosePath(f.state), "{nope");
   const r = runHook(f);
@@ -139,14 +139,14 @@ test("a corrupt last-close.json is reported and the catch-up still starts", asyn
   reap(f);
 });
 
-test("under the test runner with no stub the hook refuses to start a real run, and says so", () => {
+test("under the test runner with no stub the hook refuses to start a real run, and says so", { tags: ["integration"] }, () => {
   const f = fixture();
   f.put({ ...base, date: EARLIER });
   const r = spawnSync(process.execPath, [HOOK], { input: payload, encoding: "utf8", env: { ...f.env(), PROPAGATE_DAY_CLOSE_CMD: "", NODE_TEST_CONTEXT: "child-v8" } });
   assert.match(ctx(r), /catch-up not started \(refused: running under the test runner/);
 });
 
-test("SAFETY: the hook path makes zero GitHub calls and writes nothing but its lock", async () => {
+test("SAFETY: the hook path makes zero GitHub calls and writes nothing but its lock", { tags: ["integration"] }, async () => {
   const f = fixture();
   f.put({ ...base, date: EARLIER, caughtUpDate: EARLIER });
   const before = readdirSync(path.join(f.state, "day")).sort();
@@ -162,6 +162,6 @@ test("SAFETY: the hook path makes zero GitHub calls and writes nothing but its l
   assert.doesNotMatch(src, /ghFetcher|sprint\.mjs|report\/day\.mjs|"gh"|fetcher\.write/);
 });
 
-test("cooldown constant is sane (a retry never fires within a minute of the last attempt)", () => {
+test("cooldown constant is sane (a retry never fires within a minute of the last attempt)", { tags: ["integration"] }, () => {
   assert.ok(RETRY_COOLDOWN_MS >= 60000);
 });

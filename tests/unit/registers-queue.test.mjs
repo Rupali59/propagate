@@ -21,13 +21,13 @@ const CLOSED = "### N9 · done — **S2** — **RESOLVED 2026-09-01 — fixed**"
 
 // ── the action is derived from the LINE ────────────────────────────────────
 
-test("close is offered only when there is an OPEN marker to flip", () => {
+test("close is offered only when there is an OPEN marker to flip", { tags: ["unit"] }, () => {
   assert.deepEqual(actionsFor("issue", OPEN), ["issue-close", "issue-severity"]);
   assert.deepEqual(actionsFor("issue", NO_MARKER), ["issue-severity"], "no marker, no close");
   assert.deepEqual(actionsFor("issue", CLOSED), ["issue-severity"], "already closed");
 });
 
-test("a todo offers a tick only while it is unticked", () => {
+test("a todo offers a tick only while it is unticked", { tags: ["unit"] }, () => {
   assert.deepEqual(actionsFor("todo", "- [ ] a thing"), ["todo-tick"]);
   assert.deepEqual(actionsFor("todo", "  - [ ] nested"), ["todo-tick"]);
   assert.deepEqual(actionsFor("todo", "- [x] done"), []);
@@ -55,7 +55,7 @@ const read = (f) => {
   return FILES[f];
 };
 
-test("each row carries the WHOLE line from disk, not the parsed text", () => {
+test("each row carries the WHOLE line from disk, not the parsed text", { tags: ["unit"] }, () => {
   // The parsed text is a prefix by another name, and a prefix can land on a
   // different line after an edit above it.
   const q = registerQueue({ backlogFn: fakeBacklog, read });
@@ -65,7 +65,7 @@ test("each row carries the WHOLE line from disk, not the parsed text", () => {
   assert.ok(n82.text.length < n82.raw.length);
 });
 
-test("an item whose line supports nothing is dropped, and the drop is COUNTED", () => {
+test("an item whose line supports nothing is dropped, and the drop is COUNTED", { tags: ["unit"] }, () => {
   // Silently dropping them would make the surface show fewer rows than doctor
   // reports, with no explanation — which reads as data loss.
   const q = registerQueue({ backlogFn: fakeBacklog, read });
@@ -74,7 +74,7 @@ test("an item whose line supports nothing is dropped, and the drop is COUNTED", 
   assert.equal(q.counts.noAction, 1, "the ticked todo is counted, not vanished");
 });
 
-test("a row says WHY close is missing rather than just omitting the button", () => {
+test("a row says WHY close is missing rather than just omitting the button", { tags: ["unit"] }, () => {
   const q = registerQueue({ backlogFn: fakeBacklog, read });
   const closable = q.issues.find((i) => i.id === "N82");
   const not = q.issues.find((i) => i.id === "N9");
@@ -82,7 +82,7 @@ test("a row says WHY close is missing rather than just omitting the button", () 
   assert.match(not.noClose, /no \*\*OPEN\*\* marker/, "a missing control needs a stated reason");
 });
 
-test("an unreadable file is attributed, never silently empty", () => {
+test("an unreadable file is attributed, never silently empty", { tags: ["unit"] }, () => {
   const q = registerQueue({
     backlogFn: () => ({ issueFiles: [{ file: "/gone.md", items: [{ file: "/gone.md", line: 1, text: "x" }] }], ranked: [] }),
     read,
@@ -91,7 +91,7 @@ test("an unreadable file is attributed, never silently empty", () => {
   assert.equal(q.issues.length, 0);
 });
 
-test("a backlog that throws returns the error IN the shape, not an empty list", () => {
+test("a backlog that throws returns the error IN the shape, not an empty list", { tags: ["unit"] }, () => {
   // An empty register list renders as "nothing to do", which is the opposite of
   // what a crashed walk means (rule:discernment-checks §6).
   const q = registerQueue({ backlogFn: () => { throw new Error("walk exploded"); }, read });
@@ -99,7 +99,7 @@ test("a backlog that throws returns the error IN the shape, not an empty list", 
   assert.equal(q.issues, null, "null, NOT [] — an empty array reads as a result");
 });
 
-test("truncation is stated, never silent", () => {
+test("truncation is stated, never silent", { tags: ["unit"] }, () => {
   const many = {
     issueFiles: [{ file: "/w/ISSUES.md", items: Array.from({ length: 5 }, () => ({ file: "/w/ISSUES.md", line: 1, text: "x" })) }],
     ranked: [],
@@ -110,7 +110,7 @@ test("truncation is stated, never silent", () => {
   assert.equal(q.counts.shownIssues, 2);
 });
 
-test("a line number past the end of the file is dropped, not crashed on", () => {
+test("a line number past the end of the file is dropped, not crashed on", { tags: ["unit"] }, () => {
   const q = registerQueue({
     backlogFn: () => ({ issueFiles: [{ file: "/w/ISSUES.md", items: [{ file: "/w/ISSUES.md", line: 999, text: "x" }] }], ranked: [] }),
     read,
@@ -119,14 +119,14 @@ test("a line number past the end of the file is dropped, not crashed on", () => 
   assert.equal(q.counts.noAction, 1);
 });
 
-test("files are read once each, not once per item", () => {
+test("files are read once each, not once per item", { tags: ["unit"] }, () => {
   let reads = 0;
   const counting = (f) => { reads += 1; return read(f); };
   registerQueue({ backlogFn: fakeBacklog, read: counting });
   assert.equal(reads, 2, `two files, four items — expected 2 reads, saw ${reads}`);
 });
 
-test("shortFile keeps enough path to tell two registers apart", () => {
+test("shortFile keeps enough path to tell two registers apart", { tags: ["unit"] }, () => {
   // 53 files in this tree are named CLAUDE.md; the registers collide the same
   // way, and `ISSUES.md` alone names four different files.
   const a = shortFile("/Users/x/GitHub/propagate/propagation/state/workspace/ISSUES.md");
@@ -137,7 +137,7 @@ test("shortFile keeps enough path to tell two registers apart", () => {
 
 // ── two readers of one file must not disagree ──────────────────────────────
 
-test("gotchaEntries and parseEntries agree on how many can FIRE", async () => {
+test("gotchaEntries and parseEntries agree on how many can FIRE", { tags: ["unit"] }, async () => {
   // THE N86 SHAPE, caught live. gotchaEntries scanned a fixed 5-line window
   // under each heading and reported 58 of 89 firing; parseEntries splits on
   // `### ` and searches the whole block, reporting 63. Five entries put their
@@ -170,7 +170,7 @@ test("gotchaEntries and parseEntries agree on how many can FIRE", async () => {
   assert.match(mine.entries.find((e) => /G3/.test(e.text)).readOnly, /no trigger/);
 });
 
-test("a gotcha with no trigger is NOT reported as a defect", () => {
+test("a gotcha with no trigger is NOT reported as a defect", { tags: ["unit"] }, () => {
   // rule:every-project-carries-gotchas: most hazards have no mechanical
   // trigger and inventing one manufactures noise. The absence is the default,
   // so the row says what it is rather than flagging it.

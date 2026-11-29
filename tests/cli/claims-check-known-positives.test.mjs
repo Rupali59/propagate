@@ -115,7 +115,7 @@ before(async () => {
   }
 });
 
-test("acceptance corpus: every declared known positive is still found", (t) => {
+test("acceptance corpus: every declared known positive is still found", { tags: ["integration"] }, (t) => {
   if (skipReason) return t.skip(skipReason);
   assert.ok(result, "expected a parsed claims check result — did the before() hook run?");
 
@@ -148,7 +148,7 @@ test("acceptance corpus: every declared known positive is still found", (t) => {
  * than of any tree, so they hold for every corpus and are the part worth having
  * even when the expectations file names positives this session never saw.
  */
-test("acceptance corpus: findings are internally consistent whatever the tree", (t) => {
+test("acceptance corpus: findings are internally consistent whatever the tree", { tags: ["integration"] }, (t) => {
   if (skipReason) return t.skip(skipReason);
 
   for (const f of result.findings) {
@@ -176,7 +176,7 @@ test("acceptance corpus: findings are internally consistent whatever the tree", 
   }
 });
 
-test("acceptance corpus: coverage is reported, so zero findings is attributable", (t) => {
+test("acceptance corpus: coverage is reported, so zero findings is attributable", { tags: ["integration"] }, (t) => {
   if (skipReason) return t.skip(skipReason);
   // `rule:discernment-checks` §2 at the command level: a clean run must still
   // say what it looked at, or "no findings" is indistinguishable from "no input".

@@ -37,7 +37,7 @@ const row = (cleanerDir) => {
   return { glance, items: glance.items.filter((i) => i.signal === "cleaner"), skipped: glance.skipped.filter((s) => s.signal === "cleaner") };
 };
 
-test("a fresh audit reads the stated row, awaiting-merge 'not built' and never 0", () => {
+test("a fresh audit reads the stated row, awaiting-merge 'not built' and never 0", { tags: ["component"] }, () => {
   const { items } = row(cleanerWith(sample()));
   assert.equal(items.length, 1);
   assert.equal(items[0].verdict, "working");
@@ -45,7 +45,7 @@ test("a fresh audit reads the stated row, awaiting-merge 'not built' and never 0
   assert.match(items[0].what, /^disk 36\.9G free · worktrees: awaiting-merge not built · Tier B 71 · stale-lock 54 \(audit 3m\) · lanes unknown · free \d+\.\dG$/);
 });
 
-test("a null Tier B and stale-lock read 'not built' too; a real 0 stays 0", () => {
+test("a null Tier B and stale-lock read 'not built' too; a real 0 stays 0", { tags: ["component"] }, () => {
   const nulls = row(cleanerWith(sample({ tier_b: null, stale_lock: null }))).items[0].what;
   assert.match(nulls, /Tier B not built · stale-lock not built/);
   const zero = row(cleanerWith(sample({ tier_b: 0 }))).items[0].what;
@@ -54,7 +54,7 @@ test("a null Tier B and stale-lock read 'not built' too; a real 0 stays 0", () =
   assert.equal(countText("7"), "invalid");
 });
 
-test("the worktrees domain is dated by its OWN at, not by the top-level now", () => {
+test("the worktrees domain is dated by its OWN at, not by the top-level now", { tags: ["component"] }, () => {
   const a = sample({}, iso(NOW - 30 * H));
   a.now = iso(NOW); // another domain ran a moment ago and rewrote the top level
   a.domains.caches = { at: iso(NOW - 60000), tier_a: 1, tier_b: 0 };
@@ -64,27 +64,27 @@ test("the worktrees domain is dated by its OWN at, not by the top-level now", ()
   assert.doesNotMatch(items[0].what, /Tier B/, "a stale audit shows no stale counts");
 });
 
-test("a missing file reads 'cleaner never run'", () => {
+test("a missing file reads 'cleaner never run'", { tags: ["component"] }, () => {
   const { items } = row(cleanerWith(undefined));
   assert.equal(items[0].flag, "unknown");
   assert.equal(items[0].what, "cleaner never run");
 });
 
-test("an unset cleanerDir is skipped with 'cleaner not configured', not an item and not a zero", () => {
+test("an unset cleanerDir is skipped with 'cleaner not configured', not an item and not a zero", { tags: ["component"] }, () => {
   const { items, skipped } = row(null);
   assert.equal(items.length, 0);
   assert.equal(skipped.length, 1);
   assert.match(skipped[0].reason, /^cleaner not configured/);
 });
 
-test("an unreadable audit, a wrong schema and a missing worktrees domain are each their own unknown", () => {
+test("an unreadable audit, a wrong schema and a missing worktrees domain are each their own unknown", { tags: ["component"] }, () => {
   assert.match(row(cleanerWith("{not json")).items[0].what, /not valid JSON/);
   assert.match(row(cleanerWith({ ...sample(), schema_version: 2 })).items[0].what, /schema 2 not understood/);
   assert.match(row(cleanerWith({ schema_version: 1, now: iso(NOW), domains: { caches: {} } })).items[0].what, /no worktrees audit/);
   assert.match(row(cleanerWith(sample({}, "yesterday"))).items[0].what, /no valid time/);
 });
 
-test("with free_kb absent the free figure falls back to statfs, and says unknown when that fails", () => {
+test("with free_kb absent the free figure falls back to statfs, and says unknown when that fails", { tags: ["component"] }, () => {
   const dir = cleanerWith({ ...sample(), free_kb: undefined });
   const ok = cleanerRow({ cleanerDir: dir, now: NOW, statfs: () => ({ bavail: 1048576, bsize: 1024 }) });
   assert.match(ok.working.what, /^disk 1\.0G free/);
@@ -92,7 +92,7 @@ test("with free_kb absent the free figure falls back to statfs, and says unknown
   assert.match(none.working.what, /^disk unknown free/);
 });
 
-test("`propagate glance` prints the whole cleaner row on its own line, and nothing for a cleaner that is not configured", async () => {
+test("`propagate glance` prints the whole cleaner row on its own line, and nothing for a cleaner that is not configured", { tags: ["component"] }, async () => {
   const lines = [];
   await glanceCmd(["--no-write", "--no-color"], { stateDirPath: tmp(), now: NOW, cleanerDir: cleanerWith(sample()), queueDir: null, color: false, out: (s) => lines.push(s) });
   // #463: the row now ends with the lane fields; this state dir has no registry yet, so lanes read "unknown" (never 0).
@@ -106,7 +106,7 @@ test("`propagate glance` prints the whole cleaner row on its own line, and nothi
 
 import { registerLane, liveDir } from "../../lib/lanes/live.mjs";
 
-test("the cleaner row gains `lanes <heavy>/<cap>` (+N stale) and `free` from statfs now; unknown is unknown, never 0", () => {
+test("the cleaner row gains `lanes <heavy>/<cap>` (+N stale) and `free` from statfs now; unknown is unknown, never 0", { tags: ["component"] }, () => {
   const dir = cleanerWith(sample());
   const state = mkdtempSync(path.join(tmpdir(), "glance-lanes-"));
   const at = (ms) => new Date(NOW - ms);

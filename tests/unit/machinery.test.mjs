@@ -17,11 +17,11 @@ import { goalCounts } from "../../lib/report/goals.mjs";
 const fine = (k, n = 3) => async () => ({ count: n, of: 10, label: k, top: "top " + k });
 const sources = (over = {}) => Object.fromEntries(MACHINERY_KEYS.map((k) => [k, over[k] ?? fine(k)]));
 
-test("machinery: the keys are the six sources, in the Overview's order", () => {
+test("machinery: the keys are the six sources, in the Overview's order", { tags: ["unit"] }, () => {
   assert.deepEqual(MACHINERY_KEYS, ["claims", "rules", "caps", "skills", "backlog", "goals"]);
 });
 
-test("machinery: one block per source, and a throwing source is status:error with its message and a null count, not a 0", async () => {
+test("machinery: one block per source, and a throwing source is status:error with its message and a null count, not a 0", { tags: ["unit"] }, async () => {
   const out = await computeMachinery(sources({ skills: async () => { throw new Error("cannot read ~/.claude/skills"); } }));
   for (const k of MACHINERY_KEYS) assert.ok(out[k], k);
   assert.equal(out.skills.status, "error");
@@ -31,20 +31,20 @@ test("machinery: one block per source, and a throwing source is status:error wit
   assert.equal(out.claims.count, 3);
 });
 
-test("machinery: a source that returns no numeric count is an error, not a count of nothing", () => {
+test("machinery: a source that returns no numeric count is an error, not a count of nothing", { tags: ["unit"] }, () => {
   assert.equal(toBlock({ status: "fulfilled", value: { label: "x" } }).status, "error");
   assert.equal(toBlock({ status: "fulfilled", value: { count: 0, label: "x" } }).count, 0, "a real zero stays a zero");
   assert.equal(toBlock({ status: "fulfilled", value: undefined }).status, "error");
 });
 
-test("machinery: the six run in parallel, not one after another", async () => {
+test("machinery: the six run in parallel, not one after another", { tags: ["unit"] }, async () => {
   let running = 0, peak = 0;
   const slow = (k) => async () => { running += 1; peak = Math.max(peak, running); await new Promise((r) => setTimeout(r, 20)); running -= 1; return { count: 1, label: k, top: "" }; };
   await computeMachinery(Object.fromEntries(MACHINERY_KEYS.map((k) => [k, slow(k)])));
   assert.equal(peak, 6);
 });
 
-test("machinery: inside the TTL the cache returns the SAME object and does not recompute; after it, a new one", async () => {
+test("machinery: inside the TTL the cache returns the SAME object and does not recompute; after it, a new one", { tags: ["unit"] }, async () => {
   let calls = 0, t = 1000;
   const m = createMachinery({ sources: sources({ claims: async () => { calls += 1; return { count: calls, label: "f", top: "" }; } }), ttlMs: 60000, now: () => t });
   const a = await m.read();
@@ -58,7 +58,7 @@ test("machinery: inside the TTL the cache returns the SAME object and does not r
   assert.equal(c.claims.count, 2);
 });
 
-test("machinery: two concurrent first requests share one computation", async () => {
+test("machinery: two concurrent first requests share one computation", { tags: ["unit"] }, async () => {
   let calls = 0;
   const m = createMachinery({ sources: sources({ goals: async () => { calls += 1; await new Promise((r) => setTimeout(r, 10)); return { count: 1, label: "g", top: "" }; } }) });
   const [a, b] = await Promise.all([m.read(), m.read()]);
@@ -66,7 +66,7 @@ test("machinery: two concurrent first requests share one computation", async () 
   assert.equal(calls, 1);
 });
 
-test("machinery: a response in which every source failed is not cached, so the next try can recover", async () => {
+test("machinery: a response in which every source failed is not cached, so the next try can recover", { tags: ["unit"] }, async () => {
   let fail = true;
   const all = Object.fromEntries(MACHINERY_KEYS.map((k) => [k, async () => { if (fail) throw new Error("down"); return { count: 1, label: k, top: "" }; }]));
   const m = createMachinery({ sources: all, ttlMs: 60000 });
@@ -77,17 +77,17 @@ test("machinery: a response in which every source failed is not cached, so the n
   assert.ok(MACHINERY_KEYS.every((k) => second[k].status === "ok"), "the failed answer was held for the TTL");
 });
 
-test("machinery: the TTL is the one constant, and it is a minute", () => {
+test("machinery: the TTL is the one constant, and it is a minute", { tags: ["unit"] }, () => {
   assert.equal(MACHINERY_TTL_MS, 60000);
 });
 
-test("machinery: the default sources have the six tile keys and the page-only ones (a missing source would be a TypeError, caught as an error block, not a missing tile)", () => {
+test("machinery: the default sources have the six tile keys and the page-only ones (a missing source would be a TypeError, caught as an error block, not a missing tile)", { tags: ["unit"] }, () => {
   assert.deepEqual(PAGE_ONLY_KEYS, ["history"], "history is the one source with a page and no tile");
   assert.deepEqual(Object.keys(defaultSources).sort(), [...MACHINERY_KEYS, ...PAGE_ONLY_KEYS].sort());
   assert.equal(MACHINERY_KEYS.includes("history"), false, "the Overview shows six tiles; history is not one of them");
 });
 
-test("machinery: with NO config (a state dir that has no searchRoots) claims, caps, backlog and goals are errors that say so, never a clean 0", async () => {
+test("machinery: with NO config (a state dir that has no searchRoots) claims, caps, backlog and goals are errors that say so, never a clean 0", { tags: ["unit"] }, async () => {
   // The measured defect behind the guards: a library that looks at an empty world returns a tidy zero
   // (claims: 0 files checked, 0 findings), which a tile would print as "all clear". A fresh state dir
   // has no config.yml, so discovery finds nothing -- exactly that world -- in a CHILD process because
@@ -118,7 +118,7 @@ test("machinery: with NO config (a state dir that has no searchRoots) claims, ca
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test("machinery: read({fresh:true}) recomputes inside the TTL and replaces what is held", async () => {
+test("machinery: read({fresh:true}) recomputes inside the TTL and replaces what is held", { tags: ["unit"] }, async () => {
   let calls = 0, t = 1000;
   const m = createMachinery({ sources: sources({ claims: async () => { calls += 1; return { count: calls, label: "f", top: "" }; } }), ttlMs: 60000, now: () => t });
   const a = await m.read();
@@ -251,7 +251,7 @@ for (const k of DETAIL_KEYS) {
   });
 }
 
-test("phase 4a: the fixture counts are the ones written out by hand (so the equality above is not two copies of one bug)", async () => {
+test("phase 4a: the fixture counts are the ones written out by hand (so the equality above is not two copies of one bug)", { tags: ["unit"] }, async () => {
   const m = createMachinery({ sources: fixtureSources() });
   const t = await m.read();
   assert.equal(t.claims.count, 3);
@@ -262,7 +262,7 @@ test("phase 4a: the fixture counts are the ones written out by hand (so the equa
   assert.equal(t.skills.count, 1, "only the skill with zero uses AND zero transcripts");
 });
 
-test("phase 4a: the tile and the page come from ONE computation -- six source calls, not twelve -- and the rows never ride on the tile payload", async () => {
+test("phase 4a: the tile and the page come from ONE computation -- six source calls, not twelve -- and the rows never ride on the tile payload", { tags: ["unit"] }, async () => {
   let calls = 0;
   const counted = Object.fromEntries(MACHINERY_KEYS.map((k) => [k, async () => { calls += 1; return fixtureSources()[k](); }]));
   const m = createMachinery({ sources: counted });
@@ -276,7 +276,7 @@ test("phase 4a: the tile and the page come from ONE computation -- six source ca
   assert.equal(fresh.ok, true);
 });
 
-test("phase 4a: a failed source is {ok:false, error: its reason} on its page; a source with a count but no rows is also an error, never an empty table", async () => {
+test("phase 4a: a failed source is {ok:false, error: its reason} on its page; a source with a count but no rows is also an error, never an empty table", { tags: ["unit"] }, async () => {
   const m = createMachinery({ sources: { ...fixtureSources(), caps: async () => { throw new Error("caps could not place the files: hub root is not configured"); }, skills: async () => ({ count: 4, of: 9, label: "x", top: "" }) } });
   const caps = await m.readDetail("caps");
   assert.deepEqual(caps, { ok: false, error: "caps could not place the files: hub root is not configured" });
@@ -287,7 +287,7 @@ test("phase 4a: a failed source is {ok:false, error: its reason} on its page; a 
   assert.deepEqual(await m.readDetail("nope"), { ok: false, error: "no such view: nope" });
 });
 
-test("phase 4a claims: rows carry kind, file, line, message and the claim; a finding with no line keeps the file and a null line", () => {
+test("phase 4a claims: rows carry kind, file, line, message and the claim; a finding with no line keeps the file and a null line", { tags: ["unit"] }, () => {
   const s = shapeClaims(CLAIMS, { "expired-date": "expired date" }, (f) => "describe " + f.check);
   const [exp, rot, foot] = s.detail.rows;
   assert.deepEqual([exp.kind, exp.kindLabel, exp.file, exp.line, exp.claim, exp.message, exp.historical], ["expired-date", "expired date", "/h/GitHub/a.md", 12, "until 2026-06-17", "describe expired-date", true]);
@@ -301,7 +301,7 @@ test("phase 4a claims: rows carry kind, file, line, message and the claim; a fin
   assert.equal(empty.detail.summary.filesChecked, 5, "an empty result still names what it examined");
 });
 
-test("phase 4a rules: restated wins the display status, coverage keeps the other fact; the first hit is the line, a spanning match has none", () => {
+test("phase 4a rules: restated wins the display status, coverage keeps the other fact; the first hit is the line, a spanning match has none", { tags: ["unit"] }, () => {
   const s = shapeRules(RULES_RES, RULES_COV);
   const by = Object.fromEntries(s.detail.rows.map((r) => [r.id, r]));
   assert.equal(by.gamma.status, "restated");
@@ -313,7 +313,7 @@ test("phase 4a rules: restated wins the display status, coverage keeps the other
   assert.deepEqual(s.detail.summary, { rules: 3, adopted: 1, firing: 1, unexercised: 1, restated: 2, restatedRules: 1, excused: 1, filesScanned: 9 });
 });
 
-test("phase 4a caps: over, yellow and exempt are rows, ok is not; an exempt file has a null ratio and sorts nowhere near the worst", () => {
+test("phase 4a caps: over, yellow and exempt are rows, ok is not; an exempt file has a null ratio and sorts nowhere near the worst", { tags: ["unit"] }, () => {
   const s = shapeCaps(CAPS);
   assert.deepEqual(s.detail.rows.map((r) => [r.status, r.ratio]), [["over", 2], ["yellow", 176 / 180], ["exempt", null]]);
   assert.deepEqual(s.detail.summary, { measured: 4, over: 1, yellow: 1, exempt: 1, skippedStubs: 0, excessLines: 150 });
@@ -325,7 +325,7 @@ test("phase 4a caps: over, yellow and exempt are rows, ok is not; an exempt file
   assert.equal(none.detail.summary.measured, 1, "the empty page can still say how many were measured");
 });
 
-test("phase 4a skills: never invoked, dormant and active are decided at the stated boundary; a non-numeric stamp is not a date", () => {
+test("phase 4a skills: never invoked, dormant and active are decided at the stated boundary; a non-numeric stamp is not a date", { tags: ["unit"] }, () => {
   const s = shapeSkills(SKILLS, TX, NOW);
   const st = Object.fromEntries(s.detail.rows.map((r) => [r.id, r.status]));
   assert.deepEqual(st, { "never-used": "never invoked", old: "dormant", fresh: "active", "transcript-only": "active", "bad-stamp": "active" });
@@ -343,7 +343,7 @@ test("phase 4a skills: never invoked, dormant and active are decided at the stat
 
 /* ══ Dashboard Phase 4b: Backlog, Goals and Plans, History ═════════════════════════════════════════════════════════ */
 
-test("phase 4b: the backlog and goals TILE counts are the counts derived by a SECOND route from the library's own data", () => {
+test("phase 4b: the backlog and goals TILE counts are the counts derived by a SECOND route from the library's own data", { tags: ["unit"] }, () => {
   // Backlog: the CLI's own derivation (groupForBrief) counts the unprioritised items; the tile must agree with it.
   const viaCli = groupForBrief(BACKLOG.ranked).byPriority.none;
   assert.equal(shapeBacklog(BACKLOG, priorityCaveat).count, viaCli);
@@ -356,7 +356,7 @@ test("phase 4b: the backlog and goals TILE counts are the counts derived by a SE
   assert.equal(c.open, 2);
 });
 
-test("phase 4b backlog: rows keep the ranked items and only those; text is one line without markup; a missing line stays null; kind comes from the register's own name", () => {
+test("phase 4b backlog: rows keep the ranked items and only those; text is one line without markup; a missing line stays null; kind comes from the register's own name", { tags: ["unit"] }, () => {
   const s = shapeBacklog(BACKLOG, priorityCaveat);
   assert.equal(s.detail.rows.length, 4);
   const [a, b, c, d] = s.detail.rows;
@@ -376,7 +376,7 @@ test("phase 4b backlog: rows keep the ranked items and only those; text is one l
   assert.equal(backlogKind("/x/y/ISSUES.md"), "issue");
 });
 
-test("#104 backlog: a GitHub row carries its url, repo and labels through shapeBacklog; only an https url is carried; the summary names the trackers and their age", () => {
+test("#104 backlog: a GitHub row carries its url, repo and labels through shapeBacklog; only an https url is carried; the summary names the trackers and their age", { tags: ["unit"] }, () => {
   const gh = (over) => ({ id: "#12", repo: "o/r", url: "https://github.com/o/r/issues/12", text: "an issue **bold**", priority: 1, file: "/h/GitHub/E/TODOS.md", line: null, kind: "github", labels: ["task", "priority:P1"], sources: [{ file: "/h/GitHub/E/TODOS.md", line: null }], ...over });
   const r = {
     ranked: [gh(), gh({ id: "#13", url: "javascript:alert(1)", stale: true }), gh({ id: "#14", url: "http://github.com/o/r/issues/14" })],
@@ -398,7 +398,7 @@ test("#104 backlog: a GitHub row carries its url, repo and labels through shapeB
   assert.equal("url" in plain, false);
 });
 
-test("phase 4b backlog: the floor caveat is the CLI's own sentence (one function), and it is absent when everything has a priority", () => {
+test("phase 4b backlog: the floor caveat is the CLI's own sentence (one function), and it is absent when everything has a priority", { tags: ["unit"] }, () => {
   const s = shapeBacklog(BACKLOG, priorityCaveat);
   assert.equal(s.detail.summary.caveat, '2 of 4 carry NO priority — so "2 prioritised" is a floor, not a ranking');
   assert.deepEqual(priorityCaveat(2, 4), { head: "2 of 4 carry NO priority", tail: 'so "2 prioritised" is a floor, not a ranking' });
@@ -411,7 +411,7 @@ test("phase 4b backlog: the floor caveat is the CLI's own sentence (one function
   assert.equal(empty.detail.summary.filesRead.todo, 2, "an empty backlog still says how many files it read");
 });
 
-test("phase 4b goals: an unreadable file is a ROW with its reason, never dropped and never zero goals; unknown is never closed", () => {
+test("phase 4b goals: an unreadable file is a ROW with its reason, never dropped and never zero goals; unknown is never closed", { tags: ["unit"] }, () => {
   const rows = shapeGoalRows(GOAL_FILES);
   assert.equal(rows.length, 5, "four goals and one unreadable file");
   const bad = rows.find((r) => r.status === "unreadable");
@@ -428,7 +428,7 @@ test("phase 4b goals: an unreadable file is a ROW with its reason, never dropped
   assert.match(g.top, /2 files · 1 unreadable · 1 cannot be checked · 1 closed/);
 });
 
-test("phase 4b plans: the four words map from the library's state and how it was found; unreadable and invalid roots are stated, not dropped", () => {
+test("phase 4b plans: the four words map from the library's state and how it was found; unreadable and invalid roots are stated, not dropped", { tags: ["unit"] }, () => {
   const p = shapePlans(PLANS);
   assert.equal(p.ok, true);
   assert.deepEqual(p.rows.map((r) => r.status), ["linked", "finished", "archived", "undeclared", "unreadable"]);
@@ -447,7 +447,7 @@ test("phase 4b plans: the four words map from the library's state and how it was
   assert.deepEqual([none.rows.length, none.summary.scanned], [0, 12], "an empty result still names what was scanned");
 });
 
-test("phase 4b goals: a plans failure rides inside the goals detail and does not fail the goals tile", async () => {
+test("phase 4b goals: a plans failure rides inside the goals detail and does not fail the goals tile", { tags: ["unit"] }, async () => {
   const m = createMachinery({ sources: { ...sources(), goals: async () => shapeGoals(GOAL_FILES, { ok: false, error: "plans exploded" }) } });
   const tile = await m.read();
   assert.equal(tile.goals.status, "ok");
@@ -472,7 +472,7 @@ const RUNS = [
   { ts: "2026-10-17T09:00:00.000Z", command: "release", outcome: "refused", duration_ms: 1, origin: "widget", kind: "command" },
 ];
 
-test("phase 4b history doctor: a recorded snapshot gives its time, outcome and one row per section; a failed last run keeps the last good time; absence is attributable", () => {
+test("phase 4b history doctor: a recorded snapshot gives its time, outcome and one row per section; a failed last run keeps the last good time; absence is attributable", { tags: ["unit"] }, () => {
   const d = shapeDoctorHistory(SNAP_OK);
   assert.equal(d.status, "recorded");
   assert.equal(d.at, "2026-10-17T08:10:19.576Z");
@@ -493,7 +493,7 @@ test("phase 4b history doctor: a recorded snapshot gives its time, outcome and o
   assert.equal(shapeDoctorHistory({ ok: true, payload: { generatedAt: "x" } }).status, "error", "sections missing altogether is also an error");
 });
 
-test("phase 4b history monitor: parses what logRun writes, newest first, capped; an error line is 'could not look'; an unmatched line is counted; a log nothing parses is a blind scan, not quiet", () => {
+test("phase 4b history monitor: parses what logRun writes, newest first, capped; an error line is 'could not look'; an unmatched line is counted; a log nothing parses is a blind scan, not quiet", { tags: ["unit"] }, () => {
   assert.deepEqual(parseMonitorLine(LOG_LINES[0]), { at: "2026-10-17T07:36:28.915Z", rows: 1254, actionable: 142, notified: 8, suppressed: 134, ms: 3453, error: null, doctor: null, runId: "7d8e4a8a", raw: LOG_LINES[0] }); // doctor: the #239 field, absent on pre-#239 lines
   assert.equal(parseMonitorLine(LOG_LINES[1]), null);
   assert.equal(parseMonitorLine(LOG_LINES[2]).error, 'reconcile "broke"', "the JSON-quoted error is decoded");
@@ -517,7 +517,7 @@ test("phase 4b history monitor: parses what logRun writes, newest first, capped;
   assert.equal(shapeMonitorHistory({ reason: "monitor.log could not be read: EACCES" }).status, "error");
 });
 
-test("phase 4b history release: only exit status and duration are recorded, so the part is 'partial' and says which gate is NOT; no run is 'none'; other commands are ignored", () => {
+test("phase 4b history release: only exit status and duration are recorded, so the part is 'partial' and says which gate is NOT; no run is 'none'; other commands are ignored", { tags: ["unit"] }, () => {
   const r = shapeReleaseHistory(RUNS);
   assert.equal(r.status, "partial", "recorded, but not the per-gate results the page was asked for");
   assert.deepEqual(r.rows.map((x) => [x.at, x.outcome]), [["2026-10-17T09:00:00.000Z", "refused"], ["2026-10-17T07:58:16.595Z", "error"], ["2026-10-17T07:22:19.979Z", "ok"]], "release runs only, newest first");
@@ -533,7 +533,7 @@ test("phase 4b history release: only exit status and duration are recorded, so t
   assert.equal(shapeReleaseHistory(null).status, "error");
 });
 
-test("phase 4b history: it is page-only -- not a tile block, one cached run, a part that cannot be read does not fail the others, and it runs nothing", async () => {
+test("phase 4b history: it is page-only -- not a tile block, one cached run, a part that cannot be read does not fail the others, and it runs nothing", { tags: ["unit"] }, async () => {
   let calls = 0;
   const src = { ...sources(), history: async () => { calls += 1; return shapeHistory({ doctor: SNAP_OK, monitor: { reason: "monitor.log could not be read: EACCES" }, release: RUNS }); } };
   const m = createMachinery({ sources: src });
@@ -553,7 +553,7 @@ test("phase 4b history: it is page-only -- not a tile block, one cached run, a p
   assert.deepEqual(await unconfigured.readDetail("history"), { ok: false, error: "the history source is not configured" });
 });
 
-test("phase 4b history: the default source READS only -- the commands it offers are strings, and nothing in the module spawns one", async () => {
+test("phase 4b history: the default source READS only -- the commands it offers are strings, and nothing in the module spawns one", { tags: ["unit"] }, async () => {
   const { readFileSync } = await import("node:fs");
   const src = readFileSync(new URL("../../lib/report/machinery.mjs", import.meta.url), "utf8");
   assert.equal(/child_process|spawnSync|execFileSync|execSync|\bspawn\(/.test(src), false, "machinery.mjs must not be able to run release, monitor or doctor");
@@ -565,7 +565,7 @@ test("phase 4b history: the default source READS only -- the commands it offers 
 const REC = (ts, over = {}) => ({ ts, version: "0.15.34", overall: "ready", exitCode: 0, gates: [
   { name: "version-manifests", status: "passed", detail: "four manifests agree" }, { name: "suite", status: "passed", detail: "1 pass" },
   { name: "make-public-check", status: "could-not-run", reason: "no identity map" }, { name: "stranger-install", status: "failed", detail: "doctor exited 1" }], ...over });
-test("release history with a recorded run: status 'recorded', the last run's four gates, and the old caveat is gone", () => {
+test("release history with a recorded run: status 'recorded', the last run's four gates, and the old caveat is gone", { tags: ["unit"] }, () => {
   const r = shapeReleaseHistory(RUNS, HISTORY_ROWS, { checks: [REC("2026-10-17T10:00:00.000Z", { overall: "blocked", exitCode: 1 })], bad: [], exists: true });
   assert.equal(r.status, "recorded");
   assert.equal(r.outcome, "BLOCKED · v0.15.34");
@@ -575,7 +575,7 @@ test("release history with a recorded run: status 'recorded', the last run's fou
   assert.equal(r.rows[0].recorded, true);
   assert.equal(r.rows[0].gates.length, 4);
 });
-test("release history mixed: ledger runs before the record stay listed as 'exit status only' with why; a ledger row beside a record is the SAME run, not a second", () => {
+test("release history mixed: ledger runs before the record stay listed as 'exit status only' with why; a ledger row beside a record is the SAME run, not a second", { tags: ["unit"] }, () => {
   const checks = { checks: [REC("2026-10-17T09:59:50.000Z")], bad: [], exists: true };
   const runs = [...RUNS, { ts: "2026-10-17T10:00:00.000Z", command: "release", outcome: "ok", duration_ms: 90000, origin: "interactive", kind: "command" },
     { ts: "2026-10-17T11:00:00.000Z", command: "release", outcome: "error", duration_ms: 5, origin: "interactive", kind: "command" }];
@@ -588,7 +588,7 @@ test("release history mixed: ledger runs before the record stay listed as 'exit 
   assert.equal(r.status, "partial", "the newest run (11:00) has no gate result, so the page does not call itself recorded");
   assert.equal(r.gates.length, 4, "the last recorded run's gates are still shown");
 });
-test("release history: a corrupt line is a row with its reason and line number, never skipped; an unreadable file is a reason, never 'nothing recorded'", () => {
+test("release history: a corrupt line is a row with its reason and line number, never skipped; an unreadable file is a reason, never 'nothing recorded'", { tags: ["unit"] }, () => {
   const r = shapeReleaseHistory([], HISTORY_ROWS, { checks: [REC("2026-10-17T10:00:00.000Z")], bad: [{ line: 3, reason: "not JSON: Unexpected token" }], exists: true });
   assert.deepEqual(r.bad, [{ line: 3, reason: "not JSON: Unexpected token" }]);
   assert.equal(r.summary.unreadableLines, 1);
@@ -598,7 +598,7 @@ test("release history: a corrupt line is a row with its reason and line number, 
   const none = shapeReleaseHistory([], HISTORY_ROWS, { checks: [], bad: [], exists: false });
   assert.equal(none.status, "none");
 });
-test("shapeHistory feeds releaseChecks through: the page reads the file, not only the command ledger", () => {
+test("shapeHistory feeds releaseChecks through: the page reads the file, not only the command ledger", { tags: ["unit"] }, () => {
   const h = shapeHistory({ doctor: SNAP_OK, monitor: { exists: false, lines: [] }, release: RUNS, releaseChecks: { checks: [REC("2026-10-17T10:00:00.000Z")], bad: [], exists: true } });
   const rel = h.detail.parts.find((p) => p.key === "release");
   assert.equal(rel.status, "recorded");

@@ -65,7 +65,7 @@ const MODULES = SCAN_DIRS.flatMap((dir) =>
     : [],
 );
 
-test("there are doctor modules to check — an empty scan must not read as a pass", () => {
+test("there are doctor modules to check — an empty scan must not read as a pass", { tags: ["unit"] }, () => {
   // rule:discernment-checks §1. If lib/report/doctor/ is renamed or emptied,
   // every assertion below vacuously passes and this file reports health for a
   // directory it never looked at.
@@ -75,7 +75,7 @@ test("there are doctor modules to check — an empty scan must not read as a pas
   );
 });
 
-test("every dynamic import in a doctor module resolves from that module", async () => {
+test("every dynamic import in a doctor module resolves from that module", { tags: ["unit"] }, async () => {
   const failures = [];
   let checked = 0;
 

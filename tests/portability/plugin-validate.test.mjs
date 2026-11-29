@@ -49,7 +49,7 @@ const report = (over = {}) => ({
   ...over,
 });
 
-test("classify: the pinned symlink warning is accepted, anything else is reported", () => {
+test("classify: the pinned symlink warning is accepted, anything else is reported", { tags: ["config"] }, () => {
   const ok = classify(report());
   assert.deepEqual({ passed: ok.passed, unexpected: ok.unexpected, directoryUnexpected: ok.directoryUnexpected }, { passed: true, unexpected: [], directoryUnexpected: [] });
   assert.deepEqual(ok.pinnedWarnings, ["skills/propagate/SKILL.md symlink, #98"], "the pinned warning is counted, so the gate can say it was pinned");
@@ -64,7 +64,7 @@ test("classify: the pinned symlink warning is accepted, anything else is reporte
   assert.deepEqual(errored.unexpected, ["error name: missing"]);
 });
 
-test("classify: directory findings — icon pinned, untracked .DS_Store accepted, tracked or blocking or new is red", () => {
+test("classify: directory findings — icon pinned, untracked .DS_Store accepted, tracked or blocking or new is red", { tags: ["config"] }, () => {
   const findings = [
     { code: "ICON_MISSING", file: ".claude-plugin/plugin.json", blocking: false },
     { code: "ARCHIVE_OS_METADATA_FILE", file: "lib/.DS_Store", blocking: false },
@@ -76,7 +76,7 @@ test("classify: directory findings — icon pinned, untracked .DS_Store accepted
   assert.deepEqual(r.directoryUnexpected, ["ARCHIVE_OS_METADATA_FILE docs/.DS_Store", "LICENSE_MISSING LICENSE", "ICON_MISSING x (blocking)"]);
 });
 
-test("classify: a report it does not recognise is a failure, never an empty pass", () => {
+test("classify: a report it does not recognise is a failure, never an empty pass", { tags: ["config"] }, () => {
   for (const bad of [null, {}, { unparsed: "⚠ Found 1 warning" }, { success: true, contents: "x", manifest: {} }]) {
     const r = classify(bad);
     assert.equal(r.passed, false);
@@ -84,7 +84,7 @@ test("classify: a report it does not recognise is a failure, never an empty pass
   }
 });
 
-test("claude plugin validate passes on propagate with only the pinned warning", { skip: noClaude }, () => {
+test("claude plugin validate passes on propagate with only the pinned warning", { tags: ["config"], skip: noClaude }, () => {
   const out = validate(REPO);
   const r = classify(out, { isTracked: tracked });
   const show = JSON.stringify(out, null, 1).slice(0, 4000);
@@ -93,7 +93,7 @@ test("claude plugin validate passes on propagate with only the pinned warning", 
   assert.deepEqual(r.directoryUnexpected, [], `a NEW plugin-directory finding — fix it, or pin its code in KNOWN_DIRECTORY with its reason:\n${show}`);
 });
 
-test("the live check can fail: a probe plugin with a root CLAUDE.md raises an unpinned warning", { skip: noClaude }, () => {
+test("the live check can fail: a probe plugin with a root CLAUDE.md raises an unpinned warning", { tags: ["config"], skip: noClaude }, () => {
   const dir = mkdtempSync(path.join(os.tmpdir(), "plugin-validate-"));
   try {
     mkdirSync(path.join(dir, ".claude-plugin"));

@@ -15,7 +15,7 @@ async function kb(argv, fx, inject = {}) {
   return { code, out: out.join("\n"), err: err.join("\n") };
 }
 
-test("check: exit 0 on the valid fixture, 1 on a refusal, JSON carries the refusals", async () => {
+test("check: exit 0 on the valid fixture, 1 on a refusal, JSON carries the refusals", { tags: ["component"] }, async () => {
   const ok = buildReview();
   assert.equal((await kb(["review", "check", ok.dir], ok)).code, 0);
   const bad = buildReview({ approved: false });
@@ -26,7 +26,7 @@ test("check: exit 0 on the valid fixture, 1 on a refusal, JSON carries the refus
   assert.match(text.out, /REFUSED PROTOCOL_UNAPPROVED/);
 });
 
-test("check: not configured is exit 2 with {ok:false, code, what, next} under --json", async () => {
+test("check: not configured is exit 2 with {ok:false, code, what, next} under --json", { tags: ["component"] }, async () => {
   const fx = buildReview();
   const r = await kb(["review", "check", fx.dir, "--json"], { ...fx, integrations: { ...fx.integrations, kbTiersFile: null } });
   assert.equal(r.code, 2);
@@ -38,7 +38,7 @@ test("check: not configured is exit 2 with {ok:false, code, what, next} under --
   assert.match(t.err, /^KB_TIERS_NOT_CONFIGURED: .+\. Next: /);
 });
 
-test("check: a missing directory and a bad subcommand are exit 2", async () => {
+test("check: a missing directory and a bad subcommand are exit 2", { tags: ["component"] }, async () => {
   const fx = buildReview();
   assert.equal((await kb(["review", "check", path.join(fx.root, "nope")], fx)).code, 2);
   assert.equal((await kb(["review", "frobnicate"], fx)).code, 2);
@@ -46,7 +46,7 @@ test("check: a missing directory and a bad subcommand are exit 2", async () => {
   assert.equal((await kb(["review", "check", fx.dir, "--wat"], fx)).code, 2);
 });
 
-test("check --refetch: drift is a warning and never a refusal", async () => {
+test("check --refetch: drift is a warning and never a refusal", { tags: ["component"] }, async () => {
   const fx = buildReview();
   const refetch = async (urls) => urls.map((url) => ({ url, classification: "ok", sha256: "f".repeat(64) }));
   const r = await kb(["review", "check", fx.dir, "--refetch", "--json"], fx, { refetch });
@@ -54,7 +54,7 @@ test("check --refetch: drift is a warning and never a refusal", async () => {
   assert.ok(JSON.parse(r.out).warnings.some((w) => w.code === "SOURCE_DRIFTED"));
 });
 
-test("new: creates the protocol (0), refuses to overwrite (1), and is 2 when not configured or under-specified", async () => {
+test("new: creates the protocol (0), refuses to overwrite (1), and is 2 when not configured or under-specified", { tags: ["component"] }, async () => {
   const fx = buildReview();
   const args = ["review", "new", "fresh-review", "--decision", "pick one", "--decider", "owner"];
   const r = await kb(args, fx);
@@ -71,7 +71,7 @@ test("new: creates the protocol (0), refuses to overwrite (1), and is 2 when not
 
 const RATER = ["--rater", "second reviewer", "--rater-kind", "human"];
 
-test("agree: prints the sample (0), records only with --apply (0), then scores (0 reliable, 1 unreliable)", async () => {
+test("agree: prints the sample (0), records only with --apply (0), then scores (0 reliable, 1 unreliable)", { tags: ["component"] }, async () => {
   const fx = buildReview();
   const sample = await kb(["review", "agree", fx.dir, "--json"], fx);
   assert.equal(sample.code, 0);
@@ -102,7 +102,7 @@ test("agree: prints the sample (0), records only with --apply (0), then scores (
   assert.equal(existsSync(path.join(noRater.dir, "agreement.json")), false);
 });
 
-test("apply: exit 0 and the three files on the valid fixture, 1 with nothing written on a refusal", async () => {
+test("apply: exit 0 and the three files on the valid fixture, 1 with nothing written on a refusal", { tags: ["component"] }, async () => {
   const fx = buildReview({ agreement: "reliable" });
   const r = await kb(["review", "apply", fx.dir], fx);
   assert.equal(r.code, 0, r.err);

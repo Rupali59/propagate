@@ -43,7 +43,7 @@ function run(args, opts = {}) {
   }
 }
 
-test("plans --check --root <missing path> exits non-zero and names the path", () => {
+test("plans --check --root <missing path> exits non-zero and names the path", { tags: ["integration"] }, () => {
   const bogus = "/definitely/does/not/exist/plans-cli-test";
   const r = run(["plans", "--check", "--root", bogus]);
   assert.notEqual(r.code, 0);
@@ -51,7 +51,7 @@ test("plans --check --root <missing path> exits non-zero and names the path", ()
   assert.ok(r.stdout.includes(bogus), "the offending path must be named in the output, not just 'a root failed'");
 });
 
-test("plans --check --root <a file, not a directory> exits non-zero", () => {
+test("plans --check --root <a file, not a directory> exits non-zero", { tags: ["integration"] }, () => {
   const dir = tmp("plans-cli-notdir-");
   const file = put(dir, "not-a-dir.md", "x");
   const r = run(["plans", "--check", "--root", file]);
@@ -59,7 +59,7 @@ test("plans --check --root <a file, not a directory> exits non-zero", () => {
   assert.match(r.stdout, /not-a-directory/);
 });
 
-test("plans --check --root <valid, empty dir> exits 0 with wording DIFFERENT from the bad-root case", () => {
+test("plans --check --root <valid, empty dir> exits 0 with wording DIFFERENT from the bad-root case", { tags: ["integration"] }, () => {
   const dir = tmp("plans-cli-empty-");
   const r = run(["plans", "--check", "--root", dir]);
   assert.equal(r.code, 0);
@@ -67,7 +67,7 @@ test("plans --check --root <valid, empty dir> exits 0 with wording DIFFERENT fro
   assert.match(r.stdout, /none classified as a plan/);
 });
 
-test("plans --check --root A --root B walks BOTH, not just the last one", () => {
+test("plans --check --root A --root B walks BOTH, not just the last one", { tags: ["integration"] }, () => {
   const a = tmp("plans-cli-multi-a-");
   const b = tmp("plans-cli-multi-b-");
   put(a, "plans/slug-one.md", "# one");
@@ -82,7 +82,7 @@ test("plans --check --root A --root B walks BOTH, not just the last one", () => 
   assert.equal(totalPlans, 2, "one plan from each root");
 });
 
-test("plans --check --root marks every plan external (path-classified), regardless of dated basename", () => {
+test("plans --check --root marks every plan external (path-classified), regardless of dated basename", { tags: ["integration"] }, () => {
   const root = tmp("plans-cli-external-");
   put(root, "plans/undated-slug.md", "# a session plan, no date, no frontmatter");
   const r = run(["plans", "--check", "--root", root, "--json"]);
@@ -91,7 +91,7 @@ test("plans --check --root marks every plan external (path-classified), regardle
   assert.equal(report.results[0].plans.length, 1, "an undated slug under plans/ must still be classified as a plan for an external root");
 });
 
-test("plans --check with no --root at all classifies the in-repo corpus (external: false)", () => {
+test("plans --check with no --root at all classifies the in-repo corpus (external: false)", { tags: ["integration"] }, () => {
   const r = run(["plans", "--check", "--json"]);
   assert.equal(r.code, 0);
   const report = JSON.parse(r.stdout);
@@ -100,7 +100,7 @@ test("plans --check with no --root at all classifies the in-repo corpus (externa
   assert.equal(report.results[0].root, REPO);
 });
 
-test("plans is listed in cli.mjs's usage string", () => {
+test("plans is listed in cli.mjs's usage string", { tags: ["integration"] }, () => {
   const r = run(["not-a-real-mode"]);
   assert.notEqual(r.code, 0);
   // Usage prints to stderr via console.error; execFileSync captured stdout above

@@ -36,7 +36,7 @@ function dispatchedSubcommands() {
   return [...new Set([...found, "check"])].sort();
 }
 
-test("the source dispatches the subcommands this test thinks it does", () => {
+test("the source dispatches the subcommands this test thinks it does", { tags: ["unit"] }, () => {
   // Guards the DERIVATION itself. If the dispatch idiom is refactored away,
   // `dispatchedSubcommands()` silently returns ["check"] and every assertion
   // below passes vacuously — a check that cannot fail
@@ -70,7 +70,7 @@ for (const surface of [
   });
 }
 
-test("the command's OWN usage text names every subcommand it dispatches", () => {
+test("the command's OWN usage text names every subcommand it dispatches", { tags: ["unit"] }, () => {
   // The sharpest case: `verdict` is the only claims subcommand that WRITES,
   // and it was absent from the usage block printed on an unknown subcommand —
   // so the write path was undiscoverable from the tool itself.

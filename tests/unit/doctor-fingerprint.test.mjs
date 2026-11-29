@@ -56,7 +56,7 @@ async function decide(w, over = {}) {
   });
 }
 
-test("unchanged tree and fresh snapshot: doctor is skipped, with the since-timestamp", async () => {
+test("unchanged tree and fresh snapshot: doctor is skipped, with the since-timestamp", { tags: ["integration"] }, async () => {
   const w = world();
   await settle(w);
   const d = await decide(w);
@@ -64,7 +64,7 @@ test("unchanged tree and fresh snapshot: doctor is skipped, with the since-times
   assert.match(d.since, /^\d{4}-\d\d-\d\dT/);
 });
 
-test("a HEAD change runs doctor", async () => {
+test("a HEAD change runs doctor", { tags: ["integration"] }, async () => {
   const w = world();
   await settle(w);
   writeFileSync(path.join(w.repoA, "b.txt"), "b\n");
@@ -75,21 +75,21 @@ test("a HEAD change runs doctor", async () => {
   assert.equal(d.reason, "fingerprint changed");
 });
 
-test("a dirty file runs doctor", async () => {
+test("a dirty file runs doctor", { tags: ["integration"] }, async () => {
   const w = world();
   await settle(w);
   writeFileSync(path.join(w.repoA, "a.txt"), "edited\n");
   assert.equal((await decide(w)).run, true);
 });
 
-test("an untracked file runs doctor", async () => {
+test("an untracked file runs doctor", { tags: ["integration"] }, async () => {
   const w = world();
   await settle(w);
   writeFileSync(path.join(w.repoA, "new.txt"), "n\n");
   assert.equal((await decide(w)).run, true);
 });
 
-test("a health-exceptions.yml change runs doctor", async () => {
+test("a health-exceptions.yml change runs doctor", { tags: ["integration"] }, async () => {
   const w = world();
   await settle(w);
   const t = new Date(Date.now() + 5000);
@@ -97,7 +97,7 @@ test("a health-exceptions.yml change runs doctor", async () => {
   assert.equal((await decide(w)).run, true);
 });
 
-test("a hub config change runs doctor", async () => {
+test("a hub config change runs doctor", { tags: ["integration"] }, async () => {
   const w = world();
   await settle(w);
   const t = new Date(Date.now() + 5000);
@@ -105,7 +105,7 @@ test("a hub config change runs doctor", async () => {
   assert.equal((await decide(w)).run, true);
 });
 
-test("past the ceiling runs doctor even though the fingerprint is unchanged", async () => {
+test("past the ceiling runs doctor even though the fingerprint is unchanged", { tags: ["integration"] }, async () => {
   const w = world();
   await settle(w, DEFAULT_CEILING_MS + 60_000);
   const d = await decide(w);
@@ -113,13 +113,13 @@ test("past the ceiling runs doctor even though the fingerprint is unchanged", as
   assert.match(d.reason, /ceiling/);
 });
 
-test("just under the ceiling still skips", async () => {
+test("just under the ceiling still skips", { tags: ["integration"] }, async () => {
   const w = world();
   await settle(w, DEFAULT_CEILING_MS - 60_000);
   assert.equal((await decide(w)).run, false);
 });
 
-test("an error snapshot runs doctor", async () => {
+test("an error snapshot runs doctor", { tags: ["integration"] }, async () => {
   const w = world();
   const cur = await fp(w);
   const generatedAt = new Date().toISOString();
@@ -128,14 +128,14 @@ test("an error snapshot runs doctor", async () => {
   assert.equal((await decide(w)).run, true);
 });
 
-test("a missing or corrupt snapshot runs doctor", async () => {
+test("a missing or corrupt snapshot runs doctor", { tags: ["integration"] }, async () => {
   const w = world();
   assert.equal((await decide(w)).run, true);
   writeFileSync(w.snapFile, "{not json");
   assert.equal((await decide(w)).run, true);
 });
 
-test("0 repos: cannot fingerprint, and doctor runs", async () => {
+test("0 repos: cannot fingerprint, and doctor runs", { tags: ["integration"] }, async () => {
   const w = world();
   await settle(w);
   const bare = path.join(w.root, "not-a-repo");
@@ -151,7 +151,7 @@ test("0 repos: cannot fingerprint, and doctor runs", async () => {
   }
 });
 
-test("a repo whose git call fails is cannot-fingerprint, not silently omitted", async () => {
+test("a repo whose git call fails is cannot-fingerprint, not silently omitted", { tags: ["integration"] }, async () => {
   const w = world();
   const broken = path.join(w.root, "broken");
   mkdirSync(path.join(broken, ".git"), { recursive: true }); // a .git dir that is not a repo
@@ -160,7 +160,7 @@ test("a repo whose git call fails is cannot-fingerprint, not silently omitted", 
   assert.match(r.reason, /git failed in 1 repo/);
 });
 
-test("an old snapshot with no fingerprint file: read does not crash, doctor runs once", async () => {
+test("an old snapshot with no fingerprint file: read does not crash, doctor runs once", { tags: ["integration"] }, async () => {
   const w = world();
   // The pre-#239 shape: a snapshot and nothing beside it.
   writeFileSync(w.snapFile, JSON.stringify({ generatedAt: new Date().toISOString(), sections: [], totals: {}, problems: 0 }));
@@ -170,7 +170,7 @@ test("an old snapshot with no fingerprint file: read does not crash, doctor runs
   assert.match(d.reason, /no stored fingerprint/);
 });
 
-test("a corrupt fingerprint file reads as null and runs doctor", async () => {
+test("a corrupt fingerprint file reads as null and runs doctor", { tags: ["integration"] }, async () => {
   const w = world();
   await settle(w);
   writeFileSync(fingerprintPath(w.snapFile), "{{{");
@@ -178,7 +178,7 @@ test("a corrupt fingerprint file reads as null and runs doctor", async () => {
   assert.equal((await decide(w)).run, true);
 });
 
-test("a fingerprint stored for a different snapshot does not authorise a skip", async () => {
+test("a fingerprint stored for a different snapshot does not authorise a skip", { tags: ["integration"] }, async () => {
   const w = world();
   await settle(w);
   const cur = await fp(w);
@@ -186,7 +186,7 @@ test("a fingerprint stored for a different snapshot does not authorise a skip", 
   assert.equal((await decide(w)).run, true);
 });
 
-test("the fingerprint does not write under .git (read-only env, #102)", async () => {
+test("the fingerprint does not write under .git (read-only env, #102)", { tags: ["integration"] }, async () => {
   const w = world();
   const before = execFileSync("ls", ["-la", path.join(w.repoA, ".git")]).toString();
   await fp(w);
@@ -195,7 +195,7 @@ test("the fingerprint does not write under .git (read-only env, #102)", async ()
   assert.equal(before.includes("index.lock"), false);
 });
 
-test("the monitor log line with a doctor note still parses", () => {
+test("the monitor log line with a doctor note still parses", { tags: ["integration"] }, () => {
   const line = '2026-11-10T10:00:00.000Z ran=1 rows=5 actionable=0 notified=0 suppressed=0 ms=900 doctor="skipped (fingerprint unchanged since 2026-11-10T09:00:00.000Z)" run=abc';
   const row = parseMonitorLine(line);
   assert.ok(row);

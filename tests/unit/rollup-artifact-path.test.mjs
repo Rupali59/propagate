@@ -30,14 +30,14 @@ import { artifactPath, ARTIFACT_NAME } from "../../cli/rollup.mjs";
 const HUB = "/tmp/hub";
 const NESTED = "/tmp/hub/Rupali/Experiments";
 
-test("the artifact goes to the declared HUB, not to whichever search root sorts first", () => {
+test("the artifact goes to the declared HUB, not to whichever search root sorts first", { tags: ["component"] }, () => {
   const got = artifactPath({ hubRoot: HUB, roots: [NESTED, HUB] });
   assert.equal(got, path.join(HUB, ARTIFACT_NAME),
     "a tree-wide rollup must not be written inside one nested search root");
   assert.ok(!got.startsWith(NESTED), `wrote inside a nested root: ${got}`);
 });
 
-test("search-root ORDER cannot move the artifact", () => {
+test("search-root ORDER cannot move the artifact", { tags: ["component"] }, () => {
   // The negative control for the test above: if `roots` still decided, these
   // two would disagree.
   const a = artifactPath({ hubRoot: HUB, roots: [NESTED, HUB] });
@@ -45,7 +45,7 @@ test("search-root ORDER cannot move the artifact", () => {
   assert.equal(a, b, "reordering searchRoots changed where ECOSYSTEM.md is written");
 });
 
-test("with no hub declared it falls back to the first root, and to null with neither", () => {
+test("with no hub declared it falls back to the first root, and to null with neither", { tags: ["component"] }, () => {
   // G24's sentinel: `hubRoot` may legitimately be null on an unconfigured
   // machine. Falling back keeps such an install working; returning a path
   // built from `null` would be the crash this repo keeps designing away.

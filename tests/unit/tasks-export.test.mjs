@@ -28,7 +28,7 @@ function items() {
   return moved("PR-001", "PR-002").map((m) => ({ ...m, line: lines.findIndex((l) => l.startsWith(`### ${m.id} `)) + 1 }));
 }
 
-test("CONTROL: the cut removes both blocks (and the fenced quote inside PR-001 with it), keeps the fenced illustration, and verifies", () => {
+test("CONTROL: the cut removes both blocks (and the fenced quote inside PR-001 with it), keeps the fenced illustration, and verifies", { tags: ["unit"] }, () => {
   const r = buildRewrite(BEFORE, items(), OPTS);
   assert.equal(r.ok, true, r.error);
   assert.ok(r.text.includes(["```", "### X-001 · illustration", "```"].join("\n")));
@@ -38,7 +38,7 @@ test("CONTROL: the cut removes both blocks (and the fenced quote inside PR-001 w
   assert.equal((r.text.match(/\*\*MOVED\*\*/g) || []).length, 2);
 });
 
-test("no Finished section: one is appended, before the final newline, and the file still verifies", () => {
+test("no Finished section: one is appended, before the final newline, and the file still verifies", { tags: ["unit"] }, () => {
   const before = "# T\n\n### PR-001 · One\n\nbody\n";
   const r = buildRewrite(before, [{ ...moved("PR-001")[0], line: 3 }], OPTS);
   assert.equal(r.ok, true, r.error);
@@ -46,7 +46,7 @@ test("no Finished section: one is appended, before the final newline, and the fi
   assert.equal(r.text.endsWith("\n"), true);
 });
 
-test("a stale line number is refused, naming the entry", () => {
+test("a stale line number is refused, naming the entry", { tags: ["unit"] }, () => {
   const r = buildRewrite(BEFORE, [{ ...moved("PR-001")[0], line: 3 }], OPTS);
   assert.equal(r.ok, false);
   assert.match(r.error, /PR-001: line 3 no longer holds this entry/);
@@ -68,7 +68,7 @@ function dropFences(good, which) {
   };
 }
 
-test("HOSTILE: both delimiters of a fenced illustration vanish (balance intact) -> refused as a fenced-status change", () => {
+test("HOSTILE: both delimiters of a fenced illustration vanish (balance intact) -> refused as a fenced-status change", { tags: ["unit"] }, () => {
   const good = buildRewrite(BEFORE, items(), OPTS);
   assert.equal(good.ok, true);
   // Dropping the pair leaves '### X-001 · illustration' live: a heading that was a quotation.
@@ -77,14 +77,14 @@ test("HOSTILE: both delimiters of a fenced illustration vanish (balance intact) 
   assert.match(v.error, /^fenced status changed for kept line/);
 });
 
-test("HOSTILE: one fence opener vanishes -> refused as unbalanced fences", () => {
+test("HOSTILE: one fence opener vanishes -> refused as unbalanced fences", { tags: ["unit"] }, () => {
   const good = buildRewrite(BEFORE, items(), OPTS);
   const v = verifyRewrite(dropFences(good, [0]));
   assert.equal(v.ok, false);
   assert.match(v.error, /fenced status changed|fence delimiters are no longer balanced/);
 });
 
-test("HOSTILE: an unclosed fence appended as 'kept' text (every line's own status unchanged) -> refused as unbalanced", () => {
+test("HOSTILE: an unclosed fence appended as 'kept' text (every line's own status unchanged) -> refused as unbalanced", { tags: ["unit"] }, () => {
   const good = buildRewrite(BEFORE, items(), OPTS);
   const { kept, keptSrc } = good.verifyArgs;
   const fenceSrc = keptSrc[kept.indexOf("```")]; // a delimiter that really was fenced before, so its own status matches
@@ -99,7 +99,7 @@ test("HOSTILE: an unclosed fence appended as 'kept' text (every line's own statu
   assert.match(v.error, /^fence delimiters are no longer balanced/);
 });
 
-test("HOSTILE: text added outside the declared insertions, and a kept line lost, are each refused", () => {
+test("HOSTILE: text added outside the declared insertions, and a kept line lost, are each refused", { tags: ["unit"] }, () => {
   const good = buildRewrite(BEFORE, items(), OPTS);
   const extra = verifyRewrite({ ...good.verifyArgs, after: good.text.replace("## Finished", "## Finished\n\nsneaked in") });
   assert.equal(extra.ok, false);
@@ -109,7 +109,7 @@ test("HOSTILE: text added outside the declared insertions, and a kept line lost,
   assert.match(lost.error, /kept lines were found|byte count/);
 });
 
-test("HOSTILE: a removed id with no pointer line, and a head the reader does not see, are refused", () => {
+test("HOSTILE: a removed id with no pointer line, and a head the reader does not see, are refused", { tags: ["unit"] }, () => {
   const good = buildRewrite(BEFORE, items(), OPTS);
   const noPointer = verifyRewrite({ ...good.verifyArgs, moved: [...good.verifyArgs.moved, ...moved("PR-099")] });
   assert.equal(noPointer.ok, false);

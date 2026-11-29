@@ -61,7 +61,7 @@ function tmp(prefix) {
 
 /* ── the branch the whole check exists for ───────────────────────────────── */
 
-test("a hook whose command does not exist is DEAD — the assertion this probe is for", () => {
+test("a hook whose command does not exist is DEAD — the assertion this probe is for", { tags: ["unit"] }, () => {
   const { dir, clean } = tmp("hooks-dead-");
   try {
     const r = repo(path.join(dir, "proj"), {
@@ -78,7 +78,7 @@ test("a hook whose command does not exist is DEAD — the assertion this probe i
   }
 });
 
-test("the same hook pointed at a file that EXISTS is live — the negative control", () => {
+test("the same hook pointed at a file that EXISTS is live — the negative control", { tags: ["unit"] }, () => {
   // Without this, "dead" could just mean "this probe reports dead for everything".
   const { dir, clean } = tmp("hooks-live-");
   try {
@@ -95,7 +95,7 @@ test("the same hook pointed at a file that EXISTS is live — the negative contr
   }
 });
 
-test("$HOME is expanded before the file is looked for", () => {
+test("$HOME is expanded before the file is looked for", { tags: ["unit"] }, () => {
   const { dir, clean } = tmp("hooks-home-");
   try {
     writeFileSync(path.join(dir, "cli.mjs"), "//\n");
@@ -109,7 +109,7 @@ test("$HOME is expanded before the file is looked for", () => {
   }
 });
 
-test("a RELATIVE target resolves against the repo root, not doctor's cwd (git runs hooks from the top level)", () => {
+test("a RELATIVE target resolves against the repo root, not doctor's cwd (git runs hooks from the top level)", { tags: ["unit"] }, () => {
   // Literal hook text and a literal file, not a builder (rule:mutate-behind-the-fixture-builder).
   const { dir, clean } = tmp("hooks-rel-");
   try {
@@ -131,7 +131,7 @@ test("a RELATIVE target resolves against the repo root, not doctor's cwd (git ru
 
 /* ── the false positive that shipped first, asserted absent ──────────────── */
 
-test("a command SUBSTITUTION is not a dead path — propagate's own hook", () => {
+test("a command SUBSTITUTION is not a dead path — propagate's own hook", { tags: ["unit"] }, () => {
   // The first version of this probe reported `node "$(git rev-parse --show-toplevel)/cli.mjs"`
   // as dead, because it treated the literal string as a filename. That gate
   // demonstrably works, and the natural response to the report would have been to
@@ -153,7 +153,7 @@ test("a command SUBSTITUTION is not a dead path — propagate's own hook", () =>
   }
 });
 
-test("a mixed hook reports the dead literal AND notes the unchecked dynamic one", () => {
+test("a mixed hook reports the dead literal AND notes the unchecked dynamic one", { tags: ["unit"] }, () => {
   const { dir, clean } = tmp("hooks-mixed-");
   try {
     const r = repo(path.join(dir, "proj"), {
@@ -172,7 +172,7 @@ test("a mixed hook reports the dead literal AND notes the unchecked dynamic one"
 
 /* ── absence, which must not read as failure OR as health ────────────────── */
 
-test("a repo with no hooks directory yields NO rows, not an `unreadable` alarm", () => {
+test("a repo with no hooks directory yields NO rows, not an `unreadable` alarm", { tags: ["unit"] }, () => {
   // The first version returned `{state: "unreadable", hook: null}` for two
   // worktree checkouts whose hooks dir simply did not exist — an alarm about
   // nothing, inside the check whose subject is telling absence from failure.
@@ -186,7 +186,7 @@ test("a repo with no hooks directory yields NO rows, not an `unreadable` alarm",
   }
 });
 
-test("a hook that never mentions propagate is not reported at all", () => {
+test("a hook that never mentions propagate is not reported at all", { tags: ["unit"] }, () => {
   const { dir, clean } = tmp("hooks-other-");
   try {
     const r = repo(path.join(dir, "proj"), {
@@ -200,7 +200,7 @@ test("a hook that never mentions propagate is not reported at all", () => {
 
 /* ── the reason #22's own census was wrong ───────────────────────────────── */
 
-test("core.hooksPath is honoured, and is resolved against the WORK TREE", () => {
+test("core.hooksPath is honoured, and is resolved against the WORK TREE", { tags: ["unit"] }, () => {
   // This is the defect that made the original census report 1 installation where
   // there were 7: it swept `.git/hooks` while every real one sets
   // `core.hooksPath = .githooks`, a TRACKED directory a `.git/hooks` sweep cannot
@@ -221,7 +221,7 @@ test("core.hooksPath is honoured, and is resolved against the WORK TREE", () => 
   }
 });
 
-test("a `.git` FILE (worktree/submodule) is followed to its real gitdir", () => {
+test("a `.git` FILE (worktree/submodule) is followed to its real gitdir", { tags: ["unit"] }, () => {
   const { dir, clean } = tmp("hooks-wt-");
   try {
     const gitdir = path.join(dir, "real-gitdir");
@@ -238,7 +238,7 @@ test("a `.git` FILE (worktree/submodule) is followed to its real gitdir", () => 
 
 /* ── the walk, and its floor ─────────────────────────────────────────────── */
 
-test("probeTree finds nested repos and counts what it scanned", () => {
+test("probeTree finds nested repos and counts what it scanned", { tags: ["unit"] }, () => {
   const { dir, clean } = tmp("hooks-tree-");
   try {
     repo(path.join(dir, "ws"), { hooks: { "pre-commit": '#!/bin/sh\nnode "/nowhere/a.mjs" propagate\n' } });
@@ -252,7 +252,7 @@ test("probeTree finds nested repos and counts what it scanned", () => {
   }
 });
 
-test("a tree with no repos reports reposScanned 0 — the floor the caller keys on", () => {
+test("a tree with no repos reports reposScanned 0 — the floor the caller keys on", { tags: ["unit"] }, () => {
   // doctor turns this into a FAILED check reading "the probe has gone blind, it
   // has not found nothing". A derived population can silently empty; the count is
   // what makes that distinguishable.
@@ -268,7 +268,7 @@ test("a tree with no repos reports reposScanned 0 — the floor the caller keys 
 
 /* ── the parser, directly ────────────────────────────────────────────────── */
 
-test("invokedPaths reads quoted, single-quoted and bare .mjs forms", () => {
+test("invokedPaths reads quoted, single-quoted and bare .mjs forms", { tags: ["unit"] }, () => {
   assert.deepEqual(invokedPaths('node "/a/b.mjs" x'), ["/a/b.mjs"]);
   assert.deepEqual(invokedPaths("node '/a/c.mjs'"), ["/a/c.mjs"]);
   assert.deepEqual(invokedPaths("node /a/d.mjs --flag"), ["/a/d.mjs"]);
@@ -296,7 +296,7 @@ function reporterStub() {
   };
 }
 
-test("`hook probe ran` FAILS when a search root cannot be read — the failing case", () => {
+test("`hook probe ran` FAILS when a search root cannot be read — the failing case", { tags: ["unit"] }, () => {
   // Required by tests/cli/doctor-check-coverage.test.mjs: a check nobody has seen
   // fail is not known to work (G1). This is also the floor from
   // rule:mutate-behind-the-fixture-builder — a derived population can silently
@@ -310,7 +310,7 @@ test("`hook probe ran` FAILS when a search root cannot be read — the failing c
   assert.equal(r.problems, 1, "and it must count toward doctor's problem tally");
 });
 
-test("an EMPTY but readable tree is an honest zero, not a failure", () => {
+test("an EMPTY but readable tree is an honest zero, not a failure", { tags: ["unit"] }, () => {
   // The floor's negative control, and the reason it moved off the count. The first
   // version failed on `reposScanned === 0`, which made doctor exit non-zero in any
   // tree with no git repos — it broke two existing fixtures that legitimately have
@@ -329,7 +329,7 @@ test("an EMPTY but readable tree is an honest zero, not a failure", () => {
   }
 });
 
-test("a tree with repos but no propagate hooks says so, and does NOT fail", () => {
+test("a tree with repos but no propagate hooks says so, and does NOT fail", { tags: ["unit"] }, () => {
   // The negative control for the floor: "nothing installed" is a supported
   // configuration, so it must be an info rather than a problem. Without this, the
   // check above would be satisfied by failing on every tree.
@@ -347,7 +347,7 @@ test("a tree with repos but no propagate hooks says so, and does NOT fail", () =
   }
 });
 
-test("a DEAD hook reaches doctor as a failed check, not an info row", () => {
+test("a DEAD hook reaches doctor as a failed check, not an info row", { tags: ["unit"] }, () => {
   const { dir, clean } = tmp("hooks-doctor-dead-");
   try {
     repo(path.join(dir, "proj"), {
@@ -364,7 +364,7 @@ test("a DEAD hook reaches doctor as a failed check, not an info row", () => {
   }
 });
 
-test("static coverage is stated when nothing could be checked", () => {
+test("static coverage is stated when nothing could be checked", { tags: ["unit"] }, () => {
   const { dir, clean } = tmp("hooks-cov-");
   try {
     repo(path.join(dir, "proj"), {

@@ -135,7 +135,7 @@ const plan = (over = {}) =>
 
 // ── samples ─────────────────────────────────────────────────────────────────
 
-test("a stale sample is exit 2, and nothing is fetched", async () => {
+test("a stale sample is exit 2, and nothing is fetched", { tags: ["component"] }, async () => {
   const f = fetcher({ boards: [{ number: 7, ready: 1 }], ready: readyS(1) });
   const p = await plan({ sampleRows: [sample(new Date(2026, 10, 10, 2, 0))], fetcher: f });
   assert.equal(p.exit, 2);
@@ -143,7 +143,7 @@ test("a stale sample is exit 2, and nothing is fetched", async () => {
   assert.equal(f.calls, 0);
 });
 
-test("a missing samples file is exit 2 with the reason", async () => {
+test("a missing samples file is exit 2 with the reason", { tags: ["component"] }, async () => {
   const lines = [];
   const prev = process.env.PROPAGATE_SAMPLES_PATH;
   process.env.PROPAGATE_SAMPLES_PATH = path.join(widgetDir, "no-such-samples.jsonl");
@@ -157,7 +157,7 @@ test("a missing samples file is exit 2 with the reason", async () => {
   }
 });
 
-test("a week_resets_at boundary inside the measured span, with no new-week sample after it, is exit 2", async () => {
+test("a week_resets_at boundary inside the measured span, with no new-week sample after it, is exit 2", { tags: ["component"] }, async () => {
   // The baseline's reset (10 Nov 12:30) is after every new-week sample (latest 09:50): none was taken past the boundary.
   const rows = [sample(new Date(2026, 10, 9, 23, 0), { week_resets_at: iso(new Date(2026, 10, 10, 12, 30)) }), sample(new Date(2026, 10, 10, 9, 50))];
   const p = await plan({ sampleRows: rows });
@@ -165,7 +165,7 @@ test("a week_resets_at boundary inside the measured span, with no new-week sampl
   assert.match(p.reason, /week_resets_at boundary falls inside the measured span/);
 });
 
-test("an ok:false rate above 50% is exit 2, and the rate is printed", async () => {
+test("an ok:false rate above 50% is exit 2, and the rate is printed", { tags: ["component"] }, async () => {
   const rows = [...goodRows(), ...[1, 2, 3].map((m) => sample(new Date(2026, 10, 10, 9, m), { ok: false }))];
   assert.equal(okFalseRate(rows, NOW).failed, 3);
   const p = await plan({ sampleRows: rows });
@@ -177,7 +177,7 @@ test("an ok:false rate above 50% is exit 2, and the rate is printed", async () =
   assert.match(lines.join("\n"), /ok:false rate, 7 days: 3 of 5 \(60%\)/);
 });
 
-test("the report changes when the samples change: nothing is cached", async () => {
+test("the report changes when the samples change: nothing is cached", { tags: ["component"] }, async () => {
   const at = (pct) => [sample(new Date(2026, 10, 9, 23, 0), { week_pct: pct }), sample(new Date(2026, 10, 10, 9, 50), { week_pct: pct })];
   const a = await plan({ sampleRows: at(30) });
   const b = await plan({ sampleRows: at(80) });
@@ -185,7 +185,7 @@ test("the report changes when the samples change: nothing is cached", async () =
   assert.equal(b.budget.points, 20); // min(20 left, 45)
 });
 
-test("no widget configured is exit 2 with the stated reason, never a guess", async () => {
+test("no widget configured is exit 2 with the stated reason, never a guess", { tags: ["component"] }, async () => {
   const f = fetcher({ boards: [], ready: [] });
   const p = await plan({ widget: null, fetcher: f });
   assert.equal(p.exit, 2);
@@ -193,7 +193,7 @@ test("no widget configured is exit 2 with the stated reason, never a guess", asy
   assert.equal(f.calls, 0);
 });
 
-test("the real import path: a fixture widget directory is imported and used", async () => {
+test("the real import path: a fixture widget directory is imported and used", { tags: ["component"] }, async () => {
   const lines = [];
   const code = await sprintCmd(["plan", "--approvals", "3"], {
     widgetDir,
@@ -214,7 +214,7 @@ test("the real import path: a fixture widget directory is imported and used", as
 
 // ── demand ──────────────────────────────────────────────────────────────────
 
-test("a Size under 5 items of one basis reads uncalibrated and is counted, not summed", async () => {
+test("a Size under 5 items of one basis reads uncalibrated and is counted, not summed", { tags: ["component"] }, async () => {
   const done = [...doneS(), ...Array.from({ length: 4 }, (_, i) => node(300 + i, { size: "M", tokens: 3_000_000 }))];
   const lanes = [...laneRows(), ...Array.from({ length: 4 }, (_, i) => ({ ...laneRows(1)[0], issue: `#${300 + i}`, usage: { cache_read: 3_000_000 } }))];
   const ready = [...readyS(2), node(400, { size: "M" }), node(401, { size: "M" })];
@@ -228,7 +228,7 @@ test("a Size under 5 items of one basis reads uncalibrated and is counted, not s
   assert.match(p.reason, /cannot judge fit: 2 of 4 Ready items calibrated/);
 });
 
-test("mixed bases are never pooled: 3 lane + 3 main-or-unknown is uncalibrated, not n=6", () => {
+test("mixed bases are never pooled: 3 lane + 3 main-or-unknown is uncalibrated, not n=6", { tags: ["component"] }, () => {
   const done = [
     ...Array.from({ length: 3 }, (_, i) => ({ number: 100 + i, size: "S", tokens: 1_000_000 })), // in the ledger
     ...Array.from({ length: 3 }, (_, i) => ({ number: 900 + i, size: "S", tokens: 5_000_000 })), // not in the ledger
@@ -239,7 +239,7 @@ test("mixed bases are never pooled: 3 lane + 3 main-or-unknown is uncalibrated, 
   assert.equal(c.S.n_main_or_unknown, 3);
 });
 
-test("a ledger row whose tokens differ from the board's Tokens is not lane cost", () => {
+test("a ledger row whose tokens differ from the board's Tokens is not lane cost", { tags: ["component"] }, () => {
   const done = Array.from({ length: 5 }, (_, i) => ({ number: 100 + i, size: "S", tokens: 999 }));
   const c = calibrate(done, laneRows(), { tokensPerPct: 500_000 });
   assert.equal(c.S.n_lane, 0);
@@ -247,7 +247,7 @@ test("a ledger row whose tokens differ from the board's Tokens is not lane cost"
   assert.match(c.S.reason, /main-or-unknown basis only; no tokens-per-week-% ratio/);
 });
 
-test("tokens-per-week-% needs 5 usable lane rows; negative deltas are excluded and counted", () => {
+test("tokens-per-week-% needs 5 usable lane rows; negative deltas are excluded and counted", { tags: ["component"] }, () => {
   const rows = [...laneRows(4), { ...laneRows(1)[0], week_pct: { delta: -3 } }];
   const r = deriveRatio(rows);
   assert.ok(r.missing);
@@ -256,34 +256,34 @@ test("tokens-per-week-% needs 5 usable lane rows; negative deltas are excluded a
   assert.equal(deriveRatio(laneRows(5)).tokensPerPct, 500_000);
 });
 
-test("all-uncalibrated is exit 2: cannot judge fit: 0 of N, never a pass", async () => {
+test("all-uncalibrated is exit 2: cannot judge fit: 0 of N, never a pass", { tags: ["component"] }, async () => {
   const p = await plan({ fetcher: fetcher({ boards: [{ number: 7, ready: 3 }], ready: [node(1, { size: "M" }), node(2, { size: "S" }), node(3)], done: [] }), laneRows: [] });
   assert.equal(p.exit, 2);
   assert.equal(p.reason, "cannot judge fit: 0 of 3 Ready items calibrated");
   assert.equal(p.demand.unsized.length, 1);
 });
 
-test("calibrated demand inside the budget with nothing uncalibrated is exit 0", async () => {
+test("calibrated demand inside the budget with nothing uncalibrated is exit 0", { tags: ["component"] }, async () => {
   const p = await plan();
   assert.equal(p.exit, 0);
   assert.match(p.reason, /fits: 6 points against a budget of 45/);
 });
 
-test("over the budget is exit 1 with a cut list that keeps the budgeted prefix", async () => {
+test("over the budget is exit 1 with a cut list that keeps the budgeted prefix", { tags: ["component"] }, async () => {
   const p = await plan({ fetcher: fetcher({ boards: [{ number: 7, ready: 30 }], ready: readyS(30), done: doneS() }) });
   assert.equal(p.exit, 1);
   assert.equal(p.cut.keep.length, 22); // 22 * 2 = 44 <= 45
   assert.equal(p.cut.cut.length, 8);
 });
 
-test("all Ready items count, with the in-Sprint split printed beside them", async () => {
+test("all Ready items count, with the in-Sprint split printed beside them", { tags: ["component"] }, async () => {
   const ready = [node(1, { size: "S" }), node(2, { size: "S", sprint: null }), node(3, { size: "S", sprint: "Sprint 3" })];
   const p = await plan({ fetcher: fetcher({ boards: [{ number: 7, ready: 3 }], ready, done: doneS() }) });
   assert.equal(p.demand.total, 3);
   assert.equal(p.inSprint, 1);
 });
 
-test("needs:* label counts are derived from the Ready items", async () => {
+test("needs:* label counts are derived from the Ready items", { tags: ["component"] }, async () => {
   const ready = [node(1, { size: "S", labels: ["needs:mac"] }), node(2, { size: "S", labels: ["needs:mac", "needs:vm"] })];
   const p = await plan({ fetcher: fetcher({ boards: [{ number: 7, ready: 2 }], ready, done: doneS() }) });
   assert.deepEqual(p.resources.needs, { mac: 2, vm: 1, rupali: 0, github: 0 });
@@ -291,7 +291,7 @@ test("needs:* label counts are derived from the Ready items", async () => {
 
 // ── the cut list ────────────────────────────────────────────────────────────
 
-test("the cut list follows priority, then milestone, then board, and a smaller item never jumps the queue", () => {
+test("the cut list follows priority, then milestone, then board, and a smaller item never jumps the queue", { tags: ["component"] }, () => {
   const it = (id, labels, milestone, board, points) => ({ number: id, labels, milestone, board, points });
   const items = [
     it(1, [], "v1", 2, 1),
@@ -309,7 +309,7 @@ test("the cut list follows priority, then milestone, then board, and a smaller i
 
 // ── GraphQL as a resource ───────────────────────────────────────────────────
 
-test("low GraphQL remaining refuses before fetching anything", async () => {
+test("low GraphQL remaining refuses before fetching anything", { tags: ["component"] }, async () => {
   const f = fetcher({ boards: [{ number: 7, ready: 3 }], ready: readyS(3), remaining: 50 });
   const p = await plan({ fetcher: f });
   assert.equal(p.exit, 2);
@@ -318,7 +318,7 @@ test("low GraphQL remaining refuses before fetching anything", async () => {
   assert.equal(p.graphqlCalls, 0);
 });
 
-test("remaining below the estimate for the boards found refuses before the item fetch", async () => {
+test("remaining below the estimate for the boards found refuses before the item fetch", { tags: ["component"] }, async () => {
   const boards = [1, 2, 3, 4].map((number) => ({ number, ready: 1 }));
   const f = fetcher({ boards, ready: readyS(1), remaining: 150 });
   const p = await plan({ fetcher: f });
@@ -327,13 +327,13 @@ test("remaining below the estimate for the boards found refuses before the item 
   assert.equal(f.calls, 1);
 });
 
-test("parseSamples counts malformed lines and sorts oldest first", () => {
+test("parseSamples counts malformed lines and sorts oldest first", { tags: ["component"] }, () => {
   const r = parseSamples(`${JSON.stringify(sample(new Date(2026, 10, 10, 9)))}\nnot json\n${JSON.stringify(sample(new Date(2026, 10, 9)))}\n`);
   assert.equal(r.malformed, 1);
   assert.ok(Date.parse(r.rows[0].t) < Date.parse(r.rows[1].t));
 });
 
-test("--approvals must be a non-negative integer", async () => {
+test("--approvals must be a non-negative integer", { tags: ["component"] }, async () => {
   const errs = [];
   assert.equal(await sprintCmd(["plan", "--approvals", "x"], { err: (s) => errs.push(s) }), 2);
   assert.match(errs.join(), /non-negative integer/);
@@ -351,7 +351,7 @@ const OLD_WEEK_RESET = iso(new Date(2026, 10, 15, 12, 30));
 const NEW_WEEK_RESET = iso(new Date(2026, 10, 22, 12, 30));
 const RESET_NOW = new Date(2026, 10, 15, 15, 30).getTime();
 
-test("#279: reset day with a new-week sample after the boundary uses the new week's week_pct", () => {
+test("#279: reset day with a new-week sample after the boundary uses the new week's week_pct", { tags: ["component"] }, () => {
   const rows = [
     sample(new Date(2026, 10, 15, 0, 0), { week_pct: 97, week_resets_at: OLD_WEEK_RESET }),
     sample(new Date(2026, 10, 15, 15, 0), { week_pct: 6, week_resets_at: NEW_WEEK_RESET }),
@@ -361,7 +361,7 @@ test("#279: reset day with a new-week sample after the boundary uses the new wee
   assert.equal(r.usedPct, 6);
 });
 
-test("#279: a boundary with no new-week sample after it is still refused", () => {
+test("#279: a boundary with no new-week sample after it is still refused", { tags: ["component"] }, () => {
   const rows = [
     sample(new Date(2026, 10, 15, 0, 0), { week_pct: 97, week_resets_at: OLD_WEEK_RESET }),
     sample(new Date(2026, 10, 15, 11, 0), { week_pct: 98, week_resets_at: NEW_WEEK_RESET }), // before the 12:30 boundary

@@ -49,7 +49,7 @@ const GROUPS = {
   history: ["activity", "history", "graph"],
 };
 
-test("the rail separator is derived from each division's group, never from a position or an Explore flag", () => {
+test("the rail separator is derived from each division's group, never from a position or an Explore flag", { tags: ["unit"] }, () => {
   // The literal is what PR-025 removed. If it comes back, so does the defect.
   assert.doesNotMatch(src, /\$\{i === \d+ \?/, "the rail separator compares i against a number again — derive it from the data instead");
   assert.doesNotMatch(src, /FIRST_EXPLORE/, "the two-way boundary is gone; a second source of truth for it would let the two disagree");
@@ -57,7 +57,7 @@ test("the rail separator is derived from each division's group, never from a pos
   assert.match(src, /railGroups\(DIVISIONS\)\.map\(/);
 });
 
-test("the divisions fall into TODAY / SETTLE / MACHINERY / WORK / HISTORY, in that order, with the stated members", () => {
+test("the divisions fall into TODAY / SETTLE / MACHINERY / WORK / HISTORY, in that order, with the stated members", { tags: ["unit"] }, () => {
   const d = divisions();
   assert.ok(d.every((x) => x.group), "a division has no group: " + JSON.stringify(d.filter((x) => !x.group)));
   const order = [];
@@ -68,7 +68,7 @@ test("the divisions fall into TODAY / SETTLE / MACHINERY / WORK / HISTORY, in th
   }
 });
 
-test("inserting a view into the middle MOVES the boundary instead of leaving it behind -- which a literal index could not do", async () => {
+test("inserting a view into the middle MOVES the boundary instead of leaving it behind -- which a literal index could not do", { tags: ["unit"] }, async () => {
   const { mountClient } = await import("../helpers/mount-client.mjs");
   const { ui } = await mountClient({ inbox: { fatal: "x", divisions: null }, hash: "#/judge",
     routes: { "/api/surface": {}, "/api/seen-edges": { ok: true, status: "ok", triples: [] } } });
@@ -85,7 +85,7 @@ test("inserting a view into the middle MOVES the boundary instead of leaving it 
   assert.equal(split.length, 3, "non-contiguous members start a new group");
 });
 
-test("the rail the client actually renders: five labels in order, a rule above every label but the first, each view under its own label", async () => {
+test("the rail the client actually renders: five labels in order, a rule above every label but the first, each view under its own label", { tags: ["unit"] }, async () => {
   // The tests above read SOURCE TEXT. This one renders, because a regex that still matches a line the template no
   // longer executes would pass over a wrong rail.
   const { mountClient } = await import("../helpers/mount-client.mjs");

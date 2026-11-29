@@ -144,7 +144,7 @@ const RECORDS = [
 // Dry-run writes nothing -- the whole state directory, byte for byte.
 // ---------------------------------------------------------------------------
 
-test("reminders sync (no --apply): writes nothing to the state directory", async (t) => {
+test("reminders sync (no --apply): writes nothing to the state directory", { tags: ["integration"] }, async (t) => {
   const stateDir = await setup();
   const hubDir = await makeHub();
   const realBefore = realRegisterFingerprint();
@@ -159,7 +159,7 @@ test("reminders sync (no --apply): writes nothing to the state directory", async
   assert.equal(fullStateSnapshot(stateDir), before, "a dry-run sync must not touch the state directory");
 });
 
-test("reminders sync --json (no --apply): writes nothing, and reports the real measured dispositions", async (t) => {
+test("reminders sync --json (no --apply): writes nothing, and reports the real measured dispositions", { tags: ["integration"] }, async (t) => {
   const stateDir = await setup();
   const hubDir = await makeHub();
   const realBefore = realRegisterFingerprint();
@@ -206,7 +206,7 @@ test("reminders sync --json (no --apply): writes nothing, and reports the real m
 // gap its header used to declare is closed rather than documented.
 // ---------------------------------------------------------------------------
 
-test("reminders sync --apply --json: inserts into the register, logs it, and is idempotent on a second run", async (t) => {
+test("reminders sync --apply --json: inserts into the register, logs it, and is idempotent on a second run", { tags: ["integration"] }, async (t) => {
   const stateDir = await setup();
   const hubDir = await makeHub();
   const realBefore = realRegisterFingerprint();
@@ -251,7 +251,7 @@ test("reminders sync --apply --json: inserts into the register, logs it, and is 
 // An inconclusive read is passed straight through, never silently zeroed.
 // ---------------------------------------------------------------------------
 
-test("reminders sync: an inconclusive read exits non-zero and writes nothing", async (t) => {
+test("reminders sync: an inconclusive read exits non-zero and writes nothing", { tags: ["integration"] }, async (t) => {
   const stateDir = await setup();
   const hubDir = await makeHub();
   const realBefore = realRegisterFingerprint();
@@ -275,7 +275,7 @@ test("reminders sync: an inconclusive read exits non-zero and writes nothing", a
 // not swallow the default path.
 // ---------------------------------------------------------------------------
 
-test("reminders (no subverb) still works after adding the sync subverb", async (t) => {
+test("reminders (no subverb) still works after adding the sync subverb", { tags: ["integration"] }, async (t) => {
   const stateDir = await setup();
   const hubDir = await makeHub();
   const realBefore = realRegisterFingerprint();
@@ -298,7 +298,7 @@ test("reminders (no subverb) still works after adding the sync subverb", async (
 // tracker is refused in dry-run AND --apply; register + state dir untouched.
 // ---------------------------------------------------------------------------
 
-test("reminders sync (dry-run and --apply): a delegated register is held-delegated and nothing on disk changes", async (t) => {
+test("reminders sync (dry-run and --apply): a delegated register is held-delegated and nothing on disk changes", { tags: ["integration"] }, async (t) => {
   const stateDir = await setup();
   const hubDir = await makeHub();
   t.after(() => cleanup(stateDir, hubDir));

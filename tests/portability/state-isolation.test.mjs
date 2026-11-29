@@ -45,7 +45,7 @@ const TEST_FILES = readdirSync(TESTS_ROOT, { recursive: true }).filter((f) => St
 
 const under = (dir, p) => p === dir || p.startsWith(dir + path.sep);
 
-test("no state path resolves inside the skill directory", () => {
+test("no state path resolves inside the skill directory", { tags: ["config"] }, () => {
   // The skill directory is code. A marketplace update replaces it wholesale, so
   // anything written there is state with a deletion date nobody chose.
   const offenders = Object.entries({ STATE_PATH, WATCHER_LOG, HEARTBEAT_PATH })
@@ -60,14 +60,14 @@ test("no state path resolves inside the skill directory", () => {
   );
 });
 
-test("STATE_DIR has a real default rather than null", () => {
+test("STATE_DIR has a real default rather than null", { tags: ["config"] }, () => {
   // `null` meant "fall back to SKILL_DIR" at eight separate call sites. A default
   // expressed as the absence of a value is a default nobody can see.
   assert.ok(STATE_DIR, "STATE_DIR must resolve to a directory even with no env override");
   assert.ok(path.isAbsolute(STATE_DIR), `STATE_DIR must be absolute, got ${STATE_DIR}`);
 });
 
-test("the suite's own run cannot append to a production watcher log", () => {
+test("the suite's own run cannot append to a production watcher log", { tags: ["config"] }, () => {
   // This file runs inside the suite, so WATCHER_LOG here is exactly what the ten
   // watcher-importing tests will append to. Asserting on it is asserting on them.
   assert.ok(
@@ -76,7 +76,7 @@ test("the suite's own run cannot append to a production watcher log", () => {
   );
 });
 
-test("SKILL_DIR points at the skill root, identified by a marker it must contain", () => {
+test("SKILL_DIR points at the skill root, identified by a marker it must contain", { tags: ["config"] }, () => {
   // SKILL_DIR is derived from config.mjs's OWN location by counting "..", "..", so it is
   // wrong by exactly one level the moment config.mjs moves — which happened on
   // 2026-08-20 when lib/config.mjs became lib/core/config.mjs. Seventeen tests went
@@ -123,7 +123,7 @@ test("SKILL_DIR points at the skill root, identified by a marker it must contain
  * command, because there is no way to tell from the call site whether that
  * command writes.
  */
-test("no test builds a path from the RUNNER's HOME — read the real tree, never target it", () => {
+test("no test builds a path from the RUNNER's HOME — read the real tree, never target it", { tags: ["config"] }, () => {
   const offenders = [];
   for (const rel of TEST_FILES) {
     const src = readFileSync(path.join(TESTS_ROOT, rel), "utf8");

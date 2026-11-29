@@ -41,7 +41,7 @@ after(() => {
 // Explicit arity: a default parameter would turn read(p, undefined) back into the researcher.
 const read = (...a) => ({ agent_type: a.length > 1 ? a[1] : "literature-researcher", tool_name: "Read", tool_input: { file_path: a[0] } });
 
-test("RESEARCH_READ_ONLY names the researcher and the rater (#412), and is not the READ_ONLY list", () => {
+test("RESEARCH_READ_ONLY names the researcher and the rater (#412), and is not the READ_ONLY list", { tags: ["unit"] }, () => {
   assert.deepEqual([...RESEARCH_READ_ONLY], ["literature-researcher", "literature-rater"]);
   assert.ok(!READ_ONLY.includes("literature-researcher"), "the researcher has its own policy, not the Bash allowlist");
   assert.ok(!READ_ONLY.includes("literature-rater"), "the rater has its own policy, not the Bash allowlist");
@@ -96,7 +96,7 @@ for (const t of ["literature-researcher", "propagate:literature-researcher", "li
   });
 }
 
-test("guard scope: the main session and other agents are untouched, Read of a hub file included", () => {
+test("guard scope: the main session and other agents are untouched, Read of a hub file included", { tags: ["unit"] }, () => {
   for (const agent_type of [undefined, null, "", "Explore", "general-purpose", "propagate:some-writer"]) {
     assert.equal(decide(read(hubFile, agent_type)).deny, false, `${agent_type}: Read of a hub file must stay allowed`);
     assert.equal(decide({ agent_type, tool_name: "WebFetch", tool_input: {} }).deny, false);
@@ -111,7 +111,7 @@ test("guard scope: the main session and other agents are untouched, Read of a hu
   }
 });
 
-test("hooks.json: the agent-guard matcher covers Read and WebFetch (a matcher narrower than the policy never fires)", () => {
+test("hooks.json: the agent-guard matcher covers Read and WebFetch (a matcher narrower than the policy never fires)", { tags: ["unit"] }, () => {
   const cfg = JSON.parse(readFileSync(path.join(ROOT, "hooks", "hooks.json"), "utf8"));
   const group = cfg.hooks.PreToolUse.find((g) => g.hooks.some((h) => /agent-guard\.mjs/.test(h.command)));
   assert.ok(group, "no PreToolUse group registers agent-guard.mjs");

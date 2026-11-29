@@ -41,7 +41,7 @@ function commit(dir, subject, daysAgo, file = "f.txt") {
   git(dir, ["commit", "-q", "-am", subject], at(daysAgo));
 }
 
-test("10 commits in 2 days is not stale; 11 commits is", () => {
+test("10 commits in 2 days is not stale; 11 commits is", { tags: ["integration"] }, () => {
   const dir = repo();
   for (let i = 0; i < 10; i++) commit(dir, `fix: change ${i}`, 2 - i * 0.1);
   const r = releaseStaleness(dir, { now: NOW });
@@ -55,7 +55,7 @@ test("10 commits in 2 days is not stale; 11 commits is", () => {
   assert.equal(r2.commits, 11);
 });
 
-test("3 commits over 8 days is stale on age alone; 7 days is not", () => {
+test("3 commits over 8 days is stale on age alone; 7 days is not", { tags: ["integration"] }, () => {
   const dir = repo();
   commit(dir, "fix: a", 8);
   commit(dir, "fix: b", 3);
@@ -69,7 +69,7 @@ test("3 commits over 8 days is stale on age alone; 7 days is not", () => {
   assert.equal(releaseStaleness(dir2, { now: NOW }).stale, false);
 });
 
-test("0 commits since the tag is not stale", () => {
+test("0 commits since the tag is not stale", { tags: ["integration"] }, () => {
   const r = releaseStaleness(repo(), { now: NOW });
   assert.equal(r.stale, false);
   assert.equal(r.commits, 0);
@@ -78,7 +78,7 @@ test("0 commits since the tag is not stale", () => {
   assert.equal(r.next, null);
 });
 
-test("no tag is an error, never a fresh result, and the waiting row says it could not be measured", () => {
+test("no tag is an error, never a fresh result, and the waiting row says it could not be measured", { tags: ["integration"] }, () => {
   const dir = repo({ tag: null });
   const r = releaseStaleness(dir, { now: NOW });
   assert.match(r.error, /no version tag/);
@@ -90,7 +90,7 @@ test("no tag is an error, never a fresh result, and the waiting row says it coul
   assert.ok(w.rows.some((x) => x.kind === "release" && /could not be measured/.test(x.what)));
 });
 
-test("a merge commit is not counted", () => {
+test("a merge commit is not counted", { tags: ["integration"] }, () => {
   const dir = repo();
   git(dir, ["checkout", "-q", "-b", "side"]);
   commit(dir, "fix: on side", 2, "side.txt");
@@ -103,7 +103,7 @@ test("a merge commit is not counted", () => {
   assert.equal(releaseStaleness(dir, { now: NOW, maxCommits: 2 }).stale, false, "a counted merge would make 3 > 2");
 });
 
-test("next is the minor bump with a feat commit and the patch bump for fix-only", () => {
+test("next is the minor bump with a feat commit and the patch bump for fix-only", { tags: ["integration"] }, () => {
   const a = repo();
   commit(a, "fix: x", 1);
   commit(a, "feat(waiting): y", 1);
@@ -117,7 +117,7 @@ test("next is the minor bump with a feat commit and the patch bump for fix-only"
   assert.equal(rb.next, "1.0.1");
 });
 
-test("the row appears only when stale, with the plan's fields", () => {
+test("the row appears only when stale, with the plan's fields", { tags: ["integration"] }, () => {
   const dir = repo();
   for (let i = 0; i < 11; i++) commit(dir, i === 0 ? "feat: first" : `fix: n${i}`, 2);
   const stateDirPath = mkdtempSync(path.join(tmpdir(), "relstale-st-"));

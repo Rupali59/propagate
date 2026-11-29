@@ -27,7 +27,7 @@ import assert from "node:assert/strict";
 
 import { parseTodoLikeFile } from "../../lib/report/backlog.mjs";
 
-test("a register that delegates to an issue tracker parses as delegated, not unrecognised", () => {
+test("a register that delegates to an issue tracker parses as delegated, not unrecognised", { tags: ["unit"] }, () => {
   const body = [
     "# TODOS",
     "",
@@ -54,7 +54,7 @@ test("a register that delegates to an issue tracker parses as delegated, not unr
   );
 });
 
-test("BOTH halves are required — mentioning a tracker is not delegating", () => {
+test("BOTH halves are required — mentioning a tracker is not delegating", { tags: ["unit"] }, () => {
   // The negative control, and it guards a mistake this file already paid for:
   // STUB_EXPLICIT_RE once matched "no open" at ANY depth and declared propagate's
   // own 43-entry ISSUES.md an empty stub. A register that merely cites its issue
@@ -73,7 +73,7 @@ test("BOTH halves are required — mentioning a tracker is not delegating", () =
   assert.equal(r.open, 1, "and its real item must still be counted");
 });
 
-test("the delegation marker must be at the HEAD, not buried in prose", () => {
+test("the delegation marker must be at the HEAD, not buried in prose", { tags: ["unit"] }, () => {
   const body = [
     "# TODOS",
     "",
@@ -87,7 +87,7 @@ test("the delegation marker must be at the HEAD, not buried in prose", () => {
   assert.equal(r.open, 1);
 });
 
-test("delegated is checked BEFORE stub, or a long delegating file falls through", () => {
+test("delegated is checked BEFORE stub, or a long delegating file falls through", { tags: ["unit"] }, () => {
   // Both real instances ended up `unrecognised` precisely because a delegating
   // file is usually long enough to pass the stub length test. This one also
   // contains a stub phrase, so ordering is the only thing that decides it.
@@ -104,7 +104,7 @@ test("delegated is checked BEFORE stub, or a long delegating file falls through"
   assert.equal(r.delegatedTo, "https://example.test/issues");
 });
 
-test("a delegating file with no link still names a destination rather than null", () => {
+test("a delegating file with no link still names a destination rather than null", { tags: ["unit"] }, () => {
   // `rule:discernment-checks` §2: the whole value of this format over `stub` is
   // that it says where the work went. If the destination were ever null, the two
   // formats would carry the same information and one of them would be redundant.
@@ -120,7 +120,7 @@ test("a delegating file with no link still names a destination rather than null"
   assert.ok(r.delegatedTo && r.delegatedTo.length > 0, "a delegated register must always name where");
 });
 
-test("the real instance parses as delegated — the file this format was built for", () => {
+test("the real instance parses as delegated — the file this format was built for", { tags: ["unit"] }, () => {
   // The tombstone `migrate --apply` moved into the v3 layout earlier the same day.
   // Its own text is the clearest statement of the format, so it is the fixture.
   const body = [
@@ -140,7 +140,7 @@ test("the real instance parses as delegated — the file this format was built f
   assert.match(r.delegatedTo, /obsidian-vk-publish\/issues$/);
 });
 
-test("a delegating register that KEEPS its history still parses as delegated, not by its entries", () => {
+test("a delegating register that KEEPS its history still parses as delegated, not by its entries", { tags: ["unit"] }, () => {
   // propagate's own ISSUES.md, 2026-10-12: live entries moved to GitHub, resolved
   // ones kept, each moved one left a `**MOVED** → #n` heading. With the delegated
   // check behind the entry parsers, the ID-keyed parser claimed the file first and

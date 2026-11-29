@@ -219,7 +219,7 @@ for (const s of SURFACES) {
 
 // ── one wheel, not three ───────────────────────────────────────────────────
 
-test("the web UI and the graph page resolve the wheel to the SAME colours", () => {
+test("the web UI and the graph page resolve the wheel to the SAME colours", { tags: ["component"] }, () => {
   // They render the same data side by side. Two near-identical palettes generated
   // against two slightly different grounds is exactly the bug this caught once
   // already. The queue widget's palette left this repo with the Ubersicht widget
@@ -242,7 +242,7 @@ test("the web UI and the graph page resolve the wheel to the SAME colours", () =
 
 // ── motion ─────────────────────────────────────────────────────────────────
 
-test("ui.css honours prefers-reduced-motion, and the rule is not toothless", () => {
+test("ui.css honours prefers-reduced-motion, and the rule is not toothless", { tags: ["component"] }, () => {
   const css = stylesheet();
   const i = css.indexOf("@media (prefers-reduced-motion: reduce)");
   assert.notEqual(i, -1, "no reduced-motion block — animation without one is an accessibility defect");
@@ -252,7 +252,7 @@ test("ui.css honours prefers-reduced-motion, and the rule is not toothless", () 
   assert.match(block, /\*,\s*\*::before,\s*\*::after/, "must apply to everything, not a hand-listed set that rots");
 });
 
-test("every animation and transition uses a declared duration token", () => {
+test("every animation and transition uses a declared duration token", { tags: ["component"] }, () => {
   // A hardcoded 300ms cannot be turned off by the reduced-motion block's
   // override of a token, and it is invisible in the system.
   const css = stylesheet();
@@ -263,7 +263,7 @@ test("every animation and transition uses a declared duration token", () => {
   assert.deepEqual(hard, [], `hardcoded durations outside the token set:\n  ${hard.join("\n  ")}`);
 });
 
-test("the undo ring degrades to something that still tells the time", () => {
+test("the undo ring degrades to something that still tells the time", { tags: ["component"] }, () => {
   // The ring IS the clock. Hiding it under reduced motion without a fallback
   // removes the information, not just the animation — the client renders a
   // numeric countdown, and .secs is where it lands.
@@ -272,7 +272,7 @@ test("the undo ring degrades to something that still tells the time", () => {
   assert.match(css, /\.undo \.secs/, "a numeric fallback must exist for the ring to degrade to");
 });
 
-test("a runtime-set token is supplied by whatever uses it, or has a fallback", () => {
+test("a runtime-set token is supplied by whatever uses it, or has a fallback", { tags: ["component"] }, () => {
   // A CSS token nothing sets resolves to nothing and the animation reading it
   // silently does not run — no error, no warning, and it looks deliberate.
   // Same class of failure as G65's dead page.
@@ -294,7 +294,7 @@ test("a runtime-set token is supplied by whatever uses it, or has a fallback", (
   assert.deepEqual(bare, [], bare.join("\n  "));
 });
 
-test("if the client draws chart series, it MUST measure and set --len", () => {
+test("if the client draws chart series, it MUST measure and set --len", { tags: ["component"] }, () => {
   // The fallback above keeps the CSS honest while no charts exist. Once they
   // do, a series drawn without a measured length has no draw-in at all, which
   // is the animation silently not happening rather than being turned off.
@@ -304,7 +304,7 @@ test("if the client draws chart series, it MUST measure and set --len", () => {
   assert.match(client, /--len/, "and hand that length to the CSS");
 });
 
-test("ui.css styles every edge state the graph can emit", async () => {
+test("ui.css styles every edge state the graph can emit", { tags: ["component"] }, async () => {
   // THE THIRD INSTANCE OF ONE SHAPE, all found on 2026-09-21: a value the code
   // can produce that the stylesheet has no rule for. The widget's toneFor
   // emitted five tones and it styled four; the chart CSS read a --len nothing
@@ -352,7 +352,7 @@ test("ui.css styles every edge state the graph can emit", async () => {
  * guard reading one of them would be blind to half the vocabulary — which is
  * G70's defect exactly, a curated population reporting a clean sweep.
  */
-test("ui.css styles every held disposition the reminders lane can emit", () => {
+test("ui.css styles every held disposition the reminders lane can emit", { tags: ["component"] }, () => {
   const sources = [
     ["lib/reminders/sync.mjs", /export const REFUSAL_DISPOSITIONS = Object\.freeze\(\[([^\]]*)\]\)/],
     ["lib/reminders/reconcile.mjs", /export const DISPOSITIONS = Object\.freeze\(\[([^\]]*)\]\)/],
@@ -383,7 +383,7 @@ test("ui.css styles every held disposition the reminders lane can emit", () => {
     "`already-inserted` is rendered in a `.dt-row.quiet` row and the stylesheet has no rule for it");
 });
 
-test("every colour/background pair ui.css DECLARES clears 4.5:1, both themes", () => {
+test("every colour/background pair ui.css DECLARES clears 4.5:1, both themes", { tags: ["component"] }, () => {
   const css = stylesheet();
   const t = themes(css, ['@media (prefers-color-scheme: dark)', ':root[data-theme="dark"]']);
 
@@ -416,7 +416,7 @@ test("every colour/background pair ui.css DECLARES clears 4.5:1, both themes", (
     `${pairs.length} pairs checked in 2 themes; under 4.5:1:\n  ${fails.join("\n  ")}`);
 });
 
-test("the responsive overrides load AFTER the base rules they override (cascade order of cli/ui/css)", () => {
+test("the responsive overrides load AFTER the base rules they override (cascade order of cli/ui/css)", { tags: ["component"] }, () => {
   // stylesheet() joins cli/ui/css/*.css in NAME order. If the responsive file sorted
   // first, every `@media (max-width …) { .rail { … } }` would be overridden by the base
   // `.rail` rule that follows it, and the narrow layout would silently stop applying. A
@@ -434,7 +434,7 @@ test("the responsive overrides load AFTER the base rules they override (cascade 
 /** CSS with its comments removed, so a rule can EXPLAIN a banned construct without tripping the ban. */
 const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "");
 
-test("F1: no colour-mix anywhere in the stylesheet -- tints are RELATIVE derivations", () => {
+test("F1: no colour-mix anywhere in the stylesheet -- tints are RELATIVE derivations", { tags: ["component"] }, () => {
   // The mock's quiet bar segment was an in-oklch colour-mix of the accent and the
   // field, and the light render came out SAGE GREEN: that interpolation runs the hue
   // the short way round the wheel, 250 toward 85, through green. A relative
@@ -450,7 +450,7 @@ test("F1: no colour-mix anywhere in the stylesheet -- tints are RELATIVE derivat
   assert.match("background: color-mix(in oklch, var(--a) 40%, var(--b));", /color-mix\(/);
 });
 
-test("F1: every lightness-RAISING derivation is redefined in each dark block", () => {
+test("F1: every lightness-RAISING derivation is redefined in each dark block", { tags: ["component"] }, () => {
   // `calc(l + .44)` makes a pale tint of a LIGHT-theme colour. Inherited into dark,
   // where the base is already L .78, it clips to white. So a token derived upward in
   // light must be derived DOWNWARD in dark, in both dark blocks, or it is wrong in
@@ -466,7 +466,7 @@ test("F1: every lightness-RAISING derivation is redefined in each dark block", (
   assert.deepEqual(missing, [], missing.join("\n"));
 });
 
-test("F2: FAIL, ACCEPTED and NEVER-VERIFIED are .badge modifiers, and no second pill component exists", () => {
+test("F2: FAIL, ACCEPTED and NEVER-VERIFIED are .badge modifiers, and no second pill component exists", { tags: ["component"] }, () => {
   const css = stripComments(stylesheet());
   for (const m of ["fail", "accepted", "NEVER_VERIFIED"]) {
     assert.match(css, new RegExp(`\\.badge\\.${m}\\s*\\{`), `.badge.${m} has no rule: the badge renders as ink on no background`);
@@ -478,13 +478,13 @@ test("F2: FAIL, ACCEPTED and NEVER-VERIFIED are .badge modifiers, and no second 
   assert.equal((css.match(/(^|\n)\.bar\s*\{/g) || []).length, 0, "a .bar rule came back: the div-bar chart was deleted, every chart is PlotChart");
 });
 
-test("F3: a focus ring is 2px --st-accent with a 2px offset, on every control", () => {
+test("F3: a focus ring is 2px --st-accent with a 2px offset, on every control", { tags: ["component"] }, () => {
   const css = stripComments(stylesheet());
   assert.match(css, /:focus-visible\s*\{\s*outline:\s*2px solid var\(--st-accent\);\s*outline-offset:\s*2px/);
   assert.doesNotMatch(css, /outline:\s*(?:none|0)\b/, "a rule removes the focus ring");
 });
 
-test("F4: below 1100px the two diffs stack, and the wide views span the whole row", () => {
+test("F4: below 1100px the two diffs stack, and the wide views span the whole row", { tags: ["component"] }, () => {
   const css = stripComments(stylesheet());
   const i = css.indexOf("@media (max-width: 1100px)");
   assert.notEqual(i, -1, "no 1100px breakpoint");
@@ -493,7 +493,7 @@ test("F4: below 1100px the two diffs stack, and the wide views span the whole ro
   assert.match(block, /\.detail\.wide\s*\{\s*grid-column:\s*1 \/ -1/, "a wide view would sit in a column that no longer exists");
 });
 
-test("the tooltip is token-only, never takes the pointer, and animates on a duration token", () => {
+test("the tooltip is token-only, never takes the pointer, and animates on a duration token", { tags: ["component"] }, () => {
   // Plain-user pass 2026-10-16. The tooltip replaced every native title=. Three ways it can
   // quietly be wrong, each asserted: a literal colour (one theme's value is unreadable in the
   // other), pointer-events other than none (the box under the pointer steals the hover that
@@ -513,7 +513,7 @@ test("the tooltip is token-only, never takes the pointer, and animates on a dura
   assert.match(css, /\.dt-row\.inert:hover td \{ background: transparent; \}/, "an inert row would hover like a live one");
 });
 
-test("Overview 2026-10-16: the 'no change needed' fill is READABLE in dark, and still quieter than the changed fill", () => {
+test("Overview 2026-10-16: the 'no change needed' fill is READABLE in dark, and still quieter than the changed fill", { tags: ["component"] }, () => {
   // --seg-quiet is a FILL the eye has to find, not a ground that text sits on, so the 4.5:1 text
   // sweep never covered it. In dark it was `l - .34` => #2e557d, 2.11:1 on --card: a dark-blue
   // slab that disappeared into the card. It paints the quiet half of the Activity bars AND the
@@ -534,7 +534,7 @@ test("Overview 2026-10-16: the 'no change needed' fill is READABLE in dark, and 
   assert.deepEqual(fails, [], fails.join("\n"));
 });
 
-test("Overview 2026-10-16: the new rules declare no colour of their own", () => {
+test("Overview 2026-10-16: the new rules declare no colour of their own", { tags: ["component"] }, () => {
   // Every fill on the dashboard is a token (CSS) or a token resolved at render (the chart).
   // A hex or oklch literal in these rules would be one theme's value in both.
   const css = stripComments(stylesheet());

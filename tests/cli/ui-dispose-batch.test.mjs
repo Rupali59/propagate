@@ -108,20 +108,20 @@ async function withStateDir(prefix, fn) {
 
 // ── validateBatchWrite: pure, no I/O ────────────────────────────────────────
 
-test("validateBatchWrite refuses a missing field with 400", () => {
+test("validateBatchWrite refuses a missing field with 400", { tags: ["integration"] }, () => {
   const members = [member("e1", "DRIFTED", ALLOWED)];
   assert.equal(validateBatchWrite({ state: "DRIFTED", disposition: "no-change-needed", reason: REASON }, members).code, 400);
   assert.equal(validateBatchWrite({ node_id: "/n/src.md", disposition: "no-change-needed", reason: REASON }, members).code, 400);
   assert.equal(validateBatchWrite({ node_id: "/n/src.md", state: "DRIFTED", reason: REASON }, members).code, 400);
 });
 
-test("validateBatchWrite refuses zero members with 409, not a vacuous success", () => {
+test("validateBatchWrite refuses zero members with 409, not a vacuous success", { tags: ["integration"] }, () => {
   const r = validateBatchWrite({ node_id: "/n/gone.md", state: "DRIFTED", disposition: "no-change-needed", reason: REASON }, []);
   assert.equal(r.code, 409);
   assert.match(r.error, /no actionable edges/);
 });
 
-test("validateBatchWrite refuses a MIXED-state group wholesale, and names the split", () => {
+test("validateBatchWrite refuses a MIXED-state group wholesale, and names the split", { tags: ["integration"] }, () => {
   const members = [member("e1", "DRIFTED", ALLOWED), member("e2", "REVERSED", ALLOWED)];
   const r = validateBatchWrite({ node_id: "/n/src.md", state: "DRIFTED", disposition: "no-change-needed", reason: REASON }, members);
   assert.equal(r.code, 409);
@@ -129,28 +129,28 @@ test("validateBatchWrite refuses a MIXED-state group wholesale, and names the sp
   assert.match(r.error, /REVERSED/, "the refusal must name the state that disagrees");
 });
 
-test("validateBatchWrite refuses a disposition the (uniform) state does not accept", () => {
+test("validateBatchWrite refuses a disposition the (uniform) state does not accept", { tags: ["integration"] }, () => {
   const members = [member("e1", "DIVERGED", ["both-reconciled"]), member("e2", "DIVERGED", ["both-reconciled"])];
   const r = validateBatchWrite({ node_id: "/n/src.md", state: "DIVERGED", disposition: "no-change-needed", reason: REASON }, members);
   assert.equal(r.code, 400);
   assert.match(r.error, /both-reconciled/, "the refusal must name what IS allowed");
 });
 
-test("validateBatchWrite refuses a short reason — the UI is stricter than the CLI on purpose", () => {
+test("validateBatchWrite refuses a short reason — the UI is stricter than the CLI on purpose", { tags: ["integration"] }, () => {
   const members = [member("e1", "DRIFTED", ALLOWED)];
   const r = validateBatchWrite({ node_id: "/n/src.md", state: "DRIFTED", disposition: "no-change-needed", reason: "ok" }, members);
   assert.equal(r.code, 400);
   assert.match(r.error, /12 characters/);
 });
 
-test("validateBatchWrite accepts a genuinely uniform group", () => {
+test("validateBatchWrite accepts a genuinely uniform group", { tags: ["integration"] }, () => {
   const members = [member("e1", "DRIFTED", ALLOWED), member("e2", "DRIFTED", ALLOWED)];
   assert.equal(validateBatchWrite({ node_id: "/n/src.md", state: "DRIFTED", disposition: "no-change-needed", reason: REASON }, members), null);
 });
 
 // ── applyBatchDispose: real writes, isolated store ──────────────────────────
 
-test("a mixed-state node is refused before any write is attempted, and the store is byte-identical", async () => {
+test("a mixed-state node is refused before any write is attempted, and the store is byte-identical", { tags: ["integration"] }, async () => {
   await withStateDir("ui-batch-mixed-", async (stateDir) => {
     const members = [member("e1", "DRIFTED", ALLOWED), member("e2", "REVERSED", ALLOWED)];
     const rows = [row("e1", "DRIFTED", "d1.md"), row("e2", "REVERSED", "d2.md")];
@@ -165,7 +165,7 @@ test("a mixed-state node is refused before any write is attempted, and the store
   });
 });
 
-test("a uniform batch writes one event per member, ALL carrying the same reason", async () => {
+test("a uniform batch writes one event per member, ALL carrying the same reason", { tags: ["integration"] }, async () => {
   await withStateDir("ui-batch-uniform-", async (stateDir) => {
     const members = [member("e1", "DRIFTED", ALLOWED), member("e2", "DRIFTED", ALLOWED), member("e3", "DRIFTED", ALLOWED)];
     const rows = [row("e1", "DRIFTED", "d1.md"), row("e2", "DRIFTED", "d2.md"), row("e3", "DRIFTED", "d3.md")];
@@ -187,7 +187,7 @@ test("a uniform batch writes one event per member, ALL carrying the same reason"
   });
 });
 
-test("a partial failure is reported per edge_id, and ok is never true when one member failed", async () => {
+test("a partial failure is reported per edge_id, and ok is never true when one member failed", { tags: ["integration"] }, async () => {
   await withStateDir("ui-batch-partial-", async (stateDir) => {
     const members = [member("e1", "DRIFTED", ALLOWED), member("e2", "DRIFTED", ALLOWED)];
     // e2 is ABSENT from the freshly reconciled rows -- simulating "vanished
@@ -213,7 +213,7 @@ test("a partial failure is reported per edge_id, and ok is never true when one m
   });
 });
 
-test("a member that moved state between the two reconciles is refused individually, not the whole batch", async () => {
+test("a member that moved state between the two reconciles is refused individually, not the whole batch", { tags: ["integration"] }, async () => {
   await withStateDir("ui-batch-moved-", async (stateDir) => {
     const members = [member("e1", "DRIFTED", ALLOWED), member("e2", "DRIFTED", ALLOWED)];
     // e2's FRESH row reads REVERSED — it moved after validateBatchWrite's
@@ -267,7 +267,7 @@ const poolItem = (id, state, allowed = ALLOWED) => ({ edge_id: id, node_id: "/n/
 const eventLines = async (stateDir) => (await storeSnapshot(stateDir)).trim().split("\n").filter(Boolean).map((l) => JSON.parse(l));
 const EDGES_BODY = (edges, over = {}) => ({ edges, disposition: "no-change-needed", reason: REASON, ...over });
 
-test("edges shape: a MIXED-state selection across two nodes writes both, each against its own state", async () => {
+test("edges shape: a MIXED-state selection across two nodes writes both, each against its own state", { tags: ["integration"] }, async () => {
   await withStateDir("ui-edges-mixed-", async (stateDir) => {
     const pool = { items: [poolItem("e1", "DRIFTED"), poolItem("e2", "REVERSED")] };
     const rows = [row("e1", "DRIFTED", "d1.md"), row("e2", "REVERSED", "d2.md")];
@@ -284,7 +284,7 @@ test("edges shape: a MIXED-state selection across two nodes writes both, each ag
   });
 });
 
-test("edges shape: an id that is not in the queue is refused per edge and NOTHING is appended for it", async () => {
+test("edges shape: an id that is not in the queue is refused per edge and NOTHING is appended for it", { tags: ["integration"] }, async () => {
   await withStateDir("ui-edges-foreign-", async (stateDir) => {
     const pool = { items: [poolItem("e1", "DRIFTED"), poolItem("e2", "DRIFTED")] };
     const rows = [row("e1", "DRIFTED", "d1.md"), row("e2", "DRIFTED", "d2.md"), row("alien", "DRIFTED", "da.md")];
@@ -304,7 +304,7 @@ test("edges shape: an id that is not in the queue is refused per edge and NOTHIN
   });
 });
 
-test("edges shape: a member whose state moved since selection is refused at validation, store unchanged", async () => {
+test("edges shape: a member whose state moved since selection is refused at validation, store unchanged", { tags: ["integration"] }, async () => {
   await withStateDir("ui-edges-moved-", async (stateDir) => {
     const pool = { items: [poolItem("e1", "REVERSED")] };
     const rows = [row("e1", "REVERSED", "d1.md")];
@@ -316,7 +316,7 @@ test("edges shape: a member whose state moved since selection is refused at vali
   });
 });
 
-test("edges shape: a member that moves BETWEEN validation and write is refused by its own expected state", async () => {
+test("edges shape: a member that moves BETWEEN validation and write is refused by its own expected state", { tags: ["integration"] }, async () => {
   // Validation saw DRIFTED (the pool); the fresh row reads REVERSED. Only the PER-MEMBER
   // expected state in applyBatchDispose can catch this -- body.state does not exist here.
   await withStateDir("ui-edges-race-", async (stateDir) => {
@@ -334,7 +334,7 @@ test("edges shape: a member that moves BETWEEN validation and write is refused b
   });
 });
 
-test("edges shape: one bad member leaves the others written (the 207 case)", async () => {
+test("edges shape: one bad member leaves the others written (the 207 case)", { tags: ["integration"] }, async () => {
   await withStateDir("ui-edges-207-", async (stateDir) => {
     const pool = { items: [poolItem("e1", "DRIFTED"), poolItem("e2", "DRIFTED")] };
     const rows = [row("e1", "DRIFTED", "d1.md"), row("e2", "DRIFTED", "d2.md")];
@@ -348,7 +348,7 @@ test("edges shape: one bad member leaves the others written (the 207 case)", asy
   });
 });
 
-test("edges shape F2: edges:[] is refused, not a vacuous success", async () => {
+test("edges shape F2: edges:[] is refused, not a vacuous success", { tags: ["integration"] }, async () => {
   await withStateDir("ui-edges-empty-", async (stateDir) => {
     const before = await storeSnapshot(stateDir);
     for (const edges of [[], undefined, "e1", {}, null]) {
@@ -359,7 +359,7 @@ test("edges shape F2: edges:[] is refused, not a vacuous success", async () => {
   });
 });
 
-test("edges shape F2: a short reason is refused before any member is considered", async () => {
+test("edges shape F2: a short reason is refused before any member is considered", { tags: ["integration"] }, async () => {
   await withStateDir("ui-edges-reason-", async (stateDir) => {
     const before = await storeSnapshot(stateDir);
     const out = runEdgesDispose(stateDir, {
@@ -372,7 +372,7 @@ test("edges shape F2: a short reason is refused before any member is considered"
   });
 });
 
-test("edges shape F2: `allowed` is checked PER MEMBER -- a DIVERGED member refuses no-change-needed, its DRIFTED sibling still lands", async () => {
+test("edges shape F2: `allowed` is checked PER MEMBER -- a DIVERGED member refuses no-change-needed, its DRIFTED sibling still lands", { tags: ["integration"] }, async () => {
   await withStateDir("ui-edges-allowed-", async (stateDir) => {
     const pool = { items: [poolItem("e1", "DRIFTED"), poolItem("e2", "DIVERGED", ["both-reconciled"])] };
     const rows = [row("e1", "DRIFTED", "d1.md"), row("e2", "DIVERGED", "d2.md")];
@@ -388,7 +388,7 @@ test("edges shape F2: `allowed` is checked PER MEMBER -- a DIVERGED member refus
   });
 });
 
-test("edges shape F2: duplicate ids and more ids than the queue holds are refused wholesale", async () => {
+test("edges shape F2: duplicate ids and more ids than the queue holds are refused wholesale", { tags: ["integration"] }, async () => {
   await withStateDir("ui-edges-dup-", async (stateDir) => {
     const before = await storeSnapshot(stateDir);
     const pool = { items: [poolItem("e1", "DRIFTED"), poolItem("e2", "DRIFTED")] };
@@ -407,14 +407,14 @@ test("edges shape F2: duplicate ids and more ids than the queue holds are refuse
   });
 });
 
-test("edges shape F2: a malformed entry is refused wholesale", () => {
+test("edges shape F2: a malformed entry is refused wholesale", { tags: ["integration"] }, () => {
   const pool = { items: [poolItem("e1", "DRIFTED")] };
   for (const bad of [{ edge_id: "e1" }, { state: "DRIFTED" }, "e1", null, { edge_id: 7, state: "DRIFTED" }]) {
     assert.equal(validateEdgesBatch(EDGES_BODY([bad]), pool).fatal?.code, 400, JSON.stringify(bad));
   }
 });
 
-test("edges shape F1: an observed pair that no longer matches the fresh row is refused 409 and the store is unchanged", async () => {
+test("edges shape F1: an observed pair that no longer matches the fresh row is refused 409 and the store is unchanged", { tags: ["integration"] }, async () => {
   await withStateDir("ui-edges-observed-", async (stateDir) => {
     const pool = { items: [poolItem("e1", "DRIFTED"), poolItem("e2", "DRIFTED")] };
     const rows = [row("e1", "DRIFTED", "d1.md"), row("e2", "DRIFTED", "d2.md")];
@@ -434,7 +434,7 @@ test("edges shape F1: an observed pair that no longer matches the fresh row is r
   });
 });
 
-test("edges shape F1: a MATCHING observed pair writes; absent observed is back-compat and writes", async () => {
+test("edges shape F1: a MATCHING observed pair writes; absent observed is back-compat and writes", { tags: ["integration"] }, async () => {
   await withStateDir("ui-edges-observed-ok-", async (stateDir) => {
     const pool = { items: [poolItem("e1", "DRIFTED"), poolItem("e2", "DRIFTED")] };
     const rows = [row("e1", "DRIFTED", "d1.md"), row("e2", "DRIFTED", "d2.md")];
@@ -450,7 +450,7 @@ test("edges shape F1: a MATCHING observed pair writes; absent observed is back-c
   });
 });
 
-test("observedRefusal: malformed observed is 400, null contents compare equal to null, absent is allowed", () => {
+test("observedRefusal: malformed observed is 400, null contents compare equal to null, absent is allowed", { tags: ["integration"] }, () => {
   const r = { source: { contentId: "s" }, downstream: { contentId: null } };
   assert.equal(observedRefusal(undefined, r), null);
   assert.equal(observedRefusal({ source: "s", downstream: null }, r), null);
@@ -459,7 +459,7 @@ test("observedRefusal: malformed observed is 400, null contents compare equal to
   assert.equal(observedRefusal({ source: "s", downstream: "x" }, r).code, 409);
 });
 
-test("node_id shape F1: applyBatchDispose honours a per-member observed pair too", async () => {
+test("node_id shape F1: applyBatchDispose honours a per-member observed pair too", { tags: ["integration"] }, async () => {
   await withStateDir("ui-batch-observed-", async (stateDir) => {
     const members = [{ ...member("e1", "DRIFTED", ALLOWED), observed: { source: "src-e1", downstream: "STALE" } }, member("e2", "DRIFTED", ALLOWED)];
     const rows = [row("e1", "DRIFTED", "d1.md"), row("e2", "DRIFTED", "d2.md")];

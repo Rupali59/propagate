@@ -63,7 +63,7 @@ async function makeWorkspace(why) {
 const cleanup = (w) => () =>
   Promise.all([w.searchRoot, w.stateDir].map((d) => rm(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 })));
 
-test("status prints a rejected-sidecar line naming file and parse error, keeps exit 0, and puts it in --json", async (t) => {
+test("status prints a rejected-sidecar line naming file and parse error, keeps exit 0, and puts it in --json", { tags: ["integration"] }, async (t) => {
   const w = await makeWorkspace(BAD_WHY);
   t.after(cleanup(w));
 
@@ -82,7 +82,7 @@ test("status prints a rejected-sidecar line naming file and parse error, keeps e
   assert.match(obj.rejectedSidecars[0].error, /malformed YAML/);
 });
 
-test("check --changed prints the line and exits non-zero, with and without --strict; --json carries it", async (t) => {
+test("check --changed prints the line and exits non-zero, with and without --strict; --json carries it", { tags: ["integration"] }, async (t) => {
   const w = await makeWorkspace(BAD_WHY);
   t.after(cleanup(w));
 
@@ -101,7 +101,7 @@ test("check --changed prints the line and exits non-zero, with and without --str
   assert.equal(obj.exitCode, 1);
 });
 
-test("control: a clean sidecar prints no rejected line, check exits 0, --json field is empty", async (t) => {
+test("control: a clean sidecar prints no rejected line, check exits 0, --json field is empty", { tags: ["integration"] }, async (t) => {
   const w = await makeWorkspace("why: a feeds b");
   t.after(cleanup(w));
 

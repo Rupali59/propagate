@@ -189,7 +189,7 @@ after(() => {
 
 // ── new: dry run ───────────────────────────────────────────────────────────
 
-test("new, dry run: derives folder, goal, item, name, snapshot age and the argv; starts nothing and writes nothing", async () => {
+test("new, dry run: derives folder, goal, item, name, snapshot age and the argv; starts nothing and writes nothing", { tags: ["integration"] }, async () => {
   const state = fresh();
   const before = snap(state);
   const t = await run(NEW, { state });
@@ -206,7 +206,7 @@ test("new, dry run: derives folder, goal, item, name, snapshot age and the argv;
   assert.match(text, /would run: claude \["--bg","-n","repo-a · G3 · #12"/);
 });
 
-test("new --json, dry run: the plan carries argv and the same facts", async () => {
+test("new --json, dry run: the plan carries argv and the same facts", { tags: ["integration"] }, async () => {
   const t = await run([...NEW, "--json"]);
   assert.equal(t.json.ok, true);
   assert.equal(t.json.dryRun, true);
@@ -215,7 +215,7 @@ test("new --json, dry run: the plan carries argv and the same facts", async () =
   assert.deepEqual(t.stub.calls(), []);
 });
 
-test("new: an explicit <folder> --goal --item needs no snapshot, and --name overrides the derived name", async () => {
+test("new: an explicit <folder> --goal --item needs no snapshot, and --name overrides the derived name", { tags: ["integration"] }, async () => {
   const w = world();
   const t = await run(["new", w.repo, "--goal", "G9", "--item", "o/repo-a#77", "--name", "my lane", "--json"], { w, snapshot: null });
   assert.equal(t.json.ok, true);
@@ -224,7 +224,7 @@ test("new: an explicit <folder> --goal --item needs no snapshot, and --name over
   assert.deepEqual(t.stub.calls(), []);
 });
 
-test("new --from with goal null refuses SESSION_GOAL_UNKNOWN, starts nothing, writes nothing", async () => {
+test("new --from with goal null refuses SESSION_GOAL_UNKNOWN, starts nothing, writes nothing", { tags: ["integration"] }, async () => {
   const state = fresh();
   const t = await run(["new", "--from", "o/repo-a#13", "--apply", "--json"], { state });
   assert.equal(t.code, 1);
@@ -234,7 +234,7 @@ test("new --from with goal null refuses SESSION_GOAL_UNKNOWN, starts nothing, wr
   assert.equal(snap(state), null);
 });
 
-test("new: a repo with no checkout is SESSION_FOLDER_UNKNOWN; a name starting with `-` and a missing pair are usage errors", async () => {
+test("new: a repo with no checkout is SESSION_FOLDER_UNKNOWN; a name starting with `-` and a missing pair are usage errors", { tags: ["integration"] }, async () => {
   const w = world();
   w.snapshot.items["o/other#1"] = { goal: "G1" };
   const a = await run(["new", "--from", "o/other#1", "--json"], { w });
@@ -251,7 +251,7 @@ test("new: a repo with no checkout is SESSION_FOLDER_UNKNOWN; a name starting wi
 
 // ── new: apply ─────────────────────────────────────────────────────────────
 
-test("new --apply: ONE spawn, one argv array with no bypass or help flag, run in the folder; `approved` is written before `created`", async () => {
+test("new --apply: ONE spawn, one argv array with no bypass or help flag, run in the folder; `approved` is written before `created`", { tags: ["integration"] }, async () => {
   const state = fresh();
   const t = await run([...NEW, "--apply", "--json"], { state });
   assert.equal(t.code, 0, t.text);
@@ -286,7 +286,7 @@ test("new --apply: ONE spawn, one argv array with no bypass or help flag, run in
   assert.equal(s.association.item, "o/repo-a#12", "the new session shows its association, not `unassociated`");
 });
 
-test("new --apply: a second apply for the same item refuses SESSION_ITEM_LIVE (no second spawn); --again overrides", async () => {
+test("new --apply: a second apply for the same item refuses SESSION_ITEM_LIVE (no second spawn); --again overrides", { tags: ["integration"] }, async () => {
   const state = fresh();
   const stub = makeStub(fresh(), {});
   const w = world();
@@ -302,7 +302,7 @@ test("new --apply: a second apply for the same item refuses SESSION_ITEM_LIVE (n
   assert.equal(stub.bgs().length, 2);
 });
 
-test("new --apply: two concurrent applies with a pause between `approved` and the spawn give exactly 1 spawn", async () => {
+test("new --apply: two concurrent applies with a pause between `approved` and the spawn give exactly 1 spawn", { tags: ["integration"] }, async () => {
   const state = fresh();
   const stub = makeStub(fresh(), {});
   const w = world();
@@ -320,7 +320,7 @@ test("new --apply: two concurrent applies with a pause between `approved` and th
   assert.equal(events(state).filter((e) => e.event === "approved").length, 1, "the loser wrote no approval");
 });
 
-test("new --apply: no id printed and 0 matching live rows is SESSION_ID_UNKNOWN, `a session started`, and an `unknown` event", async () => {
+test("new --apply: no id printed and 0 matching live rows is SESSION_ID_UNKNOWN, `a session started`, and an `unknown` event", { tags: ["integration"] }, async () => {
   const state = fresh();
   const t = await run([...NEW, "--apply", "--json"], { state, cfg: { bgOut: "started\n", spawnRows: 0 } });
   assert.equal(t.code, 1);
@@ -330,7 +330,7 @@ test("new --apply: no id printed and 0 matching live rows is SESSION_ID_UNKNOWN,
   assert.equal(t.stub.bgs().length, 1, "never retried");
 });
 
-test("new --apply: no id printed and 2 same-name rows is SESSION_ID_UNKNOWN; exactly 1 is joined", async () => {
+test("new --apply: no id printed and 2 same-name rows is SESSION_ID_UNKNOWN; exactly 1 is joined", { tags: ["integration"] }, async () => {
   const two = await run([...NEW, "--apply", "--json"], { cfg: { bgOut: "started\n", spawnRows: 2 } });
   assert.equal(two.json.code, "SESSION_ID_UNKNOWN");
   assert.match(two.json.what, /2 live sessions match/);
@@ -339,7 +339,7 @@ test("new --apply: no id printed and 2 same-name rows is SESSION_ID_UNKNOWN; exa
   assert.ok(one.json.id, "joined on name + cwd + startedAt");
 });
 
-test("new --apply: a launch past the timeout is SESSION_LAUNCH_TIMEOUT and the lock is released", async () => {
+test("new --apply: a launch past the timeout is SESSION_LAUNCH_TIMEOUT and the lock is released", { tags: ["integration"] }, async () => {
   const state = fresh();
   const t = await run([...NEW, "--apply", "--json"], { state, cfg: { sleepMs: 4000 }, createOpts: { launchTimeoutMs: 400 } });
   assert.equal(t.code, 1);
@@ -351,7 +351,7 @@ test("new --apply: a launch past the timeout is SESSION_LAUNCH_TIMEOUT and the l
   await release();
 });
 
-test("new --apply: claude exiting non-zero is SESSION_LAUNCH_FAILED with a `create-failed` event", async () => {
+test("new --apply: claude exiting non-zero is SESSION_LAUNCH_FAILED with a `create-failed` event", { tags: ["integration"] }, async () => {
   const state = fresh();
   const t = await run([...NEW, "--apply", "--json"], { state, cfg: { bgCode: 3 } });
   assert.equal(t.json.code, "SESSION_LAUNCH_FAILED");
@@ -373,7 +373,7 @@ for (const bgCode of [1, 0]) {
   });
 }
 
-test("the act code never passes a bypass flag and never escalates a signal (derived from the source)", () => {
+test("the act code never passes a bypass flag and never escalates a signal (derived from the source)", { tags: ["integration"] }, () => {
   const files = readdirSync(path.join(ROOT, "lib", "sessions")).filter((f) => f.endsWith(".mjs"));
   assert.ok(files.includes("create.mjs") && files.includes("delete.mjs"), "the scan sees the act modules, so it is not blind");
   for (const f of files) {
@@ -387,7 +387,7 @@ test("the act code never passes a bypass flag and never escalates a signal (deri
 
 const BG = (over) => ({ id: "bbbb1111", cwd: "/w/acme/repo-a", kind: "background", startedAt: Date.now() - 600000, sessionId: "11111111-aaaa-4aaa-8aaa-111111111111", name: "bg-lane", state: "working", ...over });
 
-test("stop, dry run: reads the list, makes no act call, and leaves assoc.jsonl byte-identical", async () => {
+test("stop, dry run: reads the list, makes no act call, and leaves assoc.jsonl byte-identical", { tags: ["integration"] }, async () => {
   const state = fresh();
   writeFileSync(path.join(fresh(), "x"), "");
   const stub = makeStub(fresh(), { agents: [BG()] });
@@ -398,7 +398,7 @@ test("stop, dry run: reads the list, makes no act call, and leaves assoc.jsonl b
   assert.equal(snap(state), null);
 });
 
-test("stop --apply: `stop-requested` before the call, then `claude stop <id>`, then `stopped`", async () => {
+test("stop --apply: `stop-requested` before the call, then `claude stop <id>`, then `stopped`", { tags: ["integration"] }, async () => {
   const state = fresh();
   const stub = makeStub(fresh(), { agents: [BG()], agentsAfterStop: [BG({ state: "stopped" })] });
   const t = await run(["stop", "bbbb1111", "--apply", "--json"], { state, stub });
@@ -410,7 +410,7 @@ test("stop --apply: `stop-requested` before the call, then `claude stop <id>`, t
   assert.equal(t.json.state, "stopped");
 });
 
-test("stop: a non-zero `claude stop` is SESSION_ACT_FAILED with the actual state; an interactive session is SESSION_WRONG_KIND", async () => {
+test("stop: a non-zero `claude stop` is SESSION_ACT_FAILED with the actual state; an interactive session is SESSION_WRONG_KIND", { tags: ["integration"] }, async () => {
   const state = fresh();
   const stub = makeStub(fresh(), { agents: [BG(), { pid: 9, kind: "interactive", cwd: "/w/acme", sessionId: "22222222-bbbb-4bbb-8bbb-222222222222", name: "ia", status: "busy", startedAt: 1 }], stopCode: 1 });
   const a = await run(["stop", "bbbb1111", "--apply", "--json"], { state, stub });
@@ -422,7 +422,7 @@ test("stop: a non-zero `claude stop` is SESSION_ACT_FAILED with the actual state
   assert.equal(stub.acts().length, 1, "the interactive session reached no act call");
 });
 
-test("rm before stop is refused SESSION_NOT_STOPPED, with no `claude rm`", async () => {
+test("rm before stop is refused SESSION_NOT_STOPPED, with no `claude rm`", { tags: ["integration"] }, async () => {
   const state = fresh();
   const stub = makeStub(fresh(), { agents: [BG({ state: "working" })] });
   const t = await run(["rm", "bbbb1111", "--apply", "--json"], { state, stub });
@@ -433,7 +433,7 @@ test("rm before stop is refused SESSION_NOT_STOPPED, with no `claude rm`", async
   assert.equal(snap(state), null);
 });
 
-test("rm of a stopped session: dry run touches nothing; --apply writes `rm-requested`, runs `claude rm`, writes `removed`", async () => {
+test("rm of a stopped session: dry run touches nothing; --apply writes `rm-requested`, runs `claude rm`, writes `removed`", { tags: ["integration"] }, async () => {
   const state = fresh();
   const stub = makeStub(fresh(), { agents: [BG({ state: "stopped" })], agentsAfterRm: [] });
   const dry = await run(["rm", "bbbb1111"], { state, stub });
@@ -446,7 +446,7 @@ test("rm of a stopped session: dry run touches nothing; --apply writes `rm-reque
   assert.deepEqual(events(state).map((e) => e.event), ["rm-requested", "removed"]);
 });
 
-test("rm: a session still listed after `claude rm` returned 0 is SESSION_STILL_PRESENT; an interactive one is SESSION_WRONG_KIND", async () => {
+test("rm: a session still listed after `claude rm` returned 0 is SESSION_STILL_PRESENT; an interactive one is SESSION_WRONG_KIND", { tags: ["integration"] }, async () => {
   const stub = makeStub(fresh(), { agents: [BG({ state: "done" }), { pid: 9, kind: "interactive", cwd: "/w", sessionId: "33333333-cccc-4ccc-8ccc-333333333333", name: "ia", status: "idle", startedAt: 1 }] });
   const a = await run(["rm", "bbbb1111", "--apply", "--json"], { stub });
   assert.equal(a.json.code, "SESSION_STILL_PRESENT");
@@ -473,7 +473,7 @@ function startTarget() {
 const IA = (pid, over) => ({ pid, kind: "interactive", cwd: "/w/acme/repo-a", sessionId: "44444444-dddd-4ddd-8ddd-444444444444", name: "ia-lane", status: "busy", startedAt: Date.now() - 60000, ...over });
 const FORCE_FAST = { waitMs: 800, pollMs: 100 };
 
-test("force, dry run: no signal, the target is still alive, only the read reaches claude, assoc.jsonl is untouched", async () => {
+test("force, dry run: no signal, the target is still alive, only the read reaches claude, assoc.jsonl is untouched", { tags: ["integration"] }, async () => {
   const target = startTarget();
   try {
     const state = fresh();
@@ -491,7 +491,7 @@ test("force, dry run: no signal, the target is still alive, only the read reache
   }
 });
 
-test("force --apply: the target gets SIGTERM and is gone; `stop-requested` precedes `stopped`", async () => {
+test("force --apply: the target gets SIGTERM and is gone; `stop-requested` precedes `stopped`", { tags: ["integration"] }, async () => {
   const target = startTarget();
   try {
     const state = fresh();
@@ -507,7 +507,7 @@ test("force --apply: the target gets SIGTERM and is gone; `stop-requested` prece
   }
 });
 
-test("force: the pid now belongs to a different session: SESSION_PID_CHANGED, 0 signals, the target is still alive", async () => {
+test("force: the pid now belongs to a different session: SESSION_PID_CHANGED, 0 signals, the target is still alive", { tags: ["integration"] }, async () => {
   const target = startTarget();
   try {
     const state = fresh();
@@ -525,7 +525,7 @@ test("force: the pid now belongs to a different session: SESSION_PID_CHANGED, 0 
   }
 });
 
-test("force: the pid vanished from the list before the signal is also SESSION_PID_CHANGED", async () => {
+test("force: the pid vanished from the list before the signal is also SESSION_PID_CHANGED", { tags: ["integration"] }, async () => {
   const target = startTarget();
   try {
     const stub = makeStub(fresh(), { agentsSeq: [[IA(target.pid)], []] });
@@ -538,7 +538,7 @@ test("force: the pid vanished from the list before the signal is also SESSION_PI
   }
 });
 
-test("force: the current session (CLAUDE_CODE_SESSION_ID) is refused SESSION_SELF and not signalled; so is this process", async () => {
+test("force: the current session (CLAUDE_CODE_SESSION_ID) is refused SESSION_SELF and not signalled; so is this process", { tags: ["integration"] }, async () => {
   const target = startTarget();
   try {
     const state = fresh();
@@ -556,7 +556,7 @@ test("force: the current session (CLAUDE_CODE_SESSION_ID) is refused SESSION_SEL
   }
 });
 
-test("force: a target that stays listed after SIGTERM is SESSION_STILL_PRESENT (exit 1), never a quiet success", async () => {
+test("force: a target that stays listed after SIGTERM is SESSION_STILL_PRESENT (exit 1), never a quiet success", { tags: ["integration"] }, async () => {
   const target = startTarget();
   try {
     const state = fresh();
@@ -571,7 +571,7 @@ test("force: a target that stays listed after SIGTERM is SESSION_STILL_PRESENT (
   }
 });
 
-test("--force on a background session is SESSION_WRONG_KIND and signals nothing", async () => {
+test("--force on a background session is SESSION_WRONG_KIND and signals nothing", { tags: ["integration"] }, async () => {
   const stub = makeStub(fresh(), { agents: [BG()] });
   const t = await run(["stop", "bbbb1111", "--force", "--apply", "--json"], { stub });
   assert.equal(t.json.code, "SESSION_WRONG_KIND");
@@ -580,7 +580,7 @@ test("--force on a background session is SESSION_WRONG_KIND and signals nothing"
 
 // The spawner's own guard: under the test runner with no stub, runClaude refuses instead of running the real
 // claude. This must stay a literal env manipulation (no shared helper): the helper is what lost the stub once.
-test("runClaude refuses the real claude under the test runner when PROPAGATE_CLAUDE_BIN is unset", async () => {
+test("runClaude refuses the real claude under the test runner when PROPAGATE_CLAUDE_BIN is unset", { tags: ["integration"] }, async () => {
   const { runClaude } = await import("../../lib/sessions/live.mjs");
   const saved = process.env.PROPAGATE_CLAUDE_BIN;
   delete process.env.PROPAGATE_CLAUDE_BIN;
@@ -595,7 +595,7 @@ test("runClaude refuses the real claude under the test runner when PROPAGATE_CLA
   }
 });
 
-test("stop and rm: an ambiguous name repeats the command that was run, with pid:<n> (#277)", async () => {
+test("stop and rm: an ambiguous name repeats the command that was run, with pid:<n> (#277)", { tags: ["integration"] }, async () => {
   for (const verb of ["stop", "rm"]) {
     const stub = makeStub(fresh(), { agents: [BG({ id: "bbbb1111", name: "dup", pid: 7001 }), BG({ id: "cccc2222", name: "dup", pid: 7002, sessionId: "22222222-aaaa-4aaa-8aaa-222222222222" })] });
     const t = await run([verb, "dup", "--json"], { state: fresh(), stub });

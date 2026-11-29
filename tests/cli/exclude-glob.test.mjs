@@ -50,7 +50,7 @@ async function makeGlobRepo(entryYaml) {
 const GLOB = `      - path: "stubs/*.md"\n        why: "stub glob"\n`;
 const rowsOf = (env) => JSON.parse(runCli(["reconcile", "--all", "--json"], env).stdout).rows;
 
-test("expandDownstream — subtracts excluded paths and globs, reports excluded and stale entries", async () => {
+test("expandDownstream — subtracts excluded paths and globs, reports excluded and stale entries", { tags: ["integration"] }, async () => {
   const { ws, searchRoot, stateDir } = await makeGlobRepo(GLOB);
   try {
     const r = expandDownstream("stubs/*.md", ws, ["stubs/b.md", "stubs/nope.md"]);
@@ -65,7 +65,7 @@ test("expandDownstream — subtracts excluded paths and globs, reports excluded 
   }
 });
 
-test("reconcile — an excluded file produces no row and every remaining edge id is unchanged", async () => {
+test("reconcile — an excluded file produces no row and every remaining edge id is unchanged", { tags: ["integration"] }, async () => {
   const plain = await makeGlobRepo(GLOB);
   const excl = await makeGlobRepo(`${GLOB}        exclude:\n          - stubs/b.md\n`);
   try {
@@ -84,7 +84,7 @@ test("reconcile — an excluded file produces no row and every remaining edge id
   }
 });
 
-test("reconcile — every match excluded leaves exactly one UNMATCHED row", async () => {
+test("reconcile — every match excluded leaves exactly one UNMATCHED row", { tags: ["integration"] }, async () => {
   const f = await makeGlobRepo(`${GLOB}        exclude:\n          - "stubs/*.md"\n`);
   try {
     const rows = rowsOf(f.env).filter((r) => r.glob === "stubs/*.md");
@@ -96,7 +96,7 @@ test("reconcile — every match excluded leaves exactly one UNMATCHED row", asyn
   }
 });
 
-test("locateEdgeDeclaration shares the expander — every reconcile row is locatable, the excluded path is not", async () => {
+test("locateEdgeDeclaration shares the expander — every reconcile row is locatable, the excluded path is not", { tags: ["integration"] }, async () => {
   const f = await makeGlobRepo(`${GLOB}        exclude:\n          - stubs/b.md\n`);
   try {
     const rows = rowsOf(f.env).filter((r) => r.glob === "stubs/*.md");
@@ -134,17 +134,17 @@ async function doctorOut(entryYaml) {
   return strip(`${r.stdout ?? ""}${r.stderr ?? ""}`);
 }
 
-test("doctor FAILS on `exclude:` with a literal path", async () => {
+test("doctor FAILS on `exclude:` with a literal path", { tags: ["integration"] }, async () => {
   const out = await doctorOut(`      - path: lit.md\n        why: "literal pairing"\n        exclude:\n          - stubs/a.md\n`);
   assert.match(out, /✗[^\n]*src\.md → lit\.md[^\n]*exclude:` on a literal path/, out);
 });
 
-test("doctor FAILS on a stale `exclude:` entry and names it", async () => {
+test("doctor FAILS on a stale `exclude:` entry and names it", { tags: ["integration"] }, async () => {
   const out = await doctorOut(`      - path: "stubs/*.md"\n        why: "stub glob"\n        exclude:\n          - stubs/gone.md\n`);
   assert.match(out, /✗[^\n]*stale `exclude:` entry "stubs\/gone\.md"/, out);
 });
 
-test("doctor passes a live `exclude:` entry (negative control)", async () => {
+test("doctor passes a live `exclude:` entry (negative control)", { tags: ["integration"] }, async () => {
   const out = await doctorOut(`      - path: "stubs/*.md"\n        why: "stub glob"\n        exclude:\n          - stubs/a.md\n`);
   assert.doesNotMatch(out, /stale `exclude:`|on a literal path/, out);
   assert.match(out, /\.propagates\.yml/, "control: doctor did read the sidecar");

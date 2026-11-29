@@ -51,7 +51,7 @@ function resolve({ hubFiles = [], integrations = null, env = {} }) {
   }
 }
 
-test("old key still resolves, and is recorded as legacy", () => {
+test("old key still resolves, and is recorded as legacy", { tags: ["integration"] }, () => {
   const { out, root } = resolve({
     integrations: { standardsFile: "$ROOT/x/standards.yml" },
     hubFiles: [],
@@ -64,7 +64,7 @@ test("old key still resolves, and is recorded as legacy", () => {
   assert.equal(out.aliasFile, out.file, "standardsFile stays an alias for one release");
 });
 
-test("old env variable still resolves, and is recorded as legacy", () => {
+test("old env variable still resolves, and is recorded as legacy", { tags: ["integration"] }, () => {
   const { out } = resolve({ env: { PROPAGATE_STANDARDS_DIR: "/tmp/old-dir" } });
   assert.equal(out.dir, "/tmp/old-dir");
   assert.deepEqual(out.legacy, [
@@ -72,7 +72,7 @@ test("old env variable still resolves, and is recorded as legacy", () => {
   ]);
 });
 
-test("new key wins over the old key, and nothing is recorded as legacy", () => {
+test("new key wins over the old key, and nothing is recorded as legacy", { tags: ["integration"] }, () => {
   const { out, root } = resolve({
     integrations: { standardsFile: "$ROOT/old.yml", kbStandardsFile: "$ROOT/new.yml" },
   });
@@ -80,7 +80,7 @@ test("new key wins over the old key, and nothing is recorded as legacy", () => {
   assert.deepEqual(out.legacy, []);
 });
 
-test("new env variable wins over the old one", () => {
+test("new env variable wins over the old one", { tags: ["integration"] }, () => {
   const { out } = resolve({
     env: { PROPAGATE_KB_STANDARDS_FILE: "/tmp/new.yml", PROPAGATE_STANDARDS_FILE: "/tmp/old.yml" },
   });
@@ -88,7 +88,7 @@ test("new env variable wins over the old one", () => {
   assert.deepEqual(out.legacy, []);
 });
 
-test("default falls back to the old path, and prefers the new one when both exist", () => {
+test("default falls back to the old path, and prefers the new one when both exist", { tags: ["integration"] }, () => {
   const onlyOld = resolve({ hubFiles: ["scripts/execution/standards.yml"] });
   assert.equal(onlyOld.out.file, path.join(onlyOld.hub, "scripts/execution/standards.yml"));
   assert.deepEqual(onlyOld.out.legacy, [], "a default path is not a legacy config key");
@@ -99,7 +99,7 @@ test("default falls back to the old path, and prefers the new one when both exis
   assert.equal(both.out.file, path.join(both.hub, "scripts/execution/kb-standards.yml"));
 });
 
-test("old key beats BOTH default files (precedence step 2 over step 3)", () => {
+test("old key beats BOTH default files (precedence step 2 over step 3)", { tags: ["integration"] }, () => {
   const { out, root } = resolve({
     integrations: { standardsFile: "$ROOT/mine.yml" },
     hubFiles: ["scripts/execution/standards.yml", "scripts/execution/kb-standards.yml"],
@@ -108,7 +108,7 @@ test("old key beats BOTH default files (precedence step 2 over step 3)", () => {
   assert.equal(out.legacy.length, 1);
 });
 
-test("directories and the references file resolve the same way", () => {
+test("directories and the references file resolve the same way", { tags: ["integration"] }, () => {
   const a = resolve({ hubFiles: ["standards/.keep", "scripts/execution/kb-references.yml"] });
   assert.equal(a.out.dir, path.join(a.hub, "standards"));
   assert.equal(a.out.refs, path.join(a.hub, "scripts/execution/kb-references.yml"));
@@ -116,7 +116,7 @@ test("directories and the references file resolve the same way", () => {
   assert.equal(b.out.dir, path.join(b.hub, "kb/standards"));
 });
 
-test("unconfigured is null, never zero", () => {
+test("unconfigured is null, never zero", { tags: ["integration"] }, () => {
   const { out } = resolve({});
   assert.equal(out.file, null);
   assert.equal(out.dir, null);
@@ -124,20 +124,20 @@ test("unconfigured is null, never zero", () => {
   assert.deepEqual(out.legacy, []);
 });
 
-test("references: only the old default references.yml exists, so it resolves (no false absence on an unmoved hub)", () => {
+test("references: only the old default references.yml exists, so it resolves (no false absence on an unmoved hub)", { tags: ["integration"] }, () => {
   const { out, hub } = resolve({ hubFiles: ["scripts/execution/references.yml"] });
   assert.equal(out.refs, path.join(hub, "scripts/execution/references.yml"));
   assert.deepEqual(out.legacy, [], "a default path is not a legacy config key");
 });
 
-test("references: both default files exist, so the new kb-references.yml wins", () => {
+test("references: both default files exist, so the new kb-references.yml wins", { tags: ["integration"] }, () => {
   const { out, hub } = resolve({ hubFiles: ["scripts/execution/references.yml", "scripts/execution/kb-references.yml"] });
   assert.equal(out.refs, path.join(hub, "scripts/execution/kb-references.yml"));
 });
 
 // Regression: ISSUE-002 — kbTiersFile had no hub default, so `kb review check` exited 2 KB_TIERS_NOT_CONFIGURED on
 // every hub, while its sibling kb-references.yml resolved. Found by /qa on 2026-11-23.
-test("tiers: the hub's scripts/execution/kb-tiers.yml resolves by default, absent stays null, an explicit key wins", () => {
+test("tiers: the hub's scripts/execution/kb-tiers.yml resolves by default, absent stays null, an explicit key wins", { tags: ["integration"] }, () => {
   const found = resolve({ hubFiles: ["scripts/execution/kb-tiers.yml"] });
   assert.equal(found.out.tiers, path.join(found.hub, "scripts/execution/kb-tiers.yml"));
   assert.equal(resolve({}).out.tiers, null, "no file and no key must read as not configured, never a guessed path");

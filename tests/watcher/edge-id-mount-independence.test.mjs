@@ -42,7 +42,7 @@ function makeCheckout() {
 
 const WHY = "the summary must not diverge from the full list";
 
-test("N40: identical repos at different mounts mint the SAME edge id", () => {
+test("N40: identical repos at different mounts mint the SAME edge id", { tags: ["unit"] }, () => {
   const a = makeCheckout();
   const b = makeCheckout();
   assert.notEqual(a.downstreamAbs, b.downstreamAbs, "test setup: mounts must differ");
@@ -61,7 +61,7 @@ test("N40: identical repos at different mounts mint the SAME edge id", () => {
   );
 });
 
-test("N40: the pre-fix form (absolute downstream) DID differ — the defect was real", () => {
+test("N40: the pre-fix form (absolute downstream) DID differ — the defect was real", { tags: ["unit"] }, () => {
   // Demonstrates this test can fail, and documents what it is protecting
   // against. If this assertion ever goes green, absolute paths have stopped
   // varying and the guard above is no longer load-bearing.
@@ -76,7 +76,7 @@ test("N40: the pre-fix form (absolute downstream) DID differ — the defect was 
   );
 });
 
-test("N40: distinct downstreams still get distinct ids — the fix did not collapse edges", () => {
+test("N40: distinct downstreams still get distinct ids — the fix did not collapse edges", { tags: ["unit"] }, () => {
   const a = makeCheckout();
   const nodeId = toNodeId(a.sourceAbs);
   const other = path.join(path.dirname(a.downstreamAbs), "OTHER.md");

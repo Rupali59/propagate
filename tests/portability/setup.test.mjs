@@ -74,7 +74,7 @@ function sandbox() {
   };
 }
 
-test("setup writes a config that discovery can actually use", () => {
+test("setup writes a config that discovery can actually use", { tags: ["integration"] }, () => {
   const s = sandbox();
   try {
     const root = s.root("code", { marker: true });
@@ -88,7 +88,7 @@ test("setup writes a config that discovery can actually use", () => {
   }
 });
 
-test("NEGATIVE CONTROL: identical invocation without the marker must fail", () => {
+test("NEGATIVE CONTROL: identical invocation without the marker must fail", { tags: ["integration"] }, () => {
   // Proves the test above passes because discovery found a workspace, not because
   // `setup` exits 0 whenever it manages to write a file.
   const s = sandbox();
@@ -101,7 +101,7 @@ test("NEGATIVE CONTROL: identical invocation without the marker must fail", () =
   }
 });
 
-test("setup refuses to report success when discovery finds nothing, and names the roots walked", () => {
+test("setup refuses to report success when discovery finds nothing, and names the roots walked", { tags: ["integration"] }, () => {
   // THE load-bearing case. Silent-zero-discovery is the failure this whole skill
   // exists to catch; a bootstrap that reports success into it is that failure
   // wearing the uniform of the fix.
@@ -118,7 +118,7 @@ test("setup refuses to report success when discovery finds nothing, and names th
   }
 });
 
-test("the depth in the no-markers message is a number, never the word undefined", () => {
+test("the depth in the no-markers message is a number, never the word undefined", { tags: ["integration"] }, () => {
   // config.mjs MAX_DEPTH is deliberately `undefined` when unconfigured, so that
   // discovery falls back to its own default rather than having one hardcoded in
   // two places. That sentinel is correct and must never reach a human: "no markers
@@ -136,7 +136,7 @@ test("the depth in the no-markers message is a number, never the word undefined"
   }
 });
 
-test("a root that does not exist is reported differently from a root with no markers", () => {
+test("a root that does not exist is reported differently from a root with no markers", { tags: ["integration"] }, () => {
   // Two causes, two fixes: a config error vs an onboarding step. One message for
   // both sends the reader down the wrong path (the distinction lib/config.mjs's
   // SEARCH_ROOTS_DIAGNOSTIC already draws — setup must not collapse it again).
@@ -153,7 +153,7 @@ test("a root that does not exist is reported differently from a root with no mar
   }
 });
 
-test("re-running setup does not clobber an existing config", () => {
+test("re-running setup does not clobber an existing config", { tags: ["integration"] }, () => {
   const s = sandbox();
   try {
     const root = s.root("code", { marker: true });
@@ -168,7 +168,7 @@ test("re-running setup does not clobber an existing config", () => {
   }
 });
 
-test("setup --force overwrites, and says so", () => {
+test("setup --force overwrites, and says so", { tags: ["integration"] }, () => {
   const s = sandbox();
   try {
     const root = s.root("code", { marker: true });
@@ -184,7 +184,7 @@ test("setup --force overwrites, and says so", () => {
   }
 });
 
-test("bare `init` names setup instead of printing usage into a void", () => {
+test("bare `init` names setup instead of printing usage into a void", { tags: ["integration"] }, () => {
   const s = sandbox();
   try {
     const r = s.run(["init"]);
@@ -195,7 +195,7 @@ test("bare `init` names setup instead of printing usage into a void", () => {
   }
 });
 
-test("package.json declares a bin, and it points at a file that exists", () => {
+test("package.json declares a bin, and it points at a file that exists", { tags: ["integration"] }, () => {
   // `bin: NONE` was why there is no way to invoke this outside the plugin dir.
   const pkg = JSON.parse(readFileSync(path.join(HERE, "..", "..", "package.json"), "utf8"));
   assert.ok(pkg.bin, "package.json must declare a bin entry");

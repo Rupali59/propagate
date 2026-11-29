@@ -32,7 +32,7 @@ const cleanup = (r) => rmSync(r, { recursive: true, force: true, maxRetries: 10,
 const run = (root) => workspaceManifest(root, { integrations: NO_REGISTRIES, home: root });
 const wsUnits = (m) => m.projects.find((p) => p.isWorkspaceItself).units;
 
-test("a workspace root with a lockfile is a detected unit; nested units are kept and not duplicated", () => {
+test("a workspace root with a lockfile is a detected unit; nested units are kept and not duplicated", { tags: ["integration"] }, () => {
   const root = mkdtempSync(path.join(tmpdir(), "roots-"));
   try {
     sidecar(root, "workspace", ".");
@@ -48,7 +48,7 @@ test("a workspace root with a lockfile is a detected unit; nested units are kept
   } finally { cleanup(root); }
 });
 
-test("a workspace root with no lockfile stays toolchain none", () => {
+test("a workspace root with no lockfile stays toolchain none", { tags: ["integration"] }, () => {
   const root = mkdtempSync(path.join(tmpdir(), "roots-"));
   try {
     sidecar(root, "workspace", ".");
@@ -59,7 +59,7 @@ test("a workspace root with no lockfile stays toolchain none", () => {
   } finally { cleanup(root); }
 });
 
-test("an undeclared repo three levels into the workspace is would-be-missed", () => {
+test("an undeclared repo three levels into the workspace is would-be-missed", { tags: ["integration"] }, () => {
   const root = mkdtempSync(path.join(tmpdir(), "roots-"));
   try {
     sidecar(root, "workspace", ".");
@@ -70,7 +70,7 @@ test("an undeclared repo three levels into the workspace is would-be-missed", ()
   } finally { cleanup(root); }
 });
 
-test("a sidecar-less workspace whose root has a lockfile yields a . unit", () => {
+test("a sidecar-less workspace whose root has a lockfile yields a . unit", { tags: ["integration"] }, () => {
   const root = mkdtempSync(path.join(tmpdir(), "roots-"));
   try {
     touch(root, "package-lock.json");
@@ -80,7 +80,7 @@ test("a sidecar-less workspace whose root has a lockfile yields a . unit", () =>
   } finally { cleanup(root); }
 });
 
-test("a sidecar-less workspace with no lockfile has no root unit", () => {
+test("a sidecar-less workspace with no lockfile has no root unit", { tags: ["integration"] }, () => {
   const root = mkdtempSync(path.join(tmpdir(), "roots-"));
   try {
     const m = run(root);
@@ -88,7 +88,7 @@ test("a sidecar-less workspace with no lockfile has no root unit", () => {
   } finally { cleanup(root); }
 });
 
-test("an undeclared repo five levels deep is would-be-missed; a skipped directory is not entered", () => {
+test("an undeclared repo five levels deep is would-be-missed; a skipped directory is not entered", { tags: ["integration"] }, () => {
   const root = mkdtempSync(path.join(tmpdir(), "roots-"));
   try {
     sidecar(root, "workspace", ".");
@@ -100,7 +100,7 @@ test("an undeclared repo five levels deep is would-be-missed; a skipped director
   } finally { cleanup(root); }
 });
 
-test("a repo inside a nested discovered workspace is reported only by that workspace; a plain nested repo stays with the hub", () => {
+test("a repo inside a nested discovered workspace is reported only by that workspace; a plain nested repo stays with the hub", { tags: ["integration"] }, () => {
   const hub = mkdtempSync(path.join(tmpdir(), "roots-"));
   try {
     sidecar(hub, "workspace", ".");

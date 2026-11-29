@@ -71,25 +71,25 @@ function scan() {
 
 const { files, hits } = scan();
 
-test("floor: the scan walked the tree and sees real comparisons, so zero outside hits is a result", () => {
+test("floor: the scan walked the tree and sees real comparisons, so zero outside hits is a result", { tags: ["unit"] }, () => {
   assert.ok(files.length >= 100, `only ${files.length} source files found: the scan has gone blind, it has not found nothing`);
   const inVocab = hits.filter((h) => h.file === VOCAB).length;
   assert.ok(inVocab >= EDGE_STATES.length - 1,
     `only ${inVocab} state comparisons found in ${VOCAB}: the pattern has gone blind (it must see actionOf's case labels)`);
 });
 
-test("no file outside states.mjs compares against a state literal, except the allowlisted ones", () => {
+test("no file outside states.mjs compares against a state literal, except the allowlisted ones", { tags: ["unit"] }, () => {
   const outside = hits.filter((h) => h.file !== VOCAB);
   const unlisted = outside.filter((h) => !ALLOWLIST.some((a) => a.file === h.file && h.text.includes(a.needle)));
   assert.deepEqual(unlisted.map((h) => `${h.file}:${h.line}: ${h.text}`), [],
     "a state literal compared outside lib/edges/states.mjs: use actionOf / ACTIONABLE / UNSETTLED, or allowlist it with a reason");
 });
 
-test("every allowlist entry still matches a real hit (a stale exemption is a hole)", () => {
+test("every allowlist entry still matches a real hit (a stale exemption is a hole)", { tags: ["unit"] }, () => {
   const stale = ALLOWLIST.filter((a) => !hits.some((h) => h.file === a.file && h.text.includes(a.needle)));
   assert.deepEqual(stale.map((a) => `${a.file}: ${a.needle}`), []);
 });
 
-test("derived: the allowlist size is stated, so growth is a visible edit", () => {
+test("derived: the allowlist size is stated, so growth is a visible edit", { tags: ["unit"] }, () => {
   assert.ok(ALLOWLIST.length <= 8, `allowlist grew to ${ALLOWLIST.length}: each new entry should be a deliberate decision`);
 });

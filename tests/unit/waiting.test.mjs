@@ -43,7 +43,7 @@ const snapshot = (dir) => {
   return out.sort().join("\n--\n");
 };
 
-test("a stacked pair gives ONE batch row, bottom first, and never recommends a squash into a non-main base", () => {
+test("a stacked pair gives ONE batch row, bottom first, and never recommends a squash into a non-main base", { tags: ["component"] }, () => {
   const bottom = pr(405, "feat/a", "main");
   const top = pr(406, "feat/b", "feat/a");
   const dir = tmp();
@@ -62,14 +62,14 @@ test("a stacked pair gives ONE batch row, bottom first, and never recommends a s
   assert.equal(stacks[0].answer, "merge");
 });
 
-test("groupStacks orders a three-deep chain bottom to top whatever the input order", () => {
+test("groupStacks orders a three-deep chain bottom to top whatever the input order", { tags: ["component"] }, () => {
   const a = pr(1, "a", "main");
   const b = pr(2, "b", "a");
   const c = pr(3, "c", "b");
   assert.deepEqual(groupStacks([c, a, b]).map((g) => g.map((p) => p.number)), [[1, 2, 3]]);
 });
 
-test("a PR with no gate pass says needs gate; a pass on its exact head says merge; a pass on an older sha says needs gate", () => {
+test("a PR with no gate pass says needs gate; a pass on its exact head says merge; a pass on an older sha says needs gate", { tags: ["component"] }, () => {
   const p = pr(7, "feat/x", "main");
   const dir = tmp();
   const none = collect(fakeGh({ prs: [p] }), dir).rows[0];
@@ -86,7 +86,7 @@ test("a PR with no gate pass says needs gate; a pass on its exact head says merg
   assert.match(ok.recommendation, /gate passed on head .*unit 100\/100.*squash-merge/);
 });
 
-test("a pass recorded against the head's old sha stops counting when the head moves", () => {
+test("a pass recorded against the head's old sha stops counting when the head moves", { tags: ["component"] }, () => {
   const dir = tmp();
   const before = pr(8, "feat/y", "main");
   writeGatePass(dir, before.headRefOid, "unit 1/1");
@@ -94,7 +94,7 @@ test("a pass recorded against the head's old sha stops counting when the head mo
   assert.match(collect(fakeGh({ prs: [moved] }), dir).rows[0].recommendation, /^needs gate/);
 });
 
-test("a draft PR, and a PR on a non-main base nobody heads, are not recommended for merge", () => {
+test("a draft PR, and a PR on a non-main base nobody heads, are not recommended for merge", { tags: ["component"] }, () => {
   const dir = tmp();
   const rows = collect(fakeGh({ prs: [pr(9, "d", "main", { isDraft: true }), pr(10, "z", "release/x")] }), dir).rows;
   assert.equal(rows.length, 1, "the draft is not waiting on anyone");
@@ -102,7 +102,7 @@ test("a draft PR, and a PR on a non-main base nobody heads, are not recommended 
   assert.match(rows[0].recommendation, /not main.*retarget/);
 });
 
-test("a needs:x issue and a needs-x issue appear; the label suffix is not printed", () => {
+test("a needs:x issue and a needs-x issue appear; the label suffix is not printed", { tags: ["component"] }, () => {
   const dir = tmp();
   const issues = [
     { number: 1, title: "pick a licence", url: "u1", labels: [{ name: "needs:someone" }] },
@@ -115,7 +115,7 @@ test("a needs:x issue and a needs-x issue appear; the label suffix is not printe
   for (const row of r.rows) assert.ok(["merge", "approve", "defer", "lane", "rater"].includes(row.answer));
 });
 
-test("the day.mjs blocker regex matches needs:x and needs-x", () => {
+test("the day.mjs blocker regex matches needs:x and needs-x", { tags: ["component"] }, () => {
   assert.ok(BLOCK_LABEL.test("needs:x"));
   assert.ok(BLOCK_LABEL.test("needs-x"));
   assert.ok(!BLOCK_LABEL.test("feature"));
@@ -142,7 +142,7 @@ function reviewFixture(root, { adjudicated = false } = {}) {
   return dir;
 }
 
-test("a review with pending adjudication appears, with its lines; one that has adjudication.json does not", () => {
+test("a review with pending adjudication appears, with its lines; one that has adjudication.json does not", { tags: ["component"] }, () => {
   const dir = tmp();
   const root = tmp();
   reviewFixture(root);
@@ -158,7 +158,7 @@ test("a review with pending adjudication appears, with its lines; one that has a
   assert.equal(collect(fakeGh(), dir, { reviewsRoot: root2 }).rows.filter((x) => x.kind === "review").length, 0);
 });
 
-test("a gh error exits 2 with the repo named, and prints no 'nothing waiting'", async () => {
+test("a gh error exits 2 with the repo named, and prints no 'nothing waiting'", { tags: ["component"] }, async () => {
   const out = [];
   const err = [];
   const code = await waitingCmd([], { gh: fakeGh({ fail: REPO }), repos: [REPO], reviewsRoot: null, stateDirPath: tmp(), out: (s) => out.push(s), err: (s) => err.push(s) });
@@ -168,7 +168,7 @@ test("a gh error exits 2 with the repo named, and prints no 'nothing waiting'", 
   assert.match(out.join("\n"), /COULD NOT READ/);
 });
 
-test("gh failing as a script on PROPAGATE_GH_BIN exits 2 (the real spawn path)", async () => {
+test("gh failing as a script on PROPAGATE_GH_BIN exits 2 (the real spawn path)", { tags: ["component"] }, async () => {
   const bin = path.join(tmp(), "gh");
   writeFileSync(bin, "#!/bin/sh\necho 'gh: not logged in' >&2\nexit 4\n");
   chmodSync(bin, 0o755);
@@ -184,20 +184,20 @@ test("gh failing as a script on PROPAGATE_GH_BIN exits 2 (the real spawn path)",
   }
 });
 
-test("zero rows with every source read exits 0 and names the sources checked", async () => {
+test("zero rows with every source read exits 0 and names the sources checked", { tags: ["component"] }, async () => {
   const out = [];
   const code = await waitingCmd([], { gh: fakeGh(), repos: [REPO], reviewsRoot: null, stateDirPath: tmp(), out: (s) => out.push(s), err: () => {} });
   assert.equal(code, 0);
   assert.match(out.join("\n"), /^nothing waiting \(sources checked: acme\/widgets PRs, acme\/widgets issues\)$/);
 });
 
-test("no repo derivable is an error, never an empty list", async () => {
+test("no repo derivable is an error, never an empty list", { tags: ["component"] }, async () => {
   const err = [];
   assert.equal(await waitingCmd([], { gh: fakeGh(), repos: [], reviewsRoot: null, stateDirPath: tmp(), out: () => {}, err: (s) => err.push(s) }), 2);
   assert.match(err.join("\n"), /no repo could be derived/);
 });
 
-test("--json rows carry kind, what, url, recommendation and answer", async () => {
+test("--json rows carry kind, what, url, recommendation and answer", { tags: ["component"] }, async () => {
   const out = [];
   await waitingCmd(["--json"], { gh: fakeGh({ prs: [pr(7, "feat/x", "main")] }), repos: [REPO], reviewsRoot: null, stateDirPath: tmp(), out: (s) => out.push(s), err: () => {} });
   const j = JSON.parse(out.join("\n"));
@@ -205,7 +205,7 @@ test("--json rows carry kind, what, url, recommendation and answer", async () =>
   for (const k of ["kind", "what", "url", "recommendation", "answer"]) assert.ok(j.rows[0][k], k);
 });
 
-test("gate-pass WITHOUT --apply writes nothing (snapshot of the state dir), across every sha shape", async () => {
+test("gate-pass WITHOUT --apply writes nothing (snapshot of the state dir), across every sha shape", { tags: ["component"] }, async () => {
   const dir = tmp();
   writeFileSync(path.join(dir, "keep.txt"), "x");
   const before = snapshot(dir);
@@ -215,7 +215,7 @@ test("gate-pass WITHOUT --apply writes nothing (snapshot of the state dir), acro
   }
 });
 
-test("gate-pass --apply writes gates/<sha>.json {schema_version, sha, suite, passed_at}; a prefix is refused", async () => {
+test("gate-pass --apply writes gates/<sha>.json {schema_version, sha, suite, passed_at}; a prefix is refused", { tags: ["component"] }, async () => {
   const dir = tmp();
   assert.equal(await waitingCmd(["gate-pass", "abc1234", "--suite", "s", "--no-run-evidence", "why", "--apply"], { stateDirPath: dir, out: () => {}, err: () => {} }), 2);
   assert.throws(() => readdirSync(path.join(dir, "gates")));
@@ -224,7 +224,7 @@ test("gate-pass --apply writes gates/<sha>.json {schema_version, sha, suite, pas
   assert.deepEqual(g.gate, { schema_version: 1, sha: sha("a"), suite: "unit 5/5", passed_at: "2026-11-27T00:00:00.000Z", no_run_evidence: "docs-only change" });
 });
 
-test("day open prints the same rows with a count, and a failed source as a line, never as nothing waiting", async () => {
+test("day open prints the same rows with a count, and a failed source as a line, never as nothing waiting", { tags: ["component"] }, async () => {
   const { dayCmd } = await import("../../cli/day.mjs");
   const run = async (waiting) => {
     const lines = [];

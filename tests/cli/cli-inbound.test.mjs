@@ -143,7 +143,7 @@ function runCli(args, cwd, fixture) {
 //    `--json` parses.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("reconcile --inbound — from the downstream repo, surfaces the drifted cross-repo edge; --json parses", async () => {
+test("reconcile --inbound — from the downstream repo, surfaces the drifted cross-repo edge; --json parses", { tags: ["integration"] }, async () => {
   const fixture = await makeCrossRepoFixture();
   try {
     const textResult = runCli(["reconcile", "--inbound"], fixture.downstream, fixture);
@@ -177,7 +177,7 @@ test("reconcile --inbound — from the downstream repo, surfaces the drifted cro
 // outbound from there) — confirms the filter is directional.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("reconcile --inbound — from the upstream repo, the outbound edge does not appear", async () => {
+test("reconcile --inbound — from the upstream repo, the outbound edge does not appear", { tags: ["integration"] }, async () => {
   const fixture = await makeCrossRepoFixture();
   try {
     const result = runCli(["reconcile", "--inbound", "--json"], fixture.upstream, fixture);
@@ -193,7 +193,7 @@ test("reconcile --inbound — from the upstream repo, the outbound edge does not
 // 8. `--inbound` composes with `--group-by`.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("reconcile --inbound --group-by node — composes without error and groups the inbound row", async () => {
+test("reconcile --inbound --group-by node — composes without error and groups the inbound row", { tags: ["integration"] }, async () => {
   const fixture = await makeCrossRepoFixture();
   try {
     const result = runCli(["reconcile", "--inbound", "--group-by", "node", "--json"], fixture.downstream, fixture);
@@ -216,7 +216,7 @@ test("reconcile --inbound --group-by node — composes without error and groups 
 // 5. `check` prints inbound drift as advisory and does NOT change exit code.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("check — prints inbound drift as an advisory warning and does not change exitCode", async () => {
+test("check — prints inbound drift as an advisory warning and does not change exitCode", { tags: ["integration"] }, async () => {
   const fixture = await makeCrossRepoFixture();
   try {
     // No changed/staged files at all in the downstream repo — check's own
@@ -242,7 +242,7 @@ test("check — prints inbound drift as an advisory warning and does not change 
   }
 });
 
-test("check --strict — a real coupling still exits 1, inbound drift alone (no coupling) does not flip it to nonzero on its own", async () => {
+test("check --strict — a real coupling still exits 1, inbound drift alone (no coupling) does not flip it to nonzero on its own", { tags: ["integration"] }, async () => {
   const fixture = await makeCrossRepoFixture();
   try {
     // Still nothing staged/coupled in the downstream repo; --strict would

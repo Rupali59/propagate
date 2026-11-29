@@ -45,7 +45,7 @@ async function fixtureRoot(t) {
 
 const names = (owners) => owners.map((o) => path.basename(String(o.root))).sort();
 
-test("a directory is an owner when it is version-controlled, not when it carries a marker", async (t) => {
+test("a directory is an owner when it is version-controlled, not when it carries a marker", { tags: ["unit"] }, async (t) => {
   const root = await fixtureRoot(t);
   const got = names(ownerCandidates([root], []));
   assert.ok(got.includes("alpha") && got.includes("beta"), `git dirs must be owners; got ${got.join(",")}`);
@@ -53,13 +53,13 @@ test("a directory is an owner when it is version-controlled, not when it carries
   assert.ok(!got.includes("loose-file.md"), "a file is never an owner");
 });
 
-test("dotted directories are skipped even when version-controlled", async (t) => {
+test("dotted directories are skipped even when version-controlled", { tags: ["unit"] }, async (t) => {
   const root = await fixtureRoot(t);
   const got = names(ownerCandidates([root], []));
   assert.ok(!got.includes(".hidden"), "dot-directories are infrastructure, not workspaces");
 });
 
-test("the census is a SUPERSET of the marker-based set — widening never drops a workspace", async (t) => {
+test("the census is a SUPERSET of the marker-based set — widening never drops a workspace", { tags: ["unit"] }, async (t) => {
   const root = await fixtureRoot(t);
   const marker = { root: path.join(root, "plain-dir"), name: "plain-dir" };
   const got = names(ownerCandidates([root], [marker]));
@@ -69,7 +69,7 @@ test("the census is a SUPERSET of the marker-based set — widening never drops 
   );
 });
 
-test("propagate includes ITSELF when the search root contains it", async (t) => {
+test("propagate includes ITSELF when the search root contains it", { tags: ["unit"] }, async (t) => {
   // rule:enforcement-watches-itself, in mechanical form: scanning the tree
   // propagate lives in must never omit propagate.
   const here = path.dirname(new URL(import.meta.url).pathname);
@@ -83,7 +83,7 @@ test("propagate includes ITSELF when the search root contains it", async (t) => 
   assert.ok(got.includes(self), `scanning the hub must include ${self}; got ${got.length} owners`);
 });
 
-test("propagate does NOT inject itself into a population that is looking elsewhere", async (t) => {
+test("propagate does NOT inject itself into a population that is looking elsewhere", { tags: ["unit"] }, async (t) => {
   // The other half, and the reason self-inclusion is containment-based rather
   // than unconditional. Measured 2026-09-23: unconditional inclusion turned 5
   // hermetic doctor tests red, because a fixture workspace built in a tmpdir
@@ -96,13 +96,13 @@ test("propagate does NOT inject itself into a population that is looking elsewhe
   );
 });
 
-test("an unreadable root is skipped without throwing — one bad root never kills the census", async (t) => {
+test("an unreadable root is skipped without throwing — one bad root never kills the census", { tags: ["unit"] }, async (t) => {
   const root = await fixtureRoot(t);
   const got = names(ownerCandidates([root, path.join(root, "does-not-exist")], []));
   assert.ok(got.includes("alpha"), "the readable root still contributes");
 });
 
-test("LIVE TREE: doctor's conformance accounts for propagate itself", async (t) => {
+test("LIVE TREE: doctor's conformance accounts for propagate itself", { tags: ["unit"] }, async (t) => {
   const { SEARCH_ROOTS, WORKSPACES } = await import("../../lib/core/config.mjs");
   if (SEARCH_ROOTS.length === 0) {
     // LOUD, not a silent return: under `npm test` the state dir is scoped and
@@ -120,7 +120,7 @@ test("LIVE TREE: doctor's conformance accounts for propagate itself", async (t) 
   );
 });
 
-test("an EMPTY census is inconclusive, never a pass — the N82/G68 case", async (t) => {
+test("an EMPTY census is inconclusive, never a pass — the N82/G68 case", { tags: ["unit"] }, async (t) => {
   // This runs in the ordinary scoped test environment, where SEARCH_ROOTS is []
   // and the census is therefore empty. That is not a contrived fixture: it is
   // the exact condition under which doctor printed `✓ 0/0 conform`, because
@@ -142,7 +142,7 @@ test("an EMPTY census is inconclusive, never a pass — the N82/G68 case", async
   assert.match(e.detail, /\b0\b|empt|no workspace/i, "the reason must say WHY it could not look");
 });
 
-test("LIVE TREE: never-begun workspaces FAIL the gate when others have adopted (PR-001)", async (t) => {
+test("LIVE TREE: never-begun workspaces FAIL the gate when others have adopted (PR-001)", { tags: ["unit"] }, async (t) => {
   // Rupali's decision, 2026-09-24: a workspace that never began the migration
   // should fail the gate, not sit in an `info` line.
   //

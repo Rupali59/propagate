@@ -53,24 +53,24 @@ function sidecarWithDownstreamPath(p) {
 // Layer 1: schema
 // ---------------------------------------------------------------------------
 
-test("schema rejects a downstream path ending in '/' (bare directory shape)", () => {
+test("schema rejects a downstream path ending in '/' (bare directory shape)", { tags: ["integration"] }, () => {
   const validate = compileSchema();
   assert.equal(validate(sidecarWithDownstreamPath("admin/app/")), false);
   const msgs = validate.errors.map((e) => e.message).join("; ");
   assert.match(msgs, /must NOT match pattern|not/i);
 });
 
-test("schema rejects an empty downstream path", () => {
+test("schema rejects an empty downstream path", { tags: ["integration"] }, () => {
   const validate = compileSchema();
   assert.equal(validate(sidecarWithDownstreamPath("")), false);
 });
 
-test("schema still accepts a normal file downstream path (no spurious rejection)", () => {
+test("schema still accepts a normal file downstream path (no spurious rejection)", { tags: ["integration"] }, () => {
   const validate = compileSchema();
   assert.equal(validate(sidecarWithDownstreamPath("admin/app/page.tsx")), true);
 });
 
-test("schema still accepts a glob downstream path (no spurious rejection)", () => {
+test("schema still accepts a glob downstream path (no spurious rejection)", { tags: ["integration"] }, () => {
   const validate = compileSchema();
   assert.equal(validate(sidecarWithDownstreamPath("src/app/work/*/page.tsx")), true);
 });
@@ -79,7 +79,7 @@ test("schema still accepts a glob downstream path (no spurious rejection)", () =
 // Layer 2: classifyDownstreamPath — filesystem stat, at doctor/validate time
 // ---------------------------------------------------------------------------
 
-test("classifyDownstreamPath reports 'is-directory' for a real directory downstream", async () => {
+test("classifyDownstreamPath reports 'is-directory' for a real directory downstream", { tags: ["integration"] }, async () => {
   const root = await mkdtemp(path.join(tmpdir(), "guard-"));
   try {
     const target = path.join(root, "admin", "app");
@@ -91,7 +91,7 @@ test("classifyDownstreamPath reports 'is-directory' for a real directory downstr
   }
 });
 
-test("classifyDownstreamPath reports 'missing' (not 'is-directory') for an absent file", async () => {
+test("classifyDownstreamPath reports 'missing' (not 'is-directory') for an absent file", { tags: ["integration"] }, async () => {
   const root = await mkdtemp(path.join(tmpdir(), "guard-"));
   try {
     const result = await classifyDownstreamPath(root, "does/not/exist.tsx");
@@ -101,7 +101,7 @@ test("classifyDownstreamPath reports 'missing' (not 'is-directory') for an absen
   }
 });
 
-test("classifyDownstreamPath reports 'ok' for a real file", async () => {
+test("classifyDownstreamPath reports 'ok' for a real file", { tags: ["integration"] }, async () => {
   const root = await mkdtemp(path.join(tmpdir(), "guard-"));
   try {
     await writeFile(path.join(root, "real.tsx"), "// hi\n", "utf8");
@@ -147,7 +147,7 @@ function runDoctor(root) {
   });
 }
 
-test("doctor FAILS on a directory downstream and names the sidecar", async () => {
+test("doctor FAILS on a directory downstream and names the sidecar", { tags: ["integration"] }, async () => {
   const { root, sidecarPath } = await makeWorkspaceWithSidecar({ downstreamPath: "admin/app" });
   try {
     await mkdir(path.join(root, "sub", "admin", "app"), { recursive: true });
@@ -166,7 +166,7 @@ test("doctor FAILS on a directory downstream and names the sidecar", async () =>
   }
 });
 
-test("doctor still only WARNS for a declare-ahead missing kind: code downstream (allowance intact)", async () => {
+test("doctor still only WARNS for a declare-ahead missing kind: code downstream (allowance intact)", { tags: ["integration"] }, async () => {
   const { root } = await makeWorkspaceWithSidecar({
     downstreamPath: "not_yet_written.py",
     kind: "code",
@@ -183,7 +183,7 @@ test("doctor still only WARNS for a declare-ahead missing kind: code downstream 
   }
 });
 
-test("doctor passes clean (no directory/missing findings) on a healthy fixture", async () => {
+test("doctor passes clean (no directory/missing findings) on a healthy fixture", { tags: ["integration"] }, async () => {
   const root = await mkdtemp(path.join(tmpdir(), "guard-ws-"));
   try {
     await writeFile(path.join(root, ".propagates.yml"), "workspace: true\nsources: {}\n", "utf8");
@@ -244,7 +244,7 @@ async function makeGitWorkspace({ downstreamPath, kind, commitThenDelete }) {
   return { root, sidecarPath };
 }
 
-test("a downstream that EXISTED and is gone FAILS, naming the commit that removed it", async () => {
+test("a downstream that EXISTED and is gone FAILS, naming the commit that removed it", { tags: ["integration"] }, async () => {
   const { root } = await makeGitWorkspace({ downstreamPath: "moved.md", commitThenDelete: true });
   try {
     const out = runDoctor(root).stdout;
@@ -258,7 +258,7 @@ test("a downstream that EXISTED and is gone FAILS, naming the commit that remove
   }
 });
 
-test("NEGATIVE CONTROL: a downstream never written stays a declare-ahead WARN", async () => {
+test("NEGATIVE CONTROL: a downstream never written stays a declare-ahead WARN", { tags: ["integration"] }, async () => {
   // Without this, every declare-ahead entry in the tree goes red and the check is
   // switched off within a day.
   const { root } = await makeGitWorkspace({ downstreamPath: "not-yet.md", commitThenDelete: false });
@@ -271,7 +271,7 @@ test("NEGATIVE CONTROL: a downstream never written stays a declare-ahead WARN", 
   }
 });
 
-test("NEGATIVE CONTROL: git that cannot answer stays a WARN, never an escalation", async () => {
+test("NEGATIVE CONTROL: git that cannot answer stays a WARN, never an escalation", { tags: ["integration"] }, async () => {
   // A non-git workspace. `git log` fails, the helper returns null, and the verdict
   // must be unchanged — "could not establish" must not render as "established".
   const { root } = await makeWorkspaceWithSidecar({ downstreamPath: "absent.md" });
@@ -284,7 +284,7 @@ test("NEGATIVE CONTROL: git that cannot answer stays a WARN, never an escalation
   }
 });
 
-test("a kind:code downstream that EXISTED is still a break — declare-ahead is about the FUTURE", async () => {
+test("a kind:code downstream that EXISTED is still a break — declare-ahead is about the FUTURE", { tags: ["integration"] }, async () => {
   // The prose/code allowance exists for code not written yet. Code that was written
   // and removed is the same dead edge as prose, so the kind must not exempt it.
   const { root } = await makeGitWorkspace({ downstreamPath: "gone.ts", kind: "code", commitThenDelete: true });

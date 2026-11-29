@@ -24,7 +24,7 @@ const WS = [
 const PLATFORM = ["/hub-x/platformP"];
 const row = (id, src, dst) => ({ edge_id: id, sameRepo: false, source: { path: src }, downstream: { path: dst } });
 
-test("hub-to-client edge passes", () => {
+test("hub-to-client edge passes", { tags: ["unit"] }, () => {
   const r = crossClientViolations(
     [row("e1", "/hub-x/CLAUDE.md", "/hub-x/clientA/docs/x.md"), row("e1b", "/hub-x/clientB/a.md", "/hub-x/scripts/b.md")],
     { hubRoot: HUB, workspaces: WS, platformRoots: PLATFORM },
@@ -34,7 +34,7 @@ test("hub-to-client edge passes", () => {
   assert.equal(r.examined, 2);
 });
 
-test("a client to its own nested workspace passes", () => {
+test("a client to its own nested workspace passes", { tags: ["unit"] }, () => {
   const r = crossClientViolations(
     [row("e2", "/hub-x/clientA/app/a.md", "/hub-x/clientA/nested-svc/b.md")],
     { hubRoot: HUB, workspaces: WS, platformRoots: PLATFORM },
@@ -42,7 +42,7 @@ test("a client to its own nested workspace passes", () => {
   assert.equal(r.violations.length, 0);
 });
 
-test("client A to client B fails and names both", () => {
+test("client A to client B fails and names both", { tags: ["unit"] }, () => {
   const r = crossClientViolations(
     [row("e3", "/hub-x/clientA/a.md", "/hub-x/clientB/b.md")],
     { hubRoot: HUB, workspaces: WS, platformRoots: PLATFORM },
@@ -53,7 +53,7 @@ test("client A to client B fails and names both", () => {
   assert.equal(r.violations[0].edge_id, "e3");
 });
 
-test("client A to a platform root passes (either end)", () => {
+test("client A to a platform root passes (either end)", { tags: ["unit"] }, () => {
   const r = crossClientViolations(
     [
       row("e4", "/hub-x/clientA/a.md", "/hub-x/clientB/platformP-nested/b.md"),
@@ -65,7 +65,7 @@ test("client A to a platform root passes (either end)", () => {
   assert.deepEqual(r.violations.map((v) => v.edge_id), ["e5"], "only the edge with no platform end fails");
 });
 
-test("a platform root that contains the hub is dropped, so it exempts nothing", () => {
+test("a platform root that contains the hub is dropped, so it exempts nothing", { tags: ["unit"] }, () => {
   const r = crossClientViolations(
     [row("e6", "/hub-x/clientA/a.md", "/hub-x/clientB/b.md")],
     { hubRoot: HUB, workspaces: WS, platformRoots: ["/"] },
@@ -73,7 +73,7 @@ test("a platform root that contains the hub is dropped, so it exempts nothing", 
   assert.equal(r.violations.length, 1);
 });
 
-test("same-repo rows are not examined", () => {
+test("same-repo rows are not examined", { tags: ["unit"] }, () => {
   const r = crossClientViolations(
     [
       { edge_id: "s", sameRepo: true, source: { path: "/hub-x/clientA/a" }, downstream: { path: "/hub-x/clientB/b" } },
@@ -85,7 +85,7 @@ test("same-repo rows are not examined", () => {
   assert.equal(r.violations.length, 0);
 });
 
-test("an empty corpus is a blind scan, not a pass", () => {
+test("an empty corpus is a blind scan, not a pass", { tags: ["unit"] }, () => {
   const none = crossClientViolations([], { hubRoot: HUB, workspaces: WS, platformRoots: PLATFORM });
   assert.match(none.blind, /scan has gone blind/);
   const noCross = crossClientViolations(
@@ -97,7 +97,7 @@ test("an empty corpus is a blind scan, not a pass", () => {
   assert.match(fewWs.blind, /only 3 workspace/);
 });
 
-test("doctor: a blind scan is inconclusive and votes; a violation fails; a clean scan passes", () => {
+test("doctor: a blind scan is inconclusive and votes; a violation fails; a clean scan passes", { tags: ["unit"] }, () => {
   const base = { hubRoot: HUB, workspaces: WS, platformRoots: PLATFORM, searchRoots: [] };
   const blind = new Reporter();
   checkCrossRepoEdges({ ...base, reporter: blind, rows: [] });
@@ -115,7 +115,7 @@ test("doctor: a blind scan is inconclusive and votes; a violation fails; a clean
   assert.match(line.detail, /^1 cross-repo edges examined/);
 });
 
-test("doctor: a tree with fewer than two client workspaces has nothing to guard, and does not vote", () => {
+test("doctor: a tree with fewer than two client workspaces has nothing to guard, and does not vote", { tags: ["unit"] }, () => {
   const rep = new Reporter();
   checkCrossRepoEdges({
     reporter: rep, rows: [], hubRoot: HUB, workspaces: [{ root: "/hub-x/clientA" }], platformRoots: [], searchRoots: [],
@@ -126,7 +126,7 @@ test("doctor: a tree with fewer than two client workspaces has nothing to guard,
 });
 
 // Legacy .propagates-cross.yml: every entry fails; an absent file adds no failing line.
-test("legacy .propagates-cross.yml entries fail with the move instruction; absent file is clean", async () => {
+test("legacy .propagates-cross.yml entries fail with the move instruction; absent file is clean", { tags: ["unit"] }, async () => {
   const parent = await mkdtemp(path.join(tmpdir(), "legacy-cross-"));
   const ws = path.join(parent, "clientZ"); await mkdir(ws, { recursive: true });
   await writeFile(path.join(ws, ".propagates-cross.yml"), `

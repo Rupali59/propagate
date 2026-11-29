@@ -87,7 +87,7 @@ function fullPayload() {
 
 // ── the payload ────────────────────────────────────────────────────────────
 
-test("the nested fields the surface promises are present", () => {
+test("the nested fields the surface promises are present", { tags: ["unit"] }, () => {
   const d = fullPayload();
   // Hand-listed because they are reached through a map callback, where a regex
   // cannot tell `r.tone` on a row from `r.tone` on anything else. Each is
@@ -125,7 +125,7 @@ test("the nested fields the surface promises are present", () => {
   for (const k of ["directory", "headroom", "thin"]) assert.ok(k in d.headroom, `headroom must carry ${k}`);
 });
 
-test("a row is only clickable when its view is actually served", () => {
+test("a row is only clickable when its view is actually served", { tags: ["unit"] }, () => {
   // The plan is explicit: a row must never link to a control that does not
   // exist yet — that is worse than linking to the file, because a dead CTA
   // teaches the reader that the whole surface lies.
@@ -145,7 +145,7 @@ test("a row is only clickable when its view is actually served", () => {
 
 // ── the CHANGED badge — one number, not a table ─────────────────────────────
 
-test("SERVED_VIEWS matches what the ui page can ACTUALLY render", () => {
+test("SERVED_VIEWS matches what the ui page can ACTUALLY render", { tags: ["unit"] }, () => {
   // THE COUPLING THIS WORK CREATED, made mechanical rather than remembered.
   // `SERVED_VIEWS` is a promise in lib/report/surface.mjs that cli/ui.mjs
   // has to keep: every row's CTA availability is stamped from it, so a view
@@ -231,7 +231,7 @@ function swiftFields(src) {
 /** The payload's own field names, for fields that are conditional (reason on a failure, never on a success). */
 const surfaceSrc = readFileSync(path.join(import.meta.dirname, "../../lib/report/surface.mjs"), "utf8");
 
-test("every field the native panel decodes exists on the surface payload", (t) => {
+test("every field the native panel decodes exists on the surface payload", { tags: ["unit"] }, (t) => {
   if (!SWIFT_DIR) return t_skip(t, "no claude-usage-widget workspace around this clone, so QueueContract.swift cannot be read");
   const structs = swiftFields(readFileSync(path.join(SWIFT_DIR, "QueueContract.swift"), "utf8"));
   assert.ok(Object.keys(structs).length >= 10, `only ${Object.keys(structs).length} structs found in QueueContract.swift - the scan has gone blind, it has not found nothing`);
@@ -254,7 +254,7 @@ test("every field the native panel decodes exists on the surface payload", (t) =
   assert.ok(checked >= 40, `only ${checked} decoded fields checked - expected the contract's full width`);
 });
 
-test("every health status the builder can emit is one the native panel rolls up", (t) => {
+test("every health status the builder can emit is one the native panel rolls up", { tags: ["unit"] }, (t) => {
   if (!SWIFT_DIR) return t_skip(t, "no claude-usage-widget workspace around this clone, so QueueHealthModel.swift cannot be read");
   const fn = surfaceSrc.slice(surfaceSrc.indexOf("export function buildHealthSections"));
   const line = /const status = [^;]+;/.exec(fn.slice(0, fn.indexOf("\n}")));

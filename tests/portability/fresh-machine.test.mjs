@@ -69,7 +69,7 @@ function runIsolated(args, { searchRoots } = {}) {
   }
 }
 
-test("status on a machine with no repos must not be silently empty", () => {
+test("status on a machine with no repos must not be silently empty", { tags: ["integration"] }, () => {
   const r = runIsolated(["status"]);
   const out = `${r.stdout}${r.stderr}`.trim();
   assert.notEqual(
@@ -85,7 +85,7 @@ test("status on a machine with no repos must not be silently empty", () => {
   );
 });
 
-test("doctor already fails on zero discovery — assert it so it cannot regress", () => {
+test("doctor already fails on zero discovery — assert it so it cannot regress", { tags: ["integration"] }, () => {
   const r = runIsolated(["doctor"]);
   const out = `${r.stdout}${r.stderr}`;
   assert.notEqual(r.code, 0, "doctor must fail when it discovered no workspaces (N7)");
@@ -109,7 +109,7 @@ test("doctor already fails on zero discovery — assert it so it cannot regress"
   );
 });
 
-test("a MISSING root and an EMPTY root are different problems and must read differently", () => {
+test("a MISSING root and an EMPTY root are different problems and must read differently", { tags: ["integration"] }, () => {
   // Missing: the configured path does not exist -> a configuration error.
   const missing = runIsolated(["doctor"], { searchRoots: (h) => path.join(h, "nope") });
   // Present but unmarked: the path exists, has repos, none carry .propagates.yml
@@ -151,7 +151,7 @@ test("a MISSING root and an EMPTY root are different problems and must read diff
   );
 });
 
-test("a configured, marked workspace is discovered — the guard must not fire on a good install", () => {
+test("a configured, marked workspace is discovered — the guard must not fire on a good install", { tags: ["integration"] }, () => {
   // The other half of the gate. Asserting only the failure half is how a check
   // that can never pass ships, which is as bad as one that can never fail (G1).
   const r = runIsolated(["doctor"], {
@@ -170,7 +170,7 @@ test("a configured, marked workspace is discovered — the guard must not fire o
   );
 });
 
-test("doctor does not fail a fresh machine over the RETIRED watcher's state.json", () => {
+test("doctor does not fail a fresh machine over the RETIRED watcher's state.json", { tags: ["integration"] }, () => {
   // Found by the Phase 6 baseline (a fresh-context agent installing from SKILL.md
   // alone): on a new machine `doctor` exits 1 partly on `✗ state.json exists`, with
   // NO reason printed. The only writer of that file is watcher.mjs, which was retired
@@ -205,7 +205,7 @@ test("doctor does not fail a fresh machine over the RETIRED watcher's state.json
   assert.match(plain, /state\.json/, "the state must still be named, just not as a failure");
 });
 
-test("an UNCONFIGURED cross-repo allowlist is not a doctor failure", () => {
+test("an UNCONFIGURED cross-repo allowlist is not a doctor failure", { tags: ["integration"] }, () => {
   // A REGRESSION I INTRODUCED IN PHASE 2, found by the Phase 6 GREEN baseline.
   //
   // Phase 2 emptied the SHIPPED cross-allow.yml, correctly: an empty allowlist permits
@@ -339,7 +339,7 @@ test("an UNCONFIGURED cross-repo allowlist is not a doctor failure", () => {
  * this one. So the ONE genuine propagate defect in reach — a snapshot propagate
  * itself wrote that will not parse — is a real ✗.
  */
-test("ref registry FAILS on a snapshot that does not parse", () => {
+test("ref registry FAILS on a snapshot that does not parse", { tags: ["integration"] }, () => {
   const r = runIsolated(["doctor"], {
     searchRoots: (h) => {
       const root = path.join(h, "code");
@@ -365,7 +365,7 @@ test("ref registry FAILS on a snapshot that does not parse", () => {
   assert.notEqual(r.code, 0, "and doctor must exit non-zero on it");
 });
 
-test("ref registry does NOT fail when there is simply no snapshot", () => {
+test("ref registry does NOT fail when there is simply no snapshot", { tags: ["integration"] }, () => {
   // The other half. Six of seven workspaces have no ref snapshot; if absence
   // were a failure, doctor would be red everywhere for a feature nobody has
   // adopted yet. Absence must still be ATTRIBUTABLE, so it says what to run.
@@ -394,7 +394,7 @@ test("ref registry does NOT fail when there is simply no snapshot", () => {
  * detecting it (rule:enforcement-watches-itself: "grep for the callers of what
  * you just built").
  */
-test("a ref pruned CARRYING WORK is surfaced, and a safe prune is not", () => {
+test("a ref pruned CARRYING WORK is surfaced, and a safe prune is not", { tags: ["integration"] }, () => {
   const rows = [
     { type: "pruned", project: "p", ref: "gone-risky", work: "lost", evidence: "upstream=NONE, track=(none)" },
     { type: "pruned", project: "p", ref: "gone-unclear", work: "unknown", evidence: "no previous row" },

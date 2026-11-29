@@ -15,7 +15,7 @@ const snapshot = (dir) =>
   }).join("\n");
 const readdirOrNull = (p) => { try { return readdirSync(p); } catch { return null; } };
 
-test("a rendered template parses ok, with approved.by null", () => {
+test("a rendered template parses ok, with approved.by null", { tags: ["unit"] }, () => {
   const r = parseProtocol(renderProtocolTemplate(opts));
   assert.deepEqual(r.problems, []);
   assert.equal(r.ok, true);
@@ -27,26 +27,26 @@ test("a rendered template parses ok, with approved.by null", () => {
   assert.equal(r.fields.decider, "the owner");
 });
 
-test("the body carries Kitchenham's section headings", () => {
+test("the body carries Kitchenham's section headings", { tags: ["unit"] }, () => {
   const t = renderProtocolTemplate(opts);
   for (const h of ["Background", "Research questions", "Search strategy", "Selection", "Quality", "Extraction", "Synthesis"]) {
     assert.match(t, new RegExp(`^## ${h}$`, "m"), h);
   }
 });
 
-test("type outside the enum is a problem naming type", () => {
+test("type outside the enum is a problem naming type", { tags: ["unit"] }, () => {
   const t = renderProtocolTemplate(opts).replace("type: rapid-multivocal", "type: casual");
   const r = parseProtocol(t);
   assert.equal(r.ok, false);
   assert.ok(r.problems.some((p) => p.includes("type")), r.problems.join("|"));
 });
 
-test("status outside the enum is a problem naming status", () => {
+test("status outside the enum is a problem naming status", { tags: ["unit"] }, () => {
   const r = parseProtocol(renderProtocolTemplate(opts).replace("status: current", "status: maybe"));
   assert.ok(r.problems.some((p) => p.includes("status")));
 });
 
-test("cadence outside none | <N>d | on-trigger is a problem; the three forms pass", () => {
+test("cadence outside none | <N>d | on-trigger is a problem; the three forms pass", { tags: ["unit"] }, () => {
   const t = renderProtocolTemplate(opts);
   assert.ok(parseProtocol(t.replace("cadence: none", "cadence: weekly")).problems.some((p) => p.includes("cadence")));
   for (const ok of ["none", "90d", "on-trigger"]) {
@@ -54,14 +54,14 @@ test("cadence outside none | <N>d | on-trigger is a problem; the three forms pas
   }
 });
 
-test("a missing key is a problem naming it", () => {
+test("a missing key is a problem naming it", { tags: ["unit"] }, () => {
   const t = renderProtocolTemplate(opts).replace(/^decider:.*\n/m, "");
   const r = parseProtocol(t);
   assert.equal(r.ok, false);
   assert.ok(r.problems.some((p) => p.includes("decider")), r.problems.join("|"));
 });
 
-test("text that is not a front-matter document is a problem, not zero problems", () => {
+test("text that is not a front-matter document is a problem, not zero problems", { tags: ["unit"] }, () => {
   for (const bad of ["", "just prose", "---\n- a\n- b\n---\n"]) {
     const r = parseProtocol(bad);
     assert.equal(r.ok, false, JSON.stringify(bad));
@@ -70,7 +70,7 @@ test("text that is not a front-matter document is a problem, not zero problems",
   assert.equal(parseProtocol(undefined).ok, false);
 });
 
-test("newReview on a fresh dir writes exactly protocol.md", () => {
+test("newReview on a fresh dir writes exactly protocol.md", { tags: ["unit"] }, () => {
   const dir = path.join(tmp(), "2026-11-23-llm-screening");
   const r = newReview(dir, opts, {});
   assert.equal(r.ok, true);
@@ -79,7 +79,7 @@ test("newReview on a fresh dir writes exactly protocol.md", () => {
   assert.equal(parseProtocol(readFileSync(r.wrote[0], "utf8")).ok, true);
 });
 
-test("newReview on an existing dir refuses with KB_REVIEW_EXISTS and leaves every byte unchanged", () => {
+test("newReview on an existing dir refuses with KB_REVIEW_EXISTS and leaves every byte unchanged", { tags: ["unit"] }, () => {
   const dir = path.join(tmp(), "2026-11-23-llm-screening");
   mkdirSync(dir);
   writeFileSync(path.join(dir, "protocol.md"), "approved by hand\n");

@@ -24,17 +24,17 @@ import { readReminders } from "../../lib/reminders/read.mjs";
 // F1 — found nothing vs could not look, distinguished by EXIT CODE
 // ---------------------------------------------------------------------------
 
-test("F1: rc=0 with empty stdout classifies OK (a genuinely empty list)", () => {
+test("F1: rc=0 with empty stdout classifies OK (a genuinely empty list)", { tags: ["unit"] }, () => {
   const v = classify({ status: 0, stdout: "", stderr: "" });
   assert.equal(v.ok, true);
 });
 
-test("F1: rc=0 with data classifies OK", () => {
+test("F1: rc=0 with data classifies OK", { tags: ["unit"] }, () => {
   const v = classify({ status: 0, stdout: "[]", stderr: "" });
   assert.equal(v.ok, true);
 });
 
-test("F1: rc=1 with -1743 (TCC denial) classifies INCONCLUSIVE with a named reason, never as empty", () => {
+test("F1: rc=1 with -1743 (TCC denial) classifies INCONCLUSIVE with a named reason, never as empty", { tags: ["unit"] }, () => {
   const v = classify({
     status: 1,
     stdout: "",
@@ -51,32 +51,32 @@ test("F1: rc=1 with -1743 (TCC denial) classifies INCONCLUSIVE with a named reas
   assert.notEqual(v.ok, emptyCase.ok, "a TCC denial must not render identically to a real empty list");
 });
 
-test("F1: rc=1 with -1728 (missing list) classifies INCONCLUSIVE as missing-list", () => {
+test("F1: rc=1 with -1728 (missing list) classifies INCONCLUSIVE as missing-list", { tags: ["unit"] }, () => {
   const v = classify({ status: 1, stdout: "", stderr: 'Can not get list "___missing___". (-1728)' });
   assert.equal(v.ok, false);
   assert.equal(v.reason, "missing-list");
 });
 
-test("F1: rc=1 with -2753 (bad syntax) classifies INCONCLUSIVE as syntax-error", () => {
+test("F1: rc=1 with -2753 (bad syntax) classifies INCONCLUSIVE as syntax-error", { tags: ["unit"] }, () => {
   const v = classify({ status: 1, stdout: "", stderr: "A syntax error occurred. (-2753)" });
   assert.equal(v.ok, false);
   assert.equal(v.reason, "syntax-error");
 });
 
-test("F1: rc=1 with an unrecognized code still classifies INCONCLUSIVE, never guessed as OK", () => {
+test("F1: rc=1 with an unrecognized code still classifies INCONCLUSIVE, never guessed as OK", { tags: ["unit"] }, () => {
   const v = classify({ status: 1, stdout: "", stderr: "some other AppleScript failure. (-9999)" });
   assert.equal(v.ok, false);
   assert.equal(v.reason, "osascript-error");
   assert.equal(v.code, "-9999");
 });
 
-test("F1: a spawnSync timeout classifies INCONCLUSIVE as timeout, not as empty", () => {
+test("F1: a spawnSync timeout classifies INCONCLUSIVE as timeout, not as empty", { tags: ["unit"] }, () => {
   const v = classify({ status: 1, stdout: "", stderr: "osascript timed out after 15000ms", timedOut: true });
   assert.equal(v.ok, false);
   assert.equal(v.reason, "timeout");
 });
 
-test("F1 end-to-end via readReminders: TCC denial never surfaces as ok:true with zero items", async () => {
+test("F1 end-to-end via readReminders: TCC denial never surfaces as ok:true with zero items", { tags: ["unit"] }, async () => {
   const exec = () => ({ status: 1, stdout: "", stderr: "Not authorized to send Apple events to Reminders. (-1743)" });
   const result = await readReminders({ exec });
   assert.equal(result.ok, false);
@@ -84,14 +84,14 @@ test("F1 end-to-end via readReminders: TCC denial never surfaces as ok:true with
   assert.equal("items" in result, false, "an inconclusive result must not carry an items array at all");
 });
 
-test("F1 end-to-end via readReminders: a genuinely empty list is a DIFFERENT output — ok:true, zero items", async () => {
+test("F1 end-to-end via readReminders: a genuinely empty list is a DIFFERENT output — ok:true, zero items", { tags: ["unit"] }, async () => {
   const exec = () => ({ status: 0, stdout: "[]", stderr: "" });
   const result = await readReminders({ exec });
   assert.equal(result.ok, true);
   assert.equal(result.summary.total, 0);
 });
 
-test("F1: rc=0 but unparseable stdout is INCONCLUSIVE, not an invented empty list", async () => {
+test("F1: rc=0 but unparseable stdout is INCONCLUSIVE, not an invented empty list", { tags: ["unit"] }, async () => {
   // Feeding the reader a shape it should not recognise (rule:discernment-checks §6).
   const exec = () => ({ status: 0, stdout: "not json at all {{{", stderr: "" });
   const result = await readReminders({ exec });
@@ -104,7 +104,7 @@ test("F1: rc=0 but unparseable stdout is INCONCLUSIVE, not an invented empty lis
 // readReminders() itself, not only by the command layer that calls it.
 // ---------------------------------------------------------------------------
 
-test("PR-027: a direct readReminders() call with no fixturePath option honours PROPAGATE_REMINDERS_FIXTURE", async (t) => {
+test("PR-027: a direct readReminders() call with no fixturePath option honours PROPAGATE_REMINDERS_FIXTURE", { tags: ["unit"] }, async (t) => {
   const dir = await mkdtemp(path.join(tmpdir(), "reminders-fixture-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const fixturePath = path.join(dir, "fixture.json");
@@ -129,7 +129,7 @@ test("PR-027: a direct readReminders() call with no fixturePath option honours P
   }
 });
 
-test("PR-027: an explicit fixturePath option wins over PROPAGATE_REMINDERS_FIXTURE when both are set", async (t) => {
+test("PR-027: an explicit fixturePath option wins over PROPAGATE_REMINDERS_FIXTURE when both are set", { tags: ["unit"] }, async (t) => {
   const dir = await mkdtemp(path.join(tmpdir(), "reminders-fixture-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
 
@@ -156,7 +156,7 @@ test("PR-027: an explicit fixturePath option wins over PROPAGATE_REMINDERS_FIXTU
   }
 });
 
-test("PR-027: with the env var unset, a direct call with no fixturePath falls through to exec/osascript as before", async () => {
+test("PR-027: with the env var unset, a direct call with no fixturePath falls through to exec/osascript as before", { tags: ["unit"] }, async () => {
   // Precondition: this repo's own test run must not itself have the var set,
   // or this test would be vacuous.
   const prev = process.env.PROPAGATE_REMINDERS_FIXTURE;
@@ -172,7 +172,7 @@ test("PR-027: with the env var unset, a direct call with no fixturePath falls th
   }
 });
 
-test("buildScript embeds the list name as a JSON string literal, safe against quotes", () => {
+test("buildScript embeds the list name as a JSON string literal, safe against quotes", { tags: ["unit"] }, () => {
   const script = buildScript('weird " list');
   assert.match(script, /byName\("weird \\" list"\)/);
 });
@@ -181,7 +181,7 @@ test("buildScript embeds the list name as a JSON string literal, safe against qu
 // F3 — split tags on CR, LF and CRLF
 // ---------------------------------------------------------------------------
 
-test("F3: the live fixture — CR before the tag — is not invisible", () => {
+test("F3: the live fixture — CR before the tag — is not invisible", { tags: ["unit"] }, () => {
   // This exact body was written to the live "Claude TODO" list this session,
   // per the spec (plan:99-101, :222-229): AppleScript `return` is CR.
   const body = "gh ENOENT error\r#ccusage";
@@ -194,7 +194,7 @@ test("F3: the live fixture — CR before the tag — is not invisible", () => {
   assert.equal(naiveSplit.length, 1, "a \\n split sees ONE line and misses the tag entirely — this is the bug F3 fixes");
 });
 
-test("F3: CR, LF and CRLF bodies with the same content yield the same tags", () => {
+test("F3: CR, LF and CRLF bodies with the same content yield the same tags", { tags: ["unit"] }, () => {
   const content = ["a section of per day", "#vipinkaushik", "trailing note"];
   const cr = content.join("\r");
   const lf = content.join("\n");
@@ -209,18 +209,18 @@ test("F3: CR, LF and CRLF bodies with the same content yield the same tags", () 
   assert.deepEqual(tagsCrlf, ["vipinkaushik"]);
 });
 
-test("F3: mixed line endings within one body still find every tag", () => {
+test("F3: mixed line endings within one body still find every tag", { tags: ["unit"] }, () => {
   const body = "line one\r#ccusage\nline three\r\n#vipinkaushik";
   assert.deepEqual(extractTags(body), ["ccusage", "vipinkaushik"]);
 });
 
-test("splitLines: empty and non-string bodies return no lines, not a throw", () => {
+test("splitLines: empty and non-string bodies return no lines, not a throw", { tags: ["unit"] }, () => {
   assert.deepEqual(splitLines(""), []);
   assert.deepEqual(splitLines(undefined), []);
   assert.deepEqual(splitLines(null), []);
 });
 
-test("extractTags: an untagged body yields no tags", () => {
+test("extractTags: an untagged body yields no tags", { tags: ["unit"] }, () => {
   assert.deepEqual(extractTags("just an invoice paste, no hashtag here"), []);
 });
 
@@ -228,14 +228,14 @@ test("extractTags: an untagged body yields no tags", () => {
 // F4 — the tag table fails loudly
 // ---------------------------------------------------------------------------
 
-test("F4: every DISCOVERED tag resolves to a directory that exists on disk", () => {
+test("F4: every DISCOVERED tag resolves to a directory that exists on disk", { tags: ["unit"] }, () => {
   const rows = validateTagTable();
   assert.ok(rows.length > 0, "the table must not be empty, or this assertion is vacuous");
   const broken = rows.filter((r) => !r.exists);
   assert.deepEqual(broken, [], `these tags route to a path that does not exist: ${JSON.stringify(broken)}`);
 });
 
-test("F4: validateTagTable's exists flag is a real filesystem check, not hardcoded true — proven against a path that cannot exist", () => {
+test("F4: validateTagTable's exists flag is a real filesystem check, not hardcoded true — proven against a path that cannot exist", { tags: ["unit"] }, () => {
   // FAILING INPUT for the check itself: a fabricated path guaranteed absent.
   // validateTagTable() only walks the discovered table, so this exercises the
   // same existsSync() call it uses, directly, to prove the flag can go false.
@@ -249,7 +249,7 @@ test("F4: validateTagTable's exists flag is a real filesystem check, not hardcod
   }
 });
 
-test("F4: an unresolvable tag is reported as held-unknown-tag, never dropped and never guessed", () => {
+test("F4: an unresolvable tag is reported as held-unknown-tag, never dropped and never guessed", { tags: ["unit"] }, () => {
   const raw = {
     id: "x1", name: "test", body: "please look at this\r#doesnotexist", completed: false,
     completionDate: null, modificationDate: null,
@@ -264,7 +264,7 @@ test("F4: an unresolvable tag is reported as held-unknown-tag, never dropped and
   assert.notEqual(item.route.kind, "routed");
 });
 
-test("F4: an unresolvable tag surfaces through the full read path, not silently dropped from items", async () => {
+test("F4: an unresolvable tag surfaces through the full read path, not silently dropped from items", { tags: ["unit"] }, async () => {
   const raw = [{ id: "x1", name: "t", body: "#nosuchproject", completed: false, completionDate: null, modificationDate: null }];
   const exec = () => ({ status: 0, stdout: JSON.stringify(raw), stderr: "" });
   const result = await readReminders({ exec });
@@ -274,7 +274,7 @@ test("F4: an unresolvable tag surfaces through the full read path, not silently 
   assert.equal(result.summary.heldUnknownTag, 1);
 });
 
-test("resolveTag: a known tag resolves to the project whose sidecar declared it", () => {
+test("resolveTag: a known tag resolves to the project whose sidecar declared it", { tags: ["unit"] }, () => {
   // The table is DERIVED from `.sidecar.yml` files since 2026-09-25, so the
   // assertion is against the declaration itself rather than a literal in
   // tags.mjs. `declaredIn` is what makes that checkable: it names the file, so
@@ -288,7 +288,7 @@ test("resolveTag: a known tag resolves to the project whose sidecar declared it"
   assert.equal(resolveTag("#ccusage").project, r.project, "a leading # is stripped");
 });
 
-test("the tag table is USABLE, and says over what population — not a bare zero", () => {
+test("the tag table is USABLE, and says over what population — not a bare zero", { tags: ["unit"] }, () => {
   // rule:enforcement-watches-itself §4: "found nothing" and "looked at nothing"
   // must be different outputs. Before this, an empty table was indistinguishable
   // from a tree where every tag was simply undeclared.
@@ -300,7 +300,7 @@ test("the tag table is USABLE, and says over what population — not a bare zero
   assert.deepEqual(st.errors, [], `sidecar errors: ${JSON.stringify(st.errors)}`);
 });
 
-test("resolveTag: an unknown tag returns null, not a fuzzy nearest match", () => {
+test("resolveTag: an unknown tag returns null, not a fuzzy nearest match", { tags: ["unit"] }, () => {
   assert.equal(resolveTag("ccusag"), null);
   assert.equal(resolveTag(""), null);
 });
@@ -309,7 +309,7 @@ test("resolveTag: an unknown tag returns null, not a fuzzy nearest match", () =>
 // F5 — completion date, never modification date
 // ---------------------------------------------------------------------------
 
-test("F5: a body edit that bumps modificationDate with no completion change is NOT reported as completed", () => {
+test("F5: a body edit that bumps modificationDate with no completion change is NOT reported as completed", { tags: ["unit"] }, () => {
   // Exactly this session's own incident (plan:252-254): editing a body to
   // add a tag bumped modification date to 15:36 with completion unchanged.
   const raw = {
@@ -331,7 +331,7 @@ test("F5: a body edit that bumps modificationDate with no completion change is N
   assert.notEqual(item.completedAt, wrongCompletedAt, "the wrong implementation would report the modification time as a completion");
 });
 
-test("F5: a truly completed item reports completedAt from completionDate", () => {
+test("F5: a truly completed item reports completedAt from completionDate", { tags: ["unit"] }, () => {
   const raw = {
     id: "x3", name: "done thing", body: "#ccusage", completed: true,
     completionDate: "2026-09-24T10:00:00.000Z",
@@ -342,7 +342,7 @@ test("F5: a truly completed item reports completedAt from completionDate", () =>
   assert.equal(item.completedAt, "2026-09-24T10:00:00.000Z", "completedAt must be completionDate, never the later modificationDate");
 });
 
-test("F5: modifiedAt is carried through for diagnostics but never drives completed/completedAt", () => {
+test("F5: modifiedAt is carried through for diagnostics but never drives completed/completedAt", { tags: ["unit"] }, () => {
   const raw = {
     id: "x4", name: "n", body: "", completed: false,
     completionDate: null, modificationDate: "2026-09-20T00:00:00.000Z",

@@ -31,7 +31,7 @@ function sandbox() {
   return { root, from, to, cleanup: () => rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }) };
 }
 
-test("every live artifact is moved, with its contents intact", () => {
+test("every live artifact is moved, with its contents intact", { tags: ["unit"] }, () => {
   const s = sandbox();
   try {
     for (const name of LEGACY_STATE.live) writeFileSync(path.join(s.from, name), `payload:${name}`);
@@ -51,7 +51,7 @@ test("every live artifact is moved, with its contents intact", () => {
   }
 });
 
-test("an existing destination file is never clobbered", () => {
+test("an existing destination file is never clobbered", { tags: ["unit"] }, () => {
   // Two files with one name is a decision a human makes. Silently picking one is the
   // incident G12 describes, in a new place.
   const s = sandbox();
@@ -71,7 +71,7 @@ test("an existing destination file is never clobbered", () => {
   }
 });
 
-test("retired v1 artifacts are left alone by default", () => {
+test("retired v1 artifacts are left alone by default", { tags: ["unit"] }, () => {
   const s = sandbox();
   try {
     for (const name of LEGACY_STATE.retired) writeFileSync(path.join(s.from, name), "fossil");
@@ -85,7 +85,7 @@ test("retired v1 artifacts are left alone by default", () => {
   }
 });
 
-test("migrating onto itself is a no-op, not a self-destructive rename", () => {
+test("migrating onto itself is a no-op, not a self-destructive rename", { tags: ["unit"] }, () => {
   const s = sandbox();
   try {
     const name = LEGACY_STATE.live[0];
@@ -98,7 +98,7 @@ test("migrating onto itself is a no-op, not a self-destructive rename", () => {
   }
 });
 
-test("absent artifacts are reported as skipped, not as moved", () => {
+test("absent artifacts are reported as skipped, not as moved", { tags: ["unit"] }, () => {
   // Attributable absence (rule:discernment-checks §2): "there was nothing to move" and
   // "it moved" are different facts and must not share a return shape.
   const s = sandbox();

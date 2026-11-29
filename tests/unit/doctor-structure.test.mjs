@@ -23,7 +23,7 @@ import { classifyLine, toSections, buildDoctorJson, stripAnsi } from "../../lib/
 
 // ── classification: one line, one kind ─────────────────────────────────────
 
-test("every marker maps to its kind, and label/detail split on the double space", () => {
+test("every marker maps to its kind, and label/detail split on the double space", { tags: ["unit"] }, () => {
   assert.deepEqual(classifyLine("  ✓ all good  42 checked"), { kind: "pass", label: "all good", detail: "42 checked" });
   assert.deepEqual(classifyLine("  ✗ it broke  because reasons"), { kind: "fail", label: "it broke", detail: "because reasons" });
   assert.deepEqual(classifyLine("  ! heads up  detail"), { kind: "warn", label: "heads up", detail: "detail" });
@@ -31,18 +31,18 @@ test("every marker maps to its kind, and label/detail split on the double space"
   assert.deepEqual(classifyLine("# State"), { kind: "header", label: "State", detail: "" });
 });
 
-test("a marker-less indented line is a NOTE, not an info", () => {
+test("a marker-less indented line is a NOTE, not an info", { tags: ["unit"] }, () => {
   // doctor prints both shapes and the difference is not decorative: `info` is a
   // tally about checks that ran, `note` is context about a check that could not.
   assert.equal(classifyLine("  (no DECISIONS.md — tried 3 paths)").kind, "note");
 });
 
-test("ANSI is stripped before classification — the markers are the contract", () => {
+test("ANSI is stripped before classification — the markers are the contract", { tags: ["unit"] }, () => {
   assert.equal(classifyLine("  \x1b[32m✓\x1b[0m green  \x1b[2mdetail\x1b[0m").kind, "pass");
   assert.equal(stripAnsi("\x1b[1m# State\x1b[0m"), "# State");
 });
 
-test("blank lines and the trailing summary carry no entry", () => {
+test("blank lines and the trailing summary carry no entry", { tags: ["unit"] }, () => {
   assert.equal(classifyLine(""), null);
   assert.equal(classifyLine("   "), null);
   assert.equal(classifyLine("doctor: 1 problem found"), null, "unindented prose is not an entry");
@@ -50,7 +50,7 @@ test("blank lines and the trailing summary carry no entry", () => {
 
 // ── the bug that a file-based test cannot see ──────────────────────────────
 
-test("a captured console.log arg containing \\n is split before classifying", () => {
+test("a captured console.log arg containing \\n is split before classifying", { tags: ["unit"] }, () => {
   // The renderer emits `"\n# State"` in ONE call. Without the split, every header
   // is missed and a 31-section run collapses to 1 — which is exactly what
   // happened in production while the file-based hand-check passed.
@@ -64,7 +64,7 @@ test("a captured console.log arg containing \\n is split before classifying", ()
 
 // ── sections ───────────────────────────────────────────────────────────────
 
-test("entries are attributed to the header above them, and counted per kind", () => {
+test("entries are attributed to the header above them, and counted per kind", { tags: ["unit"] }, () => {
   const secs = toSections(["# A", "  ✓ p  x", "  ! w  y", "# B", "  ✗ f  z"]);
   assert.deepEqual(secs.map((s) => s.name), ["A", "B"]);
   assert.deepEqual([secs[0].pass, secs[0].warn, secs[0].fail], [1, 1, 0]);
@@ -72,7 +72,7 @@ test("entries are attributed to the header above them, and counted per kind", ()
   assert.equal(secs[1].entries[0].label, "f");
 });
 
-test("entries printed BEFORE any header are kept, not dropped", () => {
+test("entries printed BEFORE any header are kept, not dropped", { tags: ["unit"] }, () => {
   // "printed outside any section" is a fact worth keeping; discarding it is how
   // a reader loses a line nobody knew existed.
   const secs = toSections(["  · orphan  detail", "# Later", "  ✓ x  y"]);
@@ -83,7 +83,7 @@ test("entries printed BEFORE any header are kept, not dropped", () => {
 
 // ── the payload ────────────────────────────────────────────────────────────
 
-test("problems comes from the CALLER's tally, never recounted from fail entries", () => {
+test("problems comes from the CALLER's tally, never recounted from fail entries", { tags: ["unit"] }, () => {
   // doctor's own module doc warns a summarised defect is counted once by its
   // check and again by a tally. Recounting here would reintroduce that
   // double-vote in a second place.
@@ -92,14 +92,14 @@ test("problems comes from the CALLER's tally, never recounted from fail entries"
   assert.equal(d.totals.fail, 2, "...while the line count stays honest");
 });
 
-test("totals sum every section, and sectionCount matches", () => {
+test("totals sum every section, and sectionCount matches", { tags: ["unit"] }, () => {
   const d = buildDoctorJson(["# A", "  ✓ a  b", "# B", "  ✓ c  d", "  ! e  f"], { problems: 0, generatedAt: "T" });
   assert.equal(d.sectionCount, 2);
   assert.equal(d.totals.pass, 2);
   assert.equal(d.totals.warn, 1);
 });
 
-test("empty input yields zero sections, never a throw", () => {
+test("empty input yields zero sections, never a throw", { tags: ["unit"] }, () => {
   const d = buildDoctorJson([], { problems: 0, generatedAt: "T" });
   assert.equal(d.sectionCount, 0);
   assert.deepEqual(d.totals, { pass: 0, warn: 0, fail: 0, info: 0, note: 0, accepted: 0 });
@@ -107,7 +107,7 @@ test("empty input yields zero sections, never a throw", () => {
 
 // ── E5: an entry's `action` survives the text boundary ─────────────────────
 
-test("an entry's action is rendered by the REAL renderer and parsed back into the snapshot (E5)", async () => {
+test("an entry's action is rendered by the REAL renderer and parsed back into the snapshot (E5)", { tags: ["unit"] }, async () => {
   // The snapshot is parsed from stdout, so an `action` kept only on the Reporter
   // entry would be dropped at exactly the seam this module guards. Driven through
   // cli.mjs's renderDoctorEntries rather than a hand-written line: a test that
@@ -140,19 +140,19 @@ test("an entry's action is rendered by the REAL renderer and parsed back into th
   assert.match(out.join("\n"), /\u21d2 open: \/Users\/u\/Documents\/GitHub\/CLAUDE\.md/, "and the line stays human-readable");
 });
 
-test("a detail that merely contains an arrow is not read as an action", () => {
+test("a detail that merely contains an arrow is not read as an action", { tags: ["unit"] }, () => {
   const e = classifyLine("  ! heads up  see \u21d2 open: nowhere in the middle of a sentence");
   assert.equal("action" in e, false, "the marker is anchored at the end and needs one of the three kinds");
   assert.equal(classifyLine("  ! x  y  \u21d2 teleport: /a").action, undefined, "an unknown kind is not an action");
 });
 
-test("actionSuffix refuses a multi-line target instead of corrupting the next line", async () => {
+test("actionSuffix refuses a multi-line target instead of corrupting the next line", { tags: ["unit"] }, async () => {
   const { actionSuffix } = await import("../../lib/report/doctor/structure.mjs");
   assert.throws(() => actionSuffix({ kind: "command", target: "a\nb" }), /one line/);
   assert.equal(actionSuffix(undefined), "");
 });
 
-test("a doctor check built outside the Reporter (cli.mjs checkWithAction) keeps its action through the snapshot parse", async () => {
+test("a doctor check built outside the Reporter (cli.mjs checkWithAction) keeps its action through the snapshot parse", { tags: ["unit"] }, async () => {
   // doctor() has its own bare-text check(); the instruction-budget red goes through
   // checkWithAction so its action crosses the text boundary like a Reporter entry's. Driven
   // through the REAL function and the REAL parser, not a hand-written marker line.
@@ -175,7 +175,7 @@ test("a doctor check built outside the Reporter (cli.mjs checkWithAction) keeps 
   assert.deepEqual(sec.entries.find((x) => x.label === "fine").action, { kind: "command", target: "propagate rules check" });
 });
 
-test("doctor() hands the violation's action to its check (the one call no unit test executes)", async () => {
+test("doctor() hands the violation's action to its check (the one call no unit test executes)", { tags: ["unit"] }, async () => {
   // NAMED BLIND SPOT (rule:name-what-no-test-executes): the loop in doctor() that prints each
   // violation only runs inside a full doctor run, which needs a real tree. The behaviour either
   // side of it is tested (evaluateExpectations carries the action; checkWithAction renders it);

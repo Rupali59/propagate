@@ -39,7 +39,7 @@ function fixture() {
   return { dir, state, run, glance: path.join(state, "glance.json") };
 }
 
-test("monitor writes glance.json from the rows and doctor result it holds; --dry-run writes none", () => {
+test("monitor writes glance.json from the rows and doctor result it holds; --dry-run writes none", { tags: ["integration"] }, () => {
   const f = fixture();
   try {
     const dry = f.run(["monitor", "--dry-run"]);
@@ -60,7 +60,7 @@ test("monitor writes glance.json from the rows and doctor result it holds; --dry
   } finally { rmSync(f.dir, { recursive: true, force: true }); }
 });
 
-test("doctor prints its verdict first and writes glance.json from its in-memory result", () => {
+test("doctor prints its verdict first and writes glance.json from its in-memory result", { tags: ["integration"] }, () => {
   const f = fixture();
   try {
     const r = f.run(["doctor"]);
@@ -73,7 +73,7 @@ test("doctor prints its verdict first and writes glance.json from its in-memory 
   } finally { rmSync(f.dir, { recursive: true, force: true }); }
 });
 
-test("glance is not a network command, and a standalone run on a small state dir is well under 1 s", () => {
+test("glance is not a network command, and a standalone run on a small state dir is well under 1 s", { tags: ["integration"] }, () => {
   assert.equal(COMMANDS.glance.network, undefined);
   const f = fixture();
   try {

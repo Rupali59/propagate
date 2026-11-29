@@ -30,7 +30,7 @@ const RECORDS = [
   ctx(ONE),
 ];
 
-test("counts injections, showings and chars per window, from hook_additional_context only", () => {
+test("counts injections, showings and chars per window, from hook_additional_context only", { tags: ["component"] }, () => {
   const r = gotchaContextByWindow(RECORDS);
   assert.deepEqual(r.windows, [
     { window: 1, injections: 1, showings: 1, chars: ONE.length },
@@ -40,12 +40,12 @@ test("counts injections, showings and chars per window, from hook_additional_con
   assert.equal(r.additionalContextRecords, 4);
 });
 
-test("a `gotcha · ` in the middle of a line is not a showing", () => {
+test("a `gotcha · ` in the middle of a line is not a showing", { tags: ["component"] }, () => {
   const r = gotchaContextByWindow([ctx("the text says gotcha · here but is not a header")]);
   assert.equal(r.total.showings, 0);
 });
 
-test("the command reports a transcript file, as text and as JSON", async () => {
+test("the command reports a transcript file, as text and as JSON", { tags: ["component"] }, async () => {
   const dir = mkdtempSync(path.join(os.tmpdir(), "ctx-test-"));
   try {
     const file = path.join(dir, "t.jsonl");
@@ -61,7 +61,7 @@ test("the command reports a transcript file, as text and as JSON", async () => {
   }
 });
 
-test("could-not-run is exit 2 with a reason, never a clean zero", async () => {
+test("could-not-run is exit 2 with a reason, never a clean zero", { tags: ["component"] }, async () => {
   const errs = [];
   assert.equal(await contextCmd([], { err: (s) => errs.push(s) }), 2);
   assert.match(errs.join("\n"), /--transcript/);

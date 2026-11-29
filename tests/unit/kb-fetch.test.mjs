@@ -102,7 +102,7 @@ async function run(urls, o = {}) {
 
 const stored = (state, sha) => readFileSync(path.join(state, "kb", "fetched", sha), "utf8");
 
-test("an HTML page is read, its text stored under $STATE/kb/fetched/<sha256>, and the record has the contract fields", async () => {
+test("an HTML page is read, its text stored under $STATE/kb/fetched/<sha256>, and the record has the contract fields", { tags: ["integration"] }, async () => {
   const r = await run([`${base}/page`]);
   assert.equal(r.code, 0);
   const rec = r.j.records[0];
@@ -116,13 +116,13 @@ test("an HTML page is read, its text stored under $STATE/kb/fetched/<sha256>, an
   assert.equal(onDisk.records.length, 1);
 });
 
-test("markdown is stored as served (Accept: text/markdown is honoured by the server's own type)", async () => {
+test("markdown is stored as served (Accept: text/markdown is honoured by the server's own type)", { tags: ["integration"] }, async () => {
   const r = await run([`${base}/md`]);
   assert.equal(r.j.records[0].type, "markdown");
   assert.equal(findQuote(stored(r.state, r.j.records[0].sha256), "Some linked words in the markdown body of this file").found, true);
 });
 
-test("a PDF is read through pdftotext and its sentence is quotable", { skip: HAS_PDFTOTEXT ? false : "pdftotext is not installed here, so the real-PDF path cannot run" }, async () => {
+test("a PDF is read through pdftotext and its sentence is quotable", { tags: ["integration"], skip: HAS_PDFTOTEXT ? false : "pdftotext is not installed here, so the real-PDF path cannot run" }, async () => {
   const r = await run([`${base}/doc.pdf`]);
   assert.equal(r.code, 0);
   const rec = r.j.records[0];
@@ -130,7 +130,7 @@ test("a PDF is read through pdftotext and its sentence is quotable", { skip: HAS
   assert.equal(findQuote(stored(r.state, rec.sha256), PDF_SENTENCE).found, true);
 });
 
-test("a PDF read through an injected pdftotext is stored from its output (runs without poppler)", async () => {
+test("a PDF read through an injected pdftotext is stored from its output (runs without poppler)", { tags: ["integration"] }, async () => {
   const calls = [];
   const run1 = (cmd, args, opts) => { calls.push([cmd, args, Buffer.isBuffer(opts.input) && opts.input.subarray(0, 5).toString("latin1")]); return "Injected text of the paper, long enough to quote from."; };
   const r = await run([`${base}/doc.pdf`], { inject: { run: run1, pdftotextBin: "fake-pdftotext" } });
@@ -139,7 +139,7 @@ test("a PDF read through an injected pdftotext is stored from its output (runs w
   assert.match(stored(r.state, r.j.records[0].sha256), /Injected text of the paper/);
 });
 
-test("pdftotext missing exits 2, names the fix, and writes no fetched.json", async () => {
+test("pdftotext missing exits 2, names the fix, and writes no fetched.json", { tags: ["integration"] }, async () => {
   const r = await run([`${base}/page`, `${base}/doc.pdf`], { inject: { pdftotextBin: "/nonexistent/pdftotext-for-test" } });
   assert.equal(r.code, 2);
   assert.match(r.j.code, /FETCH_PDFTOTEXT_MISSING/);
@@ -148,7 +148,7 @@ test("pdftotext missing exits 2, names the fix, and writes no fetched.json", asy
   assert.equal(existsSync(path.join(r.dir, "fetched.json")), false, "an aborted run must not leave a partial fetched.json");
 });
 
-test("a redirect to a login page that returns 200 is not_retrieved, with the reason", async () => {
+test("a redirect to a login page that returns 200 is not_retrieved, with the reason", { tags: ["integration"] }, async () => {
   const r = await run([`${base}/to-login`]);
   assert.equal(r.code, 1);
   const rec = r.j.records[0];
@@ -158,7 +158,7 @@ test("a redirect to a login page that returns 200 is not_retrieved, with the rea
   assert.match(rec.note, /login or consent path/);
 });
 
-test("a 200 that lands on another host is not_retrieved", async () => {
+test("a 200 that lands on another host is not_retrieved", { tags: ["integration"] }, async () => {
   const r = await run([`${base}/to-other-host`]);
   const rec = r.j.records[0];
   assert.equal(rec.classification, "not_retrieved");
@@ -166,7 +166,7 @@ test("a 200 that lands on another host is not_retrieved", async () => {
   assert.equal(rec.sha256, null);
 });
 
-test("landedOnLoginPage: password field, short consent page, resolver exemption, and a normal page", () => {
+test("landedOnLoginPage: password field, short consent page, resolver exemption, and a normal page", { tags: ["integration"] }, () => {
   const s = "https://example.com/a";
   assert.equal(landedOnLoginPage({ startUrl: s, finalUrl: s, html: `<input type="password">` }).login, true);
   assert.equal(landedOnLoginPage({ startUrl: s, finalUrl: s, html: "<p>Please sign in to continue</p>" }).login, true);
@@ -176,19 +176,19 @@ test("landedOnLoginPage: password field, short consent page, resolver exemption,
   assert.equal(landedOnLoginPage({ startUrl: s, finalUrl: s, html: long }).login, false, "a long article mentioning login is still an article");
 });
 
-test("a short consent page with no password field is not_retrieved", async () => {
+test("a short consent page with no password field is not_retrieved", { tags: ["integration"] }, async () => {
   const r = await run([`${base}/consent-short`]);
   assert.equal(r.j.records[0].classification, "not_retrieved");
 });
 
-test("robots.txt is respected: a disallowed path is not fetched and is not_retrieved", async () => {
+test("robots.txt is respected: a disallowed path is not fetched and is not_retrieved", { tags: ["integration"] }, async () => {
   const r = await run([`${base}/private`]);
   assert.equal(r.j.records[0].classification, "not_retrieved");
   assert.match(r.j.records[0].note, /robots\.txt/);
   assert.equal(r.j.records[0].status, null, "the page itself must never have been requested");
 });
 
-test("robots parsing: longest match wins, ties go to allow, our own group beats *", () => {
+test("robots parsing: longest match wins, ties go to allow, our own group beats *", { tags: ["integration"] }, () => {
   const rules = parseRobots("User-agent: *\nDisallow: /a\nAllow: /a/ok\n\nUser-agent: propagate-kb-fetch\nDisallow: /only-us\n");
   assert.equal(robotsAllows(rules, "/a/x"), true, "our group has no /a rule");
   assert.equal(robotsAllows(rules, "/only-us/x"), false);
@@ -198,7 +198,7 @@ test("robots parsing: longest match wins, ties go to allow, our own group beats 
   assert.equal(robotsAllows(parseRobots("User-agent: *\nDisallow: /*.pdf$\n"), "/x/paper.pdf"), false);
 });
 
-test("a hallucinated URL (404, no Wayback record) is classified hallucinated", async () => {
+test("a hallucinated URL (404, no Wayback record) is classified hallucinated", { tags: ["integration"] }, async () => {
   const r = await run([`${base}/gone`]);
   assert.equal(r.code, 1);
   assert.equal(r.j.records[0].classification, "hallucinated");
@@ -206,32 +206,32 @@ test("a hallucinated URL (404, no Wayback record) is classified hallucinated", a
   assert.match(r.j.records[0].note, /no record of this URL/);
 });
 
-test("a 404 with a Wayback snapshot is stale and carries the snapshot URL", async () => {
+test("a 404 with a Wayback snapshot is stale and carries the snapshot URL", { tags: ["integration"] }, async () => {
   const u = `${base}/stale-page-that-existed`;
   const r = await run([u]);
   assert.equal(r.j.records[0].classification, "stale");
   assert.match(r.j.records[0].wayback_url, /web\.archive\.org/);
 });
 
-test("Wayback unavailable is not_retrieved, never a guess at stale or hallucinated", async () => {
+test("Wayback unavailable is not_retrieved, never a guess at stale or hallucinated", { tags: ["integration"] }, async () => {
   const r = await run([`${base}/wayback-down-and-missing`]);
   assert.equal(r.j.records[0].classification, "not_retrieved");
   assert.match(r.j.records[0].note, /not classified as stale or hallucinated/);
 });
 
-test("a 403 is not_retrieved and never sent to Wayback", async () => {
+test("a 403 is not_retrieved and never sent to Wayback", { tags: ["integration"] }, async () => {
   const before = hits.wayback;
   const r = await run([`${base}/forbidden`]);
   assert.equal(r.j.records[0].classification, "not_retrieved");
   assert.equal(hits.wayback, before, "only 404, 410 and unresolvable hosts are checked against Wayback");
 });
 
-test("a name that does not resolve is checked against Wayback", async () => {
+test("a name that does not resolve is checked against Wayback", { tags: ["integration"] }, async () => {
   const r = await run(["http://no-such-host.invalid/paper"]);
   assert.equal(r.j.records[0].classification, "hallucinated");
 });
 
-test("resolveSource: arXiv, OpenReview and ACL Anthology go to their PDFs", () => {
+test("resolveSource: arXiv, OpenReview and ACL Anthology go to their PDFs", { tags: ["integration"] }, () => {
   assert.equal(resolveSource("https://arxiv.org/abs/2401.00001v2").fetchUrl, "https://arxiv.org/pdf/2401.00001v2");
   assert.equal(resolveSource("https://arxiv.org/pdf/2401.00001.pdf").fetchUrl, "https://arxiv.org/pdf/2401.00001");
   assert.equal(resolveSource("https://arxiv.org/abs/cs/0112017").fetchUrl, "https://arxiv.org/pdf/cs/0112017");
@@ -243,7 +243,7 @@ test("resolveSource: arXiv, OpenReview and ACL Anthology go to their PDFs", () =
   assert.equal(resolveSource("https://doi.org/10.1000/open").doi, "10.1000/open");
 });
 
-test("an arXiv abstract URL is fetched as its PDF (host mapped to the stub), and the record says so", async () => {
+test("an arXiv abstract URL is fetched as its PDF (host mapped to the stub), and the record says so", { tags: ["integration"] }, async () => {
   const seen = [];
   const fetchImpl = (u, init) => {
     seen.push(String(u));
@@ -257,14 +257,14 @@ test("an arXiv abstract URL is fetched as its PDF (host mapped to the stub), and
   assert.ok(seen.includes("https://arxiv.org/pdf/2401.00001"), `the PDF URL was never requested: ${seen.join(", ")}`);
 });
 
-test("a DOI goes through Unpaywall to the open-access PDF", async () => {
+test("a DOI goes through Unpaywall to the open-access PDF", { tags: ["integration"] }, async () => {
   const r = await run(["https://doi.org/10.1000/open"], { inject: { contact: "contact@example.com", run: () => "Open access paper body text for quoting purposes." } });
   assert.equal(r.j.records[0].classification, "ok");
   assert.equal(r.j.records[0].resolved_from, "unpaywall");
   assert.equal(r.j.records[0].final_url, `${base}/doc.pdf`);
 });
 
-test("a bare DOI is accepted, and a closed-access DOI is not_retrieved with no other route tried", async () => {
+test("a bare DOI is accepted, and a closed-access DOI is not_retrieved with no other route tried", { tags: ["integration"] }, async () => {
   const r = await run(["10.1000/closed"], { inject: { contact: "contact@example.com" } });
   assert.equal(r.j.records[0].url, "https://doi.org/10.1000/closed");
   assert.equal(r.j.records[0].classification, "not_retrieved");
@@ -272,7 +272,7 @@ test("a bare DOI is accepted, and a closed-access DOI is not_retrieved with no o
   assert.equal(r.j.records[0].final_url, null, "nothing but Unpaywall was asked");
 });
 
-test("with no Unpaywall email the run says so, and never invents one", async () => {
+test("with no Unpaywall email the run says so, and never invents one", { tags: ["integration"] }, async () => {
   let asked = false;
   const fetchImpl = (u, init) => { if (String(u).includes("unpaywall")) asked = true; return fetch(String(u).replace(/^https?:\/\/doi\.org/, base), init); };
   const r = await run(["https://doi.org/10.1000/open"], { inject: { fetchImpl, contact: null } });
@@ -280,7 +280,7 @@ test("with no Unpaywall email the run says so, and never invents one", async () 
   assert.match(r.j.records[0].note, /Unpaywall skipped: no contact set/);
 });
 
-test("GitHub URLs go through gh api; a repo URL is read from its README endpoint", async () => {
+test("GitHub URLs go through gh api; a repo URL is read from its README endpoint", { tags: ["integration"] }, async () => {
   const calls = [];
   const gh = (cmd, args) => { calls.push([cmd, args]); return "# Readme\n\nThis repository does one useful thing well."; };
   const r = await run(["https://github.com/example-org/example-repo"], { inject: { run: gh, ghBin: "fake-gh" } });
@@ -290,7 +290,7 @@ test("GitHub URLs go through gh api; a repo URL is read from its README endpoint
   assert.equal(calls[0][0], "fake-gh");
 });
 
-test("gh logged out exits 2 with the fix named", async () => {
+test("gh logged out exits 2 with the fix named", { tags: ["integration"] }, async () => {
   const gh = () => { const e = new Error("x"); e.stderr = "To get started with GitHub CLI, please run:  gh auth login"; throw e; };
   const r = await run(["https://github.com/example-org/example-repo"], { inject: { run: gh } });
   assert.equal(r.code, 2);
@@ -298,20 +298,20 @@ test("gh logged out exits 2 with the fix named", async () => {
   assert.match(r.j.next, /gh auth login/);
 });
 
-test("a GitHub 404 is checked against Wayback like any other 404", async () => {
+test("a GitHub 404 is checked against Wayback like any other 404", { tags: ["integration"] }, async () => {
   const gh = () => { const e = new Error("x"); e.stderr = "gh: Not Found (HTTP 404)"; throw e; };
   const r = await run(["https://github.com/example-org/never-existed"], { inject: { run: gh } });
   assert.equal(r.j.records[0].classification, "hallucinated");
 });
 
-test("the same URL with ?utm= or a trailing slash is one source, fetched once", async () => {
+test("the same URL with ?utm= or a trailing slash is one source, fetched once", { tags: ["integration"] }, async () => {
   assert.equal(canonicalUrl("https://Example.com/a/?utm_source=x#frag"), canonicalUrl("https://example.com/a"));
   const r = await run([`${base}/page`, `${base}/page/?utm_campaign=z`]);
   assert.equal(r.j.records.length, 1);
   assert.equal(r.j.duplicates.length, 1);
 });
 
-test("a second run replaces the record for the same URL and keeps the others", async () => {
+test("a second run replaces the record for the same URL and keeps the others", { tags: ["integration"] }, async () => {
   const state = tmp("kbf-state-");
   const dir = path.join(tmp(), "review");
   await run([`${base}/page`, `${base}/md`], { dir, state });
@@ -320,7 +320,7 @@ test("a second run replaces the record for the same URL and keeps the others", a
   assert.deepEqual(onDisk.records.map((x) => x.url).sort(), [`${base}/md`, `${base}/page`].sort());
 });
 
-test("exit codes: 0 all ok, 1 some not retrieved, 2 usage", async () => {
+test("exit codes: 0 all ok, 1 some not retrieved, 2 usage", { tags: ["integration"] }, async () => {
   assert.equal((await run([`${base}/page`])).code, 0);
   assert.equal((await run([`${base}/page`, `${base}/gone`])).code, 1);
   assert.equal((await run([])).code, 2);
@@ -342,7 +342,7 @@ function snapshot(dir) {
   return out;
 }
 
-test("SAFETY: bodies land only under $STATE/kb/fetched; <dir> holds fetched.json with no body text", async () => {
+test("SAFETY: bodies land only under $STATE/kb/fetched; <dir> holds fetched.json with no body text", { tags: ["integration"] }, async () => {
   const repo = tmp("kbf-repo-");
   const repoBefore = JSON.stringify(snapshot(repo));
   const r = await run([`${base}/page`, `${base}/md`]);
@@ -355,7 +355,7 @@ test("SAFETY: bodies land only under $STATE/kb/fetched; <dir> holds fetched.json
   assert.ok(files.some((f) => readFileSync(path.join(r.state, "kb", "fetched", f), "utf8").includes(BODY_MARKER)));
 });
 
-test("SAFETY: a store inside <dir>, or <dir> inside the store, is refused before any byte is written", async () => {
+test("SAFETY: a store inside <dir>, or <dir> inside the store, is refused before any byte is written", { tags: ["integration"] }, async () => {
   const dir = tmp("kbf-dir-");
   const before = JSON.stringify(snapshot(dir));
   const inside = await run([`${base}/page`], { dir, state: path.join(dir, "state") });
@@ -368,7 +368,7 @@ test("SAFETY: a store inside <dir>, or <dir> inside the store, is refused before
   assert.equal(JSON.stringify(snapshot(state)), JSON.stringify({}), "the refused run wrote something into the store");
 });
 
-test("SAFETY: a store inside a git work tree is refused, and nothing is written", async () => {
+test("SAFETY: a store inside a git work tree is refused, and nothing is written", { tags: ["integration"] }, async () => {
   const repo = tmp("kbf-repo-");
   mkdirSync(path.join(repo, ".git"));
   const before = JSON.stringify(snapshot(repo));
@@ -379,7 +379,7 @@ test("SAFETY: a store inside a git work tree is refused, and nothing is written"
   assert.equal(JSON.stringify(snapshot(repo)), before);
 });
 
-test("an unreadable existing fetched.json stops the run rather than being overwritten", async () => {
+test("an unreadable existing fetched.json stops the run rather than being overwritten", { tags: ["integration"] }, async () => {
   const dir = path.join(tmp(), "review");
   mkdirSync(dir);
   writeFileSync(path.join(dir, "fetched.json"), "{not json");
@@ -389,7 +389,7 @@ test("an unreadable existing fetched.json stops the run rather than being overwr
   assert.equal(readFileSync(path.join(dir, "fetched.json"), "utf8"), "{not json");
 });
 
-test("the contact comes from PROPAGATE_KB_CONTACT, else integrations.kbContact, and is the address Unpaywall is asked with", async () => {
+test("the contact comes from PROPAGATE_KB_CONTACT, else integrations.kbContact, and is the address Unpaywall is asked with", { tags: ["integration"] }, async () => {
   const seen = [];
   const fetchImpl = (u, init) => { seen.push(String(u)); return fetch(String(u).replace(/^https?:\/\/doi\.org/, base), init); };
   const saved = process.env.PROPAGATE_KB_CONTACT;

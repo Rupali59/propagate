@@ -46,7 +46,7 @@ const fixtureMap = () => ({
 
 // ---- the committed map -----------------------------------------------------------
 
-test(MAP_MEMBERSHIP_TEST, (t) => {
+test(MAP_MEMBERSHIP_TEST, { tags: ["integration"] }, (t) => {
   const onDisk = listTestFiles();
   const inMap = Object.keys(map.tests);
   assert.deepEqual(
@@ -57,7 +57,7 @@ test(MAP_MEMBERSHIP_TEST, (t) => {
   assert.deepEqual(inMap.filter((f) => !existsSync(path.join(REPO, f))), [], "map names test file(s) that no longer exist");
 });
 
-test("map entries are well formed and their sizes match the files' @size headers", () => {
+test("map entries are well formed and their sizes match the files' @size headers", { tags: ["integration"] }, () => {
   const bad = [];
   for (const [t, e] of Object.entries(map.tests)) {
     if (!Array.isArray(e.deps) || !e.deps.includes(t)) bad.push(`${t}: deps must list the test itself`);
@@ -67,7 +67,7 @@ test("map entries are well formed and their sizes match the files' @size headers
   assert.deepEqual(bad, []);
 });
 
-test("committed map: every key and every dep names a path that exists (floor: the map is not empty)", () => {
+test("committed map: every key and every dep names a path that exists (floor: the map is not empty)", { tags: ["integration"] }, () => {
   const keys = Object.keys(map.tests);
   assert.ok(keys.length >= 100, `only ${keys.length} keys in tests/impact-map.json — the walk has gone blind, it has not found a clean map`);
   const missing = [];
@@ -95,7 +95,7 @@ function recordingDir(repo, rows) {
   return { dir, owner };
 }
 
-test("readRecordings: a renamed test file does not survive as a dep, and probes that found nothing are dropped", () => {
+test("readRecordings: a renamed test file does not survive as a dep, and probes that found nothing are dropped", { tags: ["integration"] }, () => {
   const repo = mkdtempSync(path.join(os.tmpdir(), "testimpact-repo-"));
   for (const f of ["tests/a.test.mjs", "tests/new-name.test.mjs", "lib/a.mjs"]) {
     mkdirSync(path.dirname(path.join(repo, f)), { recursive: true });
@@ -119,7 +119,7 @@ test("readRecordings: a renamed test file does not survive as a dep, and probes 
   assert.ok(!deps.includes("tests/old-name.test.mjs"), "the old name of a renamed test file is still a dep");
 });
 
-test("floors: the static graph and the recorded graph have not gone blind", (t) => {
+test("floors: the static graph and the recorded graph have not gone blind", { tags: ["integration"] }, (t) => {
   // Measured 2026-10-17: 188 of 246 files import repo code, and 84 start a process that
   // the recorder attributed to them. The plan expected >=200 and >=100 (it counted files
   // that MENTION cli.mjs, not files whose spawned process was recorded); these floors sit
@@ -160,7 +160,7 @@ function recorded(nodeArgs, extraEnv = {}) {
   return { r, procs, dir };
 }
 
-test("recorder attributes a spawned child to the test file, and flags a cleared env", () => {
+test("recorder attributes a spawned child to the test file, and flags a cleared env", { tags: ["integration"] }, () => {
   const { r, procs } = recorded(["--test", FIXTURE]);
   assert.equal(r.status, 0, `fixture run failed:\n${r.stdout}\n${r.stderr}`);
   const owned = procs.filter((p) => p.head.o === FIXTURE);
@@ -171,7 +171,7 @@ test("recorder attributes a spawned child to the test file, and flags a cleared 
   assert.equal(procs.filter((p) => !p.head.o).length, 0, "a process was recorded with no owner");
 });
 
-test("recorder: silent, writes only its own file, and is a no-op without TESTIMPACT_DIR", () => {
+test("recorder: silent, writes only its own file, and is a no-op without TESTIMPACT_DIR", { tags: ["integration"] }, () => {
   const { r, procs, dir } = recorded(["-e", 'require("node:fs").readFileSync("VERSION")']);
   assert.equal(r.stdout, "", "recorder wrote to stdout");
   assert.equal(r.stderr, "", "recorder wrote to stderr");
@@ -190,7 +190,7 @@ test("recorder: silent, writes only its own file, and is a no-op without TESTIMP
 
 // ---- selection logic, on fixture maps ----------------------------------------------
 
-test("affected: a missing, empty or unreadable map falls back to the full suite, with a reason", () => {
+test("affected: a missing, empty or unreadable map falls back to the full suite, with a reason", { tags: ["integration"] }, () => {
   for (const m of [null, undefined, {}, { tests: {} }, { tests: "x" }]) {
     const s = selectTests({ map: m, changed: ["lib/a.mjs"] });
     assert.equal(s.mode, "full");
@@ -198,25 +198,25 @@ test("affected: a missing, empty or unreadable map falls back to the full suite,
   }
 });
 
-test("affected: a map recorded on a non-ancestor commit falls back", () => {
+test("affected: a map recorded on a non-ancestor commit falls back", { tags: ["integration"] }, () => {
   const s = selectTests({ map: fixtureMap(), changed: ["lib/a.mjs"], ancestor: false });
   assert.equal(s.mode, "full");
   assert.match(s.reason, /not an ancestor/);
 });
 
-test("affected: a changed file the map does not know falls back, naming the file", () => {
+test("affected: a changed file the map does not know falls back, naming the file", { tags: ["integration"] }, () => {
   const s = selectTests({ map: fixtureMap(), changed: ["lib/a.mjs", "lib/brand-new.mjs"] });
   assert.equal(s.mode, "full");
   assert.match(s.reason, /lib\/brand-new\.mjs is unknown to the map/);
 });
 
-test("affected: a changed test file that is not in the map falls back", () => {
+test("affected: a changed test file that is not in the map falls back", { tags: ["integration"] }, () => {
   const s = selectTests({ map: fixtureMap(), changed: ["tests/unit/test-impact.test.mjs"] });
   assert.equal(s.mode, "full");
   assert.match(s.reason, /not in the map/);
 });
 
-test("affected: a known file selects exactly its dependents, each with the dep that pulled it in", () => {
+test("affected: a known file selects exactly its dependents, each with the dep that pulled it in", { tags: ["integration"] }, () => {
   const s = selectTests({ map: fixtureMap(), changed: ["lib/shared.mjs"] });
   assert.equal(s.mode, "subset");
   const names = s.selected.map((x) => x.test);
@@ -228,14 +228,14 @@ test("affected: a known file selects exactly its dependents, each with the dep t
   assert.ok(!names.includes("tests/unit/d.test.mjs"), "an unrelated test was selected");
 });
 
-test("affected: directory listings and recursive trees match files beneath them", () => {
+test("affected: directory listings and recursive trees match files beneath them", { tags: ["integration"] }, () => {
   const css = selectTests({ map: fixtureMap(), changed: ["cli/ui/css/new.css"] });
   assert.ok(css.selected.some((x) => x.test === "tests/unit/b.test.mjs" && /dir listing/.test(x.why)));
   const doc = selectTests({ map: fixtureMap(), changed: ["docs/anything/deep.md"] });
   assert.ok(doc.selected.some((x) => x.test === "tests/unit/e.test.mjs" && /tree docs\/\*\*/.test(x.why)));
 });
 
-test("affected: partial tests run on any source change; large tests are skipped visibly", () => {
+test("affected: partial tests run on any source change; large tests are skipped visibly", { tags: ["integration"] }, () => {
   const s = selectTests({ map: fixtureMap(), changed: ["lib/a.mjs"] });
   assert.ok(s.selected.some((x) => x.test === "tests/cli/clean.test.mjs" && /cleared env/.test(x.why)));
   assert.deepEqual(s.skippedLarge.map((x) => x.test), ["tests/cli/big.test.mjs"]);
@@ -244,14 +244,14 @@ test("affected: partial tests run on any source change; large tests are skipped 
   assert.ok(withLarge.selected.some((x) => x.test === "tests/cli/big.test.mjs"));
 });
 
-test("affected: an exempt path no test reads is skipped, not a fallback; --all always falls back", () => {
+test("affected: an exempt path no test reads is skipped, not a fallback; --all always falls back", { tags: ["integration"] }, () => {
   const s = selectTests({ map: fixtureMap(), changed: ["propagation/state/workspace/STATE.md", "lib/d.mjs"] });
   assert.equal(s.mode, "subset");
   assert.deepEqual(s.exempt, ["propagation/state/workspace/STATE.md"]);
   assert.equal(selectTests({ map: fixtureMap(), changed: ["lib/d.mjs"], all: true }).mode, "full");
 });
 
-test("affected: a file that most tests depend on is the full suite, not a 'subset'", () => {
+test("affected: a file that most tests depend on is the full suite, not a 'subset'", { tags: ["integration"] }, () => {
   const m = fixtureMap();
   for (const e of Object.values(m.tests)) e.deps.push("package.json");
   const s = selectTests({ map: m, changed: ["package.json"] });
@@ -259,7 +259,7 @@ test("affected: a file that most tests depend on is the full suite, not a 'subse
   assert.match(s.reason, /8 of 8 tests/);
 });
 
-test("affected CLI: an empty map file produces the full-suite message and runs nothing under --list", () => {
+test("affected CLI: an empty map file produces the full-suite message and runs nothing under --list", { tags: ["integration"] }, () => {
   const dir = mkdtempSync(path.join(os.tmpdir(), "testimpact-map-"));
   const file = path.join(dir, "empty.json");
   writeFileSync(file, "{}");
@@ -283,7 +283,7 @@ test("affected CLI: an empty map file produces the full-suite message and runs n
 // map.mjs read the second header as a row with no path and crashed, so the gate refreshed no map.
 // Built as a literal on purpose: a fixture that went through record.mjs would no longer produce the
 // merged file this test exists for.
-test("readRecordings: two processes in one recording file are read as two processes, never a crash", () => {
+test("readRecordings: two processes in one recording file are read as two processes, never a crash", { tags: ["integration"] }, () => {
   const dir = mkdtempSync(path.join(os.tmpdir(), "impact-merged-"));
   writeFileSync(path.join(dir, "4242.jsonl"), [
     JSON.stringify({ o: "tests/unit/a.test.mjs", pid: 4242, test: true, ms: 10 }),
@@ -304,7 +304,7 @@ test("readRecordings: two processes in one recording file are read as two proces
 // .npmrc with no owner. Recorded, they made the committed map carry 4 "unattributed" processes and the
 // floors test above went red on main. An unowned npm is harness and must leave no record; the same npm
 // started BY a test (owner inherited) must still be recorded, or a test that runs npm loses its deps.
-test("recorder: an unowned npm process leaves no record, an owned one still does", () => {
+test("recorder: an unowned npm process leaves no record, an owned one still does", { tags: ["integration"] }, () => {
   const dir = mkdtempSync(path.join(os.tmpdir(), "impact-npm-"));
   const fakeNpm = path.join(dir, "npm-cli.js");
   writeFileSync(fakeNpm, `require("fs").readFileSync(${JSON.stringify(path.join(REPO, "package.json"))});\n`);

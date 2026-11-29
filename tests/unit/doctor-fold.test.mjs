@@ -13,7 +13,7 @@ import { foldDoctorLines } from "../../lib/report/doctor/fold.mjs";
 
 const body = (folded) => folded.slice(1); // drop the "showing folded view" notice
 
-test("a fail line is kept verbatim, never folded or counted away", () => {
+test("a fail line is kept verbatim, never folded or counted away", { tags: ["unit"] }, () => {
   const lines = [
     "\n# Delivery",
     "  ✗ propagate/propagate  serving 0.15.28, source is 0.19.0",
@@ -25,7 +25,7 @@ test("a fail line is kept verbatim, never folded or counted away", () => {
   assert.ok(out.includes("  ✗ second failure  with its own detail"));
 });
 
-test("inconclusive (?) and unknown-kind (?!) lines are kept verbatim", () => {
+test("inconclusive (?) and unknown-kind (?!) lines are kept verbatim", { tags: ["unit"] }, () => {
   const lines = [
     "# Discovery",
     "  ? census conforms  the census is empty, nothing was examined",
@@ -37,7 +37,7 @@ test("inconclusive (?) and unknown-kind (?!) lines are kept verbatim", () => {
   assert.ok(out.includes('  ?! mystery  (unrendered entry kind "x")'));
 });
 
-test("three warnings with one label fold to one line with x3 and the first detail", () => {
+test("three warnings with one label fold to one line with x3 and the first detail", { tags: ["unit"] }, () => {
   const lines = [
     "# Refs",
     "  ! ref registry finding  alpha.md is stale",
@@ -51,13 +51,13 @@ test("three warnings with one label fold to one line with x3 and the first detai
   assert.ok(!out.join("\n").includes("beta.md"));
 });
 
-test("a lone warning stays verbatim", () => {
+test("a lone warning stays verbatim", { tags: ["unit"] }, () => {
   const lines = ["# State", "  ! state.json.bak exists  no .bak yet"];
   const out = body(foldDoctorLines(lines));
   assert.deepEqual(out, ["# State", "  ! state.json.bak exists  no .bak yet"]);
 });
 
-test("different warning labels in one section stay separate groups", () => {
+test("different warning labels in one section stay separate groups", { tags: ["unit"] }, () => {
   const lines = [
     "# Mixed",
     "  ! a label  one",
@@ -72,7 +72,7 @@ test("different warning labels in one section stay separate groups", () => {
   ]);
 });
 
-test("pass, info and note lines become one count line under the header", () => {
+test("pass, info and note lines become one count line under the header", { tags: ["unit"] }, () => {
   const lines = [
     "# Backlog",
     "  ✓ one",
@@ -84,24 +84,24 @@ test("pass, info and note lines become one count line under the header", () => {
   assert.deepEqual(out, ["# Backlog", "  · 2 ok · 2 info (doctor --full)"]);
 });
 
-test("a count of zero is omitted from the count line", () => {
+test("a count of zero is omitted from the count line", { tags: ["unit"] }, () => {
   const out = body(foldDoctorLines(["# S", "  ✓ only ok"]));
   assert.deepEqual(out, ["# S", "  · 1 ok (doctor --full)"]);
 });
 
-test("a line the classifier cannot place is kept", () => {
+test("a line the classifier cannot place is kept", { tags: ["unit"] }, () => {
   const lines = ["# S", "  ✓ fine", "stray unindented output from somewhere"];
   const out = body(foldDoctorLines(lines));
   assert.ok(out.includes("stray unindented output from somewhere"));
 });
 
-test("the verdict line passes through untouched", () => {
+test("the verdict line passes through untouched", { tags: ["unit"] }, () => {
   const lines = ["# S", "  ✓ fine", "", "doctor: 2 problems found"];
   const out = foldDoctorLines(lines);
   assert.equal(out[out.length - 1], "doctor: 2 problems found");
 });
 
-test("the notice line states the folded and full counts, both derived", () => {
+test("the notice line states the folded and full counts, both derived", { tags: ["unit"] }, () => {
   const lines = [
     "\n# S",
     "  ! w  a",
@@ -118,7 +118,7 @@ test("the notice line states the folded and full counts, both derived", () => {
   assert.equal(out[0], `showing folded view: ${out.length} lines of 8 (doctor --full for all)`);
 });
 
-test("sections are kept in order and every header survives", () => {
+test("sections are kept in order and every header survives", { tags: ["unit"] }, () => {
   const lines = ["# A", "  ✓ a", "\n# B", "  ✓ b", "\n# C", "  ✓ c"];
   const out = foldDoctorLines(lines).filter((l) => l.startsWith("# "));
   assert.deepEqual(out, ["# A", "# B", "# C"]);

@@ -65,7 +65,7 @@ function cleanup(h) {
   }
 }
 
-test("make-public --check refuses when a depth-1 directory is unmapped and unallowed", () => {
+test("make-public --check refuses when a depth-1 directory is unmapped and unallowed", { tags: ["integration"] }, () => {
   const h = harness(["Some New Client", "Motherboard"], {
     names: { "Some New Client": "workspace-a" },
     // "Motherboard" deliberately left out of both names and allow.
@@ -85,7 +85,7 @@ test("make-public --check refuses when a depth-1 directory is unmapped and unall
   }
 });
 
-test("make-public --check passes once the previously-unmapped directory is added to allow", () => {
+test("make-public --check passes once the previously-unmapped directory is added to allow", { tags: ["integration"] }, () => {
   const h = harness(["Some New Client", "Motherboard"], {
     names: { "Some New Client": "workspace-a" },
     allow: ["Motherboard"],
@@ -98,7 +98,7 @@ test("make-public --check passes once the previously-unmapped directory is added
   }
 });
 
-test("make-public --check passes when the unmapped directory is added to names instead", () => {
+test("make-public --check passes when the unmapped directory is added to names instead", { tags: ["integration"] }, () => {
   const h = harness(["Some New Client", "Motherboard"], {
     names: { "Some New Client": "workspace-a", Motherboard: "platform-core" },
     allow: [],
@@ -111,7 +111,7 @@ test("make-public --check passes when the unmapped directory is added to names i
   }
 });
 
-test("backward compatibility: a flat {name: alias} map is treated as names with an empty allow", () => {
+test("backward compatibility: a flat {name: alias} map is treated as names with an empty allow", { tags: ["integration"] }, () => {
   // No "names"/"allow" keys at all -- the shape every existing identity-map.json uses today.
   const h = harness(["Vipin Kaushik"], {
     "Vipin Kaushik": "workspace-a",
@@ -128,7 +128,7 @@ test("backward compatibility: a flat {name: alias} map is treated as names with 
   }
 });
 
-test("backward compatibility: a flat legacy map still refuses on a directory it does not cover", () => {
+test("backward compatibility: a flat legacy map still refuses on a directory it does not cover", { tags: ["integration"] }, () => {
   const h = harness(["Vipin Kaushik", "Unmapped Client"], {
     "Vipin Kaushik": "workspace-a",
   });

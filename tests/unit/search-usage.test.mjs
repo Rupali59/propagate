@@ -74,7 +74,7 @@ async function withProjectsDir(dir, fn) {
   }
 }
 
-test("counts calls per source, WebSearch split by mode", () => {
+test("counts calls per source, WebSearch split by mode", { tags: ["integration"] }, () => {
   const r = run({
     "p-a/s1.jsonl": [
       ...call("WebSearch", { query: "alpha", mode: "standard" }),
@@ -106,7 +106,7 @@ test("counts calls per source, WebSearch split by mode", () => {
   assert.equal(c("scholar"), 1);
 });
 
-test("subagent transcripts are read, and a tool_use id seen twice counts once", () => {
+test("subagent transcripts are read, and a tool_use id seen twice counts once", { tags: ["integration"] }, () => {
   const u = use("WebFetch", { url: "https://example.com/z" });
   const r = run({
     "p-a/s1/subagents/agent-1.jsonl": [u.rec, result(u.id, "page")],
@@ -116,7 +116,7 @@ test("subagent transcripts are read, and a tool_use id seen twice counts once", 
   assert.ok(r.transcripts.subagent >= 1);
 });
 
-test("is_error is counted separately from words in results: a 429 inside a Read or grep result is not a failure", () => {
+test("is_error is counted separately from words in results: a 429 inside a Read or grep result is not a failure", { tags: ["integration"] }, () => {
   const r = run({
     "p-a/s1.jsonl": [
       ...call("Read", { file_path: "/x" }, "line says HTTP 429 Too Many Requests"),
@@ -133,7 +133,7 @@ test("is_error is counted separately from words in results: a 429 inside a Read 
   assert.deepEqual(r.sources.webfetch.failures, { is_error: 3, not_found: 1, rate_limited: 2, timeout: 1, dns: 1 });
 });
 
-test("ToolSearch loads are attributed to the source they name", () => {
+test("ToolSearch loads are attributed to the source they name", { tags: ["integration"] }, () => {
   const r = run({
     "p-a/s1.jsonl": [
       ...call("ToolSearch", { query: "select:WebSearch,WebFetch", max_results: 2 }),
@@ -149,7 +149,7 @@ test("ToolSearch loads are attributed to the source they name", () => {
   assert.equal(r.toolsearch.total, 4);
 });
 
-test("WebSearch topic buckets and the exact-repeat rate", () => {
+test("WebSearch topic buckets and the exact-repeat rate", { tags: ["integration"] }, () => {
   const r = run({
     "p-a/s1.jsonl": [
       ...call("WebSearch", { query: "Next.js app router docs api reference" }),
@@ -167,7 +167,7 @@ test("WebSearch topic buckets and the exact-repeat rate", () => {
   assert.equal(sum, 4, "every search lands in exactly one bucket");
 });
 
-test("--since / --until bound calls by their own timestamp; --project filters by directory", () => {
+test("--since / --until bound calls by their own timestamp; --project filters by directory", { tags: ["integration"] }, () => {
   const files = {
     "p-keep/s1.jsonl": [
       ...call("WebFetch", { url: "https://e.com/1" }, "ok", { ts: "2026-10-01T00:00:00.000Z" }),
@@ -180,7 +180,7 @@ test("--since / --until bound calls by their own timestamp; --project filters by
   assert.equal(run(files, { since: "2026-10-01", until: "2026-11-13", project: "keep" }).sources.webfetch.calls, 1);
 });
 
-test("floor: under the minimum transcripts, the scan has gone blind (exit 2), never a clean zero", async () => {
+test("floor: under the minimum transcripts, the scan has gone blind (exit 2), never a clean zero", { tags: ["integration"] }, async () => {
   const dir = tree({ "p-a/s1.jsonl": call("WebFetch", { url: "https://e.com/1" }) });
   try {
     await withProjectsDir(dir, async () => {
@@ -195,7 +195,7 @@ test("floor: under the minimum transcripts, the scan has gone blind (exit 2), ne
   }
 });
 
-test("a missing projects directory is blind too, not zero", async () => {
+test("a missing projects directory is blind too, not zero", { tags: ["integration"] }, async () => {
   await withProjectsDir(path.join(os.tmpdir(), "su-does-not-exist-" + process.pid), async () => {
     const err = [];
     assert.equal(await searchUsageCmd([], { out() {}, err: (s) => err.push(s) }), 2);
@@ -203,7 +203,7 @@ test("a missing projects directory is blind too, not zero", async () => {
   });
 });
 
-test("read-only: the transcript tree is byte-identical before and after, across every flag", async () => {
+test("read-only: the transcript tree is byte-identical before and after, across every flag", { tags: ["integration"] }, async () => {
   const dir = tree(pad({ "p-a/s1.jsonl": [...call("WebSearch", { query: "q" }), ...call("WebFetch", { url: "https://e.com" })] }));
   try {
     await withProjectsDir(dir, async () => {
@@ -218,7 +218,7 @@ test("read-only: the transcript tree is byte-identical before and after, across 
   }
 });
 
-test("registered: in the command table, and cli.mjs dispatches it end to end", () => {
+test("registered: in the command table, and cli.mjs dispatches it end to end", { tags: ["integration"] }, () => {
   assert.ok(COMMANDS["search-usage"], "search-usage is missing from lib/core/commands.mjs");
   const dir = tree(pad({ "p-a/s1.jsonl": call("WebFetch", { url: "https://e.com" }) }));
   try {

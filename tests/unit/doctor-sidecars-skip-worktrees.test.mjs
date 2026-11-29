@@ -38,7 +38,7 @@ async function fixture() {
   };
 }
 
-test("findSidecars returns the canonical sidecars and none inside a worktree", async () => {
+test("findSidecars returns the canonical sidecars and none inside a worktree", { tags: ["component"] }, async () => {
   const { root, canonical, worktrees } = await fixture();
   try {
     const found = (await findSidecars(root)).sort();

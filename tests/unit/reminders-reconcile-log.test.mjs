@@ -18,7 +18,7 @@ async function freshDir() {
 }
 const cleanup = (d) => rm(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
 
-test("readReconcileLog on an absent file returns an empty result, never throws", async () => {
+test("readReconcileLog on an absent file returns an empty result, never throws", { tags: ["unit"] }, async () => {
   const d = await freshDir();
   try {
     const { rows, malformed } = await readReconcileLog(d);
@@ -29,7 +29,7 @@ test("readReconcileLog on an absent file returns an empty result, never throws",
   }
 });
 
-test("appendReconcileEvent + readReconcileLog round-trip, append-only across two calls", async () => {
+test("appendReconcileEvent + readReconcileLog round-trip, append-only across two calls", { tags: ["unit"] }, async () => {
   const d = await freshDir();
   try {
     await appendReconcileEvent({ ts: "2026-09-25T00:00:00.000Z", rows: [{ a: 1 }] }, d);
@@ -44,7 +44,7 @@ test("appendReconcileEvent + readReconcileLog round-trip, append-only across two
   }
 });
 
-test("a malformed line is counted, never thrown away silently (rule:discernment-checks §2)", async () => {
+test("a malformed line is counted, never thrown away silently (rule:discernment-checks §2)", { tags: ["unit"] }, async () => {
   const d = await freshDir();
   try {
     await mkdir(path.dirname(reconcileLogPath(d)), { recursive: true });
@@ -57,7 +57,7 @@ test("a malformed line is counted, never thrown away silently (rule:discernment-
   }
 });
 
-test("blank lines are skipped, not counted as malformed", async () => {
+test("blank lines are skipped, not counted as malformed", { tags: ["unit"] }, async () => {
   const d = await freshDir();
   try {
     await mkdir(path.dirname(reconcileLogPath(d)), { recursive: true });

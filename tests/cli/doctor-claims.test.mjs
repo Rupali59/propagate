@@ -66,7 +66,7 @@ function runDoctor(root) {
   });
 }
 
-test("doctor renders a Claims section", async () => {
+test("doctor renders a Claims section", { tags: ["integration"] }, async () => {
   const root = await makeEmptyWorkspace();
   try {
     const out = strip(runDoctor(root).stdout + runDoctor(root).stderr);
@@ -76,7 +76,7 @@ test("doctor renders a Claims section", async () => {
   }
 });
 
-test("an empty corpus says so — an empty scan is not a clean one", async () => {
+test("an empty corpus says so — an empty scan is not a clean one", { tags: ["integration"] }, async () => {
   const root = await makeEmptyWorkspace();
   try {
     const r = runDoctor(root);
@@ -91,7 +91,7 @@ test("an empty corpus says so — an empty scan is not a clean one", async () =>
   }
 });
 
-test("doctor never says `0 findings` for claims — that is the string this lane exists to avoid", async () => {
+test("doctor never says `0 findings` for claims — that is the string this lane exists to avoid", { tags: ["integration"] }, async () => {
   const root = await makeEmptyWorkspace();
   try {
     const r = runDoctor(root);
@@ -108,7 +108,7 @@ test("doctor never says `0 findings` for claims — that is the string this lane
   }
 });
 
-test("a thrown reader is attributable, never silence", async () => {
+test("a thrown reader is attributable, never silence", { tags: ["integration"] }, async () => {
   // A sidecar that parses but whose declared source cannot be read must still
   // produce a Claims line. The failure mode being pinned is a `catch` that
   // swallows and prints nothing, leaving the section absent — which reads as
@@ -134,7 +134,7 @@ test("a thrown reader is attributable, never silence", async () => {
   }
 });
 
-test("doctor warns when blocks are unanswerable — the branch that means the machinery failed", async () => {
+test("doctor warns when blocks are unanswerable — the branch that means the machinery failed", { tags: ["integration"] }, async () => {
   // The actionable line in the Claims section is `unanswerable > 0`: a caller
   // tried to judge and could not. Everything else is informational. Found
   // untested by the ship testing specialist, which reproduced the branch by

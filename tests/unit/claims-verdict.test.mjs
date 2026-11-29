@@ -52,7 +52,7 @@ function runVerdict(stateDir, stdin, args = []) {
 
 const ok = () => ({ file: "/tmp/doc.md", block_sha: sha("block"), kind: "policy", against: sha("fact"), finding: "unrelated" });
 
-test("WITHOUT --apply the claim store is byte-identical — the preview writes nothing", async () => {
+test("WITHOUT --apply the claim store is byte-identical — the preview writes nothing", { tags: ["integration"] }, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "verdict-dry-"));
   const before = await storeSnapshot(dir);
   const r = runVerdict(dir, JSON.stringify([ok()]));
@@ -60,7 +60,7 @@ test("WITHOUT --apply the claim store is byte-identical — the preview writes n
   assert.equal(await storeSnapshot(dir), before, "a run without --apply must not touch the store");
 });
 
-test("--apply writes, and the store changes — proving the dry-run test above measures something", async () => {
+test("--apply writes, and the store changes — proving the dry-run test above measures something", { tags: ["integration"] }, async () => {
   // Without this, the assertion above would also pass on a command that can
   // never write at all. A check that cannot fail is worse than no check.
   const dir = await mkdtemp(path.join(tmpdir(), "verdict-apply-"));
@@ -70,7 +70,7 @@ test("--apply writes, and the store changes — proving the dry-run test above m
   assert.notEqual(await storeSnapshot(dir), before, "--apply must actually write");
 });
 
-test("one bad row refuses the WHOLE batch — an append-only store cannot be half-written", async () => {
+test("one bad row refuses the WHOLE batch — an append-only store cannot be half-written", { tags: ["integration"] }, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "verdict-atomic-"));
   const before = await storeSnapshot(dir);
   const r = runVerdict(dir, JSON.stringify([ok(), { ...ok(), block_sha: "nothex" }]), ["--apply"]);
@@ -78,7 +78,7 @@ test("one bad row refuses the WHOLE batch — an append-only store cannot be hal
   assert.equal(await storeSnapshot(dir), before, "the VALID row must not have been written either");
 });
 
-test("`finding` without `against` is refused — a half-recorded judgement reads as a whole one", async () => {
+test("`finding` without `against` is refused — a half-recorded judgement reads as a whole one", { tags: ["integration"] }, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "verdict-half-"));
   const v = ok(); delete v.against;
   const r = runVerdict(dir, JSON.stringify([v]), ["--apply"]);
@@ -86,14 +86,14 @@ test("`finding` without `against` is refused — a half-recorded judgement reads
   assert.match(r.stdout + r.stderr, /without "against"|"finding" without/);
 });
 
-test("unparseable stdin names the line, it does not die with a bare parse error", async () => {
+test("unparseable stdin names the line, it does not die with a bare parse error", { tags: ["integration"] }, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "verdict-parse-"));
   const r = runVerdict(dir, '{"file":"a"}\nnot json at all\n', ["--apply"]);
   assert.equal(r.status, 2);
   assert.match(r.stdout + r.stderr, /line 2/, "the failure must say WHICH line, not just that parsing failed");
 });
 
-test("unpairedSha is stable across line moves but re-opens when the rule text changes", () => {
+test("unpairedSha is stable across line moves but re-opens when the rule text changes", { tags: ["integration"] }, () => {
   // The identity deliberately excludes the line number: "this corpus entry is
   // not a restatement" does not stop being true because a paragraph was
   // inserted above it. It DOES include the rule's fact hash, so editing the
@@ -112,14 +112,14 @@ test("unpairedSha is stable across line moves but re-opens when the rule text ch
   );
 });
 
-test("unpairedSha yields a valid block_sha — 64 lowercase hex, so a verdict can key to it", () => {
+test("unpairedSha yields a valid block_sha — 64 lowercase hex, so a verdict can key to it", { tags: ["integration"] }, () => {
   // The whole point: an unpaired entry must be recordable through the SAME
   // schema, without fabricating a field to fit it.
   const s = unpairedSha({ rule: "r", file: "/tmp/f.md", line: 1 }, { sha: sha("x") });
   assert.match(s, /^[0-9a-f]{64}$/);
 });
 
-test("a fact-less unpaired entry still gets an identity, distinct from a fact-bearing one", async () => {
+test("a fact-less unpaired entry still gets an identity, distinct from a fact-bearing one", { tags: ["integration"] }, async () => {
   // Rule missing or unreadable: there is no fact to judge against. That entry
   // is still identifiable, and must not collide with the same file judged
   // against a real rule.

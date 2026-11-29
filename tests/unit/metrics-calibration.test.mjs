@@ -51,20 +51,20 @@ const CLEAN = Object.freeze({
 
 const fires = (metrics, key) => evaluateExpectations(metrics).filter((v) => v.key === key);
 
-test("the clean record violates nothing — without this the failing cases prove nothing", () => {
+test("the clean record violates nothing — without this the failing cases prove nothing", { tags: ["unit"] }, () => {
   // The negative control for every test below. If CLEAN itself violated something,
   // a `fires` result would not be attributable to the key under test.
   assert.deepEqual(evaluateExpectations(CLEAN), [], "the base record must be clean");
 });
 
-test("ledger.malformed == 0 fires on the first malformed line", () => {
+test("ledger.malformed == 0 fires on the first malformed line", { tags: ["unit"] }, () => {
   // 0 on all 1,092 records since 2026-08-13. readLedger SKIPS a malformed line
   // silently, so without this expectation the first one is invisible.
   assert.equal(fires({ ...CLEAN, "ledger.malformed": 1 }, "ledger.malformed").length, 1);
   assert.equal(fires(CLEAN, "ledger.malformed").length, 0);
 });
 
-test("doctor.duration_ms asserts the PATHOLOGY, not the design's p95 < 5s target", () => {
+test("doctor.duration_ms asserts the PATHOLOGY, not the design's p95 < 5s target", { tags: ["unit"] }, () => {
   // The decision this test exists to pin. OBSERVABILITY §1 wants p95 < 5s; measured
   // over 1,092 runs, 95.8% exceed 5s (p50 27s, p95 115s). An expectation at 5s would
   // be red on essentially every run, and a permanently-red doctor gets ignored.
@@ -89,7 +89,7 @@ test("doctor.duration_ms asserts the PATHOLOGY, not the design's p95 < 5s target
   assert.match(exp.basis, /95\.8%/, "the basis must record why the design target was not used");
 });
 
-test("sidecars.problems is a RATCHET at the observed max, not an equality", () => {
+test("sidecars.problems is a RATCHET at the observed max, not an equality", { tags: ["unit"] }, () => {
   // 45 of 1,092 runs are non-zero, max 2. An equality would fail on a known and
   // accepted condition and become noise.
   assert.equal(fires({ ...CLEAN, "sidecars.problems": 2 }, "sidecars.problems").length, 0,
@@ -99,7 +99,7 @@ test("sidecars.problems is a RATCHET at the observed max, not an equality", () =
   assert.match(EXPECTATIONS.find((e) => e.key === "sidecars.problems").describe, /ratchet/);
 });
 
-test("sidecars.loaded is NOT calibrated — a flat floor broke every small install", () => {
+test("sidecars.loaded is NOT calibrated — a flat floor broke every small install", { tags: ["unit"] }, () => {
   // A `>= 40` floor was derived from this machine's last 100 runs (47-53) and shipped
   // for about ten minutes. It broke 11 tests: a fixture workspace loads ONE sidecar,
   // and by the same arithmetic it would fail `doctor` on any real install smaller
@@ -120,7 +120,7 @@ test("sidecars.loaded is NOT calibrated — a flat floor broke every small insta
   assert.match(u.reason, /1 sidecar|\*\*1\*\*/, "and record what actually broke");
 });
 
-test("every new expectation carries a basis naming its derivation, never a bare number", () => {
+test("every new expectation carries a basis naming its derivation, never a bare number", { tags: ["unit"] }, () => {
   // G3/G16: an invented threshold is worse than none. The basis is what makes the
   // number auditable a month from now, and it is the difference between calibration
   // and guessing.
@@ -132,7 +132,7 @@ test("every new expectation carries a basis naming its derivation, never a bare 
   }
 });
 
-test("the remaining UNCALIBRATED entries say why they are NOT waiting on history", () => {
+test("the remaining UNCALIBRATED entries say why they are NOT waiting on history", { tags: ["unit"] }, () => {
   // The list's value is the distinction. "Needs more data" and "a per-run gate is the
   // wrong instrument" and "the subject was deleted" are three different facts, and
   // only the first is a matter of time.
@@ -161,7 +161,7 @@ test("the remaining UNCALIBRATED entries say why they are NOT waiting on history
   }
 });
 
-test("no metric is both asserted and exempt", () => {
+test("no metric is both asserted and exempt", { tags: ["unit"] }, () => {
   const asserted = new Set(EXPECTATIONS.map((e) => e.key));
   for (const u of UNCALIBRATED) {
     assert.ok(!asserted.has(u.key), `${u.key} appears in both EXPECTATIONS and UNCALIBRATED`);
@@ -170,7 +170,7 @@ test("no metric is both asserted and exempt", () => {
 
 // ── retirement (N115) ───────────────────────────────────────────────────────
 
-test("a DECLARED retirement is not reported as a vanished signal", () => {
+test("a DECLARED retirement is not reported as a vanished signal", { tags: ["unit"] }, () => {
   // `detectVanishedKeys` is right to report a key that stops being emitted — R6's
   // silent absence. But it cannot tell a broken collector from a deliberate removal,
   // and without the distinction a retirement prints a doctor failure and the next
@@ -181,7 +181,7 @@ test("a DECLARED retirement is not reported as a vanished signal", () => {
     "a real vanish still must");
 });
 
-test("every retirement carries a DATE and a reason, not just a key", () => {
+test("every retirement carries a DATE and a reason, not just a key", { tags: ["unit"] }, () => {
   // The list's whole value is that absence stays attributable. A bare key would make
   // a retirement indistinguishable from a typo in the collector.
   assert.ok(RETIRED_METRICS.length >= 1);
@@ -191,7 +191,7 @@ test("every retirement carries a DATE and a reason, not just a key", () => {
   }
 });
 
-test("state.tracked_files is RETIRED, and is no longer collected, asserted or exempt", () => {
+test("state.tracked_files is RETIRED, and is no longer collected, asserted or exempt", { tags: ["unit"] }, () => {
   // It measured ~/.propagate/state.json — the retired watcher's mtime baseline —
   // which does not exist: 208 until 2026-08-19, then 0 on 831 consecutive runs.
   const r = RETIRED_METRICS.find((x) => x.key === "state.tracked_files");
@@ -205,7 +205,7 @@ test("state.tracked_files is RETIRED, and is no longer collected, asserted or ex
     "nor exempt — it is gone, which is a third state");
 });
 
-test("no key is in more than one of EXPECTATIONS, UNCALIBRATED and RETIRED_METRICS", () => {
+test("no key is in more than one of EXPECTATIONS, UNCALIBRATED and RETIRED_METRICS", { tags: ["unit"] }, () => {
   // Three mutually exclusive states: asserted, exempt, gone. A key in two of them
   // means doctor would describe one metric two ways.
   const seen = new Map();

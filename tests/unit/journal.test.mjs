@@ -42,7 +42,7 @@ async function repoAt(dir, when) {
   return dir;
 }
 
-test("a symlinked repo IS enumerated, and is reported as reached via a link", async () => {
+test("a symlinked repo IS enumerated, and is reported as reached via a link", { tags: ["integration"] }, async () => {
   const root = await mkdtemp(path.join(tmpdir(), "journal-"));
   const real = await repoAt(path.join(root, "elsewhere", "actual-repo"), "2026-08-14T10:00:00+05:30");
   const visible = path.join(root, "tree");
@@ -55,7 +55,7 @@ test("a symlinked repo IS enumerated, and is reported as reached via a link", as
   assert.match(symlinked[0], /linked-repo$/);
 });
 
-test("without the symlink there is nothing to find — proves the fix, not the platform", async () => {
+test("without the symlink there is nothing to find — proves the fix, not the platform", { tags: ["integration"] }, async () => {
   const root = await mkdtemp(path.join(tmpdir(), "journal-nolink-"));
   const visible = path.join(root, "tree");
   await mkdir(visible, { recursive: true });
@@ -63,7 +63,7 @@ test("without the symlink there is nothing to find — proves the fix, not the p
   assert.deepEqual(repos, []);
 });
 
-test("a symlink cycle terminates instead of recursing forever", async () => {
+test("a symlink cycle terminates instead of recursing forever", { tags: ["integration"] }, async () => {
   const root = await mkdtemp(path.join(tmpdir(), "journal-cycle-"));
   const a = path.join(root, "a");
   await mkdir(a, { recursive: true });
@@ -72,7 +72,7 @@ test("a symlink cycle terminates instead of recursing forever", async () => {
   assert.deepEqual(repos, [], "must return, not hang — following symlinks makes cycles possible");
 });
 
-test("bare dates are REJECTED — approxidate silently shifted the window", () => {
+test("bare dates are REJECTED — approxidate silently shifted the window", { tags: ["integration"] }, () => {
   assert.throws(
     () => commitsIn(".", "2026-08-14", "2026-08-15"),
     /explicit datetimes/,
@@ -81,7 +81,7 @@ test("bare dates are REJECTED — approxidate silently shifted the window", () =
   assert.throws(() => commitsIn(".", "2026-08-14T00:00:00+05:30", "2026-08-15"), /explicit datetimes/);
 });
 
-test("the window is half-open, and filters on committer date", async () => {
+test("the window is half-open, and filters on committer date", { tags: ["integration"] }, async () => {
   const root = await mkdtemp(path.join(tmpdir(), "journal-window-"));
   await repoAt(path.join(root, "r1"), "2026-08-14T10:00:00+05:30");
   await repoAt(path.join(root, "r2"), "2026-08-15T10:00:00+05:30");
@@ -92,7 +92,7 @@ test("the window is half-open, and filters on committer date", async () => {
   assert.equal(day14.reposScanned, 2, "both repos scanned; only one had activity");
 });
 
-test("attribution is carried per repo — a count alone is wrong about who did what", async () => {
+test("attribution is carried per repo — a count alone is wrong about who did what", { tags: ["integration"] }, async () => {
   const root = await mkdtemp(path.join(tmpdir(), "journal-attr-"));
   const r = await repoAt(path.join(root, "r"), "2026-08-14T10:00:00+05:30");
   await writeFile(path.join(r, "g.txt"), "y\n", "utf8");
@@ -112,7 +112,7 @@ test("attribution is carried per repo — a count alone is wrong about who did w
   );
 });
 
-test("a markered symlink is FOLLOWED and becomes a workspace; doctor still names every link it saw", async () => {
+test("a markered symlink is FOLLOWED and becomes a workspace; doctor still names every link it saw", { tags: ["integration"] }, async () => {
   // spawnSync, not execFileSync: doctor exits non-zero whenever it finds a problem, and
   // a fixture always will. execFileSync throws on that and discards the output we need.
   const { spawnSync } = await import("node:child_process");
@@ -157,7 +157,7 @@ test("a markered symlink is FOLLOWED and becomes a workspace; doctor still names
   assert.doesNotMatch(out, /IGNORED/, "a markered link is no longer ignored; the old message would now be false");
 });
 
-test("an UNMARKERED symlink is still not descended, and is still named", async () => {
+test("an UNMARKERED symlink is still not descended, and is still named", { tags: ["integration"] }, async () => {
   const { spawnSync } = await import("node:child_process");
   const { fileURLToPath } = await import("node:url");
   const root = await mkdtemp(path.join(tmpdir(), "journal-nomarker-"));

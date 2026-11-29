@@ -49,14 +49,14 @@ function put(root, rel, body) {
 // unreadable must never be confusable with "exists and is empty".
 // ─────────────────────────────────────────────────────────────────────────────
 
-test("validateRoot: a nonexistent path is 'missing', naming the path", () => {
+test("validateRoot: a nonexistent path is 'missing', naming the path", { tags: ["integration"] }, () => {
   const r = validateRoot("/definitely/does/not/exist/xyz-plans-test");
   assert.equal(r.ok, false);
   assert.equal(r.reason, "missing");
   assert.match(r.detail, /does\/not\/exist/);
 });
 
-test("validateRoot: a file (not a directory) is 'not-a-directory'", () => {
+test("validateRoot: a file (not a directory) is 'not-a-directory'", { tags: ["integration"] }, () => {
   const dir = tmp("plans-notdir-");
   const file = put(dir, "not-a-dir.md", "hi");
   const r = validateRoot(file);
@@ -64,7 +64,7 @@ test("validateRoot: a file (not a directory) is 'not-a-directory'", () => {
   assert.equal(r.reason, "not-a-directory");
 });
 
-test("validateRoot: an unreadable directory is 'unreadable', distinct from missing/not-a-directory", () => {
+test("validateRoot: an unreadable directory is 'unreadable', distinct from missing/not-a-directory", { tags: ["integration"] }, () => {
   const dir = tmp("plans-unreadable-");
   const locked = path.join(dir, "locked");
   mkdirSync(locked);
@@ -78,7 +78,7 @@ test("validateRoot: an unreadable directory is 'unreadable', distinct from missi
   }
 });
 
-test("validateRoot: an existing, readable, EMPTY directory is ok — a different fact from any bad-root reason", () => {
+test("validateRoot: an existing, readable, EMPTY directory is ok — a different fact from any bad-root reason", { tags: ["integration"] }, () => {
   const dir = tmp("plans-empty-");
   const r = validateRoot(dir);
   assert.equal(r.ok, true);
@@ -90,29 +90,29 @@ test("validateRoot: an existing, readable, EMPTY directory is ok — a different
 // from being scattered across callers).
 // ─────────────────────────────────────────────────────────────────────────────
 
-test("classifyPlan in-repo: a dated basename under plans/ is a plan", () => {
+test("classifyPlan in-repo: a dated basename under plans/ is a plan", { tags: ["integration"] }, () => {
   const c = classifyPlan("/repo/docs/plans/2026-09-14-example.md", { external: false });
   assert.deepEqual(c, { kind: "plan", basenameDate: "2026-09-14" });
 });
 
-test("classifyPlan in-repo: undated basename under plans/ is NOT a plan (doc-kind's own rule)", () => {
+test("classifyPlan in-repo: undated basename under plans/ is NOT a plan (doc-kind's own rule)", { tags: ["integration"] }, () => {
   assert.equal(classifyPlan("/repo/docs/plans/README.md", { external: false }), null);
 });
 
-test("classifyPlan in-repo: a dated file NOT under plans/ is not a plan", () => {
+test("classifyPlan in-repo: a dated file NOT under plans/ is not a plan", { tags: ["integration"] }, () => {
   assert.equal(classifyPlan("/repo/docs/2026-09-14-notes.md", { external: false }), null);
 });
 
-test("classifyPlan external: an undated slug under a plans/ dir IS a plan — 0 of 54 session plans carry a date or frontmatter", () => {
+test("classifyPlan external: an undated slug under a plans/ dir IS a plan — 0 of 54 session plans carry a date or frontmatter", { tags: ["integration"] }, () => {
   const c = classifyPlan("/Users/x/.claude/plans/okay-to-make-something-rivest.md", { external: true });
   assert.deepEqual(c, { kind: "plan", basenameDate: null });
 });
 
-test("classifyPlan external: a file with no plans/ ancestor is not a plan", () => {
+test("classifyPlan external: a file with no plans/ ancestor is not a plan", { tags: ["integration"] }, () => {
   assert.equal(classifyPlan("/Users/x/.claude/notes/random.md", { external: true }), null);
 });
 
-test("excludedFromPlanDirs: reports what doc-kind excluded, and why — defect 1", () => {
+test("excludedFromPlanDirs: reports what doc-kind excluded, and why — defect 1", { tags: ["integration"] }, () => {
   const files = [
     "/repo/docs/plans/2026-09-14-example.md", // classified
     "/repo/docs/plans/README.md",             // excluded: no date
@@ -124,7 +124,7 @@ test("excludedFromPlanDirs: reports what doc-kind excluded, and why — defect 1
   assert.match(excluded[0].reason, /no YYYY-MM-DD date/);
 });
 
-test("excludedFromPlanDirs: always empty for external roots — nothing there is excluded by a second condition", () => {
+test("excludedFromPlanDirs: always empty for external roots — nothing there is excluded by a second condition", { tags: ["integration"] }, () => {
   const files = ["/x/.claude/plans/anything.md"];
   assert.deepEqual(excludedFromPlanDirs(files, true), []);
 });
@@ -133,7 +133,7 @@ test("excludedFromPlanDirs: always empty for external roots — nothing there is
 // Status: prose — a REFINEMENT, never the primary live/undeclared signal.
 // ─────────────────────────────────────────────────────────────────────────────
 
-test("extractStatusPhrase reads the real phrasings this tree actually uses", () => {
+test("extractStatusPhrase reads the real phrasings this tree actually uses", { tags: ["integration"] }, () => {
   assert.equal(extractStatusPhrase("Status: ACTIVE\nmore text"), "ACTIVE");
   assert.equal(extractStatusPhrase("<!-- Written 2026-08-19. Status: ACTIVE. -->"), "ACTIVE");
   assert.equal(extractStatusPhrase("**Status: done.** Commits abc123."), "done");
@@ -143,11 +143,11 @@ test("extractStatusPhrase reads the real phrasings this tree actually uses", () 
   );
 });
 
-test("extractStatusPhrase returns null when the file states none", () => {
+test("extractStatusPhrase returns null when the file states none", { tags: ["integration"] }, () => {
   assert.equal(extractStatusPhrase("# A plan\n\nJust prose, no status line."), null);
 });
 
-test("classifyStatusPhrase: finished vocabulary vs live vocabulary vs unrecognised", () => {
+test("classifyStatusPhrase: finished vocabulary vs live vocabulary vs unrecognised", { tags: ["integration"] }, () => {
   assert.equal(classifyStatusPhrase("done"), "finished");
   assert.equal(classifyStatusPhrase("shipped"), "finished");
   assert.equal(classifyStatusPhrase("ACTIVE"), "live");
@@ -171,7 +171,7 @@ function fixtureRepo(docs) {
   return { root, abs };
 }
 
-test("planState precedence: hub-linked AND Status says done -> FINISHED, not live", async () => {
+test("planState precedence: hub-linked AND Status says done -> FINISHED, not live", { tags: ["integration"] }, async () => {
   const { buildLinkGraph } = await import("../../skills/curate-docs/lib/link-graph.mjs");
   const cfg = { entryPoints: ["README.md"], hubSeeds: "auto", extraRoots: [], archiveDirs: ["archive", "_archive"] };
   const { root, abs } = fixtureRepo({
@@ -185,7 +185,7 @@ test("planState precedence: hub-linked AND Status says done -> FINISHED, not liv
   assert.equal(r.finishedBy, "status");
 });
 
-test("planState precedence: hub-linked, no Status override -> live", async () => {
+test("planState precedence: hub-linked, no Status override -> live", { tags: ["integration"] }, async () => {
   const { buildLinkGraph } = await import("../../skills/curate-docs/lib/link-graph.mjs");
   const cfg = { entryPoints: ["README.md"], hubSeeds: "auto", extraRoots: [], archiveDirs: ["archive", "_archive"] };
   const { root, abs } = fixtureRepo({
@@ -198,7 +198,7 @@ test("planState precedence: hub-linked, no Status override -> live", async () =>
   assert.equal(r.state, "live");
 });
 
-test("planState precedence: NOT hub-linked, no Status -> undeclared (never promoted to live by Status alone)", async () => {
+test("planState precedence: NOT hub-linked, no Status -> undeclared (never promoted to live by Status alone)", { tags: ["integration"] }, async () => {
   const { buildLinkGraph } = await import("../../skills/curate-docs/lib/link-graph.mjs");
   const cfg = { entryPoints: ["README.md"], hubSeeds: "auto", extraRoots: [], archiveDirs: ["archive", "_archive"] };
   const { root, abs } = fixtureRepo({
@@ -211,7 +211,7 @@ test("planState precedence: NOT hub-linked, no Status -> undeclared (never promo
   assert.equal(r.state, "undeclared", "a live-sounding Status: does not by itself promote an unlinked doc to live — the graph is primary");
 });
 
-test("planState precedence: living under archive/ wins over everything else, including a live Status", async () => {
+test("planState precedence: living under archive/ wins over everything else, including a live Status", { tags: ["integration"] }, async () => {
   const { buildLinkGraph } = await import("../../skills/curate-docs/lib/link-graph.mjs");
   const cfg = { entryPoints: ["README.md"], hubSeeds: "auto", extraRoots: [], archiveDirs: ["archive", "_archive"] };
   const { root, abs } = fixtureRepo({
@@ -225,7 +225,7 @@ test("planState precedence: living under archive/ wins over everything else, inc
   assert.equal(r.finishedBy, "archive-dir");
 });
 
-test("planState: hub linking is checked against EVERY seed, not just seeds[0] — defect 3", async () => {
+test("planState: hub linking is checked against EVERY seed, not just seeds[0] — defect 3", { tags: ["integration"] }, async () => {
   const { buildLinkGraph } = await import("../../skills/curate-docs/lib/link-graph.mjs");
   // Two entry points. The plan is linked from the SECOND one only. A
   // seeds[0]-only check (curate-docs cli.mjs's own bug) would report undeclared;
@@ -246,22 +246,22 @@ test("planState: hub linking is checked against EVERY seed, not just seeds[0] �
 // goalStateGrade — conforms / partial / flagged.
 // ─────────────────────────────────────────────────────────────────────────────
 
-test("goalStateGrade: Done when + Derived by -> conforms", () => {
+test("goalStateGrade: Done when + Derived by -> conforms", { tags: ["integration"] }, () => {
   const text = "## Goal state\n**Done when:** x.\n**Derived by:** `node cli.mjs plans --check`\n";
   assert.equal(goalStateGrade(text), "conforms");
 });
 
-test("goalStateGrade: Done when + Judgement, not derivable -> conforms (a declared waiver is not a defect)", () => {
+test("goalStateGrade: Done when + Judgement, not derivable -> conforms (a declared waiver is not a defect)", { tags: ["integration"] }, () => {
   const text = "## Goal state\n**Done when:** x.\n**Judgement, not derivable:** it's a judgement call.\n";
   assert.equal(goalStateGrade(text), "conforms");
 });
 
-test("goalStateGrade: Done when, no derivation at all -> partial", () => {
+test("goalStateGrade: Done when, no derivation at all -> partial", { tags: ["integration"] }, () => {
   const text = "## Goal state\n**Done when:** x.\n";
   assert.equal(goalStateGrade(text), "partial");
 });
 
-test("goalStateGrade: neither -> flagged", () => {
+test("goalStateGrade: neither -> flagged", { tags: ["integration"] }, () => {
   assert.equal(goalStateGrade("# A plan\n\nSome prose."), "flagged");
 });
 
@@ -269,14 +269,14 @@ test("goalStateGrade: neither -> flagged", () => {
 // authoredDate — basename first (free), evidence.mjs second (degrades, never throws).
 // ─────────────────────────────────────────────────────────────────────────────
 
-test("authoredDate: a dated basename is used directly, no git spawn needed", () => {
+test("authoredDate: a dated basename is used directly, no git spawn needed", { tags: ["integration"] }, () => {
   const root = tmp("plans-date-basename-");
   const file = put(root, "docs/plans/2026-01-01-x.md", "# x");
   const d = authoredDate(root, file, "2026-01-01");
   assert.deepEqual(d, { date: "2026-01-01", source: "basename" });
 });
 
-test("authoredDate: no basename date, no git repo -> falls back to mtime, never throws", () => {
+test("authoredDate: no basename date, no git repo -> falls back to mtime, never throws", { tags: ["integration"] }, () => {
   const root = tmp("plans-date-mtime-");
   const file = put(root, "plans/no-date-slug.md", "# x");
   const when = new Date("2026-02-02T00:00:00Z");
@@ -286,7 +286,7 @@ test("authoredDate: no basename date, no git repo -> falls back to mtime, never 
   assert.equal(d.date, "2026-02-02");
 });
 
-test("authoredDate: no basename date, a real git repo -> uses the introducing commit", () => {
+test("authoredDate: no basename date, a real git repo -> uses the introducing commit", { tags: ["integration"] }, () => {
   const root = tmp("plans-date-git-");
   execFileSync("git", ["init", "-q"], { cwd: root });
   execFileSync("git", ["config", "user.email", "t@example.com"], { cwd: root });
@@ -303,11 +303,11 @@ test("authoredDate: no basename date, a real git repo -> uses the introducing co
 // The date gate — TEMPLATE_LANDED, and "every plan in the tree predates it".
 // ─────────────────────────────────────────────────────────────────────────────
 
-test("TEMPLATE_LANDED is 2026-09-14 — the .templates/PLAN.md landing date this gate is keyed to", () => {
+test("TEMPLATE_LANDED is 2026-09-14 — the .templates/PLAN.md landing date this gate is keyed to", { tags: ["integration"] }, () => {
   assert.equal(TEMPLATE_LANDED, "2026-09-14");
 });
 
-test("checkRoot + planCounts: a plan authored BEFORE the gate is exempt, never counted as flagged debt", () => {
+test("checkRoot + planCounts: a plan authored BEFORE the gate is exempt, never counted as flagged debt", { tags: ["integration"] }, () => {
   const { root } = fixtureRepo({
     "docs/plans/2026-08-01-old.md": { body: "# old plan, no goal state", linkFromHub: true },
   });
@@ -317,7 +317,7 @@ test("checkRoot + planCounts: a plan authored BEFORE the gate is exempt, never c
   assert.equal(c.flagged, 0, "a pre-gate plan must never be graded, even though it plainly lacks a goal state");
 });
 
-test("checkRoot + planCounts: a plan authored ON the gate date, lacking a goal state, IS flagged", () => {
+test("checkRoot + planCounts: a plan authored ON the gate date, lacking a goal state, IS flagged", { tags: ["integration"] }, () => {
   const { root } = fixtureRepo({
     [`docs/plans/${TEMPLATE_LANDED}-new.md`]: { body: "# new plan, no goal state", linkFromHub: true },
   });
@@ -327,7 +327,7 @@ test("checkRoot + planCounts: a plan authored ON the gate date, lacking a goal s
   assert.equal(c.flagged, 1);
 });
 
-test("checkRoot + planCounts: a gated, conforming plan is not counted as debt", () => {
+test("checkRoot + planCounts: a gated, conforming plan is not counted as debt", { tags: ["integration"] }, () => {
   const { root } = fixtureRepo({
     [`docs/plans/${TEMPLATE_LANDED}-new.md`]: {
       body: "## Goal state\n**Done when:** x.\n**Derived by:** `echo ok`\n",
@@ -345,7 +345,7 @@ test("checkRoot + planCounts: a gated, conforming plan is not counted as debt", 
 // invalid roots are different outcomes at the top level too.
 // ─────────────────────────────────────────────────────────────────────────────
 
-test("checkRoot: an unreadable plan file is reported, not folded into any class as zero", () => {
+test("checkRoot: an unreadable plan file is reported, not folded into any class as zero", { tags: ["integration"] }, () => {
   const { root, abs } = fixtureRepo({
     "docs/plans/2026-09-14-locked.md": { body: "# locked", linkFromHub: true },
   });
@@ -362,14 +362,14 @@ test("checkRoot: an unreadable plan file is reported, not folded into any class 
   }
 });
 
-test("checkRoot: a valid, empty root is reported distinctly from an invalid one", () => {
+test("checkRoot: a valid, empty root is reported distinctly from an invalid one", { tags: ["integration"] }, () => {
   const root = tmp("plans-truly-empty-");
   const r = checkRoot({ path: root, external: false });
   assert.equal(r.ok, true);
   assert.equal(r.empty, true);
 });
 
-test("checkRoot: an invalid root names the reason and the path, never silently reads as empty", () => {
+test("checkRoot: an invalid root names the reason and the path, never silently reads as empty", { tags: ["integration"] }, () => {
   const r = checkRoot({ path: "/definitely/not/here/xyz", external: false });
   assert.equal(r.ok, false);
   assert.equal(r.reason, "missing");
@@ -380,14 +380,14 @@ test("checkRoot: an invalid root names the reason and the path, never silently r
 // walkMarkdown — bounded, skip list, absence attributable.
 // ─────────────────────────────────────────────────────────────────────────────
 
-test("walkMarkdown: does not skip archive/ or _archive/ — a plan finished by directory must still be found", () => {
+test("walkMarkdown: does not skip archive/ or _archive/ — a plan finished by directory must still be found", { tags: ["integration"] }, () => {
   const root = tmp("plans-walk-archive-");
   put(root, "docs/plans/archive/2026-01-01-old.md", "# old");
   const { files } = walkMarkdown(root);
   assert.equal(files.length, 1);
 });
 
-test("walkMarkdown: skips node_modules and fixtures directories", () => {
+test("walkMarkdown: skips node_modules and fixtures directories", { tags: ["integration"] }, () => {
   const root = tmp("plans-walk-skip-");
   put(root, "node_modules/pkg/README.md", "# nope");
   put(root, "tests/fixtures/sample.md", "# nope");
@@ -396,7 +396,7 @@ test("walkMarkdown: skips node_modules and fixtures directories", () => {
   assert.deepEqual(files.map((f) => path.relative(root, f)), [path.join("docs", "plans", "2026-01-01-real.md")]);
 });
 
-test("walkMarkdown: a subtree past maxDepth is DROPPED, not silently omitted", () => {
+test("walkMarkdown: a subtree past maxDepth is DROPPED, not silently omitted", { tags: ["integration"] }, () => {
   const root = tmp("plans-walk-depth-");
   put(root, "a/b/c/d/e/f/g/h/i/j/deep.md", "# deep");
   const { files, dropped } = walkMarkdown(root, { maxDepth: 2 });

@@ -40,7 +40,7 @@ function fixture() {
   };
 }
 
-test("a valid glob matching a readable file passes", () => {
+test("a valid glob matching a readable file passes", { tags: ["unit"] }, () => {
   const f = fixture();
   try {
     f.filler(6);
@@ -52,7 +52,7 @@ test("a valid glob matching a readable file passes", () => {
   } finally { f.cleanup(); }
 });
 
-test("a typo glob that matches nothing FAILS and says it matches 0 files", () => {
+test("a typo glob that matches nothing FAILS and says it matches 0 files", { tags: ["unit"] }, () => {
   const f = fixture();
   try {
     f.filler(6);
@@ -65,7 +65,7 @@ test("a typo glob that matches nothing FAILS and says it matches 0 files", () =>
   } finally { f.cleanup(); }
 });
 
-test("a glob naming a SKIP directory (.vercel) that exists is not reported dead", () => {
+test("a glob naming a SKIP directory (.vercel) that exists is not reported dead", { tags: ["unit"] }, () => {
   const f = fixture();
   try {
     f.filler(6);
@@ -77,7 +77,7 @@ test("a glob naming a SKIP directory (.vercel) that exists is not reported dead"
   } finally { f.cleanup(); }
 });
 
-test("a glob naming a SKIP directory that does not exist is unmeasured, never 'matches 0 files'", () => {
+test("a glob naming a SKIP directory that does not exist is unmeasured, never 'matches 0 files'", { tags: ["unit"] }, () => {
   const f = fixture();
   try {
     f.filler(6);
@@ -88,7 +88,7 @@ test("a glob naming a SKIP directory that does not exist is unmeasured, never 'm
   } finally { f.cleanup(); }
 });
 
-test("a glob for a nonexistent ordinary path still FAILS", () => {
+test("a glob for a nonexistent ordinary path still FAILS", { tags: ["unit"] }, () => {
   const f = fixture();
   try {
     f.filler(6);
@@ -100,7 +100,7 @@ test("a glob for a nonexistent ordinary path still FAILS", () => {
   } finally { f.cleanup(); }
 });
 
-test("a glob whose only matches are Read-denied FAILS as a dead glob", () => {
+test("a glob whose only matches are Read-denied FAILS as a dead glob", { tags: ["unit"] }, () => {
   const f = fixture();
   try {
     f.filler(6);
@@ -115,7 +115,7 @@ test("a glob whose only matches are Read-denied FAILS as a dead glob", () => {
   } finally { f.cleanup(); }
 });
 
-test("a glob matching one denied and one readable file passes", () => {
+test("a glob matching one denied and one readable file passes", { tags: ["unit"] }, () => {
   const f = fixture();
   try {
     f.filler(6);
@@ -129,7 +129,7 @@ test("a glob matching one denied and one readable file passes", () => {
   } finally { f.cleanup(); }
 });
 
-test("an entry that does not start with **/ FAILS even though it would match a file", () => {
+test("an entry that does not start with **/ FAILS even though it would match a file", { tags: ["unit"] }, () => {
   const f = fixture();
   try {
     f.filler(6);
@@ -141,7 +141,7 @@ test("an entry that does not start with **/ FAILS even though it would match a f
   } finally { f.cleanup(); }
 });
 
-test("empty, non-array and non-string paths all FAIL on shape", () => {
+test("empty, non-array and non-string paths all FAIL on shape", { tags: ["unit"] }, () => {
   const cases = {
     "empty list": "paths: []",
     "a bare string": 'paths: "**/package.json"',
@@ -160,7 +160,7 @@ test("empty, non-array and non-string paths all FAIL on shape", () => {
   }
 });
 
-test("a scoped file with no id/fingerprint is still checked", () => {
+test("a scoped file with no id/fingerprint is still checked", { tags: ["unit"] }, () => {
   const f = fixture();
   try {
     f.filler(6);
@@ -172,7 +172,7 @@ test("a scoped file with no id/fingerprint is still checked", () => {
   } finally { f.cleanup(); }
 });
 
-test("a missing search root is UNKNOWN, never pass and never a per-glob verdict", () => {
+test("a missing search root is UNKNOWN, never pass and never a per-glob verdict", { tags: ["unit"] }, () => {
   const f = fixture();
   try {
     f.rule("scoped.md", 'paths:\n  - "**/package.json"');
@@ -183,7 +183,7 @@ test("a missing search root is UNKNOWN, never pass and never a per-glob verdict"
   } finally { f.cleanup(); }
 });
 
-test("a shape failure is still reported when the roots are missing", () => {
+test("a shape failure is still reported when the roots are missing", { tags: ["unit"] }, () => {
   const f = fixture();
   try {
     f.rule("scoped.md", 'paths:\n  - "src/**"');
@@ -193,7 +193,7 @@ test("a shape failure is still reported when the roots are missing", () => {
   } finally { f.cleanup(); }
 });
 
-test("a blind walk (below the floor) is reported blind, not pass and not 'matches 0'", () => {
+test("a blind walk (below the floor) is reported blind, not pass and not 'matches 0'", { tags: ["unit"] }, () => {
   const f = fixture();
   try {
     f.file("proj/package.json"); // the glob WOULD match, but the walk saw 1 file
@@ -205,7 +205,7 @@ test("a blind walk (below the floor) is reported blind, not pass and not 'matche
   } finally { f.cleanup(); }
 });
 
-test("skipped directories are not walked (node_modules cannot satisfy a glob)", () => {
+test("skipped directories are not walked (node_modules cannot satisfy a glob)", { tags: ["unit"] }, () => {
   const f = fixture();
   try {
     f.filler(6);
@@ -217,7 +217,7 @@ test("skipped directories are not walked (node_modules cannot satisfy a glob)", 
   } finally { f.cleanup(); }
 });
 
-test("a rules dir with no paths: key reports none, which is not pass", () => {
+test("a rules dir with no paths: key reports none, which is not pass", { tags: ["unit"] }, () => {
   const f = fixture();
   try {
     f.rule("plain.md", "id: plain\nfingerprint: x");
@@ -226,7 +226,7 @@ test("a rules dir with no paths: key reports none, which is not pass", () => {
   } finally { f.cleanup(); }
 });
 
-test("an unreadable settings.json is noted, not silently treated as 'no deny'", () => {
+test("an unreadable settings.json is noted, not silently treated as 'no deny'", { tags: ["unit"] }, () => {
   const f = fixture();
   try {
     f.filler(6);
@@ -239,7 +239,7 @@ test("an unreadable settings.json is noted, not silently treated as 'no deny'", 
   } finally { f.cleanup(); }
 });
 
-test("globToRegExp: ** spans directories, * does not, **/ matches zero directories", () => {
+test("globToRegExp: ** spans directories, * does not, **/ matches zero directories", { tags: ["unit"] }, () => {
   assert.ok(globToRegExp("**/package.json").test("package.json"));
   assert.ok(globToRegExp("**/package.json").test("a/b/package.json"));
   assert.ok(!globToRegExp("**/package.json").test("a/b/xpackage.json"));

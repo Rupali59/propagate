@@ -108,7 +108,7 @@ function cleanup(searchRoot, stateDir) {
   ]);
 }
 
-test("a deferred edge is not counted as never_verified, and gets its own bucket", async (t) => {
+test("a deferred edge is not counted as never_verified, and gets its own bucket", { tags: ["integration"] }, async (t) => {
   const { searchRoot, stateDir, env } = await makeWorkspace();
   t.after(() => cleanup(searchRoot, stateDir));
 
@@ -140,7 +140,7 @@ test("a deferred edge is not counted as never_verified, and gets its own bucket"
   assert.equal(cov.ok, false, "a deferred edge is examined but not resolved — still not ok");
 });
 
-test("status does not offer bootstrap for a workspace where every edge is deferred", async (t) => {
+test("status does not offer bootstrap for a workspace where every edge is deferred", { tags: ["integration"] }, async (t) => {
   const { searchRoot, stateDir, env } = await makeWorkspace();
   t.after(() => cleanup(searchRoot, stateDir));
 
@@ -174,7 +174,7 @@ test("status does not offer bootstrap for a workspace where every edge is deferr
   );
 });
 
-test("a mixed workspace still recommends bootstrap only for the genuinely unverified edge", async (t) => {
+test("a mixed workspace still recommends bootstrap only for the genuinely unverified edge", { tags: ["integration"] }, async (t) => {
   const { searchRoot, stateDir, env } = await makeWorkspace();
   t.after(() => cleanup(searchRoot, stateDir));
 

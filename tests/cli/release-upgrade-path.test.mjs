@@ -79,7 +79,7 @@ function releaseRepo({ migrate = false, v1Tags = ["v1.0.0"], tagV2 = false } = {
   return dir;
 }
 
-test("a release that rejects the previous release's state FAILS the gate, naming the previous tag and doctor", () => {
+test("a release that rejects the previous release's state FAILS the gate, naming the previous tag and doctor", { tags: ["integration"] }, () => {
   const dir = releaseRepo();
   try {
     const r = gateUpgradePath({ skillDir: dir, env: {} });
@@ -92,7 +92,7 @@ test("a release that rejects the previous release's state FAILS the gate, naming
   } finally { rm(dir); }
 });
 
-test("the control: the same fixture with a migration PASSES, and the pass states its blind spot and the downgrade result", () => {
+test("the control: the same fixture with a migration PASSES, and the pass states its blind spot and the downgrade result", { tags: ["integration"] }, () => {
   const dir = releaseRepo({ migrate: true });
   try {
     const r = gateUpgradePath({ skillDir: dir, env: {} });
@@ -104,7 +104,7 @@ test("the control: the same fixture with a migration PASSES, and the pass states
   } finally { rm(dir); }
 });
 
-test("a downgrade that breaks is REPORTED and does not block (v1's doctor is fine here, so force it by tagging a v1 that reads shape)", () => {
+test("a downgrade that breaks is REPORTED and does not block (v1's doctor is fine here, so force it by tagging a v1 that reads shape)", { tags: ["integration"] }, () => {
   // v1' reads state the way v2 writes it only when schema is 1; after v2 migrates to {shape:2}, v1's doctor
   // rejects it. Built by giving v1 a doctor that exits 1 on a state file without schema 1.
   const dir = mkdtempSync(path.join(tmpdir(), "propagate-upgrade-fixture-"));
@@ -129,7 +129,7 @@ test("a downgrade that breaks is REPORTED and does not block (v1's doctor is fin
   } finally { rm(dir); }
 });
 
-test("no previous tag: the gate is SKIPPED with the reason stated, never passed", () => {
+test("no previous tag: the gate is SKIPPED with the reason stated, never passed", { tags: ["integration"] }, () => {
   const dir = releaseRepo({ v1Tags: [] });
   try {
     const r = gateUpgradePath({ skillDir: dir, env: {} });
@@ -139,7 +139,7 @@ test("no previous tag: the gate is SKIPPED with the reason stated, never passed"
   } finally { rm(dir); }
 });
 
-test("the only tag is on HEAD: there is no PREVIOUS release, so it is skipped (not run against itself)", () => {
+test("the only tag is on HEAD: there is no PREVIOUS release, so it is skipped (not run against itself)", { tags: ["integration"] }, () => {
   const dir = releaseRepo({ v1Tags: [], tagV2: true });
   try {
     const r = gateUpgradePath({ skillDir: dir, env: {} });
@@ -148,7 +148,7 @@ test("the only tag is on HEAD: there is no PREVIOUS release, so it is skipped (n
   } finally { rm(dir); }
 });
 
-test("a propagate-v* previous tag is found too (the first release after the rename)", () => {
+test("a propagate-v* previous tag is found too (the first release after the rename)", { tags: ["integration"] }, () => {
   const dir = releaseRepo({ v1Tags: ["propagate-v1.0.0"] });
   try {
     const r = gateUpgradePath({ skillDir: dir, env: {} });
@@ -157,7 +157,7 @@ test("a propagate-v* previous tag is found too (the first release after the rena
   } finally { rm(dir); }
 });
 
-test("PROPAGATE_UPGRADE_PATH_SKIP skips knowingly, prints the reason, and leaves the release INCOMPLETE, never READY", () => {
+test("PROPAGATE_UPGRADE_PATH_SKIP skips knowingly, prints the reason, and leaves the release INCOMPLETE, never READY", { tags: ["integration"] }, () => {
   const dir = releaseRepo();
   try {
     const r = gateUpgradePath({ skillDir: dir, env: { PROPAGATE_UPGRADE_PATH_SKIP: "docs-only release" } });
@@ -169,7 +169,7 @@ test("PROPAGATE_UPGRADE_PATH_SKIP skips knowingly, prints the reason, and leaves
   } finally { rm(dir); }
 });
 
-test("a previous tag whose own setup fails is could-not-run (the previous release's problem), not a failure of this one", () => {
+test("a previous tag whose own setup fails is could-not-run (the previous release's problem), not a failure of this one", { tags: ["integration"] }, () => {
   const dir = mkdtempSync(path.join(tmpdir(), "propagate-upgrade-fixture-"));
   try {
     g(dir, "init", "-q", "-b", "main");
@@ -191,7 +191,7 @@ test("a previous tag whose own setup fails is could-not-run (the previous releas
   } finally { rm(dir); }
 });
 
-test("an archived tree with no node_modules gets the current one symlinked, and the detail names that blind spot", () => {
+test("an archived tree with no node_modules gets the current one symlinked, and the detail names that blind spot", { tags: ["integration"] }, () => {
   const dir = mkdtempSync(path.join(tmpdir(), "propagate-upgrade-fixture-"));
   try {
     g(dir, "init", "-q", "-b", "main");
@@ -213,7 +213,7 @@ test("an archived tree with no node_modules gets the current one symlinked, and 
   } finally { rm(dir); }
 });
 
-test("the stranger fixture is shared: buildStrangerFixture hands back an isolated HOME with a git workspace, and cleans up", () => {
+test("the stranger fixture is shared: buildStrangerFixture hands back an isolated HOME with a git workspace, and cleans up", { tags: ["integration"] }, () => {
   const fx = buildStrangerFixture();
   assert.equal(fx.ok, true);
   try {

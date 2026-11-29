@@ -41,7 +41,7 @@ async function fetchOne(p) {
   return JSON.parse(out.join("\n")).records[0];
 }
 
-test("a DOI stub page holding only a citation is not_retrieved with reason citation_only, and nothing is stored", async () => {
+test("a DOI stub page holding only a citation is not_retrieved with reason citation_only, and nothing is stored", { tags: ["component"] }, async () => {
   const rec = await fetchOne("/doi-citation");
   assert.equal(rec.classification, "not_retrieved");
   assert.equal(rec.reason, "citation_only");
@@ -49,7 +49,7 @@ test("a DOI stub page holding only a citation is not_retrieved with reason citat
   assert.match(rec.detail, /bibliographic line/);
 });
 
-test("a stub page with almost no text is under the floor: not_retrieved, citation_only, and the floor is in the record", async () => {
+test("a stub page with almost no text is under the floor: not_retrieved, citation_only, and the floor is in the record", { tags: ["component"] }, async () => {
   const rec = await fetchOne("/doi-stub-short");
   assert.equal(rec.classification, "not_retrieved");
   assert.equal(rec.reason, "citation_only");
@@ -58,7 +58,7 @@ test("a stub page with almost no text is under the floor: not_retrieved, citatio
   assert.match(rec.detail, /under the floor of 40/);
 });
 
-test("a short but real abstract page stays ok, even though it mentions its DOI, and the floor is in the record", async () => {
+test("a short but real abstract page stays ok, even though it mentions its DOI, and the floor is in the record", { tags: ["component"] }, async () => {
   const rec = await fetchOne("/abstract");
   assert.equal(rec.classification, "ok");
   assert.equal(rec.floor_chars, MIN_TEXT_CHARS);
@@ -66,7 +66,7 @@ test("a short but real abstract page stays ok, even though it mentions its DOI, 
   assert.match(rec.sha256, /^[0-9a-f]{64}$/);
 });
 
-test("citationOnly: floor edge, shape, and prose escape", () => {
+test("citationOnly: floor edge, shape, and prose escape", { tags: ["component"] }, () => {
   assert.equal(citationOnly("x".repeat(MIN_TEXT_CHARS - 1)).citationOnly, true);
   assert.equal(citationOnly("a plain sentence with no id at all, just forty or more characters here").citationOnly, false);
   assert.equal(citationOnly(CITATION).citationOnly, true);

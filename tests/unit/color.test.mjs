@@ -22,7 +22,7 @@ import {
 
 // ── the fixed points ───────────────────────────────────────────────────────
 
-test("contrast reproduces the six failures that shipped", () => {
+test("contrast reproduces the six failures that shipped", { tags: ["unit"] }, () => {
   // Measured before this module existed. Every one of these passed the
   // structural palette test while being unreadable.
   const BG = "#fbfaf8";
@@ -34,12 +34,12 @@ test("contrast reproduces the six failures that shipped", () => {
   assert.equal(contrast("#ffffff", "#8a6bb8").toFixed(2), "4.31", "white on old --edge-reverse");
 });
 
-test("contrast reproduces the anchors everyone agrees on", () => {
+test("contrast reproduces the anchors everyone agrees on", { tags: ["unit"] }, () => {
   assert.equal(contrast("#000000", "#ffffff").toFixed(0), "21");
   assert.equal(contrast("#ffffff", "#ffffff").toFixed(0), "1");
 });
 
-test("deuteranope reproduces the 17 that shipped and the 112 that replaced it", () => {
+test("deuteranope reproduces the 17 that shipped and the 112 that replaced it", { tags: ["unit"] }, () => {
   const shipped = rgbDistance(deuteranope("#ad5e1b"), deuteranope("#c0392b"));
   const now = rgbDistance(deuteranope("#0b7f7f"), deuteranope("#b64797"));
   assert.equal(shipped.toFixed(0), "17", "DRIFTED vs DIVERGED, as it shipped");
@@ -47,14 +47,14 @@ test("deuteranope reproduces the 17 that shipped and the 112 that replaced it", 
   assert.ok(shipped < MIN_CVD_SEPARATION && now >= MIN_CVD_SEPARATION);
 });
 
-test("a saturated colour round-trips exactly", () => {
+test("a saturated colour round-trips exactly", { tags: ["unit"] }, () => {
   for (const hex of ["#0b7f7f", "#b64797", "#33803a", "#6f63ce", "#bf4c42"]) {
     const { L, C, H } = rgbToOklch(hex);
     assert.equal(oklchToRgb(L, C, H).hex, hex, `${hex} survives a round trip`);
   }
 });
 
-test("only a HUELESS colour loses anything in the round trip", () => {
+test("only a HUELESS colour loses anything in the round trip", { tags: ["unit"] }, () => {
   // Measured: of the palette's neutrals, only #1a1a19 (C=0.0019) and pure
   // white fall under the .002 chroma threshold. The cooled greys -- #6d7175
   // C=.0079, #d9dde0 C=.0060, #8d9195 C=.0076 -- carry real hue and survive
@@ -79,7 +79,7 @@ test("only a HUELESS colour loses anything in the round trip", () => {
   assert.ok(grey.max <= 1, "and the cost is one byte: " + grey.back);
 });
 
-test("hue of a near-neutral is NULL, not an arbitrary angle", () => {
+test("hue of a near-neutral is NULL, not an arbitrary angle", { tags: ["unit"] }, () => {
   // A grey has no meaningful hue. Returning one would make the hue-gap check
   // believe a neutral sits somewhere on the wheel and collides with a real
   // token — a confident number with nothing behind it.
@@ -87,7 +87,7 @@ test("hue of a near-neutral is NULL, not an arbitrary angle", () => {
   assert.ok(rgbToOklch("#b64797").H > 300, "a saturated colour still reports one");
 });
 
-test("out-of-gamut is REPORTED, never silently clamped", () => {
+test("out-of-gamut is REPORTED, never silently clamped", { tags: ["unit"] }, () => {
   // Clamping turns an impossible colour into a plausible one, which is how a
   // palette ends up with two tokens rendering identically.
   assert.equal(oklchToRgb(0.55, 0.13, 145).clipped, false);
@@ -108,19 +108,19 @@ const VARS = () => declarations(`
   }
 `);
 
-test("resolves a plain hex, an absolute oklch, and a var chain", () => {
+test("resolves a plain hex, an absolute oklch, and a var chain", { tags: ["unit"] }, () => {
   const v = VARS();
   assert.equal(resolveColor("var(--bg)", v), "#fbfaf8");
   assert.equal(resolveColor("oklch(.55 .15 28)", v), oklchToRgb(0.55, 0.15, 28).hex);
   assert.equal(resolveColor("var(--alias)", v), resolveColor("var(--st-warn)", v));
 });
 
-test("var() inside oklch() is substituted before parsing", () => {
+test("var() inside oklch() is substituted before parsing", { tags: ["unit"] }, () => {
   const v = VARS();
   assert.equal(resolveColor("var(--st-warn)", v), oklchToRgb(0.55, 0.15, 28).hex);
 });
 
-test("relative colour actually changes the channel it names", () => {
+test("relative colour actually changes the channel it names", { tags: ["unit"] }, () => {
   // The whole point of the notation: hover is DERIVED, so it cannot drift from
   // its base the way ~30 hand-picked hexes did.
   const v = VARS();
@@ -134,7 +134,7 @@ test("relative colour actually changes the channel it names", () => {
   assert.ok(quiet.C < base.C * 0.3, "calc(c * .18) genuinely desaturates");
 });
 
-test("an unresolvable value THROWS with the value in the message", () => {
+test("an unresolvable value THROWS with the value in the message", { tags: ["unit"] }, () => {
   // rule:discernment-checks §6 — a reader that cannot report failure invents an
   // answer. A default here would hand the contrast suite a colour nobody wrote.
   const v = VARS();
@@ -144,12 +144,12 @@ test("an unresolvable value THROWS with the value in the message", () => {
   assert.throws(() => parseHex("#fff"), /not a 6-digit hex/);
 });
 
-test("a var() cycle terminates instead of hanging", () => {
+test("a var() cycle terminates instead of hanging", { tags: ["unit"] }, () => {
   const v = declarations(":root{ --a: var(--b); --b: var(--a); }");
   assert.throws(() => resolveColor("var(--a)", v), /cycle/);
 });
 
-test("comments are stripped before declarations are read", () => {
+test("comments are stripped before declarations are read", { tags: ["unit"] }, () => {
   // A comment naming a token parses as a declaration whose value runs to the
   // next semicolon, swallowing the real one after it. This exact shape once
   // reported a healthy --on-fill as undefined.

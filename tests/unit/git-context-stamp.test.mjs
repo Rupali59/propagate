@@ -29,7 +29,7 @@ async function makeTempRepo(prefix = "git-context-") {
   return dir;
 }
 
-test("stamp: a file in a temp git repo carries git:{sha,branch,dirty} with the real HEAD sha", async () => {
+test("stamp: a file in a temp git repo carries git:{sha,branch,dirty} with the real HEAD sha", { tags: ["integration"] }, async () => {
   const repo = await makeTempRepo();
   const filePath = path.join(repo, "file.txt");
   await writeFile(filePath, "hello\n");
@@ -45,7 +45,7 @@ test("stamp: a file in a temp git repo carries git:{sha,branch,dirty} with the r
   assert.equal(typeof context.dirty, "boolean");
 });
 
-test("stamp: a source outside any git repo produces no git field and does not throw", async () => {
+test("stamp: a source outside any git repo produces no git field and does not throw", { tags: ["integration"] }, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "git-context-orphan-"));
   const filePath = path.join(dir, "not-in-a-repo.txt");
   await writeFile(filePath, "orphan\n");
@@ -58,7 +58,7 @@ test("stamp: a source outside any git repo produces no git field and does not th
   assert.equal(findRepoRoot(filePath), null);
 });
 
-test("stamp: dirty is true with uncommitted changes, false when clean", async () => {
+test("stamp: dirty is true with uncommitted changes, false when clean", { tags: ["integration"] }, async () => {
   const repo = await makeTempRepo();
   const filePath = path.join(repo, "file.txt");
   await writeFile(filePath, "hello\n");
@@ -78,7 +78,7 @@ test("stamp: dirty is true with uncommitted changes, false when clean", async ()
   assert.equal(context.dirty, false);
 });
 
-test("stamp: detached HEAD records branch: null, not a guessed name", async () => {
+test("stamp: detached HEAD records branch: null, not a guessed name", { tags: ["integration"] }, async () => {
   const repo = await makeTempRepo();
   const filePath = path.join(repo, "file.txt");
   await writeFile(filePath, "hello\n");
@@ -93,7 +93,7 @@ test("stamp: detached HEAD records branch: null, not a guessed name", async () =
   assert.equal(context.sha, sha);
 });
 
-test("stamp: a nested file resolves to the repo root via findRepoRoot walking up", async () => {
+test("stamp: a nested file resolves to the repo root via findRepoRoot walking up", { tags: ["integration"] }, async () => {
   const repo = await makeTempRepo();
   const nestedDir = path.join(repo, "a", "b", "c");
   await mkdir(nestedDir, { recursive: true });
@@ -107,7 +107,7 @@ test("stamp: a nested file resolves to the repo root via findRepoRoot walking up
   assert.equal(context.branch, "main");
 });
 
-test("stamp: a repo with no commits yet degrades to context:null plus a logged error, never throws", async () => {
+test("stamp: a repo with no commits yet degrades to context:null plus a logged error, never throws", { tags: ["integration"] }, async () => {
   const repo = await makeTempRepo();
   const filePath = path.join(repo, "untracked.txt");
   await writeFile(filePath, "no commits yet\n");

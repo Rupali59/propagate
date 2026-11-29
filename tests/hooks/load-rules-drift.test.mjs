@@ -87,7 +87,7 @@ function runHook({ home, roots }, { cached = true } = {}) {
   return { ...r, ctx };
 }
 
-test("SILENT when no CLAUDE.md restates a rule — the property that would rot first", async () => {
+test("SILENT when no CLAUDE.md restates a rule — the property that would rot first", { tags: ["integration"] }, async () => {
   await withFixture(async ({ home, roots }) => {
     await writeFile(path.join(roots, "CLAUDE.md"), "# A project\n\nNothing here restates anything.\n");
     const { ctx } = runHook({ home, roots });
@@ -109,7 +109,7 @@ test("SILENT when no CLAUDE.md restates a rule — the property that would rot f
   });
 });
 
-test("the summary splits always-loaded from path-scoped, and counts an id-less scoped companion", async () => {
+test("the summary splits always-loaded from path-scoped, and counts an id-less scoped companion", { tags: ["integration"] }, async () => {
   await withFixture(async ({ home, roots }) => {
     await writeFile(path.join(roots, "CLAUDE.md"), "# A project\n");
     const rules = path.join(home, ".claude", "rules");
@@ -124,7 +124,7 @@ test("the summary splits always-loaded from path-scoped, and counts an id-less s
   });
 });
 
-test("FIRES on a real restatement, and names the file", async () => {
+test("FIRES on a real restatement, and names the file", { tags: ["integration"] }, async () => {
   await withFixture(async ({ home, roots }) => {
     await writeFile(
       path.join(roots, "CLAUDE.md"),
@@ -145,7 +145,7 @@ test("FIRES on a real restatement, and names the file", async () => {
   });
 });
 
-test("a DECLARED deviation is not a restatement", async () => {
+test("a DECLARED deviation is not a restatement", { tags: ["integration"] }, async () => {
   await withFixture(async ({ home, roots }) => {
     await writeFile(
       path.join(roots, "CLAUDE.md"),
@@ -161,7 +161,7 @@ test("a DECLARED deviation is not a restatement", async () => {
   });
 });
 
-test("a check that CANNOT run says so — it must never read as no-drift", async () => {
+test("a check that CANNOT run says so — it must never read as no-drift", { tags: ["integration"] }, async () => {
   await withFixture(async ({ home }) => {
     // A search root that does not EXIST -> `roots-missing`: the scan was
     // incomplete, which warns. Distinct from a root that exists and holds no
@@ -177,7 +177,7 @@ test("a check that CANNOT run says so — it must never read as no-drift", async
   });
 });
 
-test("SILENT when a root exists but holds no CLAUDE.md — nothing to check is not a failure", async () => {
+test("SILENT when a root exists but holds no CLAUDE.md — nothing to check is not a failure", { tags: ["integration"] }, async () => {
   // Every scoped test fixture and every fresh install looks like this. A
   // SessionStart warning here would train the reader to ignore the one that
   // matters, which is the failure mode this hook's silence exists to avoid.
@@ -188,7 +188,7 @@ test("SILENT when a root exists but holds no CLAUDE.md — nothing to check is n
   });
 });
 
-test("NO cached census: one attributable line, never silence and never a scan (#283)", async () => {
+test("NO cached census: one attributable line, never silence and never a scan (#283)", { tags: ["integration"] }, async () => {
   await withFixture(async ({ home, roots }) => {
     // A restating file exists, but with no census the hook must not go find it.
     await writeFile(path.join(roots, "CLAUDE.md"), "# P\n\nthe sky is plaid on tuesdays.\n");
@@ -206,7 +206,7 @@ function timeRun(cmd, args, opts) {
   return Number(process.hrtime.bigint() - t) / 1e6;
 }
 
-test("hook latency: median over 10 real runs adds under 300 ms over bare node startup (#283)", async () => {
+test("hook latency: median over 10 real runs adds under 300 ms over bare node startup (#283)", { tags: ["integration"] }, async () => {
   await withFixture(async ({ home, roots }) => {
     await writeFile(path.join(roots, "CLAUDE.md"), "# P\n\nthe sky is plaid on tuesdays.\n");
     // A tree big enough that an inline scan is visible: 80 nested CLAUDE.md of ~40 KB each.
@@ -233,7 +233,7 @@ test("hook latency: median over 10 real runs adds under 300 ms over bare node st
   });
 });
 
-test("a check that DID NOT RUN records that, never a count (#283)", async () => {
+test("a check that DID NOT RUN records that, never a count (#283)", { tags: ["integration"] }, async () => {
   const home = await mkdtemp(path.join(tmpdir(), "load-rules-home-"));
   const roots = await mkdtemp(path.join(tmpdir(), "load-rules-roots-"));
   try {
@@ -250,7 +250,7 @@ test("a check that DID NOT RUN records that, never a count (#283)", async () => 
   }
 });
 
-test("a census that scanned nothing renders as a blind scan, never clean (#283)", async () => {
+test("a census that scanned nothing renders as a blind scan, never clean (#283)", { tags: ["integration"] }, async () => {
   const { renderCensus } = await import("../../lib/rules/census-cache.mjs");
   const rec = { status: "ran", at: new Date().toISOString(), census: { diagnostic: "no-files-scanned", missing: [], filesScanned: 0, failing: [], acceptedCount: 0, stale: [] } };
   const out = renderCensus(rec);
@@ -258,7 +258,7 @@ test("a census that scanned nothing renders as a blind scan, never clean (#283)"
   assert.match(out, /blind scan/);
 });
 
-test("census age is always shown, and past 24 h it says it may be stale (injected clock)", async () => {
+test("census age is always shown, and past 24 h it says it may be stale (injected clock)", { tags: ["integration"] }, async () => {
   const { renderCensus } = await import("../../lib/rules/census-cache.mjs");
   const at = "2026-11-15T00:00:00.000Z";
   const rec = { status: "ran", at, census: { diagnostic: "ok", missing: [], filesScanned: 5, failing: [], acceptedCount: 0, stale: [] } };
@@ -268,7 +268,7 @@ test("census age is always shown, and past 24 h it says it may be stale (injecte
   assert.match(renderCensus(rec, t(30)), /from 30h ago — may be stale: run propagate rules check/);
 });
 
-test("no accepted-findings registry: the hook says the registry, not 'scanned nothing' (#283)", async () => {
+test("no accepted-findings registry: the hook says the registry, not 'scanned nothing' (#283)", { tags: ["integration"] }, async () => {
   await withFixture(async ({ home, roots }) => {
     // The CLI also scans the global CLAUDE.md (the hook does not), so with one present the CLI's scan
     // succeeds and reaches the registry check, which is the live case. Root empty, no registry set.

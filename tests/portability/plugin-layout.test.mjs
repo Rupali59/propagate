@@ -27,7 +27,7 @@ export function forbiddenRootDirs(root) {
   return ["bin"].filter((d) => existsSync(path.join(root, d)));
 }
 
-test("the plugin root has no bin/ — Claude Code would put its files on every session's PATH", () => {
+test("the plugin root has no bin/ — Claude Code would put its files on every session's PATH", { tags: ["config"] }, () => {
   assert.deepEqual(
     forbiddenRootDirs(REPO),
     [],
@@ -36,7 +36,7 @@ test("the plugin root has no bin/ — Claude Code would put its files on every s
   );
 });
 
-test("the check can fail: a root that has bin/ is reported", () => {
+test("the check can fail: a root that has bin/ is reported", { tags: ["config"] }, () => {
   const dir = mkdtempSync(path.join(os.tmpdir(), "plugin-layout-"));
   try {
     mkdirSync(path.join(dir, "bin"));
@@ -46,7 +46,7 @@ test("the check can fail: a root that has bin/ is reported", () => {
   }
 });
 
-test("the moved scripts exist where their callers look for them", () => {
+test("the moved scripts exist where their callers look for them", { tags: ["config"] }, () => {
   for (const f of ["scripts/make-public.mjs", "scripts/propagate-update-check"]) {
     assert.ok(existsSync(path.join(REPO, f)), `${f} is missing — lib/core/release.mjs or update-notice.mjs would fail to spawn it`);
   }
@@ -60,7 +60,7 @@ export function strayInCommands(dir) {
     .sort();
 }
 
-test("commands/ holds only flat *.md files — each one is a slash command, so implementation lives in cli/", () => {
+test("commands/ holds only flat *.md files — each one is a slash command, so implementation lives in cli/", { tags: ["config"] }, () => {
   const md = readdirSync(path.join(REPO, "commands")).filter((n) => n.endsWith(".md"));
   assert.ok(md.length >= 4, `only ${md.length} slash-command files in commands/ — the scan has gone blind, it has not found nothing`);
   assert.deepEqual(
@@ -71,7 +71,7 @@ test("commands/ holds only flat *.md files — each one is a slash command, so i
   );
 });
 
-test("the commands/ check can fail: a stray .mjs, a stray subdirectory and a nested .md are each reported", () => {
+test("the commands/ check can fail: a stray .mjs, a stray subdirectory and a nested .md are each reported", { tags: ["config"] }, () => {
   const dir = mkdtempSync(path.join(os.tmpdir(), "plugin-layout-cmds-"));
   try {
     writeFileSync(path.join(dir, "propagate-ok.md"), "# ok\n");

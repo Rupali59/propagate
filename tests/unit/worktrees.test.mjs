@@ -33,7 +33,7 @@ import {
 // parsePorcelain — fixture-driven, no I/O
 // ─────────────────────────────────────────────────────────────────────────
 
-test("parsePorcelain — happy path: canonical + one secondary", () => {
+test("parsePorcelain — happy path: canonical + one secondary", { tags: ["unit"] }, () => {
   const stdout = `worktree /repo/canonical
 HEAD abc123def456789012345678901234567890abcd
 branch refs/heads/main
@@ -50,7 +50,7 @@ branch refs/heads/feat/x
   assert.equal(parsed[1].branch, "feat/x");
 });
 
-test("parsePorcelain — detached HEAD: branch is null", () => {
+test("parsePorcelain — detached HEAD: branch is null", { tags: ["unit"] }, () => {
   const stdout = `worktree /repo/headless
 HEAD deadbeefdeadbeefdeadbeefdeadbeefdeadbeef
 detached
@@ -61,7 +61,7 @@ detached
   assert.equal(parsed[0].commit, "deadbeefdeadbeefdeadbeefdeadbeefdeadbeef");
 });
 
-test("parsePorcelain — locked worktree: isLocked=true", () => {
+test("parsePorcelain — locked worktree: isLocked=true", { tags: ["unit"] }, () => {
   const stdout = `worktree /repo/locked
 HEAD 1234567890abcdef1234567890abcdef12345678
 branch refs/heads/holding
@@ -71,7 +71,7 @@ locked Manual lock for migration
   assert.equal(parsed[0].isLocked, true);
 });
 
-test("parsePorcelain — bare repo line: isBare=true", () => {
+test("parsePorcelain — bare repo line: isBare=true", { tags: ["unit"] }, () => {
   const stdout = `worktree /repo/bare
 HEAD 0000000000000000000000000000000000000000
 bare
@@ -80,11 +80,11 @@ bare
   assert.equal(parsed[0].isBare, true);
 });
 
-test("parsePorcelain — empty input returns empty array", () => {
+test("parsePorcelain — empty input returns empty array", { tags: ["unit"] }, () => {
   assert.deepEqual(parsePorcelain(""), []);
 });
 
-test("parsePorcelain — unknown future lines are tolerated, not errors", () => {
+test("parsePorcelain — unknown future lines are tolerated, not errors", { tags: ["unit"] }, () => {
   const stdout = `worktree /repo/v2-future
 HEAD abcdef1234567890abcdef1234567890abcdef12
 branch refs/heads/main
@@ -96,7 +96,7 @@ another-unknown-key
   assert.equal(parsed[0].branch, "main");
 });
 
-test("parsePorcelain — branch ref outside refs/heads/ kept verbatim", () => {
+test("parsePorcelain — branch ref outside refs/heads/ kept verbatim", { tags: ["unit"] }, () => {
   // git porcelain *can* emit non-heads refs in unusual setups; keep them
   // verbatim rather than stripping (no false-positive prefix removal).
   const stdout = `worktree /repo/odd
@@ -154,14 +154,14 @@ function fixtureWorktreeMap() {
   return map;
 }
 
-test("expandWorktreePaths — path not under any repo returns [] when file missing", () => {
+test("expandWorktreePaths — path not under any repo returns [] when file missing", { tags: ["unit"] }, () => {
   const map = fixtureWorktreeMap();
   const result = expandWorktreePaths("/orphan/file.md", map);
   // The path is not under any repo AND existsSync returns false → empty.
   assert.deepEqual(result, []);
 });
 
-test("expandWorktreePaths — uses longest-prefix match (VipinKaushik-mb wins over VipinKaushik)", () => {
+test("expandWorktreePaths — uses longest-prefix match (VipinKaushik-mb wins over VipinKaushik)", { tags: ["unit"] }, () => {
   // CRITICAL ADVERSARIAL FIX (C2): "VipinKaushik" is a prefix of
   // "VipinKaushik-mb". Without longest-prefix logic, a path under
   // VipinKaushik-mb would match the shorter key and produce wrong worktree
@@ -180,7 +180,7 @@ test("expandWorktreePaths — uses longest-prefix match (VipinKaushik-mb wins ov
   assert.equal(k2, "VipinKaushik:lib/x.ts");
 });
 
-test("expandWorktreePaths — empty map returns [] for non-existent files", () => {
+test("expandWorktreePaths — empty map returns [] for non-existent files", { tags: ["unit"] }, () => {
   const result = expandWorktreePaths("/no/such/file.ts", new Map());
   assert.deepEqual(result, []);
 });
@@ -189,7 +189,7 @@ test("expandWorktreePaths — empty map returns [] for non-existent files", () =
 // correlationKey — pure function over the map
 // ─────────────────────────────────────────────────────────────────────────
 
-test("correlationKey — canonical and sibling worktree share the same key", () => {
+test("correlationKey — canonical and sibling worktree share the same key", { tags: ["unit"] }, () => {
   const map = fixtureWorktreeMap();
   const canonical = correlationKey(
     "/Vipin Kaushik/VipinKaushik/lib/pricing.ts",
@@ -203,7 +203,7 @@ test("correlationKey — canonical and sibling worktree share the same key", () 
   assert.equal(canonical, "VipinKaushik:lib/pricing.ts");
 });
 
-test("correlationKey — nested worktree shares key with canonical", () => {
+test("correlationKey — nested worktree shares key with canonical", { tags: ["unit"] }, () => {
   const map = fixtureWorktreeMap();
   const canonical = correlationKey(
     "/Vipin Kaushik/VipinKaushik-mb/services/api.ts",
@@ -217,12 +217,12 @@ test("correlationKey — nested worktree shares key with canonical", () => {
   assert.equal(canonical, "VipinKaushik-mb:services/api.ts");
 });
 
-test("correlationKey — path outside any repo returns null", () => {
+test("correlationKey — path outside any repo returns null", { tags: ["unit"] }, () => {
   const map = fixtureWorktreeMap();
   assert.equal(correlationKey("/some/orphan/file.md", map), null);
 });
 
-test("correlationKey — repo root itself returns sentinel relative", () => {
+test("correlationKey — repo root itself returns sentinel relative", { tags: ["unit"] }, () => {
   const map = fixtureWorktreeMap();
   const k = correlationKey("/Vipin Kaushik/VipinKaushik", map);
   assert.equal(k, "VipinKaushik:.");
@@ -232,7 +232,7 @@ test("correlationKey — repo root itself returns sentinel relative", () => {
 // worktreeStamp — pure helper
 // ─────────────────────────────────────────────────────────────────────────
 
-test("worktreeStamp — canonical worktree returns undefined", () => {
+test("worktreeStamp — canonical worktree returns undefined", { tags: ["unit"] }, () => {
   const wt = {
     path: "/a",
     branch: "main",
@@ -244,12 +244,12 @@ test("worktreeStamp — canonical worktree returns undefined", () => {
   assert.equal(worktreeStamp(wt), undefined);
 });
 
-test("worktreeStamp — null/undefined input returns undefined", () => {
+test("worktreeStamp — null/undefined input returns undefined", { tags: ["unit"] }, () => {
   assert.equal(worktreeStamp(null), undefined);
   assert.equal(worktreeStamp(undefined), undefined);
 });
 
-test("worktreeStamp — secondary worktree returns branch+short-commit", () => {
+test("worktreeStamp — secondary worktree returns branch+short-commit", { tags: ["unit"] }, () => {
   const wt = {
     path: "/a",
     branch: "feat/x",
@@ -264,7 +264,7 @@ test("worktreeStamp — secondary worktree returns branch+short-commit", () => {
   });
 });
 
-test("worktreeStamp — detached HEAD secondary: branch=null preserved", () => {
+test("worktreeStamp — detached HEAD secondary: branch=null preserved", { tags: ["unit"] }, () => {
   const wt = {
     path: "/a",
     branch: null,
@@ -282,7 +282,7 @@ test("worktreeStamp — detached HEAD secondary: branch=null preserved", () => {
 // enumerateCanonicalRepos — touches real disk via tmpdir
 // ─────────────────────────────────────────────────────────────────────────
 
-test("enumerateCanonicalRepos — finds dirs with .git as a directory", async () => {
+test("enumerateCanonicalRepos — finds dirs with .git as a directory", { tags: ["unit"] }, async () => {
   const tmp = await mkdtemp(path.join(tmpdir(), "propagate-test-"));
   // Set up: one canonical (.git is dir), one secondary (.git is file),
   // one non-repo (no .git), one dotfile dir (should be skipped).
@@ -301,12 +301,12 @@ test("enumerateCanonicalRepos — finds dirs with .git as a directory", async ()
   assert.equal(path.basename(found[0]), "canonical");
 });
 
-test("enumerateCanonicalRepos — non-existent path returns []", async () => {
+test("enumerateCanonicalRepos — non-existent path returns []", { tags: ["unit"] }, async () => {
   const result = await enumerateCanonicalRepos("/no/such/path/12345");
   assert.deepEqual(result, []);
 });
 
-test("enumerateCanonicalRepos — empty directory returns []", async () => {
+test("enumerateCanonicalRepos — empty directory returns []", { tags: ["unit"] }, async () => {
   const tmp = await mkdtemp(path.join(tmpdir(), "propagate-empty-"));
   const result = await enumerateCanonicalRepos(tmp);
   assert.deepEqual(result, []);

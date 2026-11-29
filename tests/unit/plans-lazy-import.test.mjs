@@ -32,7 +32,7 @@ function staticImportSpecifiers(text) {
   return [...text.matchAll(STATIC_IMPORT_RE)].map((m) => m[1]);
 }
 
-test("cli.mjs has NO top-level (static) import of the plans command or lib module", () => {
+test("cli.mjs has NO top-level (static) import of the plans command or lib module", { tags: ["unit"] }, () => {
   const text = readFileSync(CLI, "utf8");
   const offenders = staticImportSpecifiers(text).filter((s) => s.includes("plans.mjs"));
   assert.deepEqual(
@@ -43,7 +43,7 @@ test("cli.mjs has NO top-level (static) import of the plans command or lib modul
   );
 });
 
-test("cli.mjs DOES reach cli/plans.mjs via a dynamic await import() — the command must still work", () => {
+test("cli.mjs DOES reach cli/plans.mjs via a dynamic await import() — the command must still work", { tags: ["unit"] }, () => {
   const text = readFileSync(CLI, "utf8");
   assert.match(
     text,
@@ -52,7 +52,7 @@ test("cli.mjs DOES reach cli/plans.mjs via a dynamic await import() — the comm
   );
 });
 
-test("mutation gate: an injected top-level import of plans.mjs IS caught by the detector above", () => {
+test("mutation gate: an injected top-level import of plans.mjs IS caught by the detector above", { tags: ["unit"] }, () => {
   // In-memory only. Proves staticImportSpecifiers() can fail — a detector that
   // cannot fail is worse than no detector (rule:discernment-checks §1).
   const real = readFileSync(CLI, "utf8");
@@ -61,7 +61,7 @@ test("mutation gate: an injected top-level import of plans.mjs IS caught by the 
   assert.deepEqual(offenders, ["./cli/plans.mjs"]);
 });
 
-test("mutation gate: reverting the injection leaves the detector clean again (byte-identical revert check)", () => {
+test("mutation gate: reverting the injection leaves the detector clean again (byte-identical revert check)", { tags: ["unit"] }, () => {
   const real = readFileSync(CLI, "utf8");
   const mutated = `import { plansCmd } from "./cli/plans.mjs";\n${real}`;
   const reverted = mutated.replace(`import { plansCmd } from "./cli/plans.mjs";\n`, "");

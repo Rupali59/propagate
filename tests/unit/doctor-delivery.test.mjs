@@ -129,7 +129,7 @@ const daysAgo = (n) => new Date(Date.now() - n * 86400000).toISOString();
 
 // ── treeDigest: pure, over fixtures — no served tree required ─────────────
 
-test("treeDigest: identical hash maps produce the identical digest (equal -> the passing shape)", () => {
+test("treeDigest: identical hash maps produce the identical digest (equal -> the passing shape)", { tags: ["integration"] }, () => {
   const fileList = ["a.mjs", "b.mjs"];
   const d1 = treeDigest(fileList, { "a.mjs": "h1", "b.mjs": "h2" });
   const d2 = treeDigest(fileList, { "a.mjs": "h1", "b.mjs": "h2" });
@@ -138,21 +138,21 @@ test("treeDigest: identical hash maps produce the identical digest (equal -> the
   assert.equal(d1.checked, 2);
 });
 
-test("treeDigest: one differing hash changes the digest — THE FAILING BRANCH", () => {
+test("treeDigest: one differing hash changes the digest — THE FAILING BRANCH", { tags: ["integration"] }, () => {
   const fileList = ["a.mjs", "b.mjs"];
   const same = treeDigest(fileList, { "a.mjs": "h1", "b.mjs": "h2" });
   const different = treeDigest(fileList, { "a.mjs": "h1", "b.mjs": "DIFFERENT" });
   assert.notEqual(same.digest, different.digest, "a single byte of drift must move the digest");
 });
 
-test("treeDigest: a path in fileList absent from hashes is MISSING, not silently skipped", () => {
+test("treeDigest: a path in fileList absent from hashes is MISSING, not silently skipped", { tags: ["integration"] }, () => {
   const fileList = ["a.mjs", "b.mjs", "c.mjs"];
   const d = treeDigest(fileList, { "a.mjs": "h1", "c.mjs": "h3" }); // b.mjs never hashed
   assert.deepEqual(d.missing, ["b.mjs"]);
   assert.equal(d.checked, 3);
 });
 
-test("treeDigest: EMPTY fileList is a STATED REFUSAL, not a clean digest over zero files", () => {
+test("treeDigest: EMPTY fileList is a STATED REFUSAL, not a clean digest over zero files", { tags: ["integration"] }, () => {
   const d = treeDigest([], { "a.mjs": "h1" });
   assert.equal(d.digest, null, "no digest may be reported over nothing");
   assert.match(d.refused, /empty/i);
@@ -162,7 +162,7 @@ test("treeDigest: EMPTY fileList is a STATED REFUSAL, not a clean digest over ze
   assert.ok(d.refused && d2.refused, "both calls must say WHY, not just return null");
 });
 
-test("changedPaths: only paths present on both sides with a differing hash", () => {
+test("changedPaths: only paths present on both sides with a differing hash", { tags: ["integration"] }, () => {
   const fileList = ["a.mjs", "b.mjs", "c.mjs"];
   const source = { "a.mjs": "h1", "b.mjs": "h2", "c.mjs": "h3" };
   const served = { "a.mjs": "h1", "b.mjs": "CHANGED" }; // c.mjs missing entirely — not "changed"
@@ -171,7 +171,7 @@ test("changedPaths: only paths present on both sides with a differing hash", () 
 
 // ── sourceHashesAtHead / servedHashesFor: batched git plumbing, real repos ─
 
-test("sourceHashesAtHead excludes tests/docs/propagation and returns one hash per shipped file", (t) => {
+test("sourceHashesAtHead excludes tests/docs/propagation and returns one hash per shipped file", { tags: ["integration"] }, (t) => {
   const { root } = gitRepo(t, {
     files: {
       "cli.mjs": "content-a",
@@ -206,7 +206,7 @@ test("sourceHashesAtHead excludes tests/docs/propagation and returns one hash pe
  * (`rule:discernment-checks` §1), and the dispensed remedy is what makes it
  * expensive rather than merely noisy.
  */
-test("a tracked SYMLINK hashes to its target string, so served matches HEAD", (t) => {
+test("a tracked SYMLINK hashes to its target string, so served matches HEAD", { tags: ["integration"] }, (t) => {
   const { root } = gitRepo(t, { files: { "real.md": "the real content\n" } });
   execFileSync("ln", ["-s", "real.md", path.join(root, "link.md")]);
   git(root, "add", "-A");
@@ -225,7 +225,7 @@ test("a tracked SYMLINK hashes to its target string, so served matches HEAD", (t
   assert.notEqual(served["link.md"], deref, "hashing the target FILE is the defect; assert it is not what happens");
 });
 
-test("a regular file that genuinely differs is still reported — the negative control", () => {
+test("a regular file that genuinely differs is still reported — the negative control", { tags: ["integration"] }, () => {
   // Without this, the symlink fix could be "return the source hash for everything".
   const a = mkdtempSync(path.join(tmpdir(), "delivery-a-"));
   const b = mkdtempSync(path.join(tmpdir(), "delivery-b-"));
@@ -241,7 +241,7 @@ test("a regular file that genuinely differs is still reported — the negative c
   }
 });
 
-test("a symlink whose TARGET content changes does not change the link's hash", () => {
+test("a symlink whose TARGET content changes does not change the link's hash", { tags: ["integration"] }, () => {
   // Correct, and worth pinning: git tracks the link, not the file it points at.
   // If this ever flipped, a plugin copy that rewrote a target would read as drift
   // in the link — which is the old defect wearing the opposite sign.
@@ -257,7 +257,7 @@ test("a symlink whose TARGET content changes does not change the link's hash", (
   }
 });
 
-test("the installer-rewritten lockfile is dropped from BOTH sides, never one", (t) => {
+test("the installer-rewritten lockfile is dropped from BOTH sides, never one", { tags: ["integration"] }, (t) => {
   // npm rewrites `node_modules/.package-lock.json`'s version field on install —
   // served held 0.15.0 where the committed copy held 0.1.0 — so it differed after
   // every install by design. Excluding it on the served side ALONE would turn
@@ -278,13 +278,13 @@ test("the installer-rewritten lockfile is dropped from BOTH sides, never one", (
   assert.ok(!("node_modules/.package-lock.json" in served));
 });
 
-test("sourceHashesAtHead on a directory with no HEAD returns null — could-not-look, not zero files", (t) => {
+test("sourceHashesAtHead on a directory with no HEAD returns null — could-not-look, not zero files", { tags: ["integration"] }, (t) => {
   const root = mkdtempSync(path.join(tmpdir(), "delivery-norepo-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   assert.equal(sourceHashesAtHead(root), null);
 });
 
-test("servedHashesFor batches into ONE spawn and matches plain `git hash-object` for present files", (t) => {
+test("servedHashesFor batches into ONE spawn and matches plain `git hash-object` for present files", { tags: ["integration"] }, (t) => {
   const { root } = gitRepo(t, { files: { "cli.mjs": "hello", "lib/x.mjs": "world" } });
   const hashes = sourceHashesAtHead(root);
   const fileList = Object.keys(hashes);
@@ -297,12 +297,12 @@ test("servedHashesFor batches into ONE spawn and matches plain `git hash-object`
 
 // ── servedCommit ────────────────────────────────────────────────────────
 
-test("servedCommit: sha present and well-formed is returned", () => {
+test("servedCommit: sha present and well-formed is returned", { tags: ["integration"] }, () => {
   const json = { plugins: { "propagate@tathya": [{ scope: "user", gitCommitSha: "28e655a3b17ccd7dd3e1a91db06d62f5cf9a323e" }] } };
   assert.equal(servedCommit(json, "propagate@tathya"), "28e655a3b17ccd7dd3e1a91db06d62f5cf9a323e");
 });
 
-test("servedCommit: absent key, null json, and a malformed sha all return null (never a guess)", () => {
+test("servedCommit: absent key, null json, and a malformed sha all return null (never a guess)", { tags: ["integration"] }, () => {
   assert.equal(servedCommit({ plugins: {} }, "propagate@tathya"), null);
   assert.equal(servedCommit(null, "propagate@tathya"), null);
   assert.equal(
@@ -314,7 +314,7 @@ test("servedCommit: absent key, null json, and a malformed sha all return null (
 
 // ── deliveryLag ─────────────────────────────────────────────────────────
 
-test("deliveryLag: ancestor true, N shipped-path commits and correct day count", (t) => {
+test("deliveryLag: ancestor true, N shipped-path commits and correct day count", { tags: ["integration"] }, (t) => {
   const tenDaysAgo = daysAgo(10);
   const { root, headSha: servedSha } = gitRepo(t, { files: { "cli.mjs": "v1" }, date: tenDaysAgo });
   commitMore(root, { files: { "cli.mjs": "v2" }, message: "shipped change 1" });
@@ -326,7 +326,7 @@ test("deliveryLag: ancestor true, N shipped-path commits and correct day count",
   assert.ok(lag.daysBehind >= 9 && lag.daysBehind <= 11, `expected ~10 days, got ${lag.daysBehind}`);
 });
 
-test("deliveryLag: served commit NOT an ancestor of HEAD — worded differently, not folded into ordinary lag", (t) => {
+test("deliveryLag: served commit NOT an ancestor of HEAD — worded differently, not folded into ordinary lag", { tags: ["integration"] }, (t) => {
   const { root, headSha: mainSha } = gitRepo(t, { files: { "cli.mjs": "v1" } });
   // An orphan branch's commit is a real, valid git object — NOT an error case —
   // it is simply unreachable from main's HEAD. That distinction is the point:
@@ -345,14 +345,14 @@ test("deliveryLag: served commit NOT an ancestor of HEAD — worded differently,
   assert.equal(lag.daysBehind, null);
 });
 
-test("deliveryLag: an unreadable sha (never existed in this repo) is `ancestor: null` — could not tell, not a confident no", (t) => {
+test("deliveryLag: an unreadable sha (never existed in this repo) is `ancestor: null` — could not tell, not a confident no", { tags: ["integration"] }, (t) => {
   const { root, headSha } = gitRepo(t, {});
   void headSha;
   const lag = deliveryLag({ servedSha: "0000000000000000000000000000000000dead", repoRoot: root });
   assert.equal(lag.ancestor, null);
 });
 
-test("deliveryLag: docs-only commits after the served commit do NOT increment commitsBehind", (t) => {
+test("deliveryLag: docs-only commits after the served commit do NOT increment commitsBehind", { tags: ["integration"] }, (t) => {
   const { root, headSha: servedSha } = gitRepo(t, { files: { "cli.mjs": "v1" } });
   commitMore(root, { files: { "docs/NOTES.md": "note 1" }, message: "docs only" });
   commitMore(root, { files: { "tests/unit/x.test.mjs": "t()" }, message: "tests only" });
@@ -374,13 +374,13 @@ function digestsFor({ sourceHashes, servedHashes, fileList = Object.keys(sourceH
   return { sourceDigest: treeDigest(fileList, sourceHashes), servedDigest: treeDigest(fileList, servedHashes) };
 }
 
-test("classifyServed: same version AND same digest is `current`", () => {
+test("classifyServed: same version AND same digest is `current`", { tags: ["integration"] }, () => {
   const { sourceDigest, servedDigest } = digestsFor({ sourceHashes: { "a.mjs": "h1" }, servedHashes: { "a.mjs": "h1" } });
   const v = classifyServed({ servedVersion: "1.0.0", sourceVersion: "1.0.0", sourceDigest, servedDigest });
   assert.equal(v.state, "current");
 });
 
-test("classifyServed: a different version is `stale` — the shape that cost four PRs", () => {
+test("classifyServed: a different version is `stale` — the shape that cost four PRs", { tags: ["integration"] }, () => {
   const { sourceDigest, servedDigest } = digestsFor({ sourceHashes: { "a.mjs": "h1" }, servedHashes: { "a.mjs": "OLD" } });
   const v = classifyServed({ servedVersion: "0.5.0", sourceVersion: "0.6.1", sourceDigest, servedDigest });
   assert.equal(v.state, "stale");
@@ -388,7 +388,7 @@ test("classifyServed: a different version is `stale` — the shape that cost fou
   assert.match(v.why, /0\.6\.1/, "both versions must be named — a reader should not have to go look one up");
 });
 
-test("classifyServed: MATCHING version with DIFFERENT content is `incoherent`, never `current`", () => {
+test("classifyServed: MATCHING version with DIFFERENT content is `incoherent`, never `current`", { tags: ["integration"] }, () => {
   // The load-bearing case. A version-only comparison returns "current" here,
   // which is exactly how the real incident stayed invisible.
   const { sourceDigest, servedDigest } = digestsFor({ sourceHashes: { "a.mjs": "h1" }, servedHashes: { "a.mjs": "DIFFERENT" } });
@@ -397,7 +397,7 @@ test("classifyServed: MATCHING version with DIFFERENT content is `incoherent`, n
   assert.notEqual(v.state, "current");
 });
 
-test("classifyServed: a MISSING shipped path is `incoherent` and names the count — the 2026-09-16 shape", () => {
+test("classifyServed: a MISSING shipped path is `incoherent` and names the count — the 2026-09-16 shape", { tags: ["integration"] }, () => {
   const fileList = ["a.mjs", "b.mjs", "c.mjs"];
   const sourceDigest = treeDigest(fileList, { "a.mjs": "h1", "b.mjs": "h2", "c.mjs": "h3" });
   const servedDigest = treeDigest(fileList, { "a.mjs": "h1" }); // b.mjs, c.mjs absent
@@ -409,7 +409,7 @@ test("classifyServed: a MISSING shipped path is `incoherent` and names the count
 
 // ── servedTrees: discovery unchanged by this review ────────────────────
 
-test("servedTrees finds every tree, not just the newest", (t) => {
+test("servedTrees finds every tree, not just the newest", { tags: ["integration"] }, (t) => {
   const root = cacheFixture(t, [
     { marketplace: "tathya", version: "0.5.0", files: { "cli.mjs": "old" } },
     { marketplace: "tathya", version: "0.6.1", files: { "cli.mjs": "new" } },
@@ -418,13 +418,13 @@ test("servedTrees finds every tree, not just the newest", (t) => {
   assert.deepEqual(found, ["0.5.0", "0.6.1"], "a half-finished update leaves two — picking one would hide it");
 });
 
-test("servedTrees on a missing cache root returns empty, never throws", () => {
+test("servedTrees on a missing cache root returns empty, never throws", { tags: ["integration"] }, () => {
   assert.deepEqual(servedTrees(path.join(tmpdir(), "definitely-not-here-" + Date.now())), []);
 });
 
 // ── checkDelivery: the whole section, integration-level ────────────────
 
-test("NOT INSTALLED and CURRENT do not render alike", async (t) => {
+test("NOT INSTALLED and CURRENT do not render alike", { tags: ["integration"] }, async (t) => {
   const { root: repo } = gitRepo(t, { version: "1.0.0", files: { "cli.mjs": "same" } });
   const emptyCache = mkdtempSync(path.join(tmpdir(), "delivery-empty-"));
   t.after(() => rmSync(emptyCache, { recursive: true, force: true }));
@@ -444,7 +444,7 @@ test("NOT INSTALLED and CURRENT do not render alike", async (t) => {
   assert.notEqual(noneText, okText);
 });
 
-test("an unreadable VERSION is attributable, never a silent pass", async (t) => {
+test("an unreadable VERSION is attributable, never a silent pass", { tags: ["integration"] }, async (t) => {
   const repo = mkdtempSync(path.join(tmpdir(), "delivery-noversion-"));
   t.after(() => rmSync(repo, { recursive: true, force: true }));
   const cache = cacheFixture(t, [{ marketplace: "m", version: "1.0.0", files: { "cli.mjs": "x" } }]);
@@ -453,7 +453,7 @@ test("an unreadable VERSION is attributable, never a silent pass", async (t) => 
   assert.match(JSON.stringify(r.entries), /could not read|cannot be judged/);
 });
 
-test("a missing gitCommitSha is INCONCLUSIVE with a reason — never a pass (T6-f)", async (t) => {
+test("a missing gitCommitSha is INCONCLUSIVE with a reason — never a pass (T6-f)", { tags: ["integration"] }, async (t) => {
   const { root: repo } = gitRepo(t, { version: "1.0.0", files: { "cli.mjs": "v1" } });
   const cache = cacheFixture(t, [{ marketplace: "m", version: "1.0.0", files: { "cli.mjs": "DIFFERENT" } }]);
   // installed_plugins.json exists but has no entry for propagate@m at all.
@@ -469,7 +469,7 @@ test("a missing gitCommitSha is INCONCLUSIVE with a reason — never a pass (T6-
   assert.ok(r.problems > 0, "inconclusive must still count toward doctor's exit code — 'never a pass' means never zero cost either");
 });
 
-test("a served commit NOT an ancestor of HEAD gets DISTINCT wording, not an ordinary lag message (T6-h)", async (t) => {
+test("a served commit NOT an ancestor of HEAD gets DISTINCT wording, not an ordinary lag message (T6-h)", { tags: ["integration"] }, async (t) => {
   const { root: repo, headSha: mainSha } = gitRepo(t, { version: "1.0.0", files: { "cli.mjs": "v1" } });
   git(repo, "checkout", "-q", "-b", "other");
   writeFiles(repo, { "cli.mjs": "unrelated" });
@@ -492,7 +492,7 @@ test("a served commit NOT an ancestor of HEAD gets DISTINCT wording, not an ordi
   assert.doesNotMatch(lagEntry.detail, /\d+ shipped-path commit\(s\)/, "must not read like an ordinary N-commits-behind message");
 });
 
-test("a shipped path MISSING from the served tree FAILS at ANY distance — even at zero commits behind (T6-c)", async (t) => {
+test("a shipped path MISSING from the served tree FAILS at ANY distance — even at zero commits behind (T6-c)", { tags: ["integration"] }, async (t) => {
   const { root: repo, headSha } = gitRepo(t, {
     version: "1.0.0",
     files: { "cli.mjs": "v1", "lib/x.mjs": "v1" },
@@ -511,7 +511,7 @@ test("a shipped path MISSING from the served tree FAILS at ANY distance — even
   assert.match(e.detail, /lib\/x\.mjs/, "the missing path itself must be named");
 });
 
-test("THE REGRESSION: a dirty working tree at zero shipped-path commits behind must still PASS", async (t) => {
+test("THE REGRESSION: a dirty working tree at zero shipped-path commits behind must still PASS", { tags: ["integration"] }, async (t) => {
   const { root: repo, headSha } = gitRepo(t, { version: "1.0.0", files: { "cli.mjs": "v1", "lib/x.mjs": "v1" } });
   const cache = cacheFixture(t, [
     { marketplace: "m", version: "1.0.0", files: { "cli.mjs": "v1", "lib/x.mjs": "v1" } }, // byte-identical to the COMMIT
@@ -531,7 +531,7 @@ test("THE REGRESSION: a dirty working tree at zero shipped-path commits behind m
   assert.equal(e.kind, "pass", "an uncommitted edit must not move the verdict — the source side reads HEAD, not disk");
 });
 
-test("fail vs warn at the bound: past DELIVERY_MAX_COMMITS fails; within it warns (T6-j)", async (t) => {
+test("fail vs warn at the bound: past DELIVERY_MAX_COMMITS fails; within it warns (T6-j)", { tags: ["integration"] }, async (t) => {
   const recent = daysAgo(1); // keep the day bound out of play for this test
   const { root: repo, headSha: servedSha } = gitRepo(t, { version: "1.0.0", files: { "cli.mjs": "v0" }, date: recent });
 
@@ -559,7 +559,7 @@ test("fail vs warn at the bound: past DELIVERY_MAX_COMMITS fails; within it warn
   assert.equal(underEntry.kind, "warn", `1 commit behind (bound is ${DELIVERY_MAX_COMMITS}) must warn, not fail`);
 });
 
-test("the day bound fails independently of the commit bound", async (t) => {
+test("the day bound fails independently of the commit bound", { tags: ["integration"] }, async (t) => {
   const old = daysAgo(DELIVERY_MAX_DAYS + 2);
   const { root: repo, headSha: servedSha } = gitRepo(t, { version: "1.0.0", files: { "cli.mjs": "v0" }, date: old });
   // Exactly ONE shipped commit (well under the commit bound) but the served
@@ -574,7 +574,7 @@ test("the day bound fails independently of the commit bound", async (t) => {
   assert.equal(e.kind, "fail", `${DELIVERY_MAX_DAYS + 2} days behind must fail on the day bound alone`);
 });
 
-test("remediation branches by state: `stale` names `plugin update`; `incoherent` names BOTH verified paths; NEITHER ever cites git status", async (t) => {
+test("remediation branches by state: `stale` names `plugin update`; `incoherent` names BOTH verified paths; NEITHER ever cites git status", { tags: ["integration"] }, async (t) => {
   const recent = daysAgo(1);
   // stale: version differs.
   const { root: staleRepo, headSha: staleSha } = gitRepo(t, { version: "1.0.0", files: { "cli.mjs": "v0" }, date: recent });
@@ -602,7 +602,7 @@ test("remediation branches by state: `stale` names `plugin update`; `incoherent`
   assert.doesNotMatch(incEntry.detail, /git status/i, "the incoherent branch must never point at git status — the tree is reliably clean here");
 });
 
-test("doctor's exit code IS affected once a served tree fails delivery — a deliberate correction to this module's first version", async (t) => {
+test("doctor's exit code IS affected once a served tree fails delivery — a deliberate correction to this module's first version", { tags: ["integration"] }, async (t) => {
   // The module's very first version never failed doctor at all (see the
   // module header). That was itself a correction to an EARLIER version that
   // failed unconditionally on `incoherent` and fired on ordinary development.
@@ -623,7 +623,7 @@ test("doctor's exit code IS affected once a served tree fails delivery — a del
 
 // ── T5: config defaults (G24) ───────────────────────────────────────────
 
-test("DELIVERY_MAX_COMMITS/DELIVERY_MAX_DAYS resolve to explicit built-in defaults, never null (G24)", () => {
+test("DELIVERY_MAX_COMMITS/DELIVERY_MAX_DAYS resolve to explicit built-in defaults, never null (G24)", { tags: ["integration"] }, () => {
   // This test's own environment (npm run test:propagate's PROPAGATE_STATE_DIR)
   // has no config.yml, which is exactly the "nobody configured this" case G24
   // warns about: a key read with no built-in fallback resolves to undefined the
@@ -637,7 +637,7 @@ test("DELIVERY_MAX_COMMITS/DELIVERY_MAX_DAYS resolve to explicit built-in defaul
 
 // ── T10: the shipped pathspec is exported once, and CI must derive it ──────
 
-test("shippedPathspec is exported and CI's workflow contains no hardcoded shipped-path list", () => {
+test("shippedPathspec is exported and CI's workflow contains no hardcoded shipped-path list", { tags: ["integration"] }, () => {
   assert.ok(Array.isArray(shippedPathspec()) && shippedPathspec().length > 0);
 
   const workflowPath = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", ".github", "workflows", "test.yml");
@@ -658,7 +658,7 @@ test("shippedPathspec is exported and CI's workflow contains no hardcoded shippe
 // manufactures false positives — the noise this module's header says trains people
 // to ignore the check. `installed_plugins.json` already records `installPath`.
 
-test("activeInstallPath resolves the served install, and refuses what it cannot determine", async (t) => {
+test("activeInstallPath resolves the served install, and refuses what it cannot determine", { tags: ["integration"] }, async (t) => {
   assert.equal(
     activeInstallPath({ plugins: { "propagate@m": [{ scope: "user", installPath: "/a/b/0.6.2" }] } }, "propagate@m"),
     path.resolve("/a/b/0.6.2"),
@@ -677,7 +677,7 @@ test("activeInstallPath resolves the served install, and refuses what it cannot 
   assert.equal(activeInstallPath(twoScopes, "propagate@m"), path.resolve("/user"), "user scope wins, as in servedCommit");
 });
 
-test("a LEFTOVER cache tree warns and does NOT fail the run — only the live tree gates", async (t) => {
+test("a LEFTOVER cache tree warns and does NOT fail the run — only the live tree gates", { tags: ["integration"] }, async (t) => {
   const { root: repo, headSha } = gitRepo(t, { version: "1.0.0", files: { "cli.mjs": "v1" } });
   const cache = cacheFixture(t, [
     { marketplace: "m", version: "0.9.0", files: { "cli.mjs": "ANCIENT" } },
@@ -704,7 +704,7 @@ test("a LEFTOVER cache tree warns and does NOT fail the run — only the live tr
 
 // ── plain-user pass 2026-10-16: the fail row names the one command ────────
 
-test("a delivery fail whose files DIFFER carries a command action; a MISSING-path fail does not (Health 'no action mapped')", async (t) => {
+test("a delivery fail whose files DIFFER carries a command action; a MISSING-path fail does not (Health 'no action mapped')", { tags: ["integration"] }, async (t) => {
   // Past the day bound with the same version and different content: the shape the live
   // Delivery fail takes. The Health view printed "no action mapped" under it while the
   // detail held a four-command sentence.
@@ -739,7 +739,7 @@ function knownMarketplacesFixture(t, content) {
 
 const dirMarketplace = (p) => ({ source: { source: "directory", path: p }, installLocation: p });
 
-test("in place: a directory marketplace at this repo with propagate installed PASSES, and every cache tree is a LEFTOVER warning", async (t) => {
+test("in place: a directory marketplace at this repo with propagate installed PASSES, and every cache tree is a LEFTOVER warning", { tags: ["integration"] }, async (t) => {
   const { root: repo, headSha } = gitRepo(t, { version: "1.0.0", files: { "cli.mjs": "v2-live" } });
   // The install-time copy is deliberately DIFFERENT and stale: under the old logic this is a
   // delivery failure. In place it must be neither lag, stale nor fail.
@@ -767,7 +767,7 @@ test("in place: a directory marketplace at this repo with propagate installed PA
   assert.equal(r.entries.some((e) => /STALE|DIVERGED|delivery lag/.test(String(e.label))), false);
 });
 
-test("in place: the repo is matched by REALPATH, so a symlinked marketplace path still counts", async (t) => {
+test("in place: the repo is matched by REALPATH, so a symlinked marketplace path still counts", { tags: ["integration"] }, async (t) => {
   const { root: repo } = gitRepo(t, { version: "1.0.0", files: { "cli.mjs": "x" } });
   const linkDir = mkdtempSync(path.join(tmpdir(), "delivery-link-"));
   t.after(() => rmSync(linkDir, { recursive: true, force: true }));
@@ -777,7 +777,7 @@ test("in place: the repo is matched by REALPATH, so a symlinked marketplace path
   assert.equal(inPlaceMarketplace({ knownMarketplaces: { propagate: dirMarketplace(link) }, installedPlugins: installed, repoRoot: repo }), "propagate");
 });
 
-test("in place: a marketplace dir that is a DIFFERENT path, a non-directory source, or nothing installed keeps the old behaviour", async (t) => {
+test("in place: a marketplace dir that is a DIFFERENT path, a non-directory source, or nothing installed keeps the old behaviour", { tags: ["integration"] }, async (t) => {
   const { root: repo, headSha } = gitRepo(t, { version: "1.0.0", files: { "cli.mjs": "v1" } });
   const { root: other } = gitRepo(t, { version: "1.0.0", files: { "cli.mjs": "v1" } });
   const installed = { plugins: { "propagate@propagate": [{ scope: "user" }] } };
@@ -798,7 +798,7 @@ test("in place: a marketplace dir that is a DIFFERENT path, a non-directory sour
   void headSha;
 });
 
-test("in place: a missing or corrupt known_marketplaces.json falls back WITH A NOTE, never a silent pass", async (t) => {
+test("in place: a missing or corrupt known_marketplaces.json falls back WITH A NOTE, never a silent pass", { tags: ["integration"] }, async (t) => {
   const { root: repo, headSha } = gitRepo(t, { version: "1.0.0", files: { "cli.mjs": "v1" } });
   for (const [what, content] of [["missing", undefined], ["corrupt", "{ not json"]]) {
     const cache = cacheFixture(t, [{ marketplace: "m", version: "1.0.0", files: { "cli.mjs": "v1" } }]);

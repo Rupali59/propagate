@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { appendRow, markStatus, hasOpenDuplicateDrift } from "../../lib/edges/ledger.mjs";
 
-test("hasOpenDuplicateDrift — detects an identical OPEN drift row", async () => {
+test("hasOpenDuplicateDrift — detects an identical OPEN drift row", { tags: ["unit"] }, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "dedup-"));
   const jsonl = path.join(dir, "ledger.jsonl");
   await appendRow(jsonl, {
@@ -33,7 +33,7 @@ test("hasOpenDuplicateDrift — detects an identical OPEN drift row", async () =
   );
 });
 
-test("hasOpenDuplicateDrift — a done row is not a duplicate (re-fire allowed)", async () => {
+test("hasOpenDuplicateDrift — a done row is not a duplicate (re-fire allowed)", { tags: ["unit"] }, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "dedup2-"));
   const jsonl = path.join(dir, "ledger.jsonl");
   await appendRow(jsonl, {
@@ -47,7 +47,7 @@ test("hasOpenDuplicateDrift — a done row is not a duplicate (re-fire allowed)"
   assert.equal(await hasOpenDuplicateDrift(jsonl, "s.md", ["d.md"]), false);
 });
 
-test("hasOpenDuplicateDrift — order-independent downstream comparison", async () => {
+test("hasOpenDuplicateDrift — order-independent downstream comparison", { tags: ["unit"] }, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "dedup3-"));
   const jsonl = path.join(dir, "ledger.jsonl");
   await appendRow(jsonl, {
@@ -63,7 +63,7 @@ test("hasOpenDuplicateDrift — order-independent downstream comparison", async 
   assert.equal(await hasOpenDuplicateDrift(jsonl, "s.md", ["b.md", "a.md"]), true);
 });
 
-test("hasOpenDuplicateDrift — missing ledger file returns false", async () => {
+test("hasOpenDuplicateDrift — missing ledger file returns false", { tags: ["unit"] }, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "dedup4-"));
   assert.equal(
     await hasOpenDuplicateDrift(path.join(dir, "nope.jsonl"), "s.md", ["d.md"]),

@@ -44,7 +44,7 @@ async function workspaceWithLifecycle(t, lines) {
   return root;
 }
 
-test("doctor FAILS on a lifecycle line that declares no era, and names the reason", async (t) => {
+test("doctor FAILS on a lifecycle line that declares no era, and names the reason", { tags: ["integration"] }, async (t) => {
   const root = await workspaceWithLifecycle(t, [
     JSON.stringify({ schema: 2, type: "created", ref: "feat", kind: "branch" }),
     JSON.stringify({ some: "shape", nobody: "declared" }),
@@ -62,7 +62,7 @@ test("doctor FAILS on a lifecycle line that declares no era, and names the reaso
   assert.notEqual(r.status, 0, "an unaccountable line must fail doctor, not warn");
 });
 
-test("doctor PASSES on frozen v1 history — that file must never be rewritten", async (t) => {
+test("doctor PASSES on frozen v1 history — that file must never be rewritten", { tags: ["integration"] }, async (t) => {
   // The other half of the gate. Asserting only the failure would let a check
   // ship that fails on everything, which is as useless as one that never fails.
   const root = await workspaceWithLifecycle(t, [
@@ -80,7 +80,7 @@ test("doctor PASSES on frozen v1 history — that file must never be rewritten",
   assert.match(out, /2 frozen v1/, "and the census must report them as frozen v1, not as current");
 });
 
-test("a workspace with no lifecycle log reads as NOT SCANNED, never as clean", async (t) => {
+test("a workspace with no lifecycle log reads as NOT SCANNED, never as clean", { tags: ["integration"] }, async (t) => {
   // Three states, not two. "No workspace has one yet" and "all lines are fine"
   // are different facts (rule:discernment-checks §2).
   const root = await mkdtemp(path.join(tmpdir(), "doctor-life-none-"));

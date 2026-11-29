@@ -25,14 +25,14 @@ const SRC = readFileSync(path.join(import.meta.dirname, "../../lib/report/eviden
 
 // ── the four absences, each named ──────────────────────────────────────────
 
-test("an edge that has never been judged says so — it does NOT say 'no changes'", async () => {
+test("an edge that has never been judged says so — it does NOT say 'no changes'", { tags: ["unit"] }, async () => {
   const r = await edgeDiff({ file: "/x/a.md", sinceCommit: null });
   assert.equal(r.ok, false);
   assert.match(r.reason, /never judged/);
   assert.equal(r.text, undefined, "no text at all, so nothing can render as an empty diff");
 });
 
-test("a commit that no longer exists names the commit", async () => {
+test("a commit that no longer exists names the commit", { tags: ["unit"] }, async () => {
   // Rebased, or a clone that never had it. Without the sha in the message there
   // is nothing for the reader to go and look up.
   const r = await edgeDiff({
@@ -45,13 +45,13 @@ test("a commit that no longer exists names the commit", async () => {
   assert.match(r.reason, /Invalid revision/);
 });
 
-test("a file outside any repository says that, not 'no changes'", async () => {
+test("a file outside any repository says that, not 'no changes'", { tags: ["unit"] }, async () => {
   const r = await edgeDiff({ file: "/x/a.md", sinceCommit: "abc", deps: { repoRoot: async () => null } });
   assert.equal(r.ok, false);
   assert.match(r.reason, /not inside a git repository/);
 });
 
-test("an unknown kind is refused rather than silently returning nothing", async () => {
+test("an unknown kind is refused rather than silently returning nothing", { tags: ["unit"] }, async () => {
   const r = await evidenceFor({ kind: "banana", file: "/x" });
   assert.equal(r.ok, false);
   assert.match(r.reason, /no evidence reader for kind "banana"/);
@@ -59,7 +59,7 @@ test("an unknown kind is refused rather than silently returning nothing", async 
 
 // ── the result that LOOKS like a failure and is not ────────────────────────
 
-test("an unchanged source is ok:true, flagged empty, and points at the downstream", async () => {
+test("an unchanged source is ok:true, flagged empty, and points at the downstream", { tags: ["unit"] }, async () => {
   // The one case where nothing to show IS the answer. It must be distinguishable
   // from all four failures above, and it must tell the reader where to look
   // instead — otherwise a blank panel ends the investigation.
@@ -75,7 +75,7 @@ test("an unchanged source is ok:true, flagged empty, and points at the downstrea
 
 // ── the honesty clause ─────────────────────────────────────────────────────
 
-test("a judgement recorded on a DIRTY tree carries a caveat; a clean one does not", async () => {
+test("a judgement recorded on a DIRTY tree carries a caveat; a clean one does not", { tags: ["unit"] }, async () => {
   // Measured 2026-09-17: 37 of 48 actionable edges were last judged with a dirty
   // working tree, so the recorded commit is not what the person actually looked
   // at. Presenting that diff as exact would be a false precision on the majority
@@ -91,7 +91,7 @@ test("a judgement recorded on a DIRTY tree carries a caveat; a clean one does no
 
 // ── the shell, which must never see a path ─────────────────────────────────
 
-test("git is invoked with an ARGUMENT ARRAY, never a shell string", async () => {
+test("git is invoked with an ARGUMENT ARRAY, never a shell string", { tags: ["unit"] }, async () => {
   // Paths in this tree already contain spaces (`Vipin Kaushik/`), so this is a
   // live concern rather than a theoretical one. A shell string would also make a
   // file named `;rm -rf ~` executable, and the file names come off disk.
@@ -101,7 +101,7 @@ test("git is invoked with an ARGUMENT ARRAY, never a shell string", async () => 
   assert.match(SRC, /\["-C",\s*repo,\s*\.\.\.args\]/, "args must be passed as an array");
 });
 
-test("a hostile path is an argument, not syntax", async () => {
+test("a hostile path is an argument, not syntax", { tags: ["unit"] }, async () => {
   let seen = null;
   await edgeDiff({
     file: "/x/a; rm -rf ~.md",
@@ -114,14 +114,14 @@ test("a hostile path is an argument, not syntax", async () => {
 
 // ── truncation is stated ───────────────────────────────────────────────────
 
-test("a long diff is clamped AND says how much it clamped", async () => {
+test("a long diff is clamped AND says how much it clamped", { tags: ["unit"] }, async () => {
   const long = Array.from({ length: MAX_LINES + 120 }, (_, i) => `+line ${i}`).join("\n");
   const r = await edgeDiff({ file: "/x/a.md", sinceCommit: "abc", deps: { repoRoot: async () => "/x", git: async () => long } });
   assert.equal(r.text.split("\n").length, MAX_LINES);
   assert.match(r.truncated, new RegExp(`first ${MAX_LINES} of ${MAX_LINES + 120}`));
 });
 
-test("a short diff is NOT marked truncated", async () => {
+test("a short diff is NOT marked truncated", { tags: ["unit"] }, async () => {
   const r = await edgeDiff({ file: "/x/a.md", sinceCommit: "abc", deps: { repoRoot: async () => "/x", git: async () => "@@\n+a\n" } });
   assert.equal(r.truncated, null, "a false truncation notice is as misleading as a silent one");
 });
@@ -140,7 +140,7 @@ const FILE = [
 ].join("\n");
 const readFixture = async () => FILE;
 
-test("an entry spans to the next heading at the SAME level, keeping its sub-headings", async () => {
+test("an entry spans to the next heading at the SAME level, keeping its sub-headings", { tags: ["unit"] }, async () => {
   // A `####` inside an entry is part of the argument; the next `###` is the next
   // entry. Getting this wrong truncates the reasoning, which is the only thing
   // on the panel worth reading.
@@ -151,32 +151,32 @@ test("an entry spans to the next heading at the SAME level, keeping its sub-head
   assert.doesNotMatch(r.text, /N2 · second/, "and N2 is not");
 });
 
-test("the LAST entry runs to the end of the file", async () => {
+test("the LAST entry runs to the end of the file", { tags: ["unit"] }, async () => {
   const r = await entryBody({ file: "/x/ISSUES.md", line: 7, deps: { readFile: readFixture } });
   assert.match(r.text, /body of the second/);
 });
 
-test("a non-heading line (a todo) gets surrounding context, not the rest of the file", async () => {
+test("a non-heading line (a todo) gets surrounding context, not the rest of the file", { tags: ["unit"] }, async () => {
   const r = await entryBody({ file: "/x/TODOS.md", line: 4, deps: { readFile: readFixture } });
   assert.equal(r.ok, true);
   assert.ok(r.text.split("\n").length <= 6, `context should be a few lines, got ${r.text.split("\n").length}`);
   assert.match(r.text, /body of the first/);
 });
 
-test("a line past the end of the file says so and says to reload", async () => {
+test("a line past the end of the file says so and says to reload", { tags: ["unit"] }, async () => {
   const r = await entryBody({ file: "/x/ISSUES.md", line: 999, deps: { readFile: readFixture } });
   assert.equal(r.ok, false);
   assert.match(r.reason, /past the end/);
   assert.match(r.reason, /reload/, "the file moved under the reader; tell them what to do");
 });
 
-test("an unreadable file is named, never rendered as an empty entry", async () => {
+test("an unreadable file is named, never rendered as an empty entry", { tags: ["unit"] }, async () => {
   const r = await entryBody({ file: "/x/gone.md", line: 1, deps: { readFile: async () => { throw new Error("ENOENT"); } } });
   assert.equal(r.ok, false);
   assert.match(r.reason, /cannot read/);
 });
 
-test("evidenceFor routes each kind to the right reader", async () => {
+test("evidenceFor routes each kind to the right reader", { tags: ["unit"] }, async () => {
   const deps = { readFile: readFixture, repoRoot: async () => "/x", git: async () => "@@\n+x\n" };
   assert.equal((await evidenceFor({ kind: "issue", file: "/x/a.md", line: 3, deps })).kind, "entry");
   assert.equal((await evidenceFor({ kind: "todo", file: "/x/a.md", line: 4, deps })).kind, "entry");

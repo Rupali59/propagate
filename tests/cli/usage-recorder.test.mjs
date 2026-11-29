@@ -72,7 +72,7 @@ function preload(dir, body) {
   return ["--import", f];
 }
 
-test("(a) a command that leaves via process.exit writes exactly one record", () => {
+test("(a) a command that leaves via process.exit writes exactly one record", { tags: ["integration"] }, () => {
   const s = freshState();
   const r = run(["nonsense-mode"], s); // unknown mode: cli.mjs prints usage and process.exit(2)
   assert.equal(r.status, 2);
@@ -86,7 +86,7 @@ test("(a) a command that leaves via process.exit writes exactly one record", () 
   assert.ok(!JSON.stringify(recs[0]).includes("nonsense"), "argv must never reach the store");
 });
 
-test("(a2) a resolved command is recorded by name, ok on exit 0, and argv values stay out", () => {
+test("(a2) a resolved command is recorded by name, ok on exit 0, and argv values stay out", { tags: ["integration"] }, () => {
   const s = freshState();
   const r = run(["settle", "--json", "SECRET-REASON-TEXT.md"], s);
   const recs = records(s);
@@ -96,7 +96,7 @@ test("(a2) a resolved command is recorded by name, ok on exit 0, and argv values
   assert.ok(!JSON.stringify(recs).includes("SECRET"), "an argument value leaked into the store");
 });
 
-test("(b) exit 3 is a refusal, not an error", () => {
+test("(b) exit 3 is a refusal, not an error", { tags: ["integration"] }, () => {
   const s = freshState();
   // Real exit-3 paths need a hand-edited artifact or a blocked verify fixture; this
   // forces the code through the same process.exit seam the real ones use.
@@ -108,7 +108,7 @@ test("(b) exit 3 is a refusal, not an error", () => {
   assert.equal(recs[0].outcome, "refused");
 });
 
-test("(c) an uncaught exception is recorded as error", () => {
+test("(c) an uncaught exception is recorded as error", { tags: ["integration"] }, () => {
   const s = freshState();
   const node = preload(s, `setImmediate(() => { throw new Error("boom"); });`);
   const r = run(["status"], s, { node });
@@ -120,7 +120,7 @@ test("(c) an uncaught exception is recorded as error", () => {
   assert.equal(recs[0].command, "status");
 });
 
-test("(d) --help is recorded, as 'help', outcome ok", () => {
+test("(d) --help is recorded, as 'help', outcome ok", { tags: ["integration"] }, () => {
   const s = freshState();
   const r = run(["--help"], s);
   assert.equal(r.status, 0);
@@ -130,7 +130,7 @@ test("(d) --help is recorded, as 'help', outcome ok", () => {
   assert.equal(recs[0].outcome, "ok");
 });
 
-test("PROPAGATE_ORIGIN tags the record; an unknown origin falls back to interactive", () => {
+test("PROPAGATE_ORIGIN tags the record; an unknown origin falls back to interactive", { tags: ["integration"] }, () => {
   const s = freshState();
   run(["--help"], s, { env: { PROPAGATE_ORIGIN: "widget" } });
   run(["--help"], s, { env: { PROPAGATE_ORIGIN: "some-free-text" } });
@@ -139,7 +139,7 @@ test("PROPAGATE_ORIGIN tags the record; an unknown origin falls back to interact
   assert.equal(b.origin, "interactive", "free text from the environment must not reach the store");
 });
 
-test("(e) under NODE_TEST_CONTEXT the store is byte-identical before and after", () => {
+test("(e) under NODE_TEST_CONTEXT the store is byte-identical before and after", { tags: ["integration"] }, () => {
   const s = freshState();
   // Seed a shard so 'identical' is not 'both empty'.
   const seed = run(["--help"], s);
@@ -157,7 +157,7 @@ test("(e) under NODE_TEST_CONTEXT the store is byte-identical before and after",
   assert.equal(snapshot(s), before, "a test-context run wrote to the store");
 });
 
-test("a recorder write failure neither throws nor changes the exit code", () => {
+test("a recorder write failure neither throws nor changes the exit code", { tags: ["integration"] }, () => {
   const s = freshState();
   // RUNS_DIR is a FILE, so mkdirSync/appendFileSync throw inside the exit hook.
   writeFileSync(path.join(s, "runs"), "not a directory");
@@ -166,7 +166,7 @@ test("a recorder write failure neither throws nor changes the exit code", () => 
   assert.ok(!/Error:/.test(r.stderr.split("unknown mode")[1] ?? ""), "recorder failure must be silent");
 });
 
-test("(f) usageReport origin filter: default interactive, 'all' keeps everything, legacy has no origin", () => {
+test("(f) usageReport origin filter: default interactive, 'all' keeps everything, legacy has no origin", { tags: ["integration"] }, () => {
   const mk = (o) => ({ ts: "2026-10-15T00:00:00Z", command: "doctor", outcome: "ok", ...o });
   const runs = [mk({ origin: "interactive" }), mk({ origin: "monitor" }), mk({ origin: "monitor" }), mk({ origin: "widget" }), mk({})];
   const d = usageReport(runs, ["doctor"]);
@@ -179,7 +179,7 @@ test("(f) usageReport origin filter: default interactive, 'all' keeps everything
   assert.equal(d.totalBeforeFilter, 5);
 });
 
-test("a backfill count (outcome null) is not an ok and does not dilute the failure rate", () => {
+test("a backfill count (outcome null) is not an ok and does not dilute the failure rate", { tags: ["integration"] }, () => {
   const r = usageReport(
     [
       { command: "verify", outcome: "error", origin: "interactive" },
@@ -202,7 +202,7 @@ function toolUse(id, command, ts) {
   return JSON.stringify({ timestamp: ts, message: { content: [{ type: "tool_use", id, name: "Bash", input: { command } }] } });
 }
 
-test("countCommandCalls: registry-filtered, deduped per tool call, no command text returned", () => {
+test("countCommandCalls: registry-filtered, deduped per tool call, no command text returned", { tags: ["integration"] }, () => {
   const text = [
     toolUse("t1", "node /x/cli.mjs verify --edge E --note 'SECRET'", "2026-10-01T10:00:00Z"),
     toolUse("t2", "node cli.mjs status && node cli.mjs status --json", "2026-10-01T11:00:00Z"),
@@ -230,7 +230,7 @@ function backfillSetup() {
   return { s, home };
 }
 
-test("usage --backfill is a DRY RUN: the store is untouched without --apply", () => {
+test("usage --backfill is a DRY RUN: the store is untouched without --apply", { tags: ["integration"] }, () => {
   const { s, home } = backfillSetup();
   const env = { HOME: home };
   const r = run(["usage", "--backfill", "--json"], s, { env });
@@ -243,7 +243,7 @@ test("usage --backfill is a DRY RUN: the store is untouched without --apply", ()
   assert.deepEqual(records(s).filter((x) => x.origin === "backfill"), [], "dry run wrote backfill records");
 });
 
-test("usage --backfill --apply writes counts only, once; a second run adds nothing", () => {
+test("usage --backfill --apply writes counts only, once; a second run adds nothing", { tags: ["integration"] }, () => {
   const { s, home } = backfillSetup();
   const env = { HOME: home };
   const first = JSON.parse(run(["usage", "--backfill", "--apply", "--json"], s, { env }).stdout);
@@ -262,7 +262,7 @@ test("usage --backfill --apply writes counts only, once; a second run adds nothi
   assert.equal(records(s).filter((x) => x.origin === "backfill").length, 2);
 });
 
-test("plain `usage` aggregates the store and defaults to the interactive origin", () => {
+test("plain `usage` aggregates the store and defaults to the interactive origin", { tags: ["integration"] }, () => {
   const s = freshState();
   run(["--help"], s);
   run(["--help"], s, { env: { PROPAGATE_ORIGIN: "monitor" } });

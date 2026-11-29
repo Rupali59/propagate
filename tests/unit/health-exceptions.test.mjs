@@ -40,7 +40,7 @@ exceptions:
 const khushboo = { subject: "Khushboo", label: "Khushboo's state/ holds no state" };
 const grid = { subject: "Grid", label: "Grid's state/ holds no state" };
 
-test("an accepted finding is not failing, is counted, and does not raise problems", () => {
+test("an accepted finding is not failing, is counted, and does not raise problems", { tags: ["unit"] }, () => {
   const { file } = hubWith(REGISTRY);
   const r = new Reporter();
   const gate = createExceptionGate({ reporter: r, registryFile: file });
@@ -55,7 +55,7 @@ test("an accepted finding is not failing, is counted, and does not raise problem
   assert.match(acc[0].detail, /doc-only husk/, "the reason must be shown");
 });
 
-test("an unlisted failing finding stays a failure", () => {
+test("an unlisted failing finding stays a failure", { tags: ["unit"] }, () => {
   const { file } = hubWith(REGISTRY);
   const r = new Reporter();
   const gate = createExceptionGate({ reporter: r, registryFile: file });
@@ -63,7 +63,7 @@ test("an unlisted failing finding stays a failure", () => {
   assert.deepEqual(failing.map((f) => f.subject), ["Grid"]);
 });
 
-test("a stale exception (its finding no longer fails) is a failure", () => {
+test("a stale exception (its finding no longer fails) is a failure", { tags: ["unit"] }, () => {
   const { file } = hubWith(REGISTRY);
   const r = new Reporter();
   const gate = createExceptionGate({ reporter: r, registryFile: file });
@@ -78,7 +78,7 @@ test("a stale exception (its finding no longer fails) is a failure", () => {
   assert.equal(r.problems, 1);
 });
 
-test("an exception whose check did not run is not judged stale", () => {
+test("an exception whose check did not run is not judged stale", { tags: ["unit"] }, () => {
   const { file } = hubWith(REGISTRY);
   const r = new Reporter();
   const gate = createExceptionGate({ reporter: r, registryFile: file });
@@ -87,7 +87,7 @@ test("an exception whose check did not run is not judged stale", () => {
   assert.ok(r.entries.some((e) => e.label === "health exceptions not judged"));
 });
 
-test("a missing registry is an attributable failure when something failed", () => {
+test("a missing registry is an attributable failure when something failed", { tags: ["unit"] }, () => {
   const { file } = hubWith(null);
   const r = new Reporter();
   const gate = createExceptionGate({ reporter: r, registryFile: file });
@@ -101,7 +101,7 @@ test("a missing registry is an attributable failure when something failed", () =
   assert.match(f.detail, /no exception was consulted/);
 });
 
-test("a missing registry with nothing failing is an info line, not a silent pass", () => {
+test("a missing registry with nothing failing is an info line, not a silent pass", { tags: ["unit"] }, () => {
   const { file } = hubWith(null);
   const r = new Reporter();
   const gate = createExceptionGate({ reporter: r, registryFile: file });
@@ -112,7 +112,7 @@ test("a missing registry with nothing failing is an info line, not a silent pass
   assert.ok(i && /registry unavailable/.test(i.detail), "absence must be stated, not omitted");
 });
 
-test("an unparseable registry is an attributable failure, even with nothing failing", () => {
+test("an unparseable registry is an attributable failure, even with nothing failing", { tags: ["unit"] }, () => {
   const { file } = hubWith("exceptions: [unclosed\n  - : :");
   const r = new Reporter();
   const gate = createExceptionGate({ reporter: r, registryFile: file });
@@ -124,7 +124,7 @@ test("an unparseable registry is an attributable failure, even with nothing fail
   assert.match(f.detail, /not valid YAML/);
 });
 
-test("registry problems: unknown check id, missing reason, bad since, absent exceptions key", () => {
+test("registry problems: unknown check id, missing reason, bad since, absent exceptions key", { tags: ["unit"] }, () => {
   assert.match(parseHealthExceptions(`exceptions:\n  "nope:x":\n    reason: r\n    since: 2026-01-01\n`).problems.join(), /check-id/);
   assert.match(parseHealthExceptions(`exceptions:\n  "v3-layout-empty:A":\n    since: 2026-01-01\n`).problems.join(), /reason/);
   assert.match(parseHealthExceptions(`exceptions:\n  "v3-layout-empty:A":\n    reason: r\n    since: yesterday\n`).problems.join(), /since/);
@@ -132,7 +132,7 @@ test("registry problems: unknown check id, missing reason, bad since, absent exc
   assert.deepEqual(parseHealthExceptions(`exceptions: {}\n`).problems, [], "explicit empty is valid");
 });
 
-test("the doctor snapshot carries `accepted` per section and in totals", () => {
+test("the doctor snapshot carries `accepted` per section and in totals", { tags: ["unit"] }, () => {
   const { file } = hubWith(REGISTRY);
   const r = new Reporter();
   r.header("# Discovery integrity");

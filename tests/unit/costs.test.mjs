@@ -128,7 +128,7 @@ function payloadFor(p, over = {}) {
 
 // ---------------------------------------------------------------------------
 
-test("summarizeTranscript: a message id repeated across lines is counted once", async () => {
+test("summarizeTranscript: a message id repeated across lines is counted once", { tags: ["integration"] }, async () => {
   await withTmp(async (dir) => {
     const p = await writeTranscript(dir, "dup", LINES);
     const s = summarizeTranscript(p);
@@ -141,7 +141,7 @@ test("summarizeTranscript: a message id repeated across lines is counted once", 
   });
 });
 
-test("summarizeTranscript: unreadable and empty are reported as such, never as zeros", async () => {
+test("summarizeTranscript: unreadable and empty are reported as such, never as zeros", { tags: ["integration"] }, async () => {
   await withTmp(async (dir) => {
     const missing = summarizeTranscript(path.join(dir, "nope.jsonl"));
     assert.equal(missing.unreadable, true);
@@ -162,7 +162,7 @@ test("summarizeTranscript: unreadable and empty are reported as such, never as z
   });
 });
 
-test("readingAt: latest ok non-zero line at or before ts; skips cc_cost_week 0; missing when older than 6h", async () => {
+test("readingAt: latest ok non-zero line at or before ts; skips cc_cost_week 0; missing when older than 6h", { tags: ["integration"] }, async () => {
   await withTmp(async (dir) => {
     const f = path.join(dir, "samples.jsonl");
     await writeFile(
@@ -194,7 +194,7 @@ test("readingAt: latest ok non-zero line at or before ts; skips cc_cost_week 0; 
   });
 });
 
-test("readingAt: falls back to archive/samples-YYYY-MM.jsonl beside the samples file", async () => {
+test("readingAt: falls back to archive/samples-YYYY-MM.jsonl beside the samples file", { tags: ["integration"] }, async () => {
   const { mkdir } = await import("node:fs/promises");
   await withTmp(async (dir) => {
     const f = path.join(dir, "samples.jsonl");
@@ -224,7 +224,7 @@ test("readingAt: falls back to archive/samples-YYYY-MM.jsonl beside the samples 
   });
 });
 
-test("readingAt: no archive dir behaves as before and never throws", async () => {
+test("readingAt: no archive dir behaves as before and never throws", { tags: ["integration"] }, async () => {
   await withTmp(async (dir) => {
     const f = path.join(dir, "samples.jsonl");
     await writeFile(f, sampleLine("2026-11-20T09:00:00Z", { week_pct: 50, cc_cost_week: 5 }) + "\n");
@@ -233,7 +233,7 @@ test("readingAt: no archive dir behaves as before and never throws", async () =>
   });
 });
 
-test("hook: append-only — two runs give exactly two rows and the first row's bytes never change", async () => {
+test("hook: append-only — two runs give exactly two rows and the first row's bytes never change", { tags: ["integration"] }, async () => {
   await withTmp(async (dir) => {
     await writeFile(path.join(dir, "samples.jsonl"), sampleLine("2026-11-06T05:30:00Z") + "\n");
     const a = await writeTranscript(dir, "aaa", LINES);
@@ -261,7 +261,7 @@ test("hook: append-only — two runs give exactly two rows and the first row's b
   });
 });
 
-test("hook: malformed stdin exits 0, writes one errors.log line, no cost row, nothing on stdout", async () => {
+test("hook: malformed stdin exits 0, writes one errors.log line, no cost row, nothing on stdout", { tags: ["integration"] }, async () => {
   await withTmp(async (dir) => {
     const r = runHook(dir, "{ this is not json");
     assert.equal(r.status, 0);
@@ -273,7 +273,7 @@ test("hook: malformed stdin exits 0, writes one errors.log line, no cost row, no
   });
 });
 
-test("hook: fails open when costs.mjs cannot load (exit 0, error attributed in errors.log)", async () => {
+test("hook: fails open when costs.mjs cannot load (exit 0, error attributed in errors.log)", { tags: ["integration"] }, async () => {
   await withTmp(async (dir) => {
     const emptyRoot = path.join(dir, "empty-plugin-root");
     await mkdir(emptyRoot, { recursive: true });
@@ -287,7 +287,7 @@ test("hook: fails open when costs.mjs cannot load (exit 0, error attributed in e
   });
 });
 
-test("hook: stop_hook_active true writes no row and no error", async () => {
+test("hook: stop_hook_active true writes no row and no error", { tags: ["integration"] }, async () => {
   await withTmp(async (dir) => {
     const p = await writeTranscript(dir, "ddd", LINES);
     const r = runHook(dir, payloadFor(p, { stop_hook_active: true }));
@@ -296,7 +296,7 @@ test("hook: stop_hook_active true writes no row and no error", async () => {
   });
 });
 
-test("hook: an unreadable transcript still yields a row with usage:null and an attributable error", async () => {
+test("hook: an unreadable transcript still yields a row with usage:null and an attributable error", { tags: ["integration"] }, async () => {
   await withTmp(async (dir) => {
     const p = path.join(dir, "proj", "sess1", "subagents", "agent-gone.jsonl");
     const r = runHook(dir, payloadFor(p));
@@ -309,7 +309,7 @@ test("hook: an unreadable transcript still yields a row with usage:null and an a
   });
 });
 
-test("back-fill without --apply leaves the store byte-identical, for every flag combination", async () => {
+test("back-fill without --apply leaves the store byte-identical, for every flag combination", { tags: ["integration"] }, async () => {
   await withTmp(async (dir) => {
     const p = await writeTranscript(dir, "eee", LINES);
     const combos = [["--widget"], ["--transcript", p], ["--widget", "--transcript", p]];
@@ -335,7 +335,7 @@ test("back-fill without --apply leaves the store byte-identical, for every flag 
   });
 });
 
-test("back-fill --apply writes the rows once; a second --apply skips them", async () => {
+test("back-fill --apply writes the rows once; a second --apply skips them", { tags: ["integration"] }, async () => {
   await withTmp(async (dir) => {
     const p = await writeTranscript(dir, "fff", LINES);
     const args = [BACKFILL, "--widget", "--transcript", p, "--apply"];
@@ -358,7 +358,7 @@ test("back-fill --apply writes the rows once; a second --apply skips them", asyn
 
 // --- propagate#223: internal agents are not lanes ---------------------------------------
 
-test("hook #223: empty agent_type + missing transcript writes no lane row and leaves an attributable trace", async () => {
+test("hook #223: empty agent_type + missing transcript writes no lane row and leaves an attributable trace", { tags: ["integration"] }, async () => {
   await withTmp(async (dir) => {
     const p = path.join(dir, "proj", "sess1", "subagents", "agent-internal1.jsonl");
     const r = runHook(dir, payloadFor(p, { agent_type: "" }));
@@ -370,7 +370,7 @@ test("hook #223: empty agent_type + missing transcript writes no lane row and le
   });
 });
 
-test("hook #223: a real lane with a missing transcript still writes usage:null", async () => {
+test("hook #223: a real lane with a missing transcript still writes usage:null", { tags: ["integration"] }, async () => {
   await withTmp(async (dir) => {
     const p = path.join(dir, "proj", "sess1", "subagents", "agent-real1.jsonl");
     runHook(dir, payloadFor(p, { agent_type: "Plan" }));
@@ -382,7 +382,7 @@ test("hook #223: a real lane with a missing transcript still writes usage:null",
   });
 });
 
-test("hook #223: empty agent_type with a readable transcript still writes a row (records agent_type as sent: \"\")", async () => {
+test("hook #223: empty agent_type with a readable transcript still writes a row (records agent_type as sent: \"\")", { tags: ["integration"] }, async () => {
   await withTmp(async (dir) => {
     const p = await writeTranscript(dir, "eee", LINES);
     runHook(dir, payloadFor(p, { agent_type: "" }));
@@ -393,7 +393,7 @@ test("hook #223: empty agent_type with a readable transcript still writes a row 
   });
 });
 
-test("readCosts #223: lanesOnly ignores legacy empty-agent_type ENOENT rows, counts them, keeps backfill rows", async () => {
+test("readCosts #223: lanesOnly ignores legacy empty-agent_type ENOENT rows, counts them, keeps backfill rows", { tags: ["integration"] }, async () => {
   await withTmp(async (dir) => {
     const cdir = costsDirOf(dir);
     await mkdir(cdir, { recursive: true });
@@ -417,7 +417,7 @@ test("readCosts #223: lanesOnly ignores legacy empty-agent_type ENOENT rows, cou
   });
 });
 
-test("summarizeTranscript: run_in_background tool calls are counted once per tool_use id; the row carries it (#251)", async () => {
+test("summarizeTranscript: run_in_background tool calls are counted once per tool_use id; the row carries it (#251)", { tags: ["integration"] }, async () => {
   await withTmp(async (dir) => {
     const bg = (msgId, toolId, background) =>
       JSON.stringify({
@@ -443,7 +443,7 @@ test("summarizeTranscript: run_in_background tool calls are counted once per too
   });
 });
 
-test("costs lanes: grouped by agent_type, BACKGROUNDED counted, a pre-#251 row is unknown not 0 (#251)", async () => {
+test("costs lanes: grouped by agent_type, BACKGROUNDED counted, a pre-#251 row is unknown not 0 (#251)", { tags: ["integration"] }, async () => {
   const { costsCmd, laneGroups } = await import("../../cli/costs.mjs");
   const rows = [
     { agent_id: "a", agent_type: "propagate:edge-settler", usage: { input: 10, output: 5 }, minutes: 2, backgrounded: 0 },

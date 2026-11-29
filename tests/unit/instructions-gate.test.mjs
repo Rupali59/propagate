@@ -86,7 +86,7 @@ function fakeGit({ staged, head = {}, index = {}, throwOn = null }) {
 const READ_ONLY_GIT = new Set(["diff", "show", "ls-files"]);
 const common = (t) => ({ repoRoot: t.hub, home: t.home, roots: [t.hub], hubRoot: t.hub, minDirs: 1, registry: { entries: new Map(), limit: 1000 } });
 
-test("a staged SHRINK of an over-gate folder passes, even though the folder is still over", () => {
+test("a staged SHRINK of an over-gate folder passes, even though the folder is still over", { tags: ["integration"] }, () => {
   // Pins the "grew" comparison. Mutation: drop `r.total > b` and this goes red, because any
   // over-gate commit would then block regardless of direction.
   const t = tree();
@@ -102,7 +102,7 @@ test("a staged SHRINK of an over-gate folder passes, even though the folder is s
   assert.match(a.reason, /did not grow/);
 });
 
-test("growth that CROSSES the gate blocks, and names the folder, both totals, the limit and the file", () => {
+test("growth that CROSSES the gate blocks, and names the folder, both totals, the limit and the file", { tags: ["integration"] }, () => {
   const t = tree();
   t.w("a/CLAUDE.md", x(1200));
   const g = fakeGit({ staged: ["a/CLAUDE.md"], head: { "a/CLAUDE.md": x(800) }, index: { "a/CLAUDE.md": x(1200) } });
@@ -118,7 +118,7 @@ test("growth that CROSSES the gate blocks, and names the folder, both totals, th
   assert.deepEqual(b.files.map((f) => [path.relative(t.hub, f.file), f.added]), [["a/CLAUDE.md", 400]]);
 });
 
-test("growth that stays UNDER the gate passes", () => {
+test("growth that stays UNDER the gate passes", { tags: ["integration"] }, () => {
   const t = tree();
   t.w("a/CLAUDE.md", x(500));
   const g = fakeGit({ staged: ["a/CLAUDE.md"], head: { "a/CLAUDE.md": x(300) }, index: { "a/CLAUDE.md": x(500) } });
@@ -128,7 +128,7 @@ test("growth that stays UNDER the gate passes", () => {
   assert.equal(r.allowed.find((e) => e.key === "a").reason, "under the gate");
 });
 
-test("a NEW instruction file that lands over the gate blocks (absent at HEAD counts as empty)", () => {
+test("a NEW instruction file that lands over the gate blocks (absent at HEAD counts as empty)", { tags: ["integration"] }, () => {
   const t = tree();
   t.w("n/CLAUDE.md", x(1500));
   const g = fakeGit({ staged: ["n/CLAUDE.md"], head: {}, index: { "n/CLAUDE.md": x(1500) } });
@@ -138,7 +138,7 @@ test("a NEW instruction file that lands over the gate blocks (absent at HEAD cou
   assert.equal(r.blocked[0].before, 100, "HEAD view: only the ancestor hub CLAUDE.md loads; the new file is absent");
 });
 
-test("an EXCEPTED folder may grow inside its ceiling and blocks past it", () => {
+test("an EXCEPTED folder may grow inside its ceiling and blocks past it", { tags: ["integration"] }, () => {
   const t = tree();
   const reg = { entries: new Map([["a", { reason: "r", ceiling: 1500 }]]), limit: 1000 };
   t.w("a/CLAUDE.md", x(1300)); // total 1400, within 1500
@@ -154,7 +154,7 @@ test("an EXCEPTED folder may grow inside its ceiling and blocks past it", () => 
   assert.equal(r.blocked[0].ceiling, 1500);
 });
 
-test("FAST PATH: no instruction file staged computes no budget at all (call count)", () => {
+test("FAST PATH: no instruction file staged computes no budget at all (call count)", { tags: ["integration"] }, () => {
   // Mutation: delete the fast-path return and `calls` becomes 2, which this asserts against.
   const t = tree();
   let calls = 0;
@@ -168,7 +168,7 @@ test("FAST PATH: no instruction file staged computes no budget at all (call coun
   assert.equal(g.calls.filter((c) => c[0] === "show").length, 0, "and no staged content is read either");
 });
 
-test("an instruction file staged DOES measure, twice (HEAD and index)", () => {
+test("an instruction file staged DOES measure, twice (HEAD and index)", { tags: ["integration"] }, () => {
   const t = tree();
   t.w("a/CLAUDE.md", x(10));
   let calls = 0;
@@ -178,7 +178,7 @@ test("an instruction file staged DOES measure, twice (HEAD and index)", () => {
   assert.equal(calls, 2);
 });
 
-test("a .md that an instruction file IMPORTS counts as an instruction file", () => {
+test("a .md that an instruction file IMPORTS counts as an instruction file", { tags: ["integration"] }, () => {
   const t = tree();
   t.w("a/CLAUDE.md", "@notes/big.md\n");
   t.w("a/notes/big.md", x(1500));
@@ -192,7 +192,7 @@ test("a .md that an instruction file IMPORTS counts as an instruction file", () 
   assert.equal(r.status, "blocked");
 });
 
-test("an unreadable index is SKIPPED with a reason, never a pass", () => {
+test("an unreadable index is SKIPPED with a reason, never a pass", { tags: ["integration"] }, () => {
   // Mutation: make `skip()` return a pass status and this goes red.
   const t = tree();
   const g = fakeGit({ staged: [], throwOn: (a) => a[0] === "diff" });
@@ -203,7 +203,7 @@ test("an unreadable index is SKIPPED with a reason, never a pass", () => {
   assert.equal(r.skipped[0].notable, true);
 });
 
-test("a staged file that is in the index but cannot be READ is skipped, not treated as deleted", () => {
+test("a staged file that is in the index but cannot be READ is skipped, not treated as deleted", { tags: ["integration"] }, () => {
   const t = tree();
   t.w("a/CLAUDE.md", x(1500));
   const g = fakeGit({
@@ -217,7 +217,7 @@ test("a staged file that is in the index but cannot be READ is skipped, not trea
   assert.match(r.reason, /in the index but could not be read/);
 });
 
-test("a blind scan is SKIPPED, not a clean budget", () => {
+test("a blind scan is SKIPPED, not a clean budget", { tags: ["integration"] }, () => {
   const t = tree();
   t.w("a/CLAUDE.md", x(5));
   const g = fakeGit({ staged: ["a/CLAUDE.md"], head: {}, index: { "a/CLAUDE.md": x(5) } });
@@ -226,7 +226,7 @@ test("a blind scan is SKIPPED, not a clean budget", () => {
   assert.match(r.reason, /gone blind/);
 });
 
-test("a DELETED instruction file does not block (and the confirmed absence is not a skip)", () => {
+test("a DELETED instruction file does not block (and the confirmed absence is not a skip)", { tags: ["integration"] }, () => {
   const t = tree();
   // not on disk, absent from the index, present at HEAD
   const g = fakeGit({ staged: ["a/CLAUDE.md"], head: { "a/CLAUDE.md": x(1500) }, index: {} });
@@ -235,7 +235,7 @@ test("a DELETED instruction file does not block (and the confirmed absence is no
   assert.equal(r.measured, true);
 });
 
-test("BYPASS is reported as bypassed, and git is never consulted", () => {
+test("BYPASS is reported as bypassed, and git is never consulted", { tags: ["integration"] }, () => {
   // Mutation: ignore `bypass` and this goes red (runGit would be called and a status other than
   // "bypassed" returned).
   const t = tree();
@@ -246,7 +246,7 @@ test("BYPASS is reported as bypassed, and git is never consulted", () => {
   assert.equal(g.calls.length, 0);
 });
 
-test("the gate NEVER WRITES: tree snapshot identical before and after, and only read-only git verbs", () => {
+test("the gate NEVER WRITES: tree snapshot identical before and after, and only read-only git verbs", { tags: ["integration"] }, () => {
   const t = tree();
   t.w("a/CLAUDE.md", x(1200));
   const before = snapshot(t.base);
@@ -264,7 +264,7 @@ test("the gate NEVER WRITES: tree snapshot identical before and after, and only 
   assert.equal(snapshot(t.base), before, "the gate changed the tree");
 });
 
-test("overlay seam: string = that text, null = absent, undefined = the disk; default is unchanged", () => {
+test("overlay seam: string = that text, null = absent, undefined = the disk; default is unchanged", { tags: ["integration"] }, () => {
   const t = tree();
   const p = t.w("a/CLAUDE.md", x(40));
   const total = (m) => m.loadSet(path.join(t.hub, "a")).total;
@@ -274,7 +274,7 @@ test("overlay seam: string = that text, null = absent, undefined = the disk; def
   assert.equal(total(createBudgetModel({ home: t.home, readFile: (a) => (a === p ? null : undefined) })), 100);
 });
 
-test("against REAL git: stage a growth, the gate blocks it; unstage, it passes", () => {
+test("against REAL git: stage a growth, the gate blocks it; unstage, it passes", { tags: ["integration"] }, () => {
   const t = tree();
   const git = (...a) => execFileSync("git", ["-C", t.hub, ...a], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
   git("init", "-q");
@@ -298,7 +298,7 @@ test("against REAL git: stage a growth, the gate blocks it; unstage, it passes",
   assert.equal(passed.measured, false, "nothing staged: fast path");
 });
 
-test("CLI exit codes: 0 pass, 1 blocked, 2 could not run, 0 bypassed", async () => {
+test("CLI exit codes: 0 pass, 1 blocked, 2 could not run, 0 bypassed", { tags: ["integration"] }, async () => {
   const t = tree();
   t.w("a/CLAUDE.md", x(1200));
   const lines = [];
@@ -339,7 +339,7 @@ function hubRepo({ config = "", hooks = {}, hooksDir = ".git/hooks" } = {}) {
   return base;
 }
 
-test("probeHubGate: missing when no hook, missing when the hook lacks the gate, live when it runs it", () => {
+test("probeHubGate: missing when no hook, missing when the hook lacks the gate, live when it runs it", { tags: ["integration"] }, () => {
   const none = probeHubGate(hubRepo());
   assert.equal(none.state, "missing");
   assert.match(none.detail, /no pre-commit/);
@@ -362,7 +362,7 @@ test("probeHubGate: missing when no hook, missing when the hook lacks the gate, 
   assert.equal(probeHubGate(path.join(os.tmpdir(), "igate-no-such-hub")).state, "no-repo");
 });
 
-test("checkHooks warns (amber, not a failure) when the hub gate is missing, and says nothing alarming when live", async () => {
+test("checkHooks warns (amber, not a failure) when the hub gate is missing, and says nothing alarming when live", { tags: ["integration"] }, async () => {
   const entries = [];
   const r = {
     problems: 0,

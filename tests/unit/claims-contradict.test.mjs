@@ -29,7 +29,7 @@ const ROLLUP = {
   ],
 };
 
-test("facts are ATOMS with their own hashes, not whole sections", () => {
+test("facts are ATOMS with their own hashes, not whole sections", { tags: ["unit"] }, () => {
   const facts = deriveFacts(ROLLUP);
   assert.ok(facts.length >= 6, "layout + open + built per owner, at minimum");
   for (const f of facts) {
@@ -41,19 +41,19 @@ test("facts are ATOMS with their own hashes, not whole sections", () => {
   assert.equal(new Set(facts.map((f) => f.sha)).size, facts.length);
 });
 
-test("a non-conformant layout says WHAT is missing, not merely that it failed", () => {
+test("a non-conformant layout says WHAT is missing, not merely that it failed", { tags: ["unit"] }, () => {
   const layout = deriveFacts(ROLLUP).find((f) => f.owner === "propagate" && f.kind === "layout");
   assert.match(layout.text, /NON-CONFORMANT/);
   assert.match(layout.text, /README\.md/, "a reader must be able to act without re-running anything");
 });
 
-test("hasNoRegister is its own fact — 'no register' is not 'zero open items'", () => {
+test("hasNoRegister is its own fact — 'no register' is not 'zero open items'", { tags: ["unit"] }, () => {
   const facts = deriveFacts(ROLLUP).filter((f) => f.owner === "Keerti");
   assert.ok(facts.some((f) => f.kind === "no-register"), "looked-at-nothing must be sayable");
   assert.ok(facts.some((f) => f.kind === "open"), "and found-nothing separately");
 });
 
-test("a claim pairs only with facts about a workspace it NAMES", () => {
+test("a claim pairs only with facts about a workspace it NAMES", { tags: ["unit"] }, () => {
   const doc = "propagate must stay conformant with its own layout.\n\nSomething about nothing.\n";
   const { pairs, unpaired } = pairClaims(splitBlocks(doc), deriveFacts(ROLLUP));
   assert.ok(pairs.length > 0);
@@ -61,14 +61,14 @@ test("a claim pairs only with facts about a workspace it NAMES", () => {
   assert.equal(unpaired.length, 1, "the claim naming no workspace is UNPAIRED, not dropped");
 });
 
-test("unpaired is reported, because 'cannot be checked' is a finding not an omission", () => {
+test("unpaired is reported, because 'cannot be checked' is a finding not an omission", { tags: ["unit"] }, () => {
   const doc = "We derive on demand and we do not restate.\n";
   const { pairs, unpaired } = pairClaims(splitBlocks(doc), deriveFacts(ROLLUP));
   assert.equal(pairs.length, 0);
   assert.equal(unpaired.length, 1);
 });
 
-test("a bare word match is enough here — deliberately looser than crossFiled", () => {
+test("a bare word match is enough here — deliberately looser than crossFiled", { tags: ["unit"] }, () => {
   // crossFiledByOwner requires a PATH because its count lands in a generated file
   // nobody vets. Here every pair becomes a question somebody answers, so a false
   // pair costs one `unrelated` verdict while a missed pair loses a real
@@ -78,13 +78,13 @@ test("a bare word match is enough here — deliberately looser than crossFiled",
   assert.ok(pairs.length > 0, "prose naming a workspace must pair without needing a path");
 });
 
-test("a substring of a longer word does not count as naming it", () => {
+test("a substring of a longer word does not count as naming it", { tags: ["unit"] }, () => {
   const doc = "The propagateXYZ subsystem is unrelated.\n";
   const { pairs } = pairClaims(splitBlocks(doc), deriveFacts(ROLLUP));
   assert.equal(pairs.length, 0, "word-boundary, or every compound word becomes a false pair");
 });
 
-test("pair identity is both hashes, so editing EITHER side re-opens only that pair", () => {
+test("pair identity is both hashes, so editing EITHER side re-opens only that pair", { tags: ["unit"] }, () => {
   const facts = deriveFacts(ROLLUP);
   const a = pairClaims(splitBlocks("propagate must stay conformant.\n"), facts);
   const b = pairClaims(splitBlocks("propagate must stay conformant, always.\n"), facts);
@@ -99,12 +99,12 @@ test("pair identity is both hashes, so editing EITHER side re-opens only that pa
   assert.ok(changed, "a moved fact re-opens the pairs that were about it");
 });
 
-test("structure blocks are never paired — a heading is not a claim", () => {
+test("structure blocks are never paired — a heading is not a claim", { tags: ["unit"] }, () => {
   const doc = "# propagate\n\nreal claim about propagate.\n";
   const { pairs } = pairClaims(splitBlocks(doc), deriveFacts(ROLLUP));
   assert.ok(pairs.every((p) => p.claim.judgeable));
 });
 
-test("factSha normalises whitespace, matching block identity's rule", () => {
+test("factSha normalises whitespace, matching block identity's rule", { tags: ["unit"] }, () => {
   assert.equal(factSha("a  b\nc"), factSha("a b c"));
 });

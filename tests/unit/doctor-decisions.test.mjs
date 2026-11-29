@@ -44,7 +44,7 @@ const TWO_GOOD = `# Decisions
 **Affects:** propagate, hub
 `;
 
-test("returns the counts the orchestrator merges, and does not vote", async () => {
+test("returns the counts the orchestrator merges, and does not vote", { tags: ["unit"] }, async () => {
   const dir = await skillDirWith(TWO_GOOD);
   try {
     const reporter = new Reporter();
@@ -64,7 +64,7 @@ test("returns the counts the orchestrator merges, and does not vote", async () =
   }
 });
 
-test("a zero-token entry is REPORTED by date/title, not silently counted away", async () => {
+test("a zero-token entry is REPORTED by date/title, not silently counted away", { tags: ["unit"] }, async () => {
   // N12: the partial case. `withTokens < entries` is what EXPECTATIONS asserts
   // on, so the count must be right; the named subset is what makes it fixable.
   const dir = await skillDirWith(TWO_GOOD + `
@@ -86,7 +86,7 @@ test("a zero-token entry is REPORTED by date/title, not silently counted away", 
   }
 });
 
-test("falls back to the legacy docs/ path, so an older checkout still resolves", async () => {
+test("falls back to the legacy docs/ path, so an older checkout still resolves", { tags: ["unit"] }, async () => {
   const dir = await skillDirWith(TWO_GOOD, { legacy: true });
   try {
     const reporter = new Reporter();
@@ -98,7 +98,7 @@ test("falls back to the legacy docs/ path, so an older checkout still resolves",
   }
 });
 
-test("an absent DECISIONS.md is a NOTE naming both paths tried — not a failure, not silence", async () => {
+test("an absent DECISIONS.md is a NOTE naming both paths tried — not a failure, not silence", { tags: ["unit"] }, async () => {
   // rule:discernment-checks §2: absence must be attributable. "not found" and
   // "found and healthy" must never render the same, and neither may fail a run
   // for a file a fresh checkout legitimately lacks.
@@ -122,7 +122,7 @@ test("an absent DECISIONS.md is a NOTE naming both paths tried — not a failure
   }
 });
 
-test("a THROWN read fails the run — it must not read as a satisfied 0 == 0", async () => {
+test("a THROWN read fails the run — it must not read as a satisfied 0 == 0", { tags: ["unit"] }, async () => {
   // The one failure mode EXPECTATIONS cannot see, and the reason the catch is a
   // check() rather than a warn(). entries=0/withTokens=0 satisfies
   // "withTokens == entries" perfectly, so a throw would otherwise produce a

@@ -140,7 +140,7 @@ const edges = (...pairs) => pairs.map(([edge_id, state, observed]) => (observed 
 
 // ── F9: 401 for a token, 403 for Host / Origin ──────────────────────────────
 
-test("F9: a missing or wrong token is 401 {ok:false,error:'token'}; Host and Origin refusals stay 403", async () => {
+test("F9: a missing or wrong token is 401 {ok:false,error:'token'}; Host and Origin refusals stay 403", { tags: ["integration"] }, async () => {
   const none = await call(ctx, "GET", "/api/inbox", { token: null });
   assert.equal(none.status, 401);
   assert.deepEqual(none.json, { ok: false, error: "token" });
@@ -157,7 +157,7 @@ test("F9: a missing or wrong token is 401 {ok:false,error:'token'}; Host and Ori
   assert.equal((await call(ctx, "GET", "/graph", { token: "nope" })).status, 401);
 });
 
-test("F9: the page with a bad token is not a 200", async () => {
+test("F9: the page with a bad token is not a 200", { tags: ["integration"] }, async () => {
   const bad = await call(ctx, "GET", "/", { token: "nope" });
   assert.notEqual(bad.status, 200);
   assert.equal(bad.status, 404, "current behaviour kept: an unknown token on the page is not found");
@@ -168,7 +168,7 @@ test("F9: the page with a bad token is not a 200", async () => {
 
 // ── F5: /api/version and data-build ─────────────────────────────────────────
 
-test("F5: /api/version serves the build id the server started from, and the page carries data-build", async () => {
+test("F5: /api/version serves the build id the server started from, and the page carries data-build", { tags: ["integration"] }, async () => {
   const v = await call(ctx, "GET", "/api/version");
   assert.equal(v.status, 200);
   assert.equal(v.json.ok, true);
@@ -180,7 +180,7 @@ test("F5: /api/version serves the build id the server started from, and the page
   assert.equal((await call(ctx, "GET", "/api/version", { token: "nope" })).status, 401);
 });
 
-test("the production construction path: a server built with NO overrides answers /api/version and refuses a bad token", async () => {
+test("the production construction path: a server built with NO overrides answers /api/version and refuses a bad token", { tags: ["integration"] }, async () => {
   const v = await call(real, "GET", "/api/version");
   assert.equal(v.status, 200);
   assert.equal(v.json.build, buildId());
@@ -189,7 +189,7 @@ test("the production construction path: a server built with NO overrides answers
 
 // ── D9 + F2 over HTTP ───────────────────────────────────────────────────────
 
-test("D9: a mixed-state, cross-node selection writes both, each carrying the one reason", async () => {
+test("D9: a mixed-state, cross-node selection writes both, each carrying the one reason", { tags: ["integration"] }, async () => {
   ROWS = [mkRow("m1", "DRIFTED"), mkRow("m2", "REVERSED")];
   const before = storeLines().length;
   const r = await dispose({ edges: edges(["m1", "DRIFTED"], ["m2", "REVERSED"]), disposition: "no-change-needed", reason: REASON });
@@ -200,7 +200,7 @@ test("D9: a mixed-state, cross-node selection writes both, each carrying the one
   assert.ok(added.every((e) => e.reason === REASON && e.node_id.startsWith("/n/")));
 });
 
-test("D9: a foreign id is a per-edge 'not actionable' and nothing is appended -- even though the row exists in the world", async () => {
+test("D9: a foreign id is a per-edge 'not actionable' and nothing is appended -- even though the row exists in the world", { tags: ["integration"] }, async () => {
   ROWS = [mkRow("f1", "DRIFTED"), mkRow("f2", "NEVER_VERIFIED")];
   const before = storeSnapshot();
   // f2 EXISTS in the reconciled rows; it is simply not one of the server's queue items.
@@ -211,7 +211,7 @@ test("D9: a foreign id is a per-edge 'not actionable' and nothing is appended --
   assert.equal(storeSnapshot(), before, "a non-parked NEVER_VERIFIED edge must not reach the store");
 });
 
-test("D9: 207 on partial failure -- the valid member lands, the foreign one does not", async () => {
+test("D9: 207 on partial failure -- the valid member lands, the foreign one does not", { tags: ["integration"] }, async () => {
   ROWS = [mkRow("p1", "DRIFTED"), mkRow("p2", "DRIFTED")];
   const before = storeLines().length;
   const r = await dispose({ edges: edges(["p1", "DRIFTED"], ["ghost", "DRIFTED"]), disposition: "no-change-needed", reason: REASON });
@@ -221,7 +221,7 @@ test("D9: 207 on partial failure -- the valid member lands, the foreign one does
   assert.deepEqual(storeLines().slice(before).map((e) => e.edge_id), ["p1"]);
 });
 
-test("D9: a member whose state moved is refused, store unchanged", async () => {
+test("D9: a member whose state moved is refused, store unchanged", { tags: ["integration"] }, async () => {
   ROWS = [mkRow("v1", "REVERSED")];
   const before = storeSnapshot();
   const r = await dispose({ edges: edges(["v1", "DRIFTED"]), disposition: "no-change-needed", reason: REASON });
@@ -230,7 +230,7 @@ test("D9: a member whose state moved is refused, store unchanged", async () => {
   assert.equal(storeSnapshot(), before);
 });
 
-test("F2: edges:[] is 400 and writes nothing", async () => {
+test("F2: edges:[] is 400 and writes nothing", { tags: ["integration"] }, async () => {
   ROWS = [mkRow("z1", "DRIFTED")];
   const before = storeSnapshot();
   const r = await dispose({ edges: [], disposition: "no-change-needed", reason: REASON });
@@ -238,7 +238,7 @@ test("F2: edges:[] is 400 and writes nothing", async () => {
   assert.equal(storeSnapshot(), before);
 });
 
-test("F2: a reason under 12 characters (after trimming) is 400 and writes nothing", async () => {
+test("F2: a reason under 12 characters (after trimming) is 400 and writes nothing", { tags: ["integration"] }, async () => {
   ROWS = [mkRow("r1", "DRIFTED")];
   const before = storeSnapshot();
   const r = await dispose({ edges: edges(["r1", "DRIFTED"]), disposition: "no-change-needed", reason: "   short   " });
@@ -247,7 +247,7 @@ test("F2: a reason under 12 characters (after trimming) is 400 and writes nothin
   assert.equal(storeSnapshot(), before);
 });
 
-test("F2: a disposition one member cannot take is refused for THAT member only", async () => {
+test("F2: a disposition one member cannot take is refused for THAT member only", { tags: ["integration"] }, async () => {
   ROWS = [mkRow("a1", "DRIFTED"), mkRow("a2", "DIVERGED")];
   const before = storeLines().length;
   const r = await dispose({ edges: edges(["a1", "DRIFTED"], ["a2", "DIVERGED"]), disposition: "no-change-needed", reason: REASON });
@@ -257,7 +257,7 @@ test("F2: a disposition one member cannot take is refused for THAT member only",
   assert.deepEqual(storeLines().slice(before).map((e) => e.edge_id), ["a1"]);
 });
 
-test("F2: more ids than the queue holds, and duplicate ids, are 400 and write nothing", async () => {
+test("F2: more ids than the queue holds, and duplicate ids, are 400 and write nothing", { tags: ["integration"] }, async () => {
   ROWS = [mkRow("l1", "DRIFTED"), mkRow("l2", "DRIFTED")];
   const before = storeSnapshot();
   const many = await dispose({ edges: edges(["l1", "DRIFTED"], ["l2", "DRIFTED"], ["l3", "DRIFTED"]), disposition: "no-change-needed", reason: REASON });
@@ -269,14 +269,14 @@ test("F2: more ids than the queue holds, and duplicate ids, are 400 and write no
 
 // ── F1: observed ────────────────────────────────────────────────────────────
 
-test("F1: /api/evidence returns the contentId pair it diffed", async () => {
+test("F1: /api/evidence returns the contentId pair it diffed", { tags: ["integration"] }, async () => {
   ROWS = [mkRow("c1", "DRIFTED")];
   const r = await call(ctx, "POST", "/api/evidence", { body: { kind: "edge", edge_id: "c1" } });
   assert.equal(r.status, 200, r.raw);
   assert.deepEqual(r.json.contentIds, { source: "src-c1", downstream: "dst-c1" });
 });
 
-test("F1: a content change between the evidence call and the flush is a per-edge 409, store unchanged (single, node_id, edges)", async () => {
+test("F1: a content change between the evidence call and the flush is a per-edge 409, store unchanged (single, node_id, edges)", { tags: ["integration"] }, async () => {
   ROWS = [mkRow("o1", "DRIFTED"), mkRow("o2", "DRIFTED", { node_id: "/n/shared" }), mkRow("o3", "DRIFTED", { node_id: "/n/shared" })];
   const ev = await call(ctx, "POST", "/api/evidence", { body: { kind: "edge", edge_id: "o1" } });
   const seen = ev.json.contentIds;
@@ -300,7 +300,7 @@ test("F1: a content change between the evidence call and the flush is a per-edge
   assert.equal(storeSnapshot(), before, "no shape may pin content the reviewer did not read");
 });
 
-test("F1: an unchanged observed pair writes; a malformed one is 400 and writes nothing", async () => {
+test("F1: an unchanged observed pair writes; a malformed one is 400 and writes nothing", { tags: ["integration"] }, async () => {
   ROWS = [mkRow("k1", "DRIFTED"), mkRow("k2", "DRIFTED")];
   const bad = storeSnapshot();
   const malformed = await dispose({ edge_id: "k1", disposition: "no-change-needed", reason: REASON, observed: { source: "src-k1" } });
@@ -316,7 +316,7 @@ test("F1: an unchanged observed pair writes; a malformed one is 400 and writes n
 
 const parkedRow = (id, extra = {}) => mkRow(id, "DEFERRED", { deferred: { ts: "2026-09-01T00:00:00Z", reason: "waiting", by: "t" }, ...extra });
 
-test("D11: a parked (DEFERRED) edge is accepted, single and in an edges batch", async () => {
+test("D11: a parked (DEFERRED) edge is accepted, single and in an edges batch", { tags: ["integration"] }, async () => {
   ROWS = [parkedRow("pk1"), parkedRow("pk2"), mkRow("pk3", "DRIFTED")];
   const before = storeLines().length;
   const one = await dispose({ edge_id: "pk1", disposition: "no-change-needed", reason: REASON });
@@ -326,7 +326,7 @@ test("D11: a parked (DEFERRED) edge is accepted, single and in an edges batch", 
   assert.deepEqual(storeLines().slice(before).map((e) => e.edge_id), ["pk1", "pk2", "pk3"]);
 });
 
-test("D11: a NON-parked NEVER_VERIFIED edge is still refused (single and evidence), store unchanged", async () => {
+test("D11: a NON-parked NEVER_VERIFIED edge is still refused (single and evidence), store unchanged", { tags: ["integration"] }, async () => {
   ROWS = [mkRow("nv1", "NEVER_VERIFIED")];
   const before = storeSnapshot();
   const w = await dispose({ edge_id: "nv1", disposition: "no-change-needed", reason: REASON });
@@ -337,7 +337,7 @@ test("D11: a NON-parked NEVER_VERIFIED edge is still refused (single and evidenc
   assert.equal(storeSnapshot(), before);
 });
 
-test("D11: a parked edge goes through the SAME guards -- both-reconciled is refused on it, and the ordering guard applies", async () => {
+test("D11: a parked edge goes through the SAME guards -- both-reconciled is refused on it, and the ordering guard applies", { tags: ["integration"] }, async () => {
   ROWS = [parkedRow("pg1")];
   const before = storeSnapshot();
   const r = await dispose({ edge_id: "pg1", disposition: "both-reconciled", reason: REASON });
@@ -353,7 +353,7 @@ test("D11: a parked edge goes through the SAME guards -- both-reconciled is refu
   assert.equal(storeSnapshot(), before, "the ordering guard must hold for a parked edge as it does for a queued one");
 });
 
-test("D11: a DIVERGED edge that is also deferred is offered only both-reconciled", async () => {
+test("D11: a DIVERGED edge that is also deferred is offered only both-reconciled", { tags: ["integration"] }, async () => {
   ROWS = [mkRow("dv1", "DIVERGED", { deferred: { ts: "2026-09-01T00:00:00Z", reason: "waiting" } })];
   const before = storeSnapshot();
   const bad = await dispose({ edge_id: "dv1", disposition: "no-change-needed", reason: REASON });
@@ -363,7 +363,7 @@ test("D11: a DIVERGED edge that is also deferred is offered only both-reconciled
   assert.equal(good.status, 200, good.raw);
 });
 
-test("D11: evidence for a parked edge is the current content, labelled 'no earlier verdict to diff against'", async () => {
+test("D11: evidence for a parked edge is the current content, labelled 'no earlier verdict to diff against'", { tags: ["integration"] }, async () => {
   ROWS = [parkedRow("pe1")];
   const ev = await call(ctx, "POST", "/api/evidence", { body: { kind: "edge", edge_id: "pe1" } });
   assert.equal(ev.status, 200, ev.raw);
@@ -378,7 +378,7 @@ test("D11: evidence for a parked edge is the current content, labelled 'no earli
 
 // ── D10: counts inside /api/inbox ───────────────────────────────────────────
 
-test("D10: /api/inbox returns the widget's worklist and leverage over the rows it renders, plus contentKey", async () => {
+test("D10: /api/inbox returns the widget's worklist and leverage over the rows it renders, plus contentKey", { tags: ["integration"] }, async () => {
   ROWS = [mkRow("i1", "DRIFTED"), mkRow("i2", "DIVERGED"), mkRow("i3", "REVERSED")];
   const r = await call(ctx, "GET", "/api/inbox");
   assert.equal(r.status, 200, r.raw);
@@ -392,7 +392,7 @@ test("D10: /api/inbox returns the widget's worklist and leverage over the rows i
 
 // ── /api/surface ────────────────────────────────────────────────────────────
 
-test("/api/surface serves surfacePayload behind the token, and a throw is a 500 JSON body", async () => {
+test("/api/surface serves surfacePayload behind the token, and a throw is a 500 JSON body", { tags: ["integration"] }, async () => {
   const ok = await call(ctx, "GET", "/api/surface");
   assert.deepEqual(ok.json, { fixture: "surface" });
   assert.equal((await call(ctx, "GET", "/api/surface", { token: "nope" })).status, 401);
@@ -406,7 +406,7 @@ test("/api/surface serves surfacePayload behind the token, and a throw is a 500 
 
 // ── /api/machinery (dashboard Phase 2) ──────────────────────────────────────
 
-test("/api/machinery answers six blocks behind the token, and one failing source is status:error with its message, never a 0", async () => {
+test("/api/machinery answers six blocks behind the token, and one failing source is status:error with its message, never a 0", { tags: ["integration"] }, async () => {
   const ok = await call(ctx, "GET", "/api/machinery");
   assert.equal(ok.status, 200);
   assert.deepEqual(Object.keys(ok.json).filter((k) => ok.json[k] && ok.json[k].status), ["claims", "rules", "caps", "skills", "backlog", "goals"]);
@@ -425,7 +425,7 @@ test("/api/machinery answers six blocks behind the token, and one failing source
 
 // ── the four pages behind the tiles (dashboard Phase 4a) ────────────────────
 
-test("/api/claims, /rules, /caps, /skills, /backlog and /goals answer their rows from the same source as the tile, behind the token", async () => {
+test("/api/claims, /rules, /caps, /skills, /backlog and /goals answer their rows from the same source as the tile, behind the token", { tags: ["integration"] }, async () => {
   for (const k of ["claims", "rules", "caps", "skills", "backlog", "goals"]) {
     const r = await call(ctx, "GET", "/api/" + k);
     assert.equal(r.status, 200, k);
@@ -441,7 +441,7 @@ test("/api/claims, /rules, /caps, /skills, /backlog and /goals answer their rows
   assert.equal(tile.json.details, undefined, "and the detail map is not serialised");
 });
 
-test("/api/history (Phase 4b) answers the recorded parts behind the token, has no headline and no tile block, and a failure is a 502 with its reason", async () => {
+test("/api/history (Phase 4b) answers the recorded parts behind the token, has no headline and no tile block, and a failure is a 502 with its reason", { tags: ["integration"] }, async () => {
   const r = await call(ctx, "GET", "/api/history");
   assert.equal(r.status, 200);
   assert.equal(r.json.ok, true);
@@ -460,7 +460,7 @@ test("/api/history (Phase 4b) answers the recorded parts behind the token, has n
   } finally { hooks = {}; }
 });
 
-test("a failed source is a 502 carrying its reason on its own page, never an empty table; the other pages are untouched", async () => {
+test("a failed source is a 502 carrying its reason on its own page, never an empty table; the other pages are untouched", { tags: ["integration"] }, async () => {
   hooks.machineryThrows = "caps";
   try {
     const bad = await call(ctx, "GET", "/api/caps");
@@ -470,7 +470,7 @@ test("a failed source is a 502 carrying its reason on its own page, never an emp
   } finally { hooks = {}; }
 });
 
-test("?fresh=1 on a page bypasses the cache the tile shares; without it the page and the tile are one computation", async () => {
+test("?fresh=1 on a page bypasses the cache the tile shares; without it the page and the tile are one computation", { tags: ["integration"] }, async () => {
   // Its own server: ctx runs with ttlMs 0 (every request recomputes), which would hide a dropped `fresh`.
   let runs = 0;
   const port = await free();
@@ -495,7 +495,7 @@ test("?fresh=1 on a page bypasses the cache the tile shares; without it the page
   } finally { await new Promise((res) => c.server.close(res)); }
 });
 
-test("/api/rules is the Rules page's data now: coverage rows, not the raw hub rules check with whole file bodies", async () => {
+test("/api/rules is the Rules page's data now: coverage rows, not the raw hub rules check with whole file bodies", { tags: ["integration"] }, async () => {
   const r = await call(real, "GET", "/api/rules");
   assert.equal(r.json.findings, undefined, "the old raw checkRules shape is gone");
   assert.ok(r.status === 200 || r.status === 502, "production path answers a page or a reason, got " + r.status);
@@ -503,7 +503,7 @@ test("/api/rules is the Rules page's data now: coverage rows, not the raw hub ru
   else assert.ok(r.json.error, "a 502 says why");
 });
 
-test("/api/backlog, /goals and /history on the production construction path answer a page or a reason (the default sources are the arm the injected ones bypass)", async () => {
+test("/api/backlog, /goals and /history on the production construction path answer a page or a reason (the default sources are the arm the injected ones bypass)", { tags: ["integration"] }, async () => {
   for (const k of ["backlog", "goals"]) {
     const r = await call(real, "GET", "/api/" + k);
     assert.ok(r.status === 200 || r.status === 502, k + " answered " + r.status);
@@ -516,7 +516,7 @@ test("/api/backlog, /goals and /history on the production construction path answ
   for (const p of h.json.parts) assert.ok(["recorded", "partial", "failed", "none", "error"].includes(p.status) && (p.status === "recorded" || p.status === "partial" || p.reason || p.status === "failed"), p.key + " " + p.status + " carries no reason");
 });
 
-test("/api/machinery on the production construction path (no overrides) answers six well-formed blocks, each ok or error with a reason", async () => {
+test("/api/machinery on the production construction path (no overrides) answers six well-formed blocks, each ok or error with a reason", { tags: ["integration"] }, async () => {
   // Reads the real tree, read-only: the same libraries the CLI calls. Under a test state dir with no
   // config some blocks are errors -- that is the point of the blind-scan guard -- so only the SHAPE is asserted.
   const r = await call(real, "GET", "/api/machinery");
@@ -531,7 +531,7 @@ test("/api/machinery on the production construction path (no overrides) answers 
 
 // ── F12: a throwing dependency answers JSON and the server survives ─────────
 
-test("F12: a throwing reconcile / diff / snapshot is a 500 {ok:false,error} on every wrapped route, and the server keeps serving", async () => {
+test("F12: a throwing reconcile / diff / snapshot is a 500 {ok:false,error} on every wrapped route, and the server keeps serving", { tags: ["integration"] }, async () => {
   ROWS = [mkRow("t1", "DRIFTED")];
   const before = storeSnapshot();
 
@@ -562,7 +562,7 @@ test("F12: a throwing reconcile / diff / snapshot is a 500 {ok:false,error} on e
 
 // ── D12: the seen-set, and that it never touches the cursor ─────────────────
 
-test("D12: seen-set round trip, validated and bounded, and writeCursor's file is never touched", async () => {
+test("D12: seen-set round trip, validated and bounded, and writeCursor's file is never touched", { tags: ["integration"] }, async () => {
   assert.ok(SEEN_PATH !== CURSOR_PATH);
   const cur = await call(ctx, "POST", "/api/seen", { body: { at: "2026-10-15T10:00:00.000Z" } });
   assert.equal(cur.status, 200);
@@ -617,7 +617,7 @@ const runCli = (dir, args) => spawnSync(process.execPath, [CLI, "ui", ...args], 
   env: { ...process.env, PROPAGATE_STATE_DIR: dir, HOME: dir }, encoding: "utf8", timeout: 20000,
 });
 
-test("token file: created 64-hex at mode 0600 on first start, and the SAME token survives a second start", async () => {
+test("token file: created 64-hex at mode 0600 on first start, and the SAME token survives a second start", { tags: ["integration"] }, async () => {
   const dir = tmpState();
   try {
     const a = await startIn(dir);
@@ -635,7 +635,7 @@ test("token file: created 64-hex at mode 0600 on first start, and the SAME token
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test("token file: a pre-existing 0644 file is tightened to 0600 on the FILE, and the startup line says so", async () => {
+test("token file: a pre-existing 0644 file is tightened to 0600 on the FILE, and the startup line says so", { tags: ["integration"] }, async () => {
   const dir = tmpState();
   try {
     const file = path.join(dir, "ui-token");
@@ -650,7 +650,7 @@ test("token file: a pre-existing 0644 file is tightened to 0600 on the FILE, and
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test("token file: a malformed file REFUSES to start (nonzero, names the file and the fix) and is left byte-for-byte unchanged", () => {
+test("token file: a malformed file REFUSES to start (nonzero, names the file and the fix) and is left byte-for-byte unchanged", { tags: ["integration"] }, () => {
   const dir = tmpState();
   try {
     const file = path.join(dir, "ui-token");
@@ -667,7 +667,7 @@ test("token file: a malformed file REFUSES to start (nonzero, names the file and
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test("--rotate-token: changes the file (0600), starts no server, exits 0; the old token is then refused by a fresh server", async () => {
+test("--rotate-token: changes the file (0600), starts no server, exits 0; the old token is then refused by a fresh server", { tags: ["integration"] }, async () => {
   const dir = tmpState();
   try {
     const first = await startIn(dir);
@@ -691,7 +691,7 @@ test("--rotate-token: changes the file (0600), starts no server, exits 0; the ol
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test("cookie session: a tokened GET / is a 302 to / with an HttpOnly, SameSite=Strict, Path=/ ptok cookie", async () => {
+test("cookie session: a tokened GET / is a 302 to / with an HttpOnly, SameSite=Strict, Path=/ ptok cookie", { tags: ["integration"] }, async () => {
   const r = await call(ctx, "GET", "/");
   assert.equal(r.status, 302);
   const res = await new Promise((resolve, reject) => http.get({ host: "127.0.0.1", port: ctx.port, path: `/?token=${ctx.token}`, headers: { host: `127.0.0.1:${ctx.port}` } }, resolve).on("error", reject));
@@ -705,7 +705,7 @@ test("cookie session: a tokened GET / is a 302 to / with an HttpOnly, SameSite=S
   assert.match(cookie, /Max-Age=31536000/);
 });
 
-test("cookie session: the cookie alone serves the page (among other cookies); a bad or missing cookie is 404", async () => {
+test("cookie session: the cookie alone serves the page (among other cookies); a bad or missing cookie is 404", { tags: ["integration"] }, async () => {
   const ok = await call(ctx, "GET", "/", { token: null, headers: { cookie: `a=1; ptok=${ctx.token} ;b=2` } });
   assert.equal(ok.status, 200);
   assert.ok(ok.raw.includes("<html") || ok.raw.includes("<!doctype") || ok.raw.includes("<!DOCTYPE"));
@@ -715,12 +715,12 @@ test("cookie session: the cookie alone serves the page (among other cookies); a 
   assert.equal((await call(ctx, "GET", "/", { token: null })).status, 404);
 });
 
-test("cookie session: the API accepts the cookie alone; a bad cookie is 401", async () => {
+test("cookie session: the API accepts the cookie alone; a bad cookie is 401", { tags: ["integration"] }, async () => {
   assert.equal((await call(ctx, "GET", "/api/version", { token: null, headers: { cookie: ctx.cookie } })).status, 200);
   assert.equal((await call(ctx, "GET", "/api/version", { token: null, headers: { cookie: "ptok=nope" } })).status, 401);
 });
 
-test("cookie session: a VALID cookie with a foreign Origin (or Host) is still 403 -- Origin runs before the cookie", async () => {
+test("cookie session: a VALID cookie with a foreign Origin (or Host) is still 403 -- Origin runs before the cookie", { tags: ["integration"] }, async () => {
   const origin = await call(ctx, "GET", "/api/version", { token: null, headers: { cookie: ctx.cookie, origin: "https://evil.example.com" } });
   assert.equal(origin.status, 403);
   const host = await call(ctx, "GET", "/api/version", { token: null, headers: { cookie: ctx.cookie, host: "evil.example.com" } });
@@ -734,7 +734,7 @@ test("cookie session: a VALID cookie with a foreign Origin (or Host) is still 40
   assert.equal(storeSnapshot(), before);
 });
 
-test("headers: no-store, no-referrer, frame-ancestors 'none' and X-Frame-Options DENY on the 302, page, API 200/401/403, graph refusal and 404", async () => {
+test("headers: no-store, no-referrer, frame-ancestors 'none' and X-Frame-Options DENY on the 302, page, API 200/401/403, graph refusal and 404", { tags: ["integration"] }, async () => {
   const raw = (pathAndQuery, headers = {}) => new Promise((resolve, reject) => {
     http.get({ host: "127.0.0.1", port: ctx.port, path: pathAndQuery, headers: { host: `127.0.0.1:${ctx.port}`, ...headers } }, (res) => { res.resume(); res.on("end", () => resolve(res)); }).on("error", reject);
   });
@@ -762,7 +762,7 @@ test("headers: no-store, no-referrer, frame-ancestors 'none' and X-Frame-Options
 
 // ── POST /api/trackers/refresh (#104, R4) ───────────────────────────────────
 
-test("/api/trackers/refresh: no token is 401, a foreign Origin or Host is 403, GET is not the verb -- and the GitHub read is NOT run for any of them", async () => {
+test("/api/trackers/refresh: no token is 401, a foreign Origin or Host is 403, GET is not the verb -- and the GitHub read is NOT run for any of them", { tags: ["integration"] }, async () => {
   const before = REFRESH_CALLS.length;
   assert.equal((await call(ctx, "POST", "/api/trackers/refresh", { token: "nope", body: {} })).status, 401);
   assert.equal((await call(ctx, "POST", "/api/trackers/refresh", { token: null, body: {} })).status, 401);
@@ -773,7 +773,7 @@ test("/api/trackers/refresh: no token is 401, a foreign Origin or Host is 403, G
   assert.equal(REFRESH_CALLS.length, before, "the refusals never reached refreshTrackers");
 });
 
-test("/api/trackers/refresh with the token reads the delegated registers once, bounded, and a failed read is a 200 with ok:false and its reason", async () => {
+test("/api/trackers/refresh with the token reads the delegated registers once, bounded, and a failed read is a 200 with ok:false and its reason", { tags: ["integration"] }, async () => {
   const before = REFRESH_CALLS.length;
   const ok = await call(ctx, "POST", "/api/trackers/refresh", { body: {} });
   assert.equal(ok.status, 200);

@@ -57,7 +57,7 @@ function fixture(spec) {
 const cleanup = (r) => rmSync(r, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
 const gapKinds = (m) => m.gaps.map((g) => g.kind).sort();
 
-test("toolchain comes from the LOCKFILE, and an absent packageManager is never npm", () => {
+test("toolchain comes from the LOCKFILE, and an absent packageManager is never npm", { tags: ["integration"] }, () => {
   // The revision that made this command worth building. Measured on the real
   // tree: `packageManager` resolves 1 of 6 units, the lockfile resolves 6.
   // Worse, `Astroclarity` and `marketing-intel` have a package.json and NO
@@ -83,7 +83,7 @@ test("toolchain comes from the LOCKFILE, and an absent packageManager is never n
   }
 });
 
-test("a project with sub-packages yields one unit per lockfile", () => {
+test("a project with sub-packages yields one unit per lockfile", { tags: ["integration"] }, () => {
   // VipinKaushik-mb has no root package.json; it is server(3152) + ui(3153).
   // A per-project row cannot express that, so units are the unit of report.
   const root = fixture({
@@ -99,7 +99,7 @@ test("a project with sub-packages yields one unit per lockfile", () => {
   }
 });
 
-test("a unit two levels down, under a directory with no lockfile of its own, is a unit", () => {
+test("a unit two levels down, under a directory with no lockfile of its own, is a unit", { tags: ["integration"] }, () => {
   // Measured 2026-11-16: a Python repo whose Next.js app sits at `<repo>/dashboard/frontend` was dropped from
   // every standards and services count, because the walk stopped at depth 1 and `dashboard/` has no lockfile.
   const root = fixture({
@@ -124,7 +124,7 @@ test("a unit two levels down, under a directory with no lockfile of its own, is 
   }
 });
 
-test("the walk does not descend into a unit, nor past two levels", () => {
+test("the walk does not descend into a unit, nor past two levels", { tags: ["integration"] }, () => {
   // A unit's own sub-directories belong to it (fixtures, examples, workspace packages): only a directory that is
   // NOT a unit is looked through. And the depth stays bounded: a unit three levels down is not reached.
   const root = fixture({
@@ -143,7 +143,7 @@ test("the walk does not descend into a unit, nor past two levels", () => {
   }
 });
 
-test("no remote and not a repo of its own => cannot-clone", () => {
+test("no remote and not a repo of its own => cannot-clone", { tags: ["integration"] }, () => {
   const root = fixture({ sidecars: { solo: {} }, dirs: { solo: ["package.json"] } });
   try {
     assert.deepEqual(gapKinds(workspaceManifest(root, { integrations: NO_REGISTRIES })), ["cannot-clone"]);
@@ -152,7 +152,7 @@ test("no remote and not a repo of its own => cannot-clone", () => {
   }
 });
 
-test("no remote in the sidecar but a real one on disk => remote-undeclared, with the fix", () => {
+test("no remote in the sidecar but a real one on disk => remote-undeclared, with the fix", { tags: ["integration"] }, () => {
   // The sidecar records a VALUE, so it goes stale. Three workspaces were given
   // remotes on 2026-08-26 and their sidecars still said none — a fixable
   // declaration, not an unclonable repo, and the two must not look alike.
@@ -170,7 +170,7 @@ test("no remote in the sidecar but a real one on disk => remote-undeclared, with
   }
 });
 
-test("`git -C` walks UP, so a non-repo subdir must not inherit the parent's remote", () => {
+test("`git -C` walks UP, so a non-repo subdir must not inherit the parent's remote", { tags: ["integration"] }, () => {
   // Measured 2026-08-26: `Keerti/Keerti-mb` reported `keerti-workspace.git`
   // because it has no .git of its own. Believing that would have turned two
   // genuinely-unclonable projects into "declared, all fine".
@@ -190,7 +190,7 @@ test("`git -C` walks UP, so a non-repo subdir must not inherit the parent's remo
   }
 });
 
-test("a repo on disk that no sidecar declares => would-be-missed", () => {
+test("a repo on disk that no sidecar declares => would-be-missed", { tags: ["integration"] }, () => {
   const root = fixture({ sidecars: { known: { remote: "https://x/k.git" } }, dirs: { known: [] }, gitRepos: ["stranger"] });
   try {
     const m = workspaceManifest(root, { integrations: NO_REGISTRIES });
@@ -201,7 +201,7 @@ test("a repo on disk that no sidecar declares => would-be-missed", () => {
   }
 });
 
-test("declared but absent locally is INFORMATIONAL, not an error — a fresh machine is entirely this", () => {
+test("declared but absent locally is INFORMATIONAL, not an error — a fresh machine is entirely this", { tags: ["integration"] }, () => {
   const root = fixture({ sidecars: { later: { remote: "https://x/l.git" } } });
   try {
     const m = workspaceManifest(root, { integrations: NO_REGISTRIES });
@@ -212,7 +212,7 @@ test("declared but absent locally is INFORMATIONAL, not an error — a fresh mac
   }
 });
 
-test("registries absent => `not configured`, and no unit silently loses its port", () => {
+test("registries absent => `not configured`, and no unit silently loses its port", { tags: ["integration"] }, () => {
   const root = fixture({ sidecars: { a: { remote: "https://x/a.git" } }, dirs: { a: ["package-lock.json"] } });
   try {
     const m = workspaceManifest(root, { integrations: NO_REGISTRIES });
@@ -224,7 +224,7 @@ test("registries absent => `not configured`, and no unit silently loses its port
   }
 });
 
-test("a workspace with no sidecars at all says so — 0 projects is not 0 gaps", () => {
+test("a workspace with no sidecars at all says so — 0 projects is not 0 gaps", { tags: ["integration"] }, () => {
   const root = fixture({ gitRepos: ["orphan"] });
   try {
     const m = workspaceManifest(root, { integrations: NO_REGISTRIES });
@@ -235,7 +235,7 @@ test("a workspace with no sidecars at all says so — 0 projects is not 0 gaps",
   }
 });
 
-test("external: entries survive into the manifest", () => {
+test("external: entries survive into the manifest", { tags: ["integration"] }, () => {
   const root = fixture({ sidecars: { corpus: { remote: "https://x/c.git", external: ["sources-dir"] } } });
   try {
     const m = workspaceManifest(root, { integrations: NO_REGISTRIES });
@@ -245,7 +245,7 @@ test("external: entries survive into the manifest", () => {
   }
 });
 
-test("a state dir with NO .sidecar.yml is a GAP, not a silent skip", () => {
+test("a state dir with NO .sidecar.yml is a GAP, not a silent skip", { tags: ["integration"] }, () => {
   // Regression. workspaceManifest() used to `continue` past a state directory
   // whose .sidecar.yml was missing. The effect was not a smaller manifest — it
   // was a manifest that omitted the WORKSPACE REPO ITSELF, the one you must
@@ -266,7 +266,7 @@ test("a state dir with NO .sidecar.yml is a GAP, not a silent skip", () => {
   }
 });
 
-test("a remote already claimed by another project is a SHARED remote, never advice to declare it", () => {
+test("a remote already claimed by another project is a SHARED remote, never advice to declare it", { tags: ["integration"] }, () => {
   // Regression, and the dangerous kind: the tool told you to add a `remote:`
   // that a sibling project already declared. `Tushar/Youvan-legacy` shares
   // `Youvan.git` with `Tushar/Youvan`. Following that advice yields a manifest
@@ -292,7 +292,7 @@ test("a remote already claimed by another project is a SHARED remote, never advi
   }
 });
 
-test("cannot-clone distinguishes `no remote configured` from `not a git repo`", () => {
+test("cannot-clone distinguishes `no remote configured` from `not a git repo`", { tags: ["integration"] }, () => {
   // The reader used to emit one explanation for two different causes.
   // `Tushar/texts` IS a git repo with no remote; being told it is "not a git
   // repo of its own" sends you to fix something that is not broken.
@@ -314,7 +314,7 @@ test("cannot-clone distinguishes `no remote configured` from `not a git repo`", 
   }
 });
 
-test("a monorepo subdirectory ARRIVES WITH its parent — never `cannot-clone`", () => {
+test("a monorepo subdirectory ARRIVES WITH its parent — never `cannot-clone`", { tags: ["integration"] }, () => {
   // Regression. Motherboard/motherboard-web is a directory inside the monorepo:
   // no .git, no remote, nothing to clone separately. The manifest called that
   // `cannot clone`, which is a FALSE BLOCKER — worse than a missing one, because
@@ -339,7 +339,7 @@ test("a monorepo subdirectory ARRIVES WITH its parent — never `cannot-clone`",
   }
 });
 
-test("a genuinely standalone dir with no remote is STILL cannot-clone", () => {
+test("a genuinely standalone dir with no remote is STILL cannot-clone", { tags: ["integration"] }, () => {
   // Negative control for the case above. If containingRepo() matched too
   // eagerly, every unclonable directory would be excused as "arrives with
   // parent" and the real blocker would vanish silently.
@@ -375,7 +375,7 @@ function credFixture({ credentialsYaml = "", files = {}, pkg = null, registries 
 }
 import { readFileSync } from "node:fs";
 
-test("framework is derived from package.json and go.mod, and unknown stays empty", () => {
+test("framework is derived from package.json and go.mod, and unknown stays empty", { tags: ["integration"] }, () => {
   const root = credFixture({
     pkg: { dependencies: { next: "15", react: "19", "@clerk/nextjs": "1", mongoose: "8" }, devDependencies: { prisma: "5" } },
   });
@@ -391,7 +391,7 @@ test("framework is derived from package.json and go.mod, and unknown stays empty
   }
 });
 
-test("credential-undeclared: a planted .env.local with no entry fires; naming it clears it; .env.example never fires", () => {
+test("credential-undeclared: a planted .env.local with no entry fires; naming it clears it; .env.example never fires", { tags: ["integration"] }, () => {
   const root = credFixture({ files: { ".env.local": `KEY=${SENTINEL}\n`, ".env.example": "KEY=\n" } });
   try {
     const m = workspaceManifest(root, { integrations: NO_REGISTRIES });
@@ -414,7 +414,7 @@ test("credential-undeclared: a planted .env.local with no entry fires; naming it
   }
 });
 
-test("credential-undeclared is satisfied by a deploy.yml Doppler binding", () => {
+test("credential-undeclared is satisfied by a deploy.yml Doppler binding", { tags: ["integration"] }, () => {
   const root = credFixture({ files: { ".env.local": `KEY=${SENTINEL}\n` } });
   const deployFile = path.join(root, "deploy.yml");
   writeFileSync(deployFile, `deployments:\n  "${path.basename(root)}/app":\n    doppler: proj\n    binding: x\n`);
@@ -426,7 +426,7 @@ test("credential-undeclared is satisfied by a deploy.yml Doppler binding", () =>
   }
 });
 
-test("store-missing for a declared path that does not exist; store-loose for a 0644 out_of_tree store", () => {
+test("store-missing for a declared path that does not exist; store-loose for a 0644 out_of_tree store", { tags: ["integration"] }, () => {
   const home = mkdtempSync(path.join(tmpdir(), "home-"));
   writeFileSync(path.join(home, ".pgpass"), `h:5432:db:u:${SENTINEL}\n`);
   chmodSync(path.join(home, ".pgpass"), 0o644);
@@ -448,7 +448,7 @@ test("store-missing for a declared path that does not exist; store-loose for a 0
   }
 });
 
-test("access.yml joins on its `properties:` key", () => {
+test("access.yml joins on its `properties:` key", { tags: ["integration"] }, () => {
   const root = credFixture({});
   const accessFile = path.join(root, "access.yml");
   writeFileSync(accessFile, `properties:\n  "${path.basename(root)}/app":\n    property: 123\n    robot: bot\n    role: editor\n`);
@@ -461,7 +461,7 @@ test("access.yml joins on its `properties:` key", () => {
   }
 });
 
-test("FLOOR: an empty workspace is blind, not clean", () => {
+test("FLOOR: an empty workspace is blind, not clean", { tags: ["integration"] }, () => {
   const root = mkdtempSync(path.join(tmpdir(), "manifest-"));
   try {
     const m = workspaceManifest(root, { integrations: NO_REGISTRIES });
@@ -473,7 +473,7 @@ test("FLOOR: an empty workspace is blind, not clean", () => {
   }
 });
 
-test("SENTINEL: .env content never appears in the manifest object (the whole output surface) and the source never reads an env path", () => {
+test("SENTINEL: .env content never appears in the manifest object (the whole output surface) and the source never reads an env path", { tags: ["integration"] }, () => {
   const root = credFixture({ files: { ".env.local": `KEY=${SENTINEL}\n`, ".env": `K=${SENTINEL}\n` } });
   try {
     const m = workspaceManifest(root, { integrations: NO_REGISTRIES });
@@ -488,7 +488,7 @@ test("SENTINEL: .env content never appears in the manifest object (the whole out
   }
 });
 
-test("credential-undeclared is DERIVED by walking the project, not limited to known units", () => {
+test("credential-undeclared is DERIVED by walking the project, not limited to known units", { tags: ["integration"] }, () => {
   // An .env two levels below the project root, in a directory that is no unit
   // (no lockfile, in no registry). A unit-only scan never looks there.
   const root = credFixture({ files: {} });
@@ -507,7 +507,7 @@ test("credential-undeclared is DERIVED by walking the project, not limited to kn
   }
 });
 
-test("the workspace repo's own walk finds nested .env files and does not double-count another project's", () => {
+test("the workspace repo's own walk finds nested .env files and does not double-count another project's", { tags: ["integration"] }, () => {
   const root = fixture({
     sidecars: { workspace: { project: "workspace", repo_root: ".", remote: "https://x/w.git" }, app: { remote: "https://x/app.git" } },
     dirs: { app: ["pnpm-lock.yaml"] },

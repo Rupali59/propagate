@@ -14,7 +14,7 @@ async function makeMarker(dir, body) {
 const UNFLAGGED = `sources: {}\n`;
 const FLAGGED = `workspace: true\nsources: {}\n`;
 
-test("marker without workspace: true is not a workspace, and the walk descends past it", async () => {
+test("marker without workspace: true is not a workspace, and the walk descends past it", { tags: ["unit"] }, async () => {
   const root = await mkdtemp(path.join(tmpdir(), "disc-"));
   await makeMarker(root, UNFLAGGED);
   const childDir = path.join(root, "child");
@@ -28,7 +28,7 @@ test("marker without workspace: true is not a workspace, and the walk descends p
   assert.equal(degraded, false);
 });
 
-test("parent and child both flagged: both are returned (real nesting)", async () => {
+test("parent and child both flagged: both are returned (real nesting)", { tags: ["unit"] }, async () => {
   const root = await mkdtemp(path.join(tmpdir(), "disc-"));
   await makeMarker(root, FLAGGED);
   const childDir = path.join(root, "child");
@@ -40,7 +40,7 @@ test("parent and child both flagged: both are returned (real nesting)", async ()
   assert.deepEqual(roots, [root, childDir].sort());
 });
 
-test("REGRESSION: flagged parent with an unflagged docs/ sidecar yields exactly one workspace, ledger canonical", async () => {
+test("REGRESSION: flagged parent with an unflagged docs/ sidecar yields exactly one workspace, ledger canonical", { tags: ["unit"] }, async () => {
   const root = await mkdtemp(path.join(tmpdir(), "disc-"));
   await makeMarker(root, FLAGGED);
   const docsDir = path.join(root, "docs");
@@ -66,7 +66,7 @@ test("REGRESSION: flagged parent with an unflagged docs/ sidecar yields exactly 
   );
 });
 
-test("LEDGER PINNING: a workspace with an existing .propagation/ledger.jsonl does not relocate when docs/ is created later", async () => {
+test("LEDGER PINNING: a workspace with an existing .propagation/ledger.jsonl does not relocate when docs/ is created later", { tags: ["unit"] }, async () => {
   const root = await mkdtemp(path.join(tmpdir(), "disc-"));
   await makeMarker(root, FLAGGED);
 
@@ -88,7 +88,7 @@ test("LEDGER PINNING: a workspace with an existing .propagation/ledger.jsonl doe
   );
 });
 
-test("malformed YAML in a marker is skipped, not thrown", async () => {
+test("malformed YAML in a marker is skipped, not thrown", { tags: ["unit"] }, async () => {
   const root = await mkdtemp(path.join(tmpdir(), "disc-"));
   await makeMarker(root, "workspace: true\nsources: {\n  this is not valid yaml: [[[");
 
@@ -98,11 +98,11 @@ test("malformed YAML in a marker is skipped, not thrown", async () => {
   assert.equal(degraded, true, "a marker existed but none validly opted in");
 });
 
-test("isWorkspaceMarker returns false (never throws) for a missing or malformed file", () => {
+test("isWorkspaceMarker returns false (never throws) for a missing or malformed file", { tags: ["unit"] }, () => {
   assert.equal(isWorkspaceMarker("/nonexistent/path/.propagates.yml"), false);
 });
 
-test("degraded is true when markers exist but none is flagged workspace: true", async () => {
+test("degraded is true when markers exist but none is flagged workspace: true", { tags: ["unit"] }, async () => {
   const root = await mkdtemp(path.join(tmpdir(), "disc-"));
   await makeMarker(root, UNFLAGGED);
   await makeMarker(path.join(root, "child"), UNFLAGGED);
@@ -113,7 +113,7 @@ test("degraded is true when markers exist but none is flagged workspace: true", 
   assert.equal(degraded, true);
 });
 
-test("degraded is false when no markers exist at all", async () => {
+test("degraded is false when no markers exist at all", { tags: ["unit"] }, async () => {
   const root = await mkdtemp(path.join(tmpdir(), "disc-"));
 
   const { workspaces, markersSeen, degraded } = discoverWorkspacesSync([root]);
@@ -129,7 +129,7 @@ test("degraded is false when no markers exist at all", async () => {
 // ~/.claude/plans/status-temporal-plum.md.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("PROPAGATION/ LAYOUT: a workspace with propagation/ledger.jsonl present resolves to it, first-checked", async () => {
+test("PROPAGATION/ LAYOUT: a workspace with propagation/ledger.jsonl present resolves to it, first-checked", { tags: ["unit"] }, async () => {
   const root = await mkdtemp(path.join(tmpdir(), "disc-"));
   await makeMarker(root, FLAGGED);
 
@@ -145,7 +145,7 @@ test("PROPAGATION/ LAYOUT: a workspace with propagation/ledger.jsonl present res
   assert.equal(workspaces[0].ledgerMd, path.join(propagationDir, "ledger.md"));
 });
 
-test("PROPAGATION/ LAYOUT: propagation/ledger.jsonl wins even when an older candidate also exists (checked first)", async () => {
+test("PROPAGATION/ LAYOUT: propagation/ledger.jsonl wins even when an older candidate also exists (checked first)", { tags: ["unit"] }, async () => {
   const root = await mkdtemp(path.join(tmpdir(), "disc-"));
   await makeMarker(root, FLAGGED);
 
@@ -165,7 +165,7 @@ test("PROPAGATION/ LAYOUT: propagation/ledger.jsonl wins even when an older cand
   assert.equal(workspaces[0].ledgerJsonl, path.join(propagationDir, "ledger.jsonl"));
 });
 
-test("PROPAGATION/ LAYOUT INERTNESS: a bare empty propagation/ directory (no ledger file inside) does NOT relocate a live docs/ ledger", async () => {
+test("PROPAGATION/ LAYOUT INERTNESS: a bare empty propagation/ directory (no ledger file inside) does NOT relocate a live docs/ ledger", { tags: ["unit"] }, async () => {
   const root = await mkdtemp(path.join(tmpdir(), "disc-"));
   await makeMarker(root, FLAGGED);
 
@@ -188,7 +188,7 @@ test("PROPAGATION/ LAYOUT INERTNESS: a bare empty propagation/ directory (no led
   );
 });
 
-test("liveLedgerCandidates: reports every existing candidate ledger .jsonl for a workspace root", async () => {
+test("liveLedgerCandidates: reports every existing candidate ledger .jsonl for a workspace root", { tags: ["unit"] }, async () => {
   const root = await mkdtemp(path.join(tmpdir(), "disc-"));
 
   assert.deepEqual(liveLedgerCandidates(root), [], "no candidates on a bare directory");
@@ -232,7 +232,7 @@ test("liveLedgerCandidates: reports every existing candidate ledger .jsonl for a
 // Only the no-ledger-anywhere case moves.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("discovery: a brand-new workspace with NO docs/ pins the canonical propagation/ layout", async () => {
+test("discovery: a brand-new workspace with NO docs/ pins the canonical propagation/ layout", { tags: ["unit"] }, async () => {
   const root = await mkdtemp(path.join(tmpdir(), "disc-canon-nodocs-"));
   try {
     await writeFile(path.join(root, ".propagates.yml"), "workspace: true\n\nsources: {}\n");
@@ -246,7 +246,7 @@ test("discovery: a brand-new workspace with NO docs/ pins the canonical propagat
   }
 });
 
-test("discovery: a brand-new workspace WITH docs/ still pins propagation/, not docs/", async () => {
+test("discovery: a brand-new workspace WITH docs/ still pins propagation/, not docs/", { tags: ["unit"] }, async () => {
   // The docs/-exists heuristic is the specific accident being removed: the
   // mere presence of a docs/ directory decided the ledger's home.
   const root = await mkdtemp(path.join(tmpdir(), "disc-canon-docs-"));
@@ -265,7 +265,7 @@ test("discovery: a brand-new workspace WITH docs/ still pins propagation/, not d
   }
 });
 
-test("discovery: an EXISTING superseded ledger is still pinned — the move never relocates live data", async () => {
+test("discovery: an EXISTING superseded ledger is still pinned — the move never relocates live data", { tags: ["unit"] }, async () => {
   const root = await mkdtemp(path.join(tmpdir(), "disc-canon-pin-"));
   try {
     await mkdir(path.join(root, "docs"), { recursive: true });

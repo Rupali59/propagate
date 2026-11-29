@@ -47,12 +47,12 @@ function warnLabels() {
   return out;
 }
 
-test("the corpus is not empty — a scanner that parses nothing reports perfect compliance", () => {
+test("the corpus is not empty — a scanner that parses nothing reports perfect compliance", { tags: ["unit"] }, () => {
   const labels = warnLabels();
   assert.ok(labels.length >= 8, `only ${labels.length} reporter.warn calls parsed — if doctor's shape changed, this scanner must change too`);
 });
 
-test("no warning builds its LABEL by interpolating the row — the label is the kind", () => {
+test("no warning builds its LABEL by interpolating the row — the label is the kind", { tags: ["unit"] }, () => {
   const interpolated = warnLabels().filter((w) => w.arg.includes("${"));
   assert.deepEqual(
     interpolated.map((w) => `${w.file}:${w.line} ${w.arg.slice(0, 52)}`),
@@ -62,7 +62,7 @@ test("no warning builds its LABEL by interpolating the row — the label is the 
   );
 });
 
-test("no warning takes its label from a VARIABLE either — interpolation is not the only way to hide a row", () => {
+test("no warning takes its label from a VARIABLE either — interpolation is not the only way to hide a row", { tags: ["unit"] }, () => {
   // The interpolation check above cannot see `const label = \`${t.marketplace}/x\``
   // followed by `warn(label, ...)`: the argument holds no \`${\`. delivery.mjs did
   // exactly that, so the guard would have passed a file with two row-derived

@@ -46,7 +46,7 @@ const healthy = () => ({
   unread: [],
 });
 
-test("a healthy census passes and adds no problems", async () => {
+test("a healthy census passes and adds no problems", { tags: ["unit"] }, async () => {
   const r = new Reporter();
   const { counts } = await checkRegisters({ reporter: r, registersFn: healthy, gotchasSourcesFn: noGotchas });
 
@@ -56,7 +56,7 @@ test("a healthy census passes and adds no problems", async () => {
   assert.ok(r.entries.some((e) => e.kind === "pass"), "the check must actually run, not be skipped");
 });
 
-test("rotatable work alone NEVER makes doctor red", async () => {
+test("rotatable work alone NEVER makes doctor red", { tags: ["unit"] }, async () => {
   // The property the section rests on, and the same one `# Backlog` rests on.
   // Finished entries sitting in a hot file are a chore, not a defect. If they
   // voted, doctor would be permanently red here and the section would be
@@ -73,7 +73,7 @@ test("rotatable work alone NEVER makes doctor red", async () => {
 // THE TWO FAILING CASES the coverage guard demanded
 // ─────────────────────────────────────────────────────────────────────────────
 
-test("FAILING CASE — an unread register makes it red and NAMES the path", async () => {
+test("FAILING CASE — an unread register makes it red and NAMES the path", { tags: ["unit"] }, async () => {
   const r = new Reporter();
   const { counts } = await checkRegisters({
     reporter: r,
@@ -103,7 +103,7 @@ test("FAILING CASE — an unread register makes it red and NAMES the path", asyn
   assert.match(text, /format not recognised/, "and the reason must travel with it");
 });
 
-test("FAILING CASE — a census that THROWS is a failure, never an empty tree", async () => {
+test("FAILING CASE — a census that THROWS is a failure, never an empty tree", { tags: ["unit"] }, async () => {
   // rule:discernment-checks §2 and §6. "0 registers" from a census that threw
   // is indistinguishable from a tree with no registers, and only one of those
   // is health. A reader that cannot report failure reports absence instead.
@@ -126,7 +126,7 @@ test("FAILING CASE — a census that THROWS is a failure, never an empty tree", 
 // Reporting that must not be lost
 // ─────────────────────────────────────────────────────────────────────────────
 
-test("dropped subtrees are reported BY REASON, not lumped as one cause", async () => {
+test("dropped subtrees are reported BY REASON, not lumped as one cause", { tags: ["unit"] }, async () => {
   // An earlier draft rendered every dropped subtree as "exceeded the walk
   // budget". Measured against the real tree, all 59 were the depth limit and
   // none was budget exhaustion — attributing one cause to the other is worse
@@ -152,7 +152,7 @@ test("dropped subtrees are reported BY REASON, not lumped as one cause", async (
   assert.equal(r.problems, 0, "an unwalked subtree is context, not a verdict");
 });
 
-test("retired gotchas are reported but never counted as rotatable", async () => {
+test("retired gotchas are reported but never counted as rotatable", { tags: ["unit"] }, async () => {
   const r = new Reporter();
   const { counts } = await checkRegisters({
     reporter: r,

@@ -25,7 +25,7 @@ async function tree({ sidecar = "repo_root: propagate\n", docs = false, files = 
   return { hub, repo, dir };
 }
 
-test("a hub whose sidecar names this repo is found, and a moved file resolves inside it", async (t) => {
+test("a hub whose sidecar names this repo is found, and a moved file resolves inside it", { tags: ["unit"] }, async (t) => {
   const { hub, repo, dir } = await tree({ docs: true });
   t.after(() => rm(hub, { recursive: true, force: true }));
   assert.equal(hubStateDir(repo), dir);
@@ -33,13 +33,13 @@ test("a hub whose sidecar names this repo is found, and a moved file resolves in
   assert.equal(hubDocsDir(repo), path.join(hub, "propagation", "docs", "propagate"));
 });
 
-test("a file the hub does not hold is null, not a path that does not exist", async (t) => {
+test("a file the hub does not hold is null, not a path that does not exist", { tags: ["unit"] }, async (t) => {
   const { hub, repo } = await tree();
   t.after(() => rm(hub, { recursive: true, force: true }));
   assert.equal(hubStateFile(repo, "STATE.md"), null);
 });
 
-test("no hub beside the checkout: every reader gets null (so the caller can skip WITH a reason)", async (t) => {
+test("no hub beside the checkout: every reader gets null (so the caller can skip WITH a reason)", { tags: ["unit"] }, async (t) => {
   const lone = await mkdtemp(path.join(tmpdir(), "hub-state-lone-"));
   t.after(() => rm(lone, { recursive: true, force: true }));
   const repo = path.join(lone, "propagate");
@@ -50,25 +50,25 @@ test("no hub beside the checkout: every reader gets null (so the caller can skip
   assert.match(hubAbsentReason("propagation/state/propagate/X.md"), /skipped here, not passed/);
 });
 
-test("a same-named directory whose sidecar names ANOTHER repo is not mistaken for ours", async (t) => {
+test("a same-named directory whose sidecar names ANOTHER repo is not mistaken for ours", { tags: ["unit"] }, async (t) => {
   const { hub, repo } = await tree({ sidecar: "repo_root: somewhere/else\n" });
   t.after(() => rm(hub, { recursive: true, force: true }));
   assert.equal(hubStateDir(repo), null);
 });
 
-test("a state directory with no sidecar at all is not a hub copy", async (t) => {
+test("a state directory with no sidecar at all is not a hub copy", { tags: ["unit"] }, async (t) => {
   const { hub, repo } = await tree({ sidecar: null });
   t.after(() => rm(hub, { recursive: true, force: true }));
   assert.equal(hubStateDir(repo), null);
 });
 
-test("docs are reported only when the state directory is ours too", async (t) => {
+test("docs are reported only when the state directory is ours too", { tags: ["unit"] }, async (t) => {
   const { hub, repo } = await tree({ sidecar: "repo_root: other\n", docs: true });
   t.after(() => rm(hub, { recursive: true, force: true }));
   assert.equal(hubDocsDir(repo), null);
 });
 
-test("PROPAGATE_HUB_STATE=absent: a real hub beside the checkout is NOT read, as on a stranger's clone (#454)", async (t) => {
+test("PROPAGATE_HUB_STATE=absent: a real hub beside the checkout is NOT read, as on a stranger's clone (#454)", { tags: ["unit"] }, async (t) => {
   const { hub, repo, dir } = await tree({ docs: true });
   const prev = process.env.PROPAGATE_HUB_STATE;
   t.after(async () => {

@@ -61,7 +61,7 @@ const WRITES = [
   "find . -fls out",
 ];
 
-test("every write command is denied for each read-only agent, in both name forms", () => {
+test("every write command is denied for each read-only agent, in both name forms", { tags: ["integration"] }, () => {
   assert.ok(READ_ONLY.length >= 3, `only ${READ_ONLY.length} read-only agents: the population has shrunk`);
   for (const name of READ_ONLY) {
     for (const t of [name, `propagate:${name}`]) {
@@ -95,14 +95,14 @@ const READS = [
   "sort -n f | uniq -c",
 ];
 
-test("read commands are allowed for a read-only agent (the guard does not block the agent's job)", () => {
+test("read commands are allowed for a read-only agent (the guard does not block the agent's job)", { tags: ["integration"] }, () => {
   for (const cmd of READS) {
     const d = decide(bash(cmd));
     assert.equal(d.deny, false, `must allow ${cmd} (denied: ${d.reason})`);
   }
 });
 
-test("the main session and other agents are never touched, even for writes", () => {
+test("the main session and other agents are never touched, even for writes", { tags: ["integration"] }, () => {
   for (const agent_type of [undefined, null, "", "Explore", "general-purpose", "propagate:some-writer"]) {
     for (const cmd of ["git commit -m x", "rm -rf x", "propagate verify --edge e --disposition d --apply"]) {
       assert.equal(decide(bash(cmd, agent_type)).deny, false, `${agent_type}: must not deny ${cmd}`);
@@ -111,7 +111,7 @@ test("the main session and other agents are never touched, even for writes", () 
   }
 });
 
-test("the real hook process: deny JSON for a read-only agent, silent exit 0 otherwise", () => {
+test("the real hook process: deny JSON for a read-only agent, silent exit 0 otherwise", { tags: ["integration"] }, () => {
   const run = (payload) => spawnSync(process.execPath, [HOOK], { input: JSON.stringify(payload), encoding: "utf8" });
   const denied = run(bash("git push"));
   assert.equal(denied.status, 0);

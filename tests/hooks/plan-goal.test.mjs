@@ -76,7 +76,7 @@ function sandbox({ goals = GOALS, now = ENFORCED } = {}) {
 
 const exitPlan = (plan) => ({ tool_name: "ExitPlanMode", tool_input: plan === undefined ? {} : { plan } });
 
-test("an active Goal: G2 is allowed and logs one row", () => {
+test("an active Goal: G2 is allowed and logs one row", { tags: ["integration"] }, () => {
   const sb = sandbox();
   const r = sb.run(exitPlan("# Plan\n\nGoal: G2\nSurface: none\n\nDo the thing.\n"));
   assert.equal(r.deny, false);
@@ -87,14 +87,14 @@ test("an active Goal: G2 is allowed and logs one row", () => {
   assert.ok(rows[0].ts);
 });
 
-test("a bold, lower-case goal line counts", () => {
+test("a bold, lower-case goal line counts", { tags: ["integration"] }, () => {
   const sb = sandbox();
   const r = sb.run(exitPlan("# Plan\n\n**goal:** G3\nSurface: none\n"));
   assert.equal(r.deny, false);
   assert.equal(sb.rows()[0].goal, "G3");
 });
 
-test("no Goal line is denied, names the active ids and both fixes, and records nothing", () => {
+test("no Goal line is denied, names the active ids and both fixes, and records nothing", { tags: ["integration"] }, () => {
   const sb = sandbox();
   const r = sb.run(exitPlan("# Plan\n\nDo the thing.\n"));
   assert.equal(r.deny, true);
@@ -105,7 +105,7 @@ test("no Goal line is denied, names the active ids and both fixes, and records n
   assert.equal(sb.rows().length, 0);
 });
 
-test("an inactive id is denied: G9 is declared nowhere, G1 is parked", () => {
+test("an inactive id is denied: G9 is declared nowhere, G1 is parked", { tags: ["integration"] }, () => {
   for (const id of ["G9", "G1"]) {
     const sb = sandbox();
     const r = sb.run(exitPlan(`# Plan\n\nGoal: ${id}\n`));
@@ -115,14 +115,14 @@ test("an inactive id is denied: G9 is declared nowhere, G1 is parked", () => {
   }
 });
 
-test("Goal: Parked is denied", () => {
+test("Goal: Parked is denied", { tags: ["integration"] }, () => {
   const sb = sandbox();
   const r = sb.run(exitPlan("# Plan\n\nGoal: Parked\n"));
   assert.equal(r.deny, true);
   assert.equal(sb.rows().length, 0);
 });
 
-test("goal_reason lets a goal-less plan through and logs an override row", () => {
+test("goal_reason lets a goal-less plan through and logs an override row", { tags: ["integration"] }, () => {
   const sb = sandbox();
   const r = sb.run(exitPlan("# Plan\n\ngoal_reason: one-off repair outside the cycle\nSurface: none\n"));
   assert.equal(r.deny, false);
@@ -132,14 +132,14 @@ test("goal_reason lets a goal-less plan through and logs an override row", () =>
   assert.equal(rows[0].reason, "one-off repair outside the cycle");
 });
 
-test("an empty goal_reason is not a reason", () => {
+test("an empty goal_reason is not a reason", { tags: ["integration"] }, () => {
   const sb = sandbox();
   const r = sb.run(exitPlan("# Plan\n\ngoal_reason:   \n"));
   assert.equal(r.deny, true);
   assert.equal(sb.rows().length, 0);
 });
 
-test("no plan text anywhere is allowed and says 'not checked'", () => {
+test("no plan text anywhere is allowed and says 'not checked'", { tags: ["integration"] }, () => {
   const sb = sandbox();
   const r = sb.run(exitPlan(undefined));
   assert.equal(r.deny, false);
@@ -147,7 +147,7 @@ test("no plan text anywhere is allowed and says 'not checked'", () => {
   assert.equal(sb.rows().length, 0);
 });
 
-test("no active goal can be read is allowed and says 'not checked'", () => {
+test("no active goal can be read is allowed and says 'not checked'", { tags: ["integration"] }, () => {
   for (const goals of [null, "# Goals\n\n## G1 · Idle\n\n**Done when:** x.\n"]) {
     const sb = sandbox({ goals });
     const r = sb.run(exitPlan("# Plan\n\nno goal named\nSurface: none\n"));
@@ -157,14 +157,14 @@ test("no active goal can be read is allowed and says 'not checked'", () => {
   }
 });
 
-test("an Agent event is silent", () => {
+test("an Agent event is silent", { tags: ["integration"] }, () => {
   const sb = sandbox();
   const r = sb.run({ tool_name: "Agent", tool_input: { prompt: "no goal here" } });
   assert.equal(r.raw, "");
   assert.equal(sb.rows().length, 0);
 });
 
-test("tool_input.plan is preferred over the newest plan file", () => {
+test("tool_input.plan is preferred over the newest plan file", { tags: ["integration"] }, () => {
   const sb = sandbox();
   writeFileSync(path.join(sb.plans, "newest.md"), "# From the file\n\nGoal: G3\nSurface: none\n");
   const r = sb.run(exitPlan("# Inline\n\nGoal: G2\nSurface: none\n"));
@@ -173,7 +173,7 @@ test("tool_input.plan is preferred over the newest plan file", () => {
   assert.equal(sb.rows()[0].plan, "tool_input");
 });
 
-test("without tool_input.plan the newest recent plan file is read, and its path is logged", () => {
+test("without tool_input.plan the newest recent plan file is read, and its path is logged", { tags: ["integration"] }, () => {
   const sb = sandbox();
   writeFileSync(path.join(sb.plans, "older.md"), "# Older\n\nGoal: G3\nSurface: none\n");
   const old = new Date(Date.now() - 5 * 60 * 1000);
@@ -185,7 +185,7 @@ test("without tool_input.plan the newest recent plan file is read, and its path 
   assert.equal(sb.rows()[0].plan, path.join(sb.plans, "newest.md"));
 });
 
-test("a plan file older than 15 minutes is ignored", () => {
+test("a plan file older than 15 minutes is ignored", { tags: ["integration"] }, () => {
   const sb = sandbox();
   const f = path.join(sb.plans, "stale.md");
   writeFileSync(f, "# Stale\n\nno goal at all\n");
@@ -196,7 +196,7 @@ test("a plan file older than 15 minutes is ignored", () => {
   assert.match(r.ctx, /no plan text found/);
 });
 
-test("plansDirectory in settings.json redirects the plan lookup", () => {
+test("plansDirectory in settings.json redirects the plan lookup", { tags: ["integration"] }, () => {
   const sb = sandbox();
   const home = path.dirname(path.dirname(sb.plans));
   mkdirSync(path.join(home, "elsewhere"), { recursive: true });
@@ -206,7 +206,7 @@ test("plansDirectory in settings.json redirects the plan lookup", () => {
   assert.equal(r.deny, true, "the plan was read from the configured directory");
 });
 
-test("a payload that is not JSON exits 0 silently", () => {
+test("a payload that is not JSON exits 0 silently", { tags: ["integration"] }, () => {
   const r = spawnSync("node", [HOOK], { input: "not json", encoding: "utf8" });
   assert.equal(r.status, 0);
   assert.equal(r.stdout, "");
@@ -216,7 +216,7 @@ test("a payload that is not JSON exits 0 silently", () => {
 // Plans are literals on purpose (see the header). The complete Need and References sections are spelled out in
 // every test that needs them, so a test cannot pass because a shared constant drifted.
 
-test("T-P1: Surface: ui without ## Need is denied, names ## Need, includes the template, and logs one deny row", () => {
+test("T-P1: Surface: ui without ## Need is denied, names ## Need, includes the template, and logs one deny row", { tags: ["integration"] }, () => {
   const sb = sandbox();
   const r = sb.run(
     exitPlan("# Plan\n\nGoal: G2\nSurface: ui\n\n## References checked\n\n- node:test: the runner already in use, it fits.\n"),
@@ -234,7 +234,7 @@ test("T-P1: Surface: ui without ## Need is denied, names ## Need, includes the t
   assert.ok(g[0].missing.some((m) => m.startsWith("## Need")));
 });
 
-test("T-P2: a complete Surface plan passes and logs surface in the approval row", () => {
+test("T-P2: a complete Surface plan passes and logs surface in the approval row", { tags: ["integration"] }, () => {
   const sb = sandbox();
   const r = sb.run(
     exitPlan(
@@ -249,14 +249,14 @@ test("T-P2: a complete Surface plan passes and logs surface in the approval row"
   assert.equal(sb.gateRows().length, 0, "a clean pass logs no gate row");
 });
 
-test("T-P3: Surface: none passes with neither section", () => {
+test("T-P3: Surface: none passes with neither section", { tags: ["integration"] }, () => {
   const sb = sandbox();
   const r = sb.run(exitPlan("# Plan\n\nGoal: G2\nSurface: none\n\nRefactor only.\n"));
   assert.equal(r.deny, false, r.reason);
   assert.equal(sb.rows()[0].surface, "none");
 });
 
-test("T-P4: no Surface line warns inside the grace window and is denied after it", () => {
+test("T-P4: no Surface line warns inside the grace window and is denied after it", { tags: ["integration"] }, () => {
   const plan = "# Plan\n\nGoal: G2\n\nDo the thing.\n";
   const before = sandbox({ now: IN_GRACE });
   const w = before.run(exitPlan(plan));
@@ -276,7 +276,7 @@ test("T-P4: no Surface line warns inside the grace window and is denied after it
   assert.equal(after.rows().length, 0);
 });
 
-test("T-P4b: inside the grace window a Surface plan with missing sections is still denied", () => {
+test("T-P4b: inside the grace window a Surface plan with missing sections is still denied", { tags: ["integration"] }, () => {
   const sb = sandbox({ now: IN_GRACE });
   const r = sb.run(exitPlan("# Plan\n\nGoal: G2\nSurface: widget\n"));
   assert.equal(r.deny, true);
@@ -284,7 +284,7 @@ test("T-P4b: inside the grace window a Surface plan with missing sections is sti
   assert.match(r.reason, /## References checked/);
 });
 
-test("surface_reason overrides the gate and is logged with the approval", () => {
+test("surface_reason overrides the gate and is logged with the approval", { tags: ["integration"] }, () => {
   const sb = sandbox();
   const r = sb.run(exitPlan("# Plan\n\nGoal: G2\nSurface: ui\nsurface_reason: a throwaway spike, deleted tomorrow\n"));
   assert.equal(r.deny, false, r.reason);
@@ -294,19 +294,19 @@ test("surface_reason overrides the gate and is logged with the approval", () => 
   assert.match(r.ctx, /surface_reason/);
 });
 
-test("surface_reason also covers a plan with no Surface line after the grace date", () => {
+test("surface_reason also covers a plan with no Surface line after the grace date", { tags: ["integration"] }, () => {
   const sb = sandbox();
   const r = sb.run(exitPlan("# Plan\n\nGoal: G2\nsurface_reason: tooling inside the hook itself\n"));
   assert.equal(r.deny, false, r.reason);
 });
 
-test("an empty surface_reason is not a reason", () => {
+test("an empty surface_reason is not a reason", { tags: ["integration"] }, () => {
   const sb = sandbox();
   const r = sb.run(exitPlan("# Plan\n\nGoal: G2\nSurface: ui\nsurface_reason:   \n"));
   assert.equal(r.deny, true);
 });
 
-test("T-P7: a plan missing both Goal and Surface gets ONE denial listing both", () => {
+test("T-P7: a plan missing both Goal and Surface gets ONE denial listing both", { tags: ["integration"] }, () => {
   const sb = sandbox();
   const r = sb.run(exitPlan("# Plan\n\nDo the thing.\n"));
   assert.equal(r.deny, true);
@@ -322,7 +322,7 @@ test("T-P7: a plan missing both Goal and Surface gets ONE denial listing both", 
   assert.deepEqual(g[0].missing, ["Goal", "Surface"]);
 });
 
-test("the fail-open path (no active goal readable) still runs the Surface check", () => {
+test("the fail-open path (no active goal readable) still runs the Surface check", { tags: ["integration"] }, () => {
   for (const goals of [null, "# Goals\n\n## G1 · Idle\n\n**Done when:** x.\n"]) {
     const sb = sandbox({ goals });
     const r = sb.run(exitPlan("# Plan\n\nSurface: ui\n"));
@@ -339,7 +339,7 @@ test("the fail-open path (no active goal readable) still runs the Surface check"
   assert.equal(sb.gateRows()[0].verdict, "warn");
 });
 
-test("T-P5: bold and upper-case Surface lines are accepted", () => {
+test("T-P5: bold and upper-case Surface lines are accepted", { tags: ["integration"] }, () => {
   for (const line of ["**Surface:** widget", "Surface: UI", "- **Surface**: Command"]) {
     const sb = sandbox();
     const r = sb.run(
@@ -351,7 +351,7 @@ test("T-P5: bold and upper-case Surface lines are accepted", () => {
   }
 });
 
-test("an unknown Surface value is denied, naming the allowed values", () => {
+test("an unknown Surface value is denied, naming the allowed values", { tags: ["integration"] }, () => {
   const sb = sandbox();
   const r = sb.run(exitPlan("# Plan\n\nGoal: G2\nSurface: page\n"));
   assert.equal(r.deny, true);
@@ -359,7 +359,7 @@ test("an unknown Surface value is denied, naming the allowed values", () => {
   assert.match(r.reason, /ui\|widget\|command\|job\|skill/);
 });
 
-test("T-P6: Need labels outside the ## Need section are denied", () => {
+test("T-P6: Need labels outside the ## Need section are denied", { tags: ["integration"] }, () => {
   const sb = sandbox();
   const r = sb.run(
     exitPlan(
@@ -370,7 +370,7 @@ test("T-P6: Need labels outside the ## Need section are denied", () => {
   assert.match(r.reason, /## Need \(Decision:, Today:, Retire when:\)/);
 });
 
-test("empty Need labels and an empty References section are denied", () => {
+test("empty Need labels and an empty References section are denied", { tags: ["integration"] }, () => {
   const sb = sandbox();
   const r = sb.run(
     exitPlan("# Plan\n\nGoal: G2\nSurface: job\n\n## Need\n\n- Question:\n- Decision: d.\n- Today: t.\n- Retire when: r.\n\n## References checked\n\n## Steps\n"),
@@ -380,7 +380,7 @@ test("empty Need labels and an empty References section are denied", () => {
   assert.match(r.reason, /## References checked/);
 });
 
-test("a ## Need inside a fenced code block does not count", () => {
+test("a ## Need inside a fenced code block does not count", { tags: ["integration"] }, () => {
   const sb = sandbox();
   const r = sb.run(
     exitPlan(
@@ -392,7 +392,7 @@ test("a ## Need inside a fenced code block does not count", () => {
   assert.match(r.reason, /## References checked/);
 });
 
-test("the gate log row is {ts, session, verdict, missing} with no plan text, in a YYYY-MM file", () => {
+test("the gate log row is {ts, session, verdict, missing} with no plan text, in a YYYY-MM file", { tags: ["integration"] }, () => {
   const sb = sandbox();
   const r = sb.run({ tool_name: "ExitPlanMode", session_id: "sess-123", tool_input: { plan: "# SECRET-PLAN-TEXT\n\nSurface: ui\nGoal: G2\n" } });
   assert.equal(r.deny, true);
@@ -405,7 +405,7 @@ test("the gate log row is {ts, session, verdict, missing} with no plan text, in 
   assert.equal(row.verdict, "deny");
 });
 
-test("a gate-log write failure never turns a deny into an allow", () => {
+test("a gate-log write failure never turns a deny into an allow", { tags: ["integration"] }, () => {
   const sb = sandbox();
   const blocker = path.join(sb.state, "..", "blocker");
   writeFileSync(blocker, "not a directory");
@@ -413,7 +413,7 @@ test("a gate-log write failure never turns a deny into an allow", () => {
   assert.equal(r.deny, true);
 });
 
-test("T-P8: no plan text is still allowed, and says the Surface was not checked either", () => {
+test("T-P8: no plan text is still allowed, and says the Surface was not checked either", { tags: ["integration"] }, () => {
   const sb = sandbox();
   const r = sb.run(exitPlan(undefined));
   assert.equal(r.deny, false);
@@ -421,7 +421,7 @@ test("T-P8: no plan text is still allowed, and says the Surface was not checked 
   assert.match(r.ctx, /Surface not checked: no plan text found/);
 });
 
-test("the pure decision is exported and takes an injected clock", async () => {
+test("the pure decision is exported and takes an injected clock", { tags: ["integration"] }, async () => {
   const { decidePlan, SURFACE_ENFORCE_FROM } = await import(HOOK);
   assert.equal(SURFACE_ENFORCE_FROM, "2026-11-30");
   const plan = "# P\n\nGoal: G2\n";
@@ -431,7 +431,7 @@ test("the pure decision is exported and takes an injected clock", async () => {
 
 // ---- Fix 1: a gate its own template satisfies cannot fail. Placeholder values are refused. ----
 
-test("the exact pasted template is denied, naming which labels are unfilled", async () => {
+test("the exact pasted template is denied, naming which labels are unfilled", { tags: ["integration"] }, async () => {
   const { decidePlan } = await import(HOOK);
   const first = decidePlan("# P\n\nGoal: G2\n", ["G2"], { now: Date.parse(ENFORCED) });
   const template = first.deny.split("Paste and fill in:\n\n")[1];
@@ -443,7 +443,7 @@ test("the exact pasted template is denied, naming which labels are unfilled", as
   assert.match(r.reason, /## References checked unfilled/);
 });
 
-test("placeholder values are refused: TODO, TBD, ?, -, <...>", () => {
+test("placeholder values are refused: TODO, TBD, ?, -, <...>", { tags: ["integration"] }, () => {
   const sb = sandbox();
   const r = sb.run(
     exitPlan(
@@ -455,7 +455,7 @@ test("placeholder values are refused: TODO, TBD, ?, -, <...>", () => {
   assert.match(r.reason, /## References checked unfilled/);
 });
 
-test("a filled plan passes, including real text that contains angle brackets", () => {
+test("a filled plan passes, including real text that contains angle brackets", { tags: ["integration"] }, () => {
   const sb = sandbox();
   const r = sb.run(
     exitPlan(
@@ -469,7 +469,7 @@ test("a filled plan passes, including real text that contains angle brackets", (
 
 const NON_CONFORMING = "# Plan\n\nGoal: G2\nSurface: ui\n";
 
-test("with the key off, a non-conforming plan passes silently", () => {
+test("with the key off, a non-conforming plan passes silently", { tags: ["integration"] }, () => {
   for (const off of ["off", "false", "0"]) {
     const sb = sandbox();
     const r = sb.run(exitPlan(NON_CONFORMING), { PROPAGATE_PLAN_SURFACE_GATE: off });
@@ -479,7 +479,7 @@ test("with the key off, a non-conforming plan passes silently", () => {
   }
 });
 
-test("the key off in config.yml (hooks.planSurfaceGate) also turns it off", () => {
+test("the key off in config.yml (hooks.planSurfaceGate) also turns it off", { tags: ["integration"] }, () => {
   const sb = sandbox();
   mkdirSync(sb.state, { recursive: true });
   writeFileSync(path.join(sb.state, "config.yml"), "hooks:\n  planSurfaceGate: off\n");
@@ -487,7 +487,7 @@ test("the key off in config.yml (hooks.planSurfaceGate) also turns it off", () =
   assert.equal(r.deny, false, "the config key wins over the hub default");
 });
 
-test("with no hub and no approvals log, the gate defaults off", () => {
+test("with no hub and no approvals log, the gate defaults off", { tags: ["integration"] }, () => {
   const sb = sandbox();
   const r = sb.run(exitPlan(NON_CONFORMING), { PROPAGATE_PLAN_SURFACE_GATE: null, PROPAGATE_HUB_ROOT: null, PROPAGATE_SEARCH_ROOTS: null });
   assert.equal(r.deny, false, r.reason);
@@ -495,7 +495,7 @@ test("with no hub and no approvals log, the gate defaults off", () => {
   assert.equal(sb.gateRows().length, 0);
 });
 
-test("a declared hub, or an existing approvals log, turns the default on", () => {
+test("a declared hub, or an existing approvals log, turns the default on", { tags: ["integration"] }, () => {
   const hub = sandbox();
   const r1 = hub.run(exitPlan(NON_CONFORMING), { PROPAGATE_PLAN_SURFACE_GATE: null, PROPAGATE_HUB_ROOT: "/some/hub" });
   assert.equal(r1.deny, true, "a declared hub is the owner's tree");
@@ -506,14 +506,14 @@ test("a declared hub, or an existing approvals log, turns the default on", () =>
   assert.equal(r2.deny, true, "an approvals log means plan-goal has run here before");
 });
 
-test("with the key on, it denies even without a hub", () => {
+test("with the key on, it denies even without a hub", { tags: ["integration"] }, () => {
   const sb = sandbox();
   const r = sb.run(exitPlan(NON_CONFORMING), { PROPAGATE_PLAN_SURFACE_GATE: "on", PROPAGATE_HUB_ROOT: null, PROPAGATE_SEARCH_ROOTS: null });
   assert.equal(r.deny, true);
   assert.match(r.reason, /## Need/);
 });
 
-test("the off switch never disables the Goal check", () => {
+test("the off switch never disables the Goal check", { tags: ["integration"] }, () => {
   const sb = sandbox();
   const r = sb.run(exitPlan("# Plan\n\nno goal\n"), { PROPAGATE_PLAN_SURFACE_GATE: "off" });
   assert.equal(r.deny, true);
@@ -523,7 +523,7 @@ test("the off switch never disables the Goal check", () => {
 
 // ---- #301: a plan that says Surface: none but names a surface marker WARNS (never denies). ----
 
-test("#301: Surface: none naming notify( warns, names the marker, suggests notification, and logs warn-surface-mismatch", () => {
+test("#301: Surface: none naming notify( warns, names the marker, suggests notification, and logs warn-surface-mismatch", { tags: ["integration"] }, () => {
   const sb = sandbox();
   const r = sb.run(exitPlan("# Plan\n\nGoal: G2\nSurface: none\n\nCall NOTIFY(user, msg) when done.\n"));
   assert.equal(r.deny, false, r.reason);
@@ -537,7 +537,7 @@ test("#301: Surface: none naming notify( warns, names the marker, suggests notif
   assert.equal(sb.rows()[0].surface, "none", "the approval is still recorded");
 });
 
-test("#301: each marker suggests its matching Surface kind", async () => {
+test("#301: each marker suggests its matching Surface kind", { tags: ["integration"] }, async () => {
   const { decidePlan } = await import(HOOK);
   const cases = [
     ["edit hooks/foo.mjs", "hooks/", "hook"],
@@ -557,7 +557,7 @@ test("#301: each marker suggests its matching Surface kind", async () => {
   }
 });
 
-test("#301: Surface: none with no markers is silent", () => {
+test("#301: Surface: none with no markers is silent", { tags: ["integration"] }, () => {
   const sb = sandbox();
   const r = sb.run(exitPlan("# Plan\n\nGoal: G2\nSurface: none\n\nRefactor the parser only.\n"));
   assert.equal(r.deny, false, r.reason);
@@ -565,7 +565,7 @@ test("#301: Surface: none with no markers is silent", () => {
   assert.equal(sb.gateRows().length, 0);
 });
 
-test("#301: a declared Surface naming widget gets no mismatch warning", () => {
+test("#301: a declared Surface naming widget gets no mismatch warning", { tags: ["integration"] }, () => {
   const sb = sandbox();
   const plan = [
     "# Plan", "", "Goal: G2", "Surface: ui", "", "Touch the widget.", "",
@@ -578,7 +578,7 @@ test("#301: a declared Surface naming widget gets no mismatch warning", () => {
   assert.equal(sb.gateRows().length, 0);
 });
 
-test("#301: with the gate off, Surface: none naming notify( is silent", () => {
+test("#301: with the gate off, Surface: none naming notify( is silent", { tags: ["integration"] }, () => {
   const sb = sandbox();
   const r = sb.run(exitPlan("# Plan\n\nGoal: G2\nSurface: none\n\nnotify(x)\n"), { PROPAGATE_PLAN_SURFACE_GATE: "off" });
   assert.equal(r.deny, false, r.reason);
@@ -586,7 +586,7 @@ test("#301: with the gate off, Surface: none naming notify( is silent", () => {
   assert.equal(sb.gateRows().length, 0);
 });
 
-test("#301: the prose word 'commands' is not the command-table marker; the COMMANDS identifier is", async () => {
+test("#301: the prose word 'commands' is not the command-table marker; the COMMANDS identifier is", { tags: ["integration"] }, async () => {
   const { decidePlan } = await import(HOOK);
   const now = Date.parse("2026-12-15T12:00:00Z");
   const prose = decidePlan("Goal: G2\nSurface: none\n\nrun these commands, then the Commands list\n", ["G2"], { now });
@@ -595,7 +595,7 @@ test("#301: the prose word 'commands' is not the command-table marker; the COMMA
   assert.match(ident.surfaceMismatch ?? "", /COMMANDS \(suggests Surface: command\)/);
 });
 
-test("#301: a Surface: none plan saying 'run these commands' is silent end to end", () => {
+test("#301: a Surface: none plan saying 'run these commands' is silent end to end", { tags: ["integration"] }, () => {
   const sb = sandbox();
   const r = sb.run(exitPlan("# Plan\n\nGoal: G2\nSurface: none\n\nrun these commands\n"));
   assert.equal(r.deny, false, r.reason);

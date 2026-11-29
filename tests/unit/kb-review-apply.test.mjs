@@ -11,7 +11,7 @@ import { buildReview, addSiblingReview, snapshot } from "../fixtures/kb-review/b
 const now = () => Date.parse("2026-11-23T12:00:00Z");
 const apply = (fx) => applyReview(fx.dir, { stateDirPath: fx.state, integrations: fx.integrations, now });
 
-test("Refusal snapshot: QUOTE_NOT_FOUND writes nothing to the review, the references file, the siblings or the state", () => {
+test("Refusal snapshot: QUOTE_NOT_FOUND writes nothing to the review, the references file, the siblings or the state", { tags: ["unit"] }, () => {
   const fx = buildReview({ agreement: "reliable", tweakBrief: (b) => { b.claims[0].quotes[0].text = "a quote that never appears in the saved page body"; } });
   addSiblingReview(fx, "2026-01-01-sibling", renderProtocolTemplate({ slug: "sibling", date: "2026-01-01" }));
   const before = [snapshot(fx.reviews), snapshot(fx.state), readFileSync(fx.refs, "utf8")];
@@ -22,7 +22,7 @@ test("Refusal snapshot: QUOTE_NOT_FOUND writes nothing to the review, the refere
   assert.deepEqual([snapshot(fx.reviews), snapshot(fx.state), readFileSync(fx.refs, "utf8")], before);
 });
 
-test("no agreement.json refuses with SCREENING_UNSAMPLED, and writes nothing", () => {
+test("no agreement.json refuses with SCREENING_UNSAMPLED, and writes nothing", { tags: ["unit"] }, () => {
   const fx = buildReview();
   const before = [snapshot(fx.reviews), readFileSync(fx.refs, "utf8")];
   const r = apply(fx);
@@ -31,12 +31,12 @@ test("no agreement.json refuses with SCREENING_UNSAMPLED, and writes nothing", (
   assert.deepEqual([snapshot(fx.reviews), readFileSync(fx.refs, "utf8")], before);
 });
 
-test("an unreliable agreement refuses with SCREENING_UNRELIABLE", () => {
+test("an unreliable agreement refuses with SCREENING_UNRELIABLE", { tags: ["unit"] }, () => {
   const r = apply(buildReview({ agreement: "unreliable" }));
   assert.deepEqual(r.refusals.map((x) => x.code), ["SCREENING_UNRELIABLE"]);
 });
 
-test("the valid fixture with a reliable agreement writes exactly brief.md, kb-references.yml and candidates.md", () => {
+test("the valid fixture with a reliable agreement writes exactly brief.md, kb-references.yml and candidates.md", { tags: ["unit"] }, () => {
   const fx = buildReview({ agreement: "reliable" });
   const before = readFileSync(fx.refs, "utf8");
   const r = apply(fx);
@@ -56,7 +56,7 @@ test("the valid fixture with a reliable agreement writes exactly brief.md, kb-re
   assert.equal(refs.references.find((x) => x.id === "site-1").verdict, "adopt");
 });
 
-test("superseding: A's protocol.md is never edited, its status.json says superseded by B, and check A still passes with a warning", () => {
+test("superseding: A's protocol.md is never edited, its status.json says superseded by B, and check A still passes with a warning", { tags: ["unit"] }, () => {
   const A = buildReview({ slug: "review-a", agreement: "reliable" });
   const nameA = path.basename(A.dir);
   const sup = (t) => t.replace("supersedes: null", `supersedes: ${nameA}`);
@@ -92,7 +92,7 @@ test("superseding: A's protocol.md is never edited, its status.json says superse
   assert.deepEqual(JSON.parse(readFileSync(path.join(A.dir, "status.json"), "utf8")).by, path.basename(B.dir), "a refused apply leaves A's status alone");
 });
 
-test("a retried apply of the same review rewrites the same status and is not self-refused", () => {
+test("a retried apply of the same review rewrites the same status and is not self-refused", { tags: ["unit"] }, () => {
   const A = buildReview({ slug: "review-a" });
   const B = buildReview({ into: A, slug: "review-b", tweakProtocol: (t) => t.replace("supersedes: null", `supersedes: ${path.basename(A.dir)}`), agreement: "reliable" });
   assert.equal(apply(B).ok, true);
@@ -100,7 +100,7 @@ test("a retried apply of the same review rewrites the same status and is not sel
   assert.ok(!again.refusals.some((x) => x.code === "SUPERSEDES_INVALID"), JSON.stringify(again.refusals));
 });
 
-test("a references file that cannot be appended to is refused before ANY write", () => {
+test("a references file that cannot be appended to is refused before ANY write", { tags: ["unit"] }, () => {
   const fx = buildReview({ agreement: "reliable", referencesYaml: "references: {}\nschema_version: 1\n" });
   const before = [snapshot(fx.reviews), readFileSync(fx.refs, "utf8")];
   const r = apply(fx);
@@ -112,7 +112,7 @@ test("a references file that cannot be appended to is refused before ANY write",
 const codesOf = (r) => r.refusals.map((x) => x.code);
 const checkOf = (fx) => checkReview(fx.dir, { stateDirPath: fx.state, integrations: fx.integrations });
 
-test("an applied review passes its own re-check: its own reference entry is not a duplicate of it", () => {
+test("an applied review passes its own re-check: its own reference entry is not a duplicate of it", { tags: ["unit"] }, () => {
   const A = buildReview({ slug: "review-a", agreement: "reliable" });
   assert.equal(apply(A).ok, true);
   assert.match(readFileSync(A.refs, "utf8"), /ask: "review-a"/);
@@ -121,7 +121,7 @@ test("an applied review passes its own re-check: its own reference entry is not 
   assert.ok(!codesOf(r).includes("DUPLICATE_REFERENCE"));
 });
 
-test("after A is applied, review B proposing the same URL is refused DUPLICATE_REFERENCE naming ref:<id>", () => {
+test("after A is applied, review B proposing the same URL is refused DUPLICATE_REFERENCE naming ref:<id>", { tags: ["unit"] }, () => {
   const A = buildReview({ slug: "review-a", agreement: "reliable" });
   const B = buildReview({ into: A, slug: "review-b", agreement: "reliable", tweakBrief: (b) => { b.proposals[0].ref_id = "another-id"; } });
   assert.equal(apply(A).ok, true);
@@ -132,7 +132,7 @@ test("after A is applied, review B proposing the same URL is refused DUPLICATE_R
   assert.ok(codesOf(rb).includes("DUPLICATE_REFERENCE"));
 });
 
-test("a hand-added entry with the same URL and no added.by is still a duplicate for A, and so is one stamped for another review", () => {
+test("a hand-added entry with the same URL and no added.by is still a duplicate for A, and so is one stamped for another review", { tags: ["unit"] }, () => {
   const entry = (added) => `schema_version: 1\nreferences:\n  hand:\n    kind: doc\n    url: https://example.com/a\n    what: w\n    why: y\n    applies_to: []\n    verdict: adopt\n    checked: 2026-11-01\n    added: ${added}\n`;
   for (const added of ["2026-11-01", '{date: 2026-11-01, by: "kb review apply", ask: "someone-else"}', '{date: 2026-11-01, by: "a person", ask: "review-a"}']) {
     const A = buildReview({ slug: "review-a", agreement: "reliable", referencesYaml: entry(added) });

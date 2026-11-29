@@ -65,13 +65,13 @@ function snapshot(dir) {
   return out;
 }
 
-test("the new move-semantic artifacts are declared in LEGACY_STATE.live", () => {
+test("the new move-semantic artifacts are declared in LEGACY_STATE.live", { tags: ["unit"] }, () => {
   for (const name of ["events", "graph-index.db", "graph-index.cypher", "notified.jsonl"]) {
     assert.ok(LEGACY_STATE.live.includes(name), `${name} missing from LEGACY_STATE.live`);
   }
 });
 
-test("cross-allow.yml is declared seed-only, never move-semantic", () => {
+test("cross-allow.yml is declared seed-only, never move-semantic", { tags: ["unit"] }, () => {
   // The regression this guards: cross-allow.yml must NEVER be a candidate for
   // relocateFile's move-then-unlink behaviour, because SKILL_DIR/cross-allow.yml is the
   // permanent shipped fallback (CROSS_ALLOW_SHIPPED), not a stray legacy artifact.
@@ -79,7 +79,7 @@ test("cross-allow.yml is declared seed-only, never move-semantic", () => {
   assert.ok(LEGACY_STATE.seedOnly.includes("cross-allow.yml"), "must be in `seedOnly` (copy semantics)");
 });
 
-test("a directory (events/ with several shard files) migrates with all its contents", () => {
+test("a directory (events/ with several shard files) migrates with all its contents", { tags: ["unit"] }, () => {
   const s = sandbox();
   try {
     const evDir = path.join(s.from, "events");
@@ -106,7 +106,7 @@ test("a directory (events/ with several shard files) migrates with all its conte
   }
 });
 
-test("a directory merges into an existing destination directory without clobbering", () => {
+test("a directory merges into an existing destination directory without clobbering", { tags: ["unit"] }, () => {
   // The real-world shape: `to` (~/.propagate/events/) already holds live, irreplaceable
   // data (1347 events at time of writing) when `from` (SKILL_DIR/events/, legacy) is
   // migrated in. A file-by-file merge must never overwrite what is already there.
@@ -143,7 +143,7 @@ test("a directory merges into an existing destination directory without clobberi
   }
 });
 
-test("simple new artifacts (graph-index.db, graph-index.cypher, notified.jsonl) migrate like the original four", () => {
+test("simple new artifacts (graph-index.db, graph-index.cypher, notified.jsonl) migrate like the original four", { tags: ["unit"] }, () => {
   const s = sandbox();
   try {
     const names = ["graph-index.db", "graph-index.cypher", "notified.jsonl"];
@@ -161,7 +161,7 @@ test("simple new artifacts (graph-index.db, graph-index.cypher, notified.jsonl) 
   }
 });
 
-test("an existing simple destination file among the new move-semantic artifacts is never clobbered", () => {
+test("an existing simple destination file among the new move-semantic artifacts is never clobbered", { tags: ["unit"] }, () => {
   const s = sandbox();
   try {
     const name = "graph-index.db";
@@ -180,7 +180,7 @@ test("an existing simple destination file among the new move-semantic artifacts 
   }
 });
 
-test("cross-allow.yml: seeded (COPIED) into an empty destination, source untouched", () => {
+test("cross-allow.yml: seeded (COPIED) into an empty destination, source untouched", { tags: ["unit"] }, () => {
   // This is the scenario a stranger install hits: no user copy exists yet in the state
   // dir. Seeding it gives them an editable starting point without ever touching the
   // shipped copy at fromDir -- which, in production, IS the repo's tracked file.
@@ -201,7 +201,7 @@ test("cross-allow.yml: seeded (COPIED) into an empty destination, source untouch
   }
 });
 
-test("cross-allow.yml: an existing user copy at the destination is never touched or overwritten", () => {
+test("cross-allow.yml: an existing user copy at the destination is never touched or overwritten", { tags: ["unit"] }, () => {
   // The steady state on the real machine: ~/.propagate/cross-allow.yml already existed
   // (since before this migration code did) with the user's real partner_roots list.
   const s = sandbox();
@@ -221,7 +221,7 @@ test("cross-allow.yml: an existing user copy at the destination is never touched
   }
 });
 
-test("cross-allow.yml: absent from fromDir seeds nothing and is not an error", () => {
+test("cross-allow.yml: absent from fromDir seeds nothing and is not an error", { tags: ["unit"] }, () => {
   const s = sandbox();
   try {
     const r = migrateLegacyState(s.from, s.to);
@@ -232,7 +232,7 @@ test("cross-allow.yml: absent from fromDir seeds nothing and is not an error", (
   }
 });
 
-test("EXDEV (cross-device rename failure) still falls back to copy+unlink for a directory's files", () => {
+test("EXDEV (cross-device rename failure) still falls back to copy+unlink for a directory's files", { tags: ["unit"] }, () => {
   // node:test's MockTracker cannot reliably intercept the `node:fs` builtin named
   // export this module imports (confirmed by hand: mocking `require("node:fs")
   // .renameSync` from a test does not affect the `renameSync` this module calls --
@@ -266,7 +266,7 @@ test("EXDEV (cross-device rename failure) still falls back to copy+unlink for a 
   }
 });
 
-test("an orphaned *.jsonl.pre-truncate-* backup at the destination root is relocated into events/archive/", () => {
+test("an orphaned *.jsonl.pre-truncate-* backup at the destination root is relocated into events/archive/", { tags: ["unit"] }, () => {
   // The real machine: ~/.propagate/2026-08.jsonl.pre-truncate-2026-08-17 sits at the
   // STATE DIR ROOT today -- the only surviving copy of ~150 rows whose originals were
   // truncated away. It must be relocated, never deleted, never truncated, never
@@ -292,7 +292,7 @@ test("an orphaned *.jsonl.pre-truncate-* backup at the destination root is reloc
   }
 });
 
-test("a pre-truncate backup is never clobbered if events/archive/ already has one of that name", () => {
+test("a pre-truncate backup is never clobbered if events/archive/ already has one of that name", { tags: ["unit"] }, () => {
   const s = sandbox();
   try {
     const backupName = "2026-08.jsonl.pre-truncate-2026-08-17";
@@ -311,7 +311,7 @@ test("a pre-truncate backup is never clobbered if events/archive/ already has on
   }
 });
 
-test("row-count-shaped regression guard: a full LEGACY_STATE.live migration loses nothing, gains nothing", () => {
+test("row-count-shaped regression guard: a full LEGACY_STATE.live migration loses nothing, gains nothing", { tags: ["unit"] }, () => {
   // Not a literal ledger-row count (this module doesn't touch the ledger), but the same
   // discipline the plan asks for: snapshot everything before, assert the after-snapshot
   // is exactly the union of (untouched retired/unrelated files) + (moved live files at

@@ -73,7 +73,7 @@ const dispatch = (prompt, model) => ({
 
 const SNAP = (status = "Ready", model = "Sonnet") => ({ generatedAt: todayIso(), items: { "o/r#7": item(model, status) } });
 
-test("a matching model is allowed and makes exactly one In progress write", () => {
+test("a matching model is allowed and makes exactly one In progress write", { tags: ["integration"] }, () => {
   const sb = sandbox({ snapshot: SNAP("Ready", "Sonnet") });
   const r = sb.run(dispatch("Do o/r#7 now.", "sonnet"));
   assert.equal(r.status, 0);
@@ -85,7 +85,7 @@ test("a matching model is allowed and makes exactly one In progress write", () =
   assert.match(r.ctx, /o\/r#7 moved to In progress/);
 });
 
-test("an absent model is a mismatch: denied, naming the ref and both fixes, 0 writes", () => {
+test("an absent model is a mismatch: denied, naming the ref and both fixes, 0 writes", { tags: ["integration"] }, () => {
   const sb = sandbox({ snapshot: SNAP("Ready", "Sonnet") });
   const r = sb.run(dispatch("Do o/r#7 now."));
   assert.equal(r.deny, true);
@@ -98,7 +98,7 @@ test("an absent model is a mismatch: denied, naming the ref and both fixes, 0 wr
   assert.equal(sb.overrides().length, 0);
 });
 
-test("a mismatch with model_reason is allowed, records one override row and makes one write", () => {
+test("a mismatch with model_reason is allowed, records one override row and makes one write", { tags: ["integration"] }, () => {
   const sb = sandbox({ snapshot: SNAP("Backlog", "Sonnet") });
   const r = sb.run(dispatch("Do o/r#7 now.\nmodel_reason: the question is still undecided\n", "opus"));
   assert.equal(r.deny, false);
@@ -113,7 +113,7 @@ test("a mismatch with model_reason is allowed, records one override row and make
   assert.equal(sb.writes().length, 1);
 });
 
-test("a mismatch without a reason is denied and makes 0 writes", () => {
+test("a mismatch without a reason is denied and makes 0 writes", { tags: ["integration"] }, () => {
   const sb = sandbox({ snapshot: SNAP("Ready", "Sonnet") });
   const r = sb.run(dispatch("Do o/r#7 now. model_reason: not at line start", "haiku"));
   assert.equal(r.deny, true);
@@ -122,14 +122,14 @@ test("a mismatch without a reason is denied and makes 0 writes", () => {
   assert.equal(sb.overrides().length, 0);
 });
 
-test("an empty model_reason does not count as a reason", () => {
+test("an empty model_reason does not count as a reason", { tags: ["integration"] }, () => {
   const sb = sandbox({ snapshot: SNAP("Ready", "Sonnet") });
   const r = sb.run(dispatch("Do o/r#7.\nmodel_reason:   \n", "haiku"));
   assert.equal(r.deny, true);
   assert.equal(sb.writes().length, 0);
 });
 
-test("with several refs and no marker, the dispatch is refused asking for `issue:`, and nothing is written", () => {
+test("with several refs and no marker, the dispatch is refused asking for `issue:`, and nothing is written", { tags: ["integration"] }, () => {
   const snapshot = { generatedAt: todayIso(), items: { "o/r#7": item("Sonnet", "Ready"), "o/r#8": item("Opus", "Ready") } };
   const sb = sandbox({ snapshot });
   const before = JSON.stringify(sb.snapshot());
@@ -143,7 +143,7 @@ test("with several refs and no marker, the dispatch is refused asking for `issue
   assert.equal(JSON.stringify(sb.snapshot()), before, "snapshot untouched");
 });
 
-test("a stale snapshot is allowed with 'not checked' and 0 writes", () => {
+test("a stale snapshot is allowed with 'not checked' and 0 writes", { tags: ["integration"] }, () => {
   const sb = sandbox({ snapshot: { generatedAt: staleIso(), items: { "o/r#7": item("Sonnet", "Ready") } } });
   const r = sb.run(dispatch("Do o/r#7 now.", "haiku"));
   assert.equal(r.deny, false);
@@ -151,7 +151,7 @@ test("a stale snapshot is allowed with 'not checked' and 0 writes", () => {
   assert.equal(sb.writes().length, 0);
 });
 
-test("a missing snapshot is allowed with 'not checked' and 0 writes", () => {
+test("a missing snapshot is allowed with 'not checked' and 0 writes", { tags: ["integration"] }, () => {
   const sb = sandbox();
   const r = sb.run(dispatch("Do o/r#7 now."));
   assert.equal(r.deny, false);
@@ -159,7 +159,7 @@ test("a missing snapshot is allowed with 'not checked' and 0 writes", () => {
   assert.equal(sb.writes().length, 0);
 });
 
-test("an unreadable snapshot is allowed with 'not checked'", () => {
+test("an unreadable snapshot is allowed with 'not checked'", { tags: ["integration"] }, () => {
   const sb = sandbox({ snapshot: "{not json" });
   const r = sb.run(dispatch("Do o/r#7 now."));
   assert.equal(r.deny, false);
@@ -167,7 +167,7 @@ test("an unreadable snapshot is allowed with 'not checked'", () => {
   assert.equal(sb.writes().length, 0);
 });
 
-test("a ref that is not in the snapshot is allowed, named, and not written", () => {
+test("a ref that is not in the snapshot is allowed, named, and not written", { tags: ["integration"] }, () => {
   const sb = sandbox({ snapshot: SNAP() });
   const r = sb.run(dispatch("Do o/r#99 now.", "haiku"));
   assert.equal(r.deny, false);
@@ -175,7 +175,7 @@ test("a ref that is not in the snapshot is allowed, named, and not written", () 
   assert.equal(sb.writes().length, 0);
 });
 
-test("In progress, In review and Done items are allowed and never written", () => {
+test("In progress, In review and Done items are allowed and never written", { tags: ["integration"] }, () => {
   for (const status of ["In progress", "In review", "Done"]) {
     const sb = sandbox({ snapshot: SNAP(status, "Sonnet") });
     const r = sb.run(dispatch("Do o/r#7 now.", "sonnet"));
@@ -184,7 +184,7 @@ test("In progress, In review and Done items are allowed and never written", () =
   }
 });
 
-test("gh exiting 1 still allows the dispatch and reports the failure", () => {
+test("gh exiting 1 still allows the dispatch and reports the failure", { tags: ["integration"] }, () => {
   const sb = sandbox({ snapshot: SNAP("Ready", "Sonnet"), ghFails: true });
   const r = sb.run(dispatch("Do o/r#7 now.", "sonnet"));
   assert.equal(r.status, 0);
@@ -195,7 +195,7 @@ test("gh exiting 1 still allows the dispatch and reports the failure", () => {
   assert.equal(sb.snapshot().items["o/r#7"].status, "Ready", "a failed write leaves the snapshot status alone");
 });
 
-test("a missing gh binary still allows the dispatch and reports it", () => {
+test("a missing gh binary still allows the dispatch and reports it", { tags: ["integration"] }, () => {
   const sb = sandbox({ snapshot: SNAP("Ready", "Sonnet") });
   const r = sb.run(dispatch("Do o/r#7", "sonnet"), { PROPAGATE_GH_BIN: "/nonexistent/gh" });
   assert.equal(r.status, 0);
@@ -203,7 +203,7 @@ test("a missing gh binary still allows the dispatch and reports it", () => {
   assert.match(r.ctx, /could not move/);
 });
 
-test("a second dispatch after a successful write makes 0 writes", () => {
+test("a second dispatch after a successful write makes 0 writes", { tags: ["integration"] }, () => {
   const sb = sandbox({ snapshot: SNAP("Ready", "Sonnet") });
   sb.run(dispatch("Do o/r#7 now.", "sonnet"));
   assert.equal(sb.writes().length, 1);
@@ -213,7 +213,7 @@ test("a second dispatch after a successful write makes 0 writes", () => {
   assert.equal(sb.writes().length, 1, "still one");
 });
 
-test("no ref in the prompt: exit 0 with empty output, no write", () => {
+test("no ref in the prompt: exit 0 with empty output, no write", { tags: ["integration"] }, () => {
   const sb = sandbox({ snapshot: SNAP() });
   const r = sb.run(dispatch("Review the diff and report.", "haiku"));
   assert.equal(r.status, 0);
@@ -221,7 +221,7 @@ test("no ref in the prompt: exit 0 with empty output, no write", () => {
   assert.equal(sb.writes().length, 0);
 });
 
-test("a bare #n with two repos named matches no ref: exit 0, empty output", () => {
+test("a bare #n with two repos named matches no ref: exit 0, empty output", { tags: ["integration"] }, () => {
   const sb = sandbox({ snapshot: { generatedAt: todayIso(), items: { "a/b#5": item("Sonnet", "Ready") } } });
   const r = sb.run(dispatch("See github.com/a/b and github.com/c/d, fix #5.", "haiku"));
   assert.equal(r.status, 0);
@@ -229,7 +229,7 @@ test("a bare #n with two repos named matches no ref: exit 0, empty output", () =
   assert.equal(sb.writes().length, 0);
 });
 
-test("a tool other than Agent or Task is ignored", () => {
+test("a tool other than Agent or Task is ignored", { tags: ["integration"] }, () => {
   const sb = sandbox({ snapshot: SNAP() });
   const r = sb.run({ tool_name: "ExitPlanMode", tool_input: { plan: "o/r#7" } });
   assert.equal(r.status, 0);
@@ -237,7 +237,7 @@ test("a tool other than Agent or Task is ignored", () => {
   assert.equal(sb.writes().length, 0);
 });
 
-test("Task is checked like Agent", () => {
+test("Task is checked like Agent", { tags: ["integration"] }, () => {
   const sb = sandbox({ snapshot: SNAP("Ready", "Sonnet") });
   const r = sb.run({ tool_name: "Task", tool_input: { prompt: "o/r#7", model: "haiku" } });
   assert.equal(r.deny, true);
@@ -245,26 +245,26 @@ test("Task is checked like Agent", () => {
 
 // ── ref extraction ──────────────────────────────────────────────────────────
 
-test("extractRefs: owner/repo#n and issue URLs", () => {
+test("extractRefs: owner/repo#n and issue URLs", { tags: ["integration"] }, () => {
   assert.deepEqual(extractRefs("see a/b#3 and https://github.com/c/d/issues/4"), ["a/b#3", "c/d#4"]);
 });
 
-test("extractRefs: a bare #n counts only when exactly one repo is named", () => {
+test("extractRefs: a bare #n counts only when exactly one repo is named", { tags: ["integration"] }, () => {
   assert.deepEqual(extractRefs("fix a/b#3, then #5"), ["a/b#3", "a/b#5"]);
   assert.deepEqual(extractRefs("see github.com/a/b, fix #5"), ["a/b#5"]);
 });
 
-test("extractRefs: a bare #n with two repos named matches no ref", () => {
+test("extractRefs: a bare #n with two repos named matches no ref", { tags: ["integration"] }, () => {
   assert.deepEqual(extractRefs("see github.com/a/b and github.com/c/d, fix #5"), []);
   assert.deepEqual(extractRefs("fix #5"), []);
 });
 
-test("extractRefs: a file path is not a ref, and duplicates collapse", () => {
+test("extractRefs: a file path is not a ref, and duplicates collapse", { tags: ["integration"] }, () => {
   assert.deepEqual(extractRefs("edit hooks/rule-guard.mjs"), []);
   assert.deepEqual(extractRefs("a/b#3 a/b#3 https://github.com/a/b/issues/3"), ["a/b#3"]);
 });
 
-test("decide (pure): an absent model against a Model is a mismatch", () => {
+test("decide (pure): an absent model against a Model is a mismatch", { tags: ["integration"] }, () => {
   const d = decide(dispatch("o/r#7"), SNAP("Ready", "Haiku"), new Date());
   assert.match(d.deny, /haiku/);
   assert.deepEqual(d.moves, []);
@@ -280,7 +280,7 @@ const assocLog = (sb) => {
 };
 const withSession = (payload, id) => ({ ...payload, session_id: id });
 
-test("an allowed dispatch associates the dispatching session with the item's goal and item", () => {
+test("an allowed dispatch associates the dispatching session with the item's goal and item", { tags: ["integration"] }, () => {
   const sb = sandbox({ snapshot: SNAP("Ready", "Sonnet") });
   const r = sb.run(withSession(dispatch("Do o/r#7 now.", "sonnet"), "sess-aaaa"));
   assert.equal(r.deny, false);
@@ -294,7 +294,7 @@ test("an allowed dispatch associates the dispatching session with the item's goa
   assert.match(r.ctx, /session associated with o\/r#7 \(G1\)/);
 });
 
-test("a dispatch for a DIFFERENT item moves the association (newest wins, #442): both lines stay in the log", () => {
+test("a dispatch for a DIFFERENT item moves the association (newest wins, #442): both lines stay in the log", { tags: ["integration"] }, () => {
   const sb = sandbox({ snapshot: SNAP("Ready", "Sonnet") });
   mkdirSync(path.join(sb.state, "sessions"), { recursive: true });
   const prior = JSON.stringify({ ts: "2026-11-18T00:00:00.000Z", event: "associate", rowKey: "interactive:sess-bbbb:42", goal: "G9", item: "o/other#1", row: { sessionId: "sess-bbbb" } }) + "\n";
@@ -309,7 +309,7 @@ test("a dispatch for a DIFFERENT item moves the association (newest wins, #442):
   assert.match(r.ctx, /session associated with o\/r#7 \(G1\), moved from o\/other#1/);
 });
 
-test("a dispatch for the SAME item is a no-op: the log is byte-identical and the hook says it skipped", () => {
+test("a dispatch for the SAME item is a no-op: the log is byte-identical and the hook says it skipped", { tags: ["integration"] }, () => {
   const sb = sandbox({ snapshot: SNAP("Ready", "Sonnet") });
   mkdirSync(path.join(sb.state, "sessions"), { recursive: true });
   const prior = JSON.stringify({ ts: "2026-11-18T00:00:00.000Z", event: "associate", rowKey: "interactive:sess-bbbb:42", goal: "G1", item: "o/r#7", row: { sessionId: "sess-bbbb" } }) + "\n";
@@ -320,14 +320,14 @@ test("a dispatch for the SAME item is a no-op: the log is byte-identical and the
   assert.match(r.ctx, /session not associated \(already associated with o\/r#7\)/);
 });
 
-test("a denied dispatch associates nothing", () => {
+test("a denied dispatch associates nothing", { tags: ["integration"] }, () => {
   const sb = sandbox({ snapshot: SNAP("Ready", "Sonnet") });
   const r = sb.run(withSession(dispatch("Do o/r#7 now."), "sess-cccc"));
   assert.equal(r.deny, true);
   assert.equal(assocLog(sb), "");
 });
 
-test("a payload with no session id associates nothing and says why", () => {
+test("a payload with no session id associates nothing and says why", { tags: ["integration"] }, () => {
   const sb = sandbox({ snapshot: SNAP("Ready", "Sonnet") });
   const r = sb.run(dispatch("Do o/r#7 now.", "sonnet"));
   assert.equal(r.deny, false);
@@ -335,7 +335,7 @@ test("a payload with no session id associates nothing and says why", () => {
   assert.match(r.ctx, /session not associated \(no session id/);
 });
 
-test("a second dispatch by the same session appends nothing", () => {
+test("a second dispatch by the same session appends nothing", { tags: ["integration"] }, () => {
   const sb = sandbox({ snapshot: SNAP("Ready", "Sonnet") });
   sb.run(withSession(dispatch("Do o/r#7 now.", "sonnet"), "sess-dddd"));
   const once = assocLog(sb);
@@ -352,7 +352,7 @@ const TWO = () => ({
   items: { "acme/app#272": item("Sonnet", "Ready"), "acme/app#267": item("Opus", "Backlog"), "acme/other#232": item("Opus", "Backlog") },
 });
 
-test("the marker wins over a cited issue: the cited Opus item is neither checked, moved nor overridden", () => {
+test("the marker wins over a cited issue: the cited Opus item is neither checked, moved nor overridden", { tags: ["integration"] }, () => {
   const sb = sandbox({ snapshot: TWO() });
   const r = sb.run(dispatch("issue: acme/app#272\nRead the '#267 phase 2' section of acme/app#267's plan.", "sonnet"));
   assert.equal(r.deny, false, r.reason);
@@ -363,7 +363,7 @@ test("the marker wins over a cited issue: the cited Opus item is neither checked
   assert.equal(sb.overrides().length, 0);
 });
 
-test("an override is recorded against the served issue, never the cited one", () => {
+test("an override is recorded against the served issue, never the cited one", { tags: ["integration"] }, () => {
   const sb = sandbox({ snapshot: TWO() });
   const r = sb.run(dispatch("issue: acme/app#267\nSee acme/app#272.\nmodel_reason: undecided\n", "haiku"));
   assert.equal(r.deny, false, r.reason);
@@ -372,7 +372,7 @@ test("an override is recorded against the served issue, never the cited one", ()
   assert.equal(sb.snapshot().items["acme/app#272"].status, "Ready", "cited item untouched");
 });
 
-test("a brief citing another repo's numbers changes no status: gh calls and snapshot bytes are identical", () => {
+test("a brief citing another repo's numbers changes no status: gh calls and snapshot bytes are identical", { tags: ["integration"] }, () => {
   const sb = sandbox({ snapshot: TWO() });
   const before = readFileSync(path.join(sb.state, "day", "items.json"), "utf8");
   const r = sb.run(dispatch("issue: acme/app#272\nExamples from acme/other#232 and acme/other#211, and #5.", "sonnet"));
@@ -384,7 +384,7 @@ test("a brief citing another repo's numbers changes no status: gh calls and snap
   assert.doesNotMatch(r.ctx, /other#232/);
 });
 
-test("a served issue already In progress makes 0 writes even when the brief cites Backlog items", () => {
+test("a served issue already In progress makes 0 writes even when the brief cites Backlog items", { tags: ["integration"] }, () => {
   const snap = TWO();
   snap.items["acme/app#272"].status = "In progress";
   const sb = sandbox({ snapshot: snap });
@@ -394,7 +394,7 @@ test("a served issue already In progress makes 0 writes even when the brief cite
   assert.equal(readFileSync(path.join(sb.state, "day", "items.json"), "utf8"), before, "snapshot bytes unchanged");
 });
 
-test("`issue: #N` resolves against the one repo the prompt names", () => {
+test("`issue: #N` resolves against the one repo the prompt names", { tags: ["integration"] }, () => {
   const sb = sandbox({ snapshot: TWO() });
   const r = sb.run(dispatch("issue: #272\nWork in github.com/acme/app, and read #267.", "sonnet"));
   assert.equal(r.deny, false, r.reason);
@@ -403,7 +403,7 @@ test("`issue: #N` resolves against the one repo the prompt names", () => {
   assert.equal(sb.snapshot().items["acme/app#267"].status, "Backlog");
 });
 
-test("`issue: #N` with no repo to resolve against is allowed, said, and writes nothing", () => {
+test("`issue: #N` with no repo to resolve against is allowed, said, and writes nothing", { tags: ["integration"] }, () => {
   const sb = sandbox({ snapshot: TWO() });
   const r = sb.run(dispatch("issue: #272\nDo it.", "haiku"));
   assert.equal(r.deny, false);
@@ -411,7 +411,7 @@ test("`issue: #N` with no repo to resolve against is allowed, said, and writes n
   assert.equal(sb.writes().length, 0);
 });
 
-test("the marker is case-insensitive and must start a line", () => {
+test("the marker is case-insensitive and must start a line", { tags: ["integration"] }, () => {
   const sb = sandbox({ snapshot: TWO() });
   assert.equal(sb.run(dispatch("ISSUE: acme/app#272\nSee acme/app#267.", "sonnet")).deny, false);
   assert.equal(sb.writes().length, 1);
@@ -421,20 +421,20 @@ test("the marker is case-insensitive and must start a line", () => {
   assert.equal(sb2.writes().length, 0);
 });
 
-test("a single issue with no marker is still served by the text, as before", () => {
+test("a single issue with no marker is still served by the text, as before", { tags: ["integration"] }, () => {
   const sb = sandbox({ snapshot: TWO() });
   assert.equal(sb.run(dispatch("Do acme/app#272 now.", "sonnet")).deny, false);
   assert.equal(sb.writes().length, 1);
 });
 
-test("a dispatch with a marker associates the session with the served issue only", () => {
+test("a dispatch with a marker associates the session with the served issue only", { tags: ["integration"] }, () => {
   const sb = sandbox({ snapshot: TWO() });
   sb.run(withSession(dispatch("issue: acme/app#272\nSee acme/app#267.", "sonnet"), "sess-eeee"));
   const lines = assocLog(sb).split("\n").filter(Boolean).map((l) => JSON.parse(l));
   assert.deepEqual(lines.map((l) => l.item), ["acme/app#272"]);
 });
 
-test("decide (pure): the marker beats text refs", () => {
+test("decide (pure): the marker beats text refs", { tags: ["integration"] }, () => {
   const d = decide(dispatch("issue: acme/app#272\nacme/app#267", "sonnet"), TWO(), new Date());
   assert.deepEqual(d.refs, ["acme/app#272"]);
   assert.deepEqual(d.moves.map((m) => m.ref), ["acme/app#272"]);
@@ -444,19 +444,19 @@ test("decide (pure): the marker beats text refs", () => {
 const smokeInput = (prompt, subagent_type = "general-purpose") => ({ tool_name: "Agent", tool_input: { subagent_type, model: "sonnet", prompt } });
 const P = "issue: Rupali59/propagate#409\nbuild it";
 
-test("live smoke: deny a code lane with no line, naming #409 and both forms", () => {
+test("live smoke: deny a code lane with no line, naming #409 and both forms", { tags: ["integration"] }, () => {
   const d = decide(smokeInput(P), null).deny;
   assert.match(d, /#409/);
   assert.match(d, /live-smoke:/);
   assert.match(d, /live_smoke_reason:/);
 });
-test("live smoke: allow with a live-smoke line", () => {
+test("live smoke: allow with a live-smoke line", { tags: ["integration"] }, () => {
   assert.equal(decide(smokeInput(`${P}\nlive-smoke: node hooks/x.mjs`), null).deny, undefined);
 });
-test("live smoke: allow with live_smoke_reason", () => {
+test("live smoke: allow with live_smoke_reason", { tags: ["integration"] }, () => {
   assert.equal(decide(smokeInput(`${P}\nlive_smoke_reason: docs only`), null).deny, undefined);
 });
-test("live smoke: deny an empty reason", () => {
+test("live smoke: deny an empty reason", { tags: ["integration"] }, () => {
   assert.match(decide(smokeInput(`${P}\nlive_smoke_reason:   `), null).deny, /#409/);
   assert.match(decide(smokeInput(`${P}\nlive-smoke:`), null).deny, /#409/);
 });
@@ -465,10 +465,10 @@ for (const t of ["propagate:literature-researcher", "propagate:literature-rater"
     assert.equal(decide(smokeInput(P, t), null).deny, undefined);
   });
 }
-test("live smoke: a different repo is not checked", () => {
+test("live smoke: a different repo is not checked", { tags: ["integration"] }, () => {
   assert.equal(decide(smokeInput("issue: Rupali59/other#5\nbuild it"), null).deny, undefined);
 });
-test("live smoke: a malformed payload is allowed", () => {
+test("live smoke: a malformed payload is allowed", { tags: ["integration"] }, () => {
   const r = spawnSync("node", [HOOK], { input: "{not json", encoding: "utf8" });
   assert.equal(r.status, 0);
   assert.equal(r.stdout, "");

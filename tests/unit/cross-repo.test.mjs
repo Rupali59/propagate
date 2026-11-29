@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 // code it tests had already been fixed for.
 const SKILL = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 
-test("cross schema + allowlist files exist and are valid", () => {
+test("cross schema + allowlist files exist and are valid", { tags: ["unit"] }, () => {
   const schemaPath = path.join(SKILL, "propagates-cross.schema.json");
   const allowPath = path.join(SKILL, "cross-allow.yml");
   assert.ok(existsSync(schemaPath), "schema file exists");
@@ -41,7 +41,7 @@ test("cross schema + allowlist files exist and are valid", () => {
   assert.ok(Array.isArray(allow.contract_files) && allow.contract_files.length > 0);
 });
 
-test("loadCrossRepoSync splits push and pull edges", () => {
+test("loadCrossRepoSync splits push and pull edges", { tags: ["unit"] }, () => {
   const root = mkdtempSync(path.join(os.tmpdir(), "xrepo-"));
   writeFileSync(path.join(root, ".propagates-cross.yml"), `
 platform_contracts:
@@ -68,12 +68,12 @@ shared_conventions:
   assert.equal(pullEdges.find((e) => e.flow === "platform_contract").watch, "../Motherboard/sdk/iface.ts");
 });
 
-test("loadCrossRepoSync returns empty for missing file", () => {
+test("loadCrossRepoSync returns empty for missing file", { tags: ["unit"] }, () => {
   const root = mkdtempSync(path.join(os.tmpdir(), "xrepo-empty-"));
   assert.deepEqual(loadCrossRepoSync(root), { pushEdges: [], pullEdges: [] });
 });
 
-test("resolveTarget rejects a symlink escaping the partner tree", () => {
+test("resolveTarget rejects a symlink escaping the partner tree", { tags: ["unit"] }, () => {
   const parent = mkdtempSync(path.join(os.tmpdir(), "xparent-"));
   const mb = path.join(parent, "Motherboard"); mkdirSync(mb, { recursive: true });
   const outside = path.join(parent, "Youvan"); mkdirSync(outside, { recursive: true });
@@ -90,14 +90,14 @@ test("resolveTarget rejects a symlink escaping the partner tree", () => {
   assert.equal(resolveTarget(vk, "../Motherboard/nope.json").reason, "missing");
 });
 
-test("resolvePartner maps paths and Affects tokens to canonical partner", () => {
+test("resolvePartner maps paths and Affects tokens to canonical partner", { tags: ["unit"] }, () => {
   assert.equal(resolvePartner("../Motherboard/motherboard.json"), "Motherboard");
   assert.equal(resolvePartner("VipinKaushik-mb/server/impl.ts"), "Motherboard");
   assert.equal(resolvePartner("../Tathya/tathya-strategy/x.md"), "Tathya");
   assert.equal(resolvePartner("../Youvan/secret.ts"), null);
 });
 
-test("discoverCrossReposSync finds repos with a cross file only", () => {
+test("discoverCrossReposSync finds repos with a cross file only", { tags: ["unit"] }, () => {
   const parent = mkdtempSync(path.join(os.tmpdir(), "xdisc-"));
   const a = path.join(parent, "RepoA"); mkdirSync(a, { recursive: true });
   writeFileSync(path.join(a, ".propagates-cross.yml"), "platform_contracts: []\n");
@@ -121,7 +121,7 @@ test("discoverCrossReposSync finds repos with a cross file only", () => {
 // pass (rule:discernment-checks §2, rule:enforcement-watches-itself).
 // ─────────────────────────────────────────────────────────────────────────
 
-test("a cross sidecar nested under another is still discovered (N68)", () => {
+test("a cross sidecar nested under another is still discovered (N68)", { tags: ["unit"] }, () => {
   const parent = mkdtempSync(path.join(os.tmpdir(), "xnest-"));
   const outer = path.join(parent, "Workspace");
   const inner = path.join(outer, "project");
@@ -137,7 +137,7 @@ test("a cross sidecar nested under another is still discovered (N68)", () => {
   );
 });
 
-test("nesting is discovered regardless of maxDepth — it was never a depth bug (N68)", () => {
+test("nesting is discovered regardless of maxDepth — it was never a depth bug (N68)", { tags: ["unit"] }, () => {
   const parent = mkdtempSync(path.join(os.tmpdir(), "xnestd-"));
   const outer = path.join(parent, "Workspace");
   const inner = path.join(outer, "project");
@@ -157,7 +157,7 @@ test("nesting is discovered regardless of maxDepth — it was never a depth bug 
   }
 });
 
-test("crossCorrelationId is order-independent", () => {
+test("crossCorrelationId is order-independent", { tags: ["unit"] }, () => {
   const parent = mkdtempSync(path.join(os.tmpdir(), "xcorr-"));
   const f1 = path.join(parent, "a.ts"); writeFileSync(f1, "1");
   const f2 = path.join(parent, "b.ts"); writeFileSync(f2, "2");

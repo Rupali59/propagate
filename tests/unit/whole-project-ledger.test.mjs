@@ -75,7 +75,7 @@ async function makeTreeWithUnownedLedger() {
   return { root, orphanLedger: path.join(orphan, "docs", "PROPAGATION_LEDGER.jsonl") };
 }
 
-test("doctor check `no unowned ledger files` fails when a ledger has no owner", async () => {
+test("doctor check `no unowned ledger files` fails when a ledger has no owner", { tags: ["integration"] }, async () => {
   const { root } = await makeTreeWithUnownedLedger();
   const res = run(root, ["doctor"]);
   const out = plain(res.stdout + res.stderr);
@@ -93,7 +93,7 @@ test("doctor check `no unowned ledger files` fails when a ledger has no owner", 
   assert.match(out, /1 open/, `doctor must state how many rows are stranded:\n${out}`);
 });
 
-test("doctor check `no unowned ledger files` passes when every ledger is owned", async () => {
+test("doctor check `no unowned ledger files` passes when every ledger is owned", { tags: ["integration"] }, async () => {
   // The other half of the ratchet: a check that always fails is as useless as one
   // that never does. Same tree, minus the orphan.
   const root = await mkdtemp(path.join(tmpdir(), "wholeledger-clean-"));
@@ -136,7 +136,7 @@ for (const [label, content, shouldFail] of [["EMPTY", "", false], ["one-row", ro
   });
 }
 
-test("status --all counts every open row, including ledgers discovery cannot reach", async () => {
+test("status --all counts every open row, including ledgers discovery cannot reach", { tags: ["integration"] }, async () => {
   const { root } = await makeTreeWithUnownedLedger();
   const res = run(root, ["status", "--all"]);
   const out = plain(res.stdout + res.stderr);
@@ -150,7 +150,7 @@ test("status --all counts every open row, including ledgers discovery cannot rea
   );
 });
 
-test("open counts are folded by last status per id, never counted as raw lines", async () => {
+test("open counts are folded by last status per id, never counted as raw lines", { tags: ["integration"] }, async () => {
   const root = await mkdtemp(path.join(tmpdir(), "wholeledger-fold-"));
   await mkdir(path.join(root, "docs"), { recursive: true });
   await writeFile(path.join(root, ".propagates.yml"), "workspace: true\nsources: {}\n", "utf8");

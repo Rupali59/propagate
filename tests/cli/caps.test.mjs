@@ -18,7 +18,7 @@ import {
 
 // ── the N53 shape ────────────────────────────────────────────────────────────
 
-test("a legacy-path pointer stub is SKIPPED, never a passing line count", () => {
+test("a legacy-path pointer stub is SKIPPED, never a passing line count", { tags: ["unit"] }, () => {
   const stub = "# STATE\n\n> This file has moved.\n> State lives at ../propagation/state/x/STATE.md\n";
   const c = classifyPath("/hub/W/P/STATE.md", stub, "/hub");
   assert.equal(c.source, "stub-legacy");
@@ -35,7 +35,7 @@ test("a legacy-path pointer stub is SKIPPED, never a passing line count", () => 
   assert.equal(r.totals.skippedStubs, 1, "and it must be COUNTED, so the skip is visible rather than silent");
 });
 
-test("a SHORT REAL file is not mistaken for a stub", () => {
+test("a SHORT REAL file is not mistaken for a stub", { tags: ["unit"] }, () => {
   // Astroclarity (93 lines) and VipinKaushik-mb (38) genuinely pass. If short
   // meant stub, those two would vanish from the report and the accidental-pass
   // problem would just move.
@@ -46,14 +46,14 @@ test("a SHORT REAL file is not mistaken for a stub", () => {
 
 // ── scope, which decides WHICH cap applies ───────────────────────────────────
 
-test("scope is depth: hub root and workspace root are workspace-scope, deeper is project", () => {
+test("scope is depth: hub root and workspace root are workspace-scope, deeper is project", { tags: ["unit"] }, () => {
   const t = "x\n";
   assert.equal(classifyPath("/hub/CLAUDE.md", t, "/hub").scope, "workspace");
   assert.equal(classifyPath("/hub/W/CLAUDE.md", t, "/hub").scope, "workspace");
   assert.equal(classifyPath("/hub/W/P/CLAUDE.md", t, "/hub").scope, "project");
 });
 
-test("without a hub root, in-repo scope degrades to project — and that must be REPORTED", () => {
+test("without a hub root, in-repo scope degrades to project — and that must be REPORTED", { tags: ["unit"] }, () => {
   // G24: an unconfigured value resolving to null reads as "not configured"
   // rather than "configured wrong". Here it silently judges a workspace file
   // at the project cap, which is how `Vipin Kaushik/CLAUDE.md` read as over.
@@ -66,7 +66,7 @@ test("without a hub root, in-repo scope degrades to project — and that must be
   assert.ok(r.scopeDegraded, "a degraded classification must be stated, not absorbed");
 });
 
-test("workspace and project CLAUDE.md carry DIFFERENT caps", () => {
+test("workspace and project CLAUDE.md carry DIFFERENT caps", { tags: ["unit"] }, () => {
   assert.equal(capFor({ kind: "CLAUDE.md", scope: "workspace" }), DEFAULT_CAPS["workspace/CLAUDE.md"]);
   assert.equal(capFor({ kind: "CLAUDE.md", scope: "project" }), DEFAULT_CAPS["project/CLAUDE.md"]);
   assert.notEqual(DEFAULT_CAPS["workspace/CLAUDE.md"], DEFAULT_CAPS["project/CLAUDE.md"]);
@@ -74,7 +74,7 @@ test("workspace and project CLAUDE.md carry DIFFERENT caps", () => {
 
 // ── counting ─────────────────────────────────────────────────────────────────
 
-test("countLines matches `wc -l`: a trailing newline does not add a line", () => {
+test("countLines matches `wc -l`: a trailing newline does not add a line", { tags: ["unit"] }, () => {
   // Off by one flips the verdict for any file sitting EXACTLY at its cap,
   // because the comparison is `>=`. Caught by disagreeing with the very hook
   // this replaces (220 vs its 219).
@@ -83,17 +83,17 @@ test("countLines matches `wc -l`: a trailing newline does not add a line", () =>
   assert.equal(countLines(""), 0);
 });
 
-test("an auto-rendered HYGIENE_RENDER block does not count toward the cap", () => {
+test("an auto-rendered HYGIENE_RENDER block does not count toward the cap", { tags: ["unit"] }, () => {
   const text = ["keep1", "<!-- HYGIENE_RENDER:START -->", "gen", "gen", "<!-- HYGIENE_RENDER:END -->", "keep2"].join("\n");
   assert.equal(countLines(text), 2, "only hand-written lines count");
 });
 
-test("an UNCLOSED render block falls back to the FULL count — fail-safe, never truncating", () => {
+test("an UNCLOSED render block falls back to the FULL count — fail-safe, never truncating", { tags: ["unit"] }, () => {
   const text = ["keep1", "<!-- HYGIENE_RENDER:START -->", "gen", "gen", "gen"].join("\n");
   assert.equal(countLines(text), 5, "a broken marker must OVER-report, never swallow the rest of the file");
 });
 
-test("countEntries strips fenced blocks — propagate's own N51, one file over", () => {
+test("countEntries strips fenced blocks — propagate's own N51, one file over", { tags: ["unit"] }, () => {
   const text = [
     "### G1 real",
     "body",
@@ -107,7 +107,7 @@ test("countEntries strips fenced blocks — propagate's own N51, one file over",
 
 // ── statuses that are not passes ─────────────────────────────────────────────
 
-test("GOTCHAS.md is measured in entries and reported EXEMPT — which is not a pass", () => {
+test("GOTCHAS.md is measured in entries and reported EXEMPT — which is not a pass", { tags: ["unit"] }, () => {
   // Renamed from "unset" on 2026-08-28 (D11). "unset" implied a number was still
   // coming; it is not. Gotchas never auto-load — the guard delivers one matching
   // entry at the moment of risk — so there is no budget to cap. The status must
@@ -125,7 +125,7 @@ test("GOTCHAS.md is measured in entries and reported EXEMPT — which is not a p
   assert.notEqual(rec.status, "ok", "no cap must never render as green");
 });
 
-test("an unreadable file reports WHY, and is never counted as measured", () => {
+test("an unreadable file reports WHY, and is never counted as measured", { tags: ["unit"] }, () => {
   const r = capsReport({
     discover: () => ({ stateMd: ["/hub/W/P/STATE.md"], todosMd: [], issuesMd: [], handoverMd: [], claudeMd: [], gotchasMd: [], memoryMd: [] }),
     readFile: () => { throw new Error("EACCES"); },
@@ -136,7 +136,7 @@ test("an unreadable file reports WHY, and is never counted as measured", () => {
   assert.equal(r.totals.measured, 0);
 });
 
-test("MEMORY.md absence is reported as NOT DISCOVERED, never as a clean zero", () => {
+test("MEMORY.md absence is reported as NOT DISCOVERED, never as a clean zero", { tags: ["unit"] }, () => {
   // It lives at ~/.claude/projects/*/memory/, outside the walked tree. Zero
   // here would be a reader that never looked, rendered as a good result.
   const r = capsReport({
@@ -148,7 +148,7 @@ test("MEMORY.md absence is reported as NOT DISCOVERED, never as a clean zero", (
   assert.equal(r.notDiscovered[0].kind, "MEMORY.md");
 });
 
-test("over-cap is >= , and excessLines sums the overage", () => {
+test("over-cap is >= , and excessLines sums the overage", { tags: ["unit"] }, () => {
   const at = "x\n".repeat(DEFAULT_CAPS["project/STATE.md"]);
   const r = capsReport({
     discover: () => ({ stateMd: ["/hub/W/P/propagation/state/P/STATE.md"], todosMd: [], issuesMd: [], handoverMd: [], claudeMd: [], gotchasMd: [], memoryMd: [] }),

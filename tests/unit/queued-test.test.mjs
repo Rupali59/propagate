@@ -61,7 +61,7 @@ function run(args, PATH, dir) {
   });
 }
 
-test("queued: passes --profile lane by default and the adapter path to test-queue run", () => {
+test("queued: passes --profile lane by default and the adapter path to test-queue run", { tags: ["integration"] }, () => {
   const dir = tmp();
   const q = fakeQueue(dir);
   const t = tinyTest(dir, true);
@@ -77,7 +77,7 @@ test("queued: passes --profile lane by default and the adapter path to test-queu
   assert.doesNotMatch(r.stderr, /lock: unavailable/);
 });
 
-test("queued: --profile gate is forwarded", () => {
+test("queued: --profile gate is forwarded", { tags: ["integration"] }, () => {
   const dir = tmp();
   const q = fakeQueue(dir);
   writeFileSync(path.join(q.toolDir, "adapters", "node-tap.mjs"), `process.exit(0);\n`);
@@ -86,7 +86,7 @@ test("queued: --profile gate is forwarded", () => {
   assert.deepEqual(argv.slice(0, 3), ["run", "--profile", "gate"]);
 });
 
-test("queued: a failing test gives a non-zero exit", () => {
+test("queued: a failing test gives a non-zero exit", { tags: ["integration"] }, () => {
   const dir = tmp();
   const q = fakeQueue(dir);
   writeFileSync(path.join(q.toolDir, "adapters", "node-tap.mjs"), `import { spawnSync } from "node:child_process";\nconst i = process.argv.indexOf("--");\nconst r = spawnSync(process.argv[i + 1], process.argv.slice(i + 2), { stdio: "ignore" });\nprocess.exit(r.status ?? 1);\n`);
@@ -94,14 +94,14 @@ test("queued: a failing test gives a non-zero exit", () => {
   assert.notEqual(r.status, 0);
 });
 
-test("fallback: no test-queue on PATH runs the test unqueued and says lock: unavailable", () => {
+test("fallback: no test-queue on PATH runs the test unqueued and says lock: unavailable", { tags: ["integration"] }, () => {
   const dir = tmp();
   const r = run([tinyTest(dir, true)], bareBin(dir), dir);
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(r.stderr, /test-queue: not installed, lock: unavailable \(running unqueued\)/);
 });
 
-test("fallback: test-queue without a working `where` also runs unqueued", () => {
+test("fallback: test-queue without a working `where` also runs unqueued", { tags: ["integration"] }, () => {
   const dir = tmp();
   const q = fakeQueue(dir, { withWhere: false });
   const r = run([tinyTest(dir, true)], `${q.bin}:${path.dirname(process.execPath)}:/usr/bin:/bin`, dir);
@@ -110,7 +110,7 @@ test("fallback: test-queue without a working `where` also runs unqueued", () => 
   assert.equal(existsSync(q.argvFile), false, "run must not be reached without where");
 });
 
-test("fallback: a failing test gives a non-zero exit", () => {
+test("fallback: a failing test gives a non-zero exit", { tags: ["integration"] }, () => {
   const dir = tmp();
   const r = run([tinyTest(dir, false)], bareBin(dir), dir);
   assert.notEqual(r.status, 0);

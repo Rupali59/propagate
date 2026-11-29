@@ -21,7 +21,7 @@ import { buildReview } from "../fixtures/kb-review/build.mjs";
 
 const CLI = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "cli.mjs");
 
-test("every kb review subcommand's flags, with their kind, are in the CLI allowlist", () => {
+test("every kb review subcommand's flags, with their kind, are in the CLI allowlist", { tags: ["integration"] }, () => {
   const subs = Object.keys(REVIEW_FLAGS);
   assert.ok(subs.length >= 5, `only ${subs.length} kb review subcommands read from REVIEW_FLAGS: the scan has gone blind`);
   for (const sub of subs) {
@@ -33,7 +33,7 @@ test("every kb review subcommand's flags, with their kind, are in the CLI allowl
   }
 });
 
-test("#384: `kb review agree --record --rater --rater-kind --apply` through the real CLI writes agreement.json", () => {
+test("#384: `kb review agree --record --rater --rater-kind --apply` through the real CLI writes agreement.json", { tags: ["integration"] }, () => {
   const fx = buildReview();
   const s = drawSample(fx.brief);
   const agent = new Map(fx.brief.screened.map((x) => [x.url, x.decision === "included" ? "include" : "exclude"]));

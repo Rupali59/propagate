@@ -129,7 +129,7 @@ function rowFor(result, sourceAbs) {
 // 1. Each of the six table states, on one controlled fixture.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("reconcile — each of the six derived states on a controlled fixture", async () => {
+test("reconcile — each of the six derived states on a controlled fixture", { tags: ["integration"] }, async () => {
   const repo = await makeRepo();
   const stateDir = await scopedStateDir();
   try {
@@ -211,7 +211,7 @@ test("reconcile — each of the six derived states on a controlled fixture", asy
 // 2. wontfix re-arms — deliberate behaviour change from v1.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("reconcile — wontfix pins the pair, then a later source change re-drifts it", async () => {
+test("reconcile — wontfix pins the pair, then a later source change re-drifts it", { tags: ["integration"] }, async () => {
   const repo = await makeRepo();
   const stateDir = await scopedStateDir();
   try {
@@ -258,7 +258,7 @@ test("reconcile — wontfix pins the pair, then a later source change re-drifts 
 // 3. A later `deferred` surfaces without changing the derived state.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("reconcile — a deferred event after the last pin is surfaced but does not change state", async () => {
+test("reconcile — a deferred event after the last pin is surfaced but does not change state", { tags: ["integration"] }, async () => {
   const repo = await makeRepo();
   const stateDir = await scopedStateDir();
   try {
@@ -307,7 +307,7 @@ test("reconcile — a deferred event after the last pin is surfaced but does not
 // 4. Cross-repo edge — resolves per-side, real state not an error.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("reconcile — a cross-repo edge resolves per-side and reports a real state", async () => {
+test("reconcile — a cross-repo edge resolves per-side and reports a real state", { tags: ["integration"] }, async () => {
   const parent = await mkdtemp(path.join(tmpdir(), "reconcile-cross-"));
   const stateDir = await scopedStateDir();
   try {
@@ -360,7 +360,7 @@ test("reconcile — a cross-repo edge resolves per-side and reports a real state
 // 5. Glob expansion — one edge per match; zero matches -> UNMATCHED.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("reconcile — a glob downstream expands to one edge per match, and a zero-match glob reports UNMATCHED", async () => {
+test("reconcile — a glob downstream expands to one edge per match, and a zero-match glob reports UNMATCHED", { tags: ["integration"] }, async () => {
   const repo = await makeRepo();
   const stateDir = await scopedStateDir();
   try {
@@ -406,7 +406,7 @@ test("reconcile — a glob downstream expands to one edge per match, and a zero-
 //    not re-drift verified siblings.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("reconcile — a newly matching glob file creates one NEVER_VERIFIED edge without disturbing verified siblings", async () => {
+test("reconcile — a newly matching glob file creates one NEVER_VERIFIED edge without disturbing verified siblings", { tags: ["integration"] }, async () => {
   const repo = await makeRepo();
   const stateDir = await scopedStateDir();
   try {
@@ -451,7 +451,7 @@ test("reconcile — a newly matching glob file creates one NEVER_VERIFIED edge w
 // 7. An unresolvable side carries its reason.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("reconcile — a not-found on one side must NOT mask a real unresolvable reason on the other", async () => {
+test("reconcile — a not-found on one side must NOT mask a real unresolvable reason on the other", { tags: ["integration"] }, async () => {
   // R1a / D12. `not-found` is the benign, expected case in the plan's own model
   // ("this file doesn't exist at this ref"); `lfs-pointer` is the one
   // content-id.mjs:37-43 says "hashes stably while the real content behind it
@@ -502,7 +502,7 @@ test("reconcile — a not-found on one side must NOT mask a real unresolvable re
   }
 });
 
-test("reconcile — a downstream that is a directory reports UNRESOLVABLE with reason is-directory", async () => {
+test("reconcile — a downstream that is a directory reports UNRESOLVABLE with reason is-directory", { tags: ["integration"] }, async () => {
   const repo = await makeRepo();
   const stateDir = await scopedStateDir();
   try {
@@ -536,7 +536,7 @@ test("reconcile — a downstream that is a directory reports UNRESOLVABLE with r
 // 8. `--json` parses and matches the envelope convention.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("cli reconcile --json — parses and matches the generatedAt-first envelope", async () => {
+test("cli reconcile --json — parses and matches the generatedAt-first envelope", { tags: ["integration"] }, async () => {
   const searchRoot = await mkdtemp(path.join(tmpdir(), "reconcile-cli-search-"));
   const stateDir = await mkdtemp(path.join(tmpdir(), "reconcile-cli-state-"));
   try {
@@ -593,7 +593,7 @@ sources:
 // the source's ref used for both.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("reconcile — each side is resolved at its OWN ref, not the source's applied twice", async () => {
+test("reconcile — each side is resolved at its OWN ref, not the source's applied twice", { tags: ["integration"] }, async () => {
   const parent = await mkdtemp(path.join(tmpdir(), "reconcile-refpair-"));
   const stateDir = await scopedStateDir();
   try {

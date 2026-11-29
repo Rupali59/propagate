@@ -57,7 +57,7 @@ function callInChild(dir, { emptyPath = false } = {}) {
   return { out: (r.stdout ?? "").trim(), stderr: r.stderr ?? "", status: r.status };
 }
 
-test("finds the newest mtime, and ignores node_modules", () => {
+test("finds the newest mtime, and ignores node_modules", { tags: ["integration"] }, () => {
   const root = fixture();
   try {
     const { out } = callInChild(root);
@@ -74,7 +74,7 @@ test("finds the newest mtime, and ignores node_modules", () => {
   }
 });
 
-test("works with no `find` or `stat` on PATH — the Linux condition, reproduced here", () => {
+test("works with no `find` or `stat` on PATH — the Linux condition, reproduced here", { tags: ["integration"] }, () => {
   const root = fixture();
   try {
     const { out } = callInChild(root, { emptyPath: true });
@@ -89,7 +89,7 @@ test("works with no `find` or `stat` on PATH — the Linux condition, reproduced
   }
 });
 
-test("a missing directory is null, not a throw", () => {
+test("a missing directory is null, not a throw", { tags: ["integration"] }, () => {
   const { out, status } = callInChild(path.join(tmpdir(), "nope-does-not-exist-12345"));
   assert.equal(status, 0, "must not throw");
   assert.equal(out, "null");
