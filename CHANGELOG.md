@@ -6,6 +6,10 @@ Releases v0.15.50 to v0.15.59 were backfilled once, from their tags' ranges (`gi
 
 ## [Unreleased]
 
+### Added
+
+- board: `propagate board fill [--board <n>|--all] [--check] [--apply] [--json]` fills the empty fields of a user's boards by rule (Status Backlog or Done, Goal Parked, Model from the new `boardDefaults` integration, `PROPAGATE_BOARD_DEFAULTS`), over the Projects REST API through `lib/board/fields.mjs`; Size and Priority are listed as gaps and never written, a dry run writes nothing, a value the board lacks is refused, 502 and 504 are retried, and a failed board read is exit 2 (#460).
+
 ## [0.21.0] — 2026-11-29
 
 ### Added
