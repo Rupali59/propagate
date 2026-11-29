@@ -338,6 +338,16 @@ Nothing sets board fields when an issue is created, so items land with every fie
 
 `tests/unit/board-fill.test.mjs` and `tests/unit/board-fields.test.mjs` prove the dry run on the call log a stub `gh` (`PROPAGATE_GH_BIN`) records: no POST or PATCH is made without `--apply`.
 
+## `hooks/create-guard.mjs`: board fields at creation (propagate#460)
+
+One file, registered twice on Bash (PreToolUse and PostToolUse), narrowed to commands that mention `gh`. It branches on `hook_event_name`.
+
+- **Pre, `gh issue create`.** In a repo linked to a board (`linkedBoards`; `-R`/`--repo`, else the payload cwd's `origin`), the body (`--body`, a heredoc in the command, or `--body-file` read relative to the payload cwd) must carry a `size: <XS|S|M|L|XL>` and a `priority: <P0|P1|P2|P3>` line, or the call is denied naming the missing line and its format. An optional `goal: <name>` line is honoured when the `boardDefaults` list allows it. Escape: a `# fields-ok: <why>` comment with a non-empty reason. A repo linked to no board is allowed with one note. `gh project item-add` is allowed (the item does not exist yet).
+- **Post.** After a `gh issue create` that printed an issue URL, the issue is added to every linked board and Status (Backlog), Size, Priority, Goal (the `goal:` line if allowed, else Parked) and Model (`boardDefaults.defaultModel`, else left empty and named) are set in one PATCH per board, over REST (`lib/board/fields.mjs`). After a `gh project item-add`, the item's empty rule fields are filled the same way; Size and Priority are named as missing. One additionalContext line lists what was set.
+- **Fails open, out loud.** A failed `linkedBoards` read is never read as "no board": the call is allowed with a WARNING naming the failure. A failed add or write warns with `propagate board fill --board <n> --apply`, the repair. A bug in the hook exits 0 with no output.
+
+`tests/hooks/create-guard.test.mjs` injects the board layer and spawns the hook once against a stub `gh` (`PROPAGATE_GH_BIN`).
+
 ## `propagate worktrees`: run the cleaner over lane worktrees, and its glance row (propagate#274, #446)
 
 ```
