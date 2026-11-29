@@ -11,7 +11,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { fileURLToPath } from "node:url";
@@ -19,7 +19,21 @@ import { fileURLToPath } from "node:url";
 const CLI = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "cli.mjs");
 const GH = path.join(os.homedir(), "Documents", "GitHub");
 
-function run(dir, mode = "report", ...extra) {
+// This repo is public, so the real workspace names are not in it (#486): the paths below carry
+// the identity map's pseudonyms, and the operator-local map ($PROPAGATE_STATE_DIR/identity-map.json)
+// turns each back into the real directory at run time. With no map the rows skip, named and counted.
+const ALIASES = (() => {
+  try {
+    const raw = JSON.parse(readFileSync(path.join(process.env.PROPAGATE_STATE_DIR || path.join(os.homedir(), ".propagate"), "identity-map.json"), "utf8"));
+    return Object.entries(raw.names ?? raw).map(([real, alias]) => [alias, real]);
+  } catch {
+    return [];
+  }
+})();
+const unalias = (dir) => ALIASES.reduce((acc, [alias, real]) => acc.split(`${path.sep}${alias}`).join(`${path.sep}${real}`), dir);
+
+function run(dirIn, mode = "report", ...extra) {
+  const dir = unalias(dirIn);
   try {
     return { code: 0, out: execFileSync("node", [CLI, mode, dir, ...extra], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }) };
   } catch (e) {
@@ -28,8 +42,9 @@ function run(dir, mode = "report", ...extra) {
 }
 
 const skipped = [];
-function onRepo(name, dir, fn) {
+function onRepo(name, dirIn, fn) {
   test(name, (t) => {
+    const dir = unalias(dirIn);
     if (!existsSync(dir)) {
       skipped.push(dir);
       t.diagnostic(`SKIPPED — ${dir} is not on this machine`);
@@ -56,15 +71,15 @@ onRepo("Motherboard: STATE.md seeds, and no doc is counted twice via .worktrees"
   assert.ok(!paths.some((p) => p.includes("node_modules")));
 });
 
-onRepo("VipinKaushik: docs/README.md seeds — its STATE.md links nothing", path.join(GH, "Vipin Kaushik/VipinKaushik"), () => {
-  const { code, out } = run(path.join(GH, "Vipin Kaushik/VipinKaushik"));
+onRepo("astro-platform: docs/README.md seeds — its STATE.md links nothing", path.join(GH, "astro-platform/astro-platform"), () => {
+  const { code, out } = run(path.join(GH, "astro-platform/astro-platform"));
   assert.equal(code, 0);
   assert.match(out, /hub `[^`]*docs\/README\.md/,
     "the hardcoded single STATE.md hub would have made this repo read as almost entirely detached");
 });
 
-onRepo("SSJK-mb: CLAUDE.md seeds despite there being no root README", path.join(GH, "PanditPawanKaushik/SSJK-mb"), () => {
-  const dir = path.join(GH, "PanditPawanKaushik/SSJK-mb");
+onRepo("astro-practice-mb: CLAUDE.md seeds despite there being no root README", path.join(GH, "astro-practice/astro-practice-mb"), () => {
+  const dir = path.join(GH, "astro-practice/astro-practice-mb");
   assert.ok(!existsSync(path.join(dir, "README.md")), "premise: this repo has no root README");
   const { code, out } = run(dir);
   assert.equal(code, 0);
@@ -72,7 +87,7 @@ onRepo("SSJK-mb: CLAUDE.md seeds despite there being no root README", path.join(
 });
 
 // 2026-08-22: was ~/.claude/skills/propagate, a symlink INTO this repo. The plugin
-// cutover deleted that symlink (propagate now ships as propagate@tathya), so the row
+// cutover deleted that symlink (propagate now ships as propagate@the-consultancy), so the row
 // silently stopped running — which this file's own "no repo was silently skipped" guard
 // caught immediately. Point at the repo itself; it was always the real target.
 onRepo("propagate: SKILL.md seeds, and the result is not mostly orphans", path.join(GH, "propagate"), () => {
@@ -85,8 +100,8 @@ onRepo("propagate: SKILL.md seeds, and the result is not mostly orphans", path.j
 
 // --- the two repos that must NOT be analysed as if they were ordinary ---
 
-onRepo("a single-file repo is hubless, says so LOUDLY, and exits non-zero when asked to grade", path.join(GH, "Tushar/Youvan"), () => {
-  const dir = path.join(GH, "Tushar/Youvan");
+onRepo("a single-file repo is hubless, says so LOUDLY, and exits non-zero when asked to grade", path.join(GH, "publishing/publishing"), () => {
+  const dir = path.join(GH, "publishing/publishing");
   const rep = run(dir);
   assert.equal(rep.code, 0);
   assert.match(rep.out, /hub: none/);
@@ -106,8 +121,8 @@ onRepo("an Obsidian vault is REFUSED, not silently reported clean", path.join(GH
 
 // --- a repo with an ordinary shape, as the control ---
 
-onRepo("keerti-job-radar has a hub and is graded normally", path.join(GH, "Keerti/keerti-job-radar"), () => {
-  const { code, out } = run(path.join(GH, "Keerti/keerti-job-radar"));
+onRepo("design-studio-job-radar has a hub and is graded normally", path.join(GH, "design-studio/design-studio-job-radar"), () => {
+  const { code, out } = run(path.join(GH, "design-studio/design-studio-job-radar"));
   assert.equal(code, 0);
   assert.doesNotMatch(out, /hub: none/,
     "the survey called this hubless; measured, its README does link — the survey was wrong, not the tool");
@@ -115,7 +130,7 @@ onRepo("keerti-job-radar has a hub and is graded normally", path.join(GH, "Keert
 
 test("no repo was silently skipped", (t) => {
   // This whole file's premise is Rupali's own dev laptop: a `~/Documents/GitHub`
-  // tree holding Motherboard, Vipin Kaushik, PanditPawanKaushik, Tushar, Rupali
+  // tree holding Motherboard, astro-platform, astro-practice, publishing, Rupali
   // and this repo, side by side. Every `onRepo` row already reports absence
   // attributably (SKIPPED + the missing path) when ONE of those directories is
   // missing — that is deliberate, per this file's own header. But GH itself

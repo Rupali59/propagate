@@ -42,7 +42,7 @@ export async function manifestCmd() {
   const target = args.find((a) => !a.startsWith("--"));
 
   if (!target) {
-    console.error(`${RED}error:${RESET} a workspace is required — e.g. ${BOLD}propagate manifest "Vipin Kaushik"${RESET}`);
+    console.error(`${RED}error:${RESET} a workspace is required — e.g. ${BOLD}propagate manifest "astro-platform"${RESET}`);
     console.error(`  ${DIM}one workspace per invocation; the argument is not optional${RESET}`);
     process.exit(2);
   }

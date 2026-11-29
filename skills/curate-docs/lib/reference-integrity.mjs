@@ -13,7 +13,7 @@
  * extractor did not understand never reads as clean (rule:discernment-checks §6).
  *
  * WHAT COUNTS AS RESOLVING. An identifier resolves only as a whole word in COMMENT-STRIPPED
- * source. Sindhu's `GateOnlineGuard` was cited only in comments; a raw grep called it present.
+ * source. trip-ops's `GateOnlineGuard` was cited only in comments; a raw grep called it present.
  * A path resolves when it exists relative to the doc or the repo root, or matches a tracked
  * basename (docs cite `tokens.dart` without a directory).
  *

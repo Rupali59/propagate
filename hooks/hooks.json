@@ -9,7 +9,7 @@
     "THE SERVED PLUGIN IS NOW THE WORKING TREE (2026-10-17). Until then it was a copy,",
     "found 2026-08-28: Claude Code copied the marketplace into",
     "~/.claude/plugins/cache/<mkt>/<plugin>/<version>/ and served THAT, so editing",
-    "propagate/hooks/*.mjs changed nothing until `claude plugin update propagate@tathya`",
+    "propagate/hooks/*.mjs changed nothing until `claude plugin update propagate@<marketplace>`",
     "ran and the session restarted (the running gotcha-guard.mjs was a week-old snapshot",
     "while both manifests said 0.2.0). Now the repo is its own directory marketplace",
     "(`propagate@propagate`) and loads in place: an edit here applies on `/reload-plugins`",

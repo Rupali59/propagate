@@ -121,7 +121,7 @@ async function writeGlanceAfterDoctor(doctorJson) {
  * NOT the same coverage as the pre-existing `findUnownedLedgers` / "no unowned
  * ledger files" hard check already in `doctor` below: that one has its own raw
  * walk with its own SKIP set (deliberately not excluding dot-dirs so it can
- * catch exactly the PanditPawanKaushik-worktree class of case) and fails
+ * catch exactly the astro-practice-worktree class of case) and fails
  * doctor outright. This section adds the WHY — dot-directory / depth /
  * no-workspace-marker, taken from `discoverWorkspacesSync`'s actual read-only
  * ground truth — that the other check does not carry. See P4's verification
@@ -198,9 +198,9 @@ export async function undiscoverableLedgersReport(searchRoots) {
  * deepest — owning workspace, so `doctor` validates each sidecar exactly
  * once instead of once per containing workspace.
  *
- * Workspace roots nest (`GitHub` ⊃ `PanditPawanKaushik` ⊃ `SSJK-mb`), and
+ * Workspace roots nest (`GitHub` ⊃ `astro-practice` ⊃ `astro-practice-mb`), and
  * `findSidecars` recursively walks a workspace's *entire* subtree with no
- * awareness of nested workspace boundaries — so a sidecar under `SSJK-mb`
+ * awareness of nested workspace boundaries — so a sidecar under `astro-practice-mb`
  * is found by all three ancestors' walks. Before this function existed,
  * `doctor` validated (loadSidecar + downstream-path checks) whatever
  * `findSidecars` returned for every workspace independently, so that one
@@ -539,7 +539,7 @@ export async function doctor({ exitProcess = true } = {}) {
   // Sidecars: gather once per workspace root, then collapse duplicates.
   // findSidecars(ws.root) walks that workspace's ENTIRE subtree with no
   // awareness of nested workspace boundaries, so a sidecar under a nested
-  // workspace (e.g. SSJK-mb under PanditPawanKaushik under the GitHub hub)
+  // workspace (e.g. astro-practice-mb under astro-practice under the GitHub hub)
   // is found by every ancestor's walk. assignSidecarsToWorkspaces collapses
   // that to one validation per unique sidecar, owned by its nearest
   // (deepest) workspace. See docs/ISSUES.md A2.
@@ -696,7 +696,7 @@ export async function doctor({ exitProcess = true } = {}) {
   // # Reminders bridge — PR-007's failures, and the reason this block exists at
   // all. A `docs/SYSTEMS.md` row does NOT integrate failure: `formatAdoptionLines()`
   // only PRINTS the liveness_probe column, it never runs it, and the cited
-  // precedent (`ssjk-mongo-backup`) ran daily, exited 0 and produced zero backups
+  // precedent (`astro-practice-mongo-backup`) ran daily, exited 0 and produced zero backups
   // for weeks. Detection has to be a doctor check or it is not detection (D2).
   //
   // Reading Reminders needs macOS TCC permission, so a denial is "could not
@@ -1127,7 +1127,7 @@ export async function doctor({ exitProcess = true } = {}) {
           // because nothing in it is reachable.
           //
           // Measured 2026-08-24: the single flagged file was
-          // PanditPawanKaushik/docs/gemstone-storefront/shopify/GOTCHAS.md —
+          // astro-practice/docs/gemstone-storefront/shopify/GOTCHAS.md —
           // 478 lines of real, current hazards using `### 1.1` headings instead
           // of `### G1 ·`, so parseEntries returns ZERO entries. Reporting that
           // as "carries an entry that cannot fire" describes a file that has no

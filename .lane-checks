@@ -3,3 +3,4 @@ run: node cli.mjs docs --reference --check
 tests/unit/blind-readers.test.mjs
 tests/unit/cli-commands.test.mjs
 tests/unit/readme-commands.test.mjs
+tests/unit/no-identity-names.test.mjs

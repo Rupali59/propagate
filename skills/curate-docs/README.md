@@ -20,10 +20,10 @@ Full detail, including which subskill (`design` vs `eng`) owns which step, is in
 
 ## Install
 
-From the `tathya` marketplace, once registered:
+From the `the-consultancy` marketplace, once registered:
 
 ```
-/plugin install curate-docs@tathya
+/plugin install curate-docs@the-consultancy
 ```
 
 Or as a standalone checkout:
