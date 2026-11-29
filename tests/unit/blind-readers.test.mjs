@@ -108,6 +108,9 @@ test("every tagged reader answers an input it must not recognise with unread or 
 // individually mutated: moving one into READER is the way to put it under test. The per-function audit of the
 // own-state group (does a CORRUPT file read as empty?) is the follow-up the issue names.
 const EXEMPT = [
+  ["reads the owner's open boards for the `day close` board-fields section and never throws: a board or a listing that could not be read is a `failed` entry with `ok: false`, named in the printed section and in the `waiting` row, never a count of 0 gaps (lib/board/day-row.mjs, tests/unit/day-close-board-fields.test.mjs) (#460)", [
+    "board/day-row.mjs::readBoardFields",
+  ]],
   ["reads a board's field list over REST for `board fill`: a failed call, a non-list answer and a list naming no field each throw a GhError naming the board, and the run turns that into the board's exit 2, never an empty plan (lib/board/fields.mjs, tests/unit/board-fields.test.mjs, tests/unit/board-fill.test.mjs) (#460)", [
     "board/fields.mjs::readFields",
   ]],

@@ -17,6 +17,8 @@ import path from "node:path";
 process.env.PROPAGATE_STATE_DIR = mkdtempSync(path.join(tmpdir(), "day-test-state-"));
 
 import { dayCmd } from "../../cli/day.mjs";
+// day close reads the owner's boards; these tests never reach a network, so they say "nothing to read".
+const NO_BOARD_FIELDS = async () => ({ ok: true, boardsRead: 0, failed: [], perBoard: [], totals: {}, gapItems: 0 });
 import { buildDayOpen, buildDayClose, renderDayOpen, renderDayClose, hasDoneWhen, countBasis, promotionOrder, readBoards } from "../../lib/report/day.mjs";
 
 const NOW = new Date(2026, 10, 12, 10, 0, 0).getTime(); // local Thu 2026-11-12 10:00
@@ -407,7 +409,7 @@ test("close WITHOUT --apply: zero write calls and the board data is byte-identic
   const store2 = closeStore();
   const f2 = fetcher(store2);
   const before2 = JSON.stringify(store2);
-  const code = await dayCmd(["close"], { goalFiles: GOALS, out: o.fn, now: NOW, fetcher: f2, samplesRaw: goodRows().map((x) => JSON.stringify(x)).join("\n"), widget: widget(), laneRows: [] });
+  const code = await dayCmd(["close"], { goalFiles: GOALS, out: o.fn, now: NOW, fetcher: f2, samplesRaw: goodRows().map((x) => JSON.stringify(x)).join("\n"), widget: widget(), laneRows: [], boardFields: NO_BOARD_FIELDS });
   assert.equal(code, 0);
   assert.equal(f2.writes.length, 0);
   assert.equal(JSON.stringify(store2), before2);
@@ -586,7 +588,7 @@ test("close --apply with no goal read writes the Done fix and never a promotion"
 
 test("dayCmd close: no active goal read prints the warning and does not exit 2", async () => {
   const o = out();
-  const code = await dayCmd(["close"], { goalFiles: [], out: o.fn, now: NOW, fetcher: fetcher(closeStore()), samplesRaw: goodRows().map((x) => JSON.stringify(x)).join("\n"), widget: widget(), laneRows: [] });
+  const code = await dayCmd(["close"], { goalFiles: [], out: o.fn, now: NOW, fetcher: fetcher(closeStore()), samplesRaw: goodRows().map((x) => JSON.stringify(x)).join("\n"), widget: widget(), laneRows: [], boardFields: NO_BOARD_FIELDS });
   assert.notEqual(code, 2);
   assert.match(o.lines.join("\n"), /WARNING: promotions skipped/);
 });
@@ -1222,7 +1224,7 @@ test("339 REST: a REST failure too is reported with both causes", async () => {
 const cliClose = async (args, over = {}) => {
   const dir = over.stateDirPath ?? mkdtempSync(path.join(tmpdir(), "day-cli-"));
   const o = out();
-  const code = await dayCmd(args, { goalFiles: GOALS, out: o.fn, now: NOW, samplesRaw: goodRows().map((x) => JSON.stringify(x)).join("\n"), widget: widget(), laneRows: [], stateDirPath: dir, sleep: async () => {}, ...over });
+  const code = await dayCmd(args, { goalFiles: GOALS, out: o.fn, now: NOW, samplesRaw: goodRows().map((x) => JSON.stringify(x)).join("\n"), widget: widget(), laneRows: [], stateDirPath: dir, sleep: async () => {}, boardFields: NO_BOARD_FIELDS, ...over });
   return { dir, code, lines: o.lines };
 };
 

@@ -330,13 +330,22 @@ Nothing sets board fields when an issue is created, so items land with every fie
 
 - **Only empty fields are written.** Status is Backlog on an open item and Done on a closed one; Goal is Parked where the board has a Goal field; Model comes from the `boardDefaults` rule, once Size is set. A field that has a value is never a candidate.
 - **Size and Priority are never invented.** On an open item they are listed as gaps. Minutes and Tokens on a closed item come only from a cost record (`propagate costs lanes` / `costs window`), so they are reported as `unmeasured` and are not counted as gaps.
-- **Dry run unless `--apply`.** `--check` is the explicit spelling of the dry run and refuses `--apply`. After `--apply` the board is re-read and what is still empty is printed. A value name the board does not have is refused, naming the board's options, and nothing is written for it.
+- **Dry run unless `--apply`.** `--check` is the explicit spelling of the dry run and refuses `--apply`. After `--apply` the board is re-read: `empty` and `gaps` in the row (and the printed "still empty") are the re-read's, and the counts from before the writes stay as `empty_before`. A dry run has no `empty_before`. A value name the board does not have is refused, naming the board's options, and nothing is written for it.
 - **Exit.** `0` nothing is empty; `1` fields remain empty, named per board and field (a rule fill a dry run would make counts as empty); `2` a board read failed or the command could not run, and is never a `0`. `--all` reads every open board of the owner; zero boards listed is `2`, not a clean run.
 - **`boardDefaults` integration.** `PROPAGATE_BOARD_DEFAULTS`, or `integrations.boardDefaults` in `~/.propagate/config.yml`, is a path to a module exporting `goalsFor(board)` (the board's goal names, or `null`) and `defaultModel(type, size, body)`. It is not in this repo because the rule is the owner's. Unset, Goal falls back to Parked and Model is left empty with the reason `boardDefaults not configured`, never guessed.
 - **Retries.** A 502 or 504 is retried 3 times (250, 500, 1000 ms); any other failure, and the fourth 502, is a named failure.
 - **Owner.** `--owner`, else `PROPAGATE_BOARD_OWNER`, else the signed-in `gh` user.
 
 `tests/unit/board-fill.test.mjs` and `tests/unit/board-fields.test.mjs` prove the dry run on the call log a stub `gh` (`PROPAGATE_GH_BIN`) records: no POST or PATCH is made without `--apply`.
+
+### `day close`: the board-fields row (propagate#460)
+
+`day close` runs the `board fill --check --all` read through the library (`lib/board/day-row.mjs`, no subprocess) and prints a `board fields:` section after the close output: per board and per field (Size, Priority, Goal, Model, Status), the **open** items whose value is empty. Closed items' unmeasured Minutes and Tokens stay in section (d).
+
+- **Gaps:** a `waiting` row of kind `board-fields` (`open items with empty board fields (day close <date>): board <n>: Size 1, ...`, recommending `propagate board fill --all --apply`). `day close` writes it to `<state>/day/board-fields.json` and `propagate waiting` reads it from there, so it shows until the next close clears it.
+- **No gaps:** no row, and the section reads `board fields: no open-item gaps (N boards read)`.
+- **A failed read** is named: `board <n> COULD NOT BE READ: <why>` (or `COULD NOT LIST BOARDS`), the row is kept, and the section says it is not a clean result. It never reads as 0 gaps. The read is information beside the verdict and never moves `day close`'s exit.
+- **`day close --apply` never fills fields.** The check is a dry run in both modes; filling is `board fill --apply`, a person's call. `tests/unit/day-close-board-fields.test.mjs` proves it on the stub `gh` call log: no non-GET call under `--apply`.
 
 ## `hooks/create-guard.mjs`: board fields at creation (propagate#460)
 

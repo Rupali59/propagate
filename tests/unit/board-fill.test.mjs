@@ -85,7 +85,7 @@ test("an open item gets Backlog, and --apply re-reads: what is still empty is pr
   const r = await run(stub, base(["--board", "901", "--apply", "--json"]));
   const body = JSON.parse(stub.writes()[0].input);
   assert.deepEqual(body.fields, [{ id: FIELD_ID.Status, value: "o-status-backlog" }, { id: FIELD_ID.Goal, value: "o-goal-parked" }]);
-  assert.deepEqual(r.json.boards[0].remaining, {});
+  assert.deepEqual(r.json.boards[0].empty, {});
   assert.equal(r.code, 0);
   const gets = stub.calls().filter((c) => /\/items\?/.test(c.path));
   assert.equal(gets.length, 2, "one read before the write and one after");
@@ -96,7 +96,7 @@ test("--apply: a write that did not land stays in 'still empty' and exits 1", as
   const stub = makeBoardStub(routes({ reads: [[stuck], [stuck]] }));
   const r = await run(stub, base(["--board", "901", "--apply", "--json"]));
   assert.equal(r.code, 1);
-  assert.deepEqual(r.json.boards[0].remaining, { Status: 1, Goal: 1 });
+  assert.deepEqual(r.json.boards[0].empty, { Status: 1, Goal: 1 });
 });
 
 test("an unknown option name is REFUSED, naming the board's options, and nothing is written for it", async () => {
@@ -156,8 +156,8 @@ test("Size and Priority are never written: they are listed as gaps, even on --ap
   assert.deepEqual(r.json.boards[0].gaps.Size, ["o/r#11", "o/r#12"]);
   assert.deepEqual(r.json.boards[0].gaps.Priority, ["o/r#11", "o/r#12"]);
   assert.equal(r.code, 1);
-  assert.equal(r.json.boards[0].remaining.Size, 2);
-  assert.equal(r.json.boards[0].remaining.Priority, 2);
+  assert.equal(r.json.boards[0].empty.Size, 2);
+  assert.equal(r.json.boards[0].empty.Priority, 2);
 });
 
 test("an unset boardDefaults leaves Model empty with a reason; a set one fills it from the module", async () => {
@@ -234,3 +234,22 @@ function writeDefaults() {
   writeFileSync(file, `export const goalsFor = (b) => (b === 901 ? ["G1", "Parked"] : null);\nexport const defaultModel = (type, size, body) => (size === "XS" ? "Haiku" : "Sonnet");\n`);
   return file;
 }
+
+test("--apply reports the RE-READ: `empty` is the board after the writes, `empty_before` the board before (propagate#460)", async () => {
+  // A STATEFUL stub: the items endpoint answers with gappy items until the first PATCH, then with filled ones.
+  const before = [gappy(1, 11, { Size: "S", Priority: "P1", Model: "Opus" }), gappy(2, 12, { Size: "S", Priority: "P1", Model: "Opus" })];
+  const after = [gappy(1, 11, { Status: "Backlog", Goal: "Parked", Size: "S", Priority: "P1", Model: "Opus" }), gappy(2, 12, { Status: "Backlog", Goal: "Parked", Size: "S", Priority: "P1", Model: "Opus" })];
+  const r0 = routes({ reads: [before] });
+  r0[1].afterWrite = [ok([after])];
+  const stub = makeBoardStub(r0);
+  const r = await run(stub, base(["--board", "901", "--apply", "--json"]));
+  const b = r.json.boards[0];
+  assert.deepEqual(b.empty_before, { Status: 2, Goal: 2 }, "the counts from before the writes");
+  assert.deepEqual(b.empty, {}, "the counts the board has now");
+  assert.notDeepEqual(b.empty, b.empty_before);
+  assert.deepEqual(b.gaps.Model, {}, "gaps come from the re-read too");
+  assert.equal(r.code, 0);
+  // and a dry run has no empty_before: there is nothing to compare
+  const dry = await run(makeBoardStub(routes({ reads: [before] })), base(["--board", "901", "--json"]));
+  assert.equal("empty_before" in dry.json.boards[0], false);
+});

@@ -8,8 +8,13 @@ Releases v0.15.50 to v0.15.59 were backfilled once, from their tags' ranges (`gi
 
 ### Added
 
+- day: `day close` reads every open board's fields (a dry run, through `lib/board/day-row.mjs`) and prints a `board fields:` section with per-board, per-field counts of empty fields on open items; gaps leave a `board-fields` row that `propagate waiting` shows, a board that could not be read is named and never counted as clean, and `day close --apply` still never fills a field (#460).
 - hooks: `create-guard` (PreToolUse and PostToolUse on Bash) denies `gh issue create` in a board-linked repo whose body lacks `size:` or `priority:` lines, then adds the new issue to its boards and sets Status, Size, Priority, Goal and Model over REST; a failed board read or write warns with the `board fill` repair, never silently (#460).
 - board: `propagate board fill [--board <n>|--all] [--check] [--apply] [--json]` fills the empty fields of a user's boards by rule (Status Backlog or Done, Goal Parked, Model from the new `boardDefaults` integration, `PROPAGATE_BOARD_DEFAULTS`), over the Projects REST API through `lib/board/fields.mjs`; Size and Priority are listed as gaps and never written, a dry run writes nothing, a value the board lacks is refused, 502 and 504 are retried, and a failed board read is exit 2 (#460).
+
+### Fixed
+
+- board: `board fill --apply` reported `empty` and `gaps` from before its writes; it now re-reads the board and reports the re-read's counts, keeping the earlier ones as `empty_before` (#460).
 
 ## [0.21.0] — 2026-11-29
 
