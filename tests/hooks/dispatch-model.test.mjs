@@ -33,6 +33,7 @@ function sandbox({ snapshot, ghFails = false } = {}) {
   const root = mkdtempSync(path.join(tmpdir(), "dispatch-model-"));
   const state = path.join(root, "state");
   mkdirSync(path.join(state, "day"), { recursive: true });
+  mkdirSync(path.join(state, "lanes", "live"), { recursive: true }); // an empty live-lane registry (#463): a missing one is warned about, and these tests assert silence
   if (snapshot !== undefined) writeFileSync(path.join(state, "day", "items.json"), typeof snapshot === "string" ? snapshot : JSON.stringify(snapshot));
   const log = path.join(root, "gh.log");
   const gh = path.join(root, "gh");

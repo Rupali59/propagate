@@ -1,6 +1,6 @@
 {
   "_comment": [
-    "EIGHTEEN registrations, not twelve hooks (create-guard Pre and Post added #460, attention-queue Notification added #445, session-title added #442, close-guard 2026-11-27, #280). gotcha-guard.mjs and rule-guard.mjs are each registered TWICE, against",
+    "TWENTY registrations, not twelve hooks (lane-live SubagentStart and SubagentStop added #463, create-guard Pre and Post added #460, attention-queue Notification added #445, session-title added #442, close-guard 2026-11-27, #280). gotcha-guard.mjs and rule-guard.mjs are each registered TWICE, against",
     "different matchers (Edit|Write and Bash), because it guards two different hazard",
     "classes. A verification phrased as 'all four hooks fire' counts it once and would",
     "pass green while the Bash matcher silently stopped firing — the same shape as the",
@@ -217,6 +217,21 @@
         ]
       }
     ],
+    "SubagentStart": [
+      {
+        "_comment": [
+          "lane-live, added 2026-11-29 (#463). Writes $PROPAGATE_STATE_DIR/lanes/live/<agent_id>.json; its",
+          "SubagentStop registration below deletes it. dispatch-model counts the entries to cap heavy lanes.",
+          "SubagentStart cannot block; this only records. Fails open and silent."
+        ],
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/lane-live.mjs\""
+          }
+        ]
+      }
+    ],
     "SubagentStop": [
       {
         "_comment": [
@@ -230,6 +245,10 @@
           {
             "type": "command",
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/subagent-cost.mjs\""
+          },
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/lane-live.mjs\""
           }
         ]
       }
