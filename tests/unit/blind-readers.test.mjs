@@ -108,6 +108,9 @@ test("every tagged reader answers an input it must not recognise with unread or 
 // individually mutated: moving one into READER is the way to put it under test. The per-function audit of the
 // own-state group (does a CORRUPT file read as empty?) is the follow-up the issue names.
 const EXEMPT = [
+  ["reads a board's field list over REST for `board fill`: a failed call, a non-list answer and a list naming no field each throw a GhError naming the board, and the run turns that into the board's exit 2, never an empty plan (lib/board/fields.mjs, tests/unit/board-fields.test.mjs, tests/unit/board-fill.test.mjs) (#460)", [
+    "board/fields.mjs::readFields",
+  ]],
   ["a `.lane-checks` entry list is never a count: every parsed line is run, a path that is not there or a command that cannot start is exit 2, and an empty list is exit 2 'blind list' (lib/lanes/lane-checks.mjs runLaneChecks, tests/unit/lane-checks.test.mjs); a missing file reads as null and the hook says nothing is enforced (#453)", [
     "lanes/lane-checks.mjs::parseLaneChecks",
     "lanes/lane-checks.mjs::readLaneChecks",

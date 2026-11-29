@@ -320,6 +320,24 @@ A repo declares the checks a lane must run before reporting in a `.lane-checks` 
 
 A real digest run (not `--dry-run`, not `--stdout`) writes `{started, finished, pid}` to `<state dir>/digest-run.json` (`lib/glance/digest-run.mjs`). The glance carries one `digest` signal over it: a run that started more than 24 h ago (2 x the 12 h schedule) with no finish reads `digest stuck: started <age> ago, never finished` (broken); a start inside the window reads as running; no record at all is skipped as `digest never ran`, never stuck; an unreadable record is unknown.
 
+## `propagate board fill`: fill a board's empty fields by rule (propagate#460)
+
+```
+propagate board fill [--board <n>|--all] [--check] [--apply] [--json] [--owner <login>]
+```
+
+Nothing sets board fields when an issue is created, so items land with every field empty. `board fill` writes the fields a rule can decide and lists the ones it cannot. It reads and writes the owner's boards over the **Projects REST API** (`lib/board/fields.mjs`): on 2026-11-29 GraphQL's secondary rate limit blocked board writes for over 15 minutes while REST kept working. GraphQL is used only by `linkedBoards`, to ask which boards a repo is linked to.
+
+- **Only empty fields are written.** Status is Backlog on an open item and Done on a closed one; Goal is Parked where the board has a Goal field; Model comes from the `boardDefaults` rule, once Size is set. A field that has a value is never a candidate.
+- **Size and Priority are never invented.** On an open item they are listed as gaps. Minutes and Tokens on a closed item come only from a cost record (`propagate costs lanes` / `costs window`), so they are reported as `unmeasured` and are not counted as gaps.
+- **Dry run unless `--apply`.** `--check` is the explicit spelling of the dry run and refuses `--apply`. After `--apply` the board is re-read and what is still empty is printed. A value name the board does not have is refused, naming the board's options, and nothing is written for it.
+- **Exit.** `0` nothing is empty; `1` fields remain empty, named per board and field (a rule fill a dry run would make counts as empty); `2` a board read failed or the command could not run, and is never a `0`. `--all` reads every open board of the owner; zero boards listed is `2`, not a clean run.
+- **`boardDefaults` integration.** `PROPAGATE_BOARD_DEFAULTS`, or `integrations.boardDefaults` in `~/.propagate/config.yml`, is a path to a module exporting `goalsFor(board)` (the board's goal names, or `null`) and `defaultModel(type, size, body)`. It is not in this repo because the rule is the owner's. Unset, Goal falls back to Parked and Model is left empty with the reason `boardDefaults not configured`, never guessed.
+- **Retries.** A 502 or 504 is retried 3 times (250, 500, 1000 ms); any other failure, and the fourth 502, is a named failure.
+- **Owner.** `--owner`, else `PROPAGATE_BOARD_OWNER`, else the signed-in `gh` user.
+
+`tests/unit/board-fill.test.mjs` and `tests/unit/board-fields.test.mjs` prove the dry run on the call log a stub `gh` (`PROPAGATE_GH_BIN`) records: no POST or PATCH is made without `--apply`.
+
 ## `propagate worktrees`: run the cleaner over lane worktrees, and its glance row (propagate#274, #446)
 
 ```

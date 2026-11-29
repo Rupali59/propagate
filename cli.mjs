@@ -3935,6 +3935,9 @@ if (_invokedDirectly) {
   } else if (mode === "worktrees") {
     const { worktreesCmd } = await import("./cli/worktrees.mjs");
     process.exitCode = await worktreesCmd(process.argv.slice(3));
+  } else if (mode === "board") {
+    const { boardCmd } = await import("./cli/board.mjs");
+    process.exitCode = await boardCmd(process.argv.slice(3));
   } else if (mode === "lane-checks") {
     const { laneChecksCmd } = await import("./cli/lanes.mjs");
     process.exitCode = await laneChecksCmd(process.argv.slice(3));

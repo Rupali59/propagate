@@ -147,6 +147,7 @@ test("migration equality — all 36 pre-existing config.mjs exports are byte-ide
       notifier: null,
       usageWidgetDir: null,
       cleanerDir: null,
+      boardDefaults: null,
     });
     assert.equal(
       after["searchRootsExplain()"],
