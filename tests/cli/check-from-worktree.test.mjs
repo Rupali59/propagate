@@ -26,7 +26,7 @@ function vcs(cwd, ...args) {
   return execFileSync("git", args, { cwd, encoding: "utf8" });
 }
 
-test("check --changed from a .claude/worktrees path resolves the worktree's own sidecar", async () => {
+test("check --changed from a .claude/worktrees path resolves the worktree's own sidecar", { tags: ["integration"] }, async () => {
   const base = await realpath(await mkdtemp(path.join(tmpdir(), "chk-wt-")));
   const repo = path.join(base, "repo");
   try {
@@ -58,7 +58,7 @@ test("check --changed from a .claude/worktrees path resolves the worktree's own 
   }
 });
 
-test("check --changed where no workspace resolves says so and exits non-zero", async () => {
+test("check --changed where no workspace resolves says so and exits non-zero", { tags: ["integration"] }, async () => {
   const base = await realpath(await mkdtemp(path.join(tmpdir(), "chk-nows-")));
   try {
     vcs(base, "init", "-q", "-b", "main");

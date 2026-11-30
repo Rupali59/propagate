@@ -66,7 +66,7 @@ const mount = (opts = {}) => mountClient({
 const glanceRows = (app) => byClass(app, "gl-row");
 const boxes = (root) => findAll(root, (n) => n.nodeType === 1 && n.localName === "input" && n.getAttribute("type") === "checkbox");
 
-test("the glance view renders one row per item, needs-you first, each with a badge of icon, word and count", async () => {
+test("the glance view renders one row per item, needs-you first, each with a badge of icon, word and count", { tags: ["component"] }, async () => {
   const m = await mount();
   assert.deepEqual(m.unstubbed, []);
   const rows = glanceRows(m.app);
@@ -84,14 +84,14 @@ test("the glance view renders one row per item, needs-you first, each with a bad
   assert.match(textOf(acked), /ACKED/, "an acked item is SHOWN as acked");
 });
 
-test("every glance badge class has its own stylesheet rule", async () => {
+test("every glance badge class has its own stylesheet rule", { tags: ["component"] }, async () => {
   const css = stylesheet();
   for (const k of ["needs_you", "broken", "unknown", "learning", "working", "acked"]) {
     assert.ok(css.includes(`.badge.gl-${k} {`), `no rule for .badge.gl-${k}`);
   }
 });
 
-test("a route per item: #/glance/<id> opens that item's detail pane", async () => {
+test("a route per item: #/glance/<id> opens that item's detail pane", { tags: ["component"] }, async () => {
   const m = await mount({ hash: "#/glance/" + encodeURIComponent("job:sample.collect") });
   const d = byClass(m.app, "gl-detail")[0];
   assert.ok(d, "detail pane rendered");
@@ -103,7 +103,7 @@ test("a route per item: #/glance/<id> opens that item's detail pane", async () =
   assert.equal(m.ui.parseHash("#/glance/edge%3Aab12?verdict=broken").view, "glance");
 });
 
-test("filters by verdict and by source narrow the rows and ride in the hash", async () => {
+test("filters by verdict and by source narrow the rows and ride in the hash", { tags: ["component"] }, async () => {
   const m = await mount({ hash: "#/glance?verdict=broken" });
   assert.deepEqual(glanceRows(m.app).map((r) => r.getAttribute("data-id")), ["job:sample.collect"]);
   const m2 = await mount({ hash: "#/glance?source=work" });
@@ -111,7 +111,7 @@ test("filters by verdict and by source narrow the rows and ride in the hash", as
   assert.equal(m.ui.glanceHash({ verdict: "broken", source: "jobs" }, null), "glance?verdict=broken&source=jobs");
 });
 
-test("right-click on a row opens its action menu", async () => {
+test("right-click on a row opens its action menu", { tags: ["component"] }, async () => {
   const m = await mount();
   const row = glanceRows(m.app).find((r) => r.getAttribute("data-id") === "work:w1");
   row.dispatchEvent({ type: "contextmenu", clientX: 10, clientY: 20, preventDefault() {}, stopPropagation() {} });
@@ -122,7 +122,7 @@ test("right-click on a row opens its action menu", async () => {
   assert.deepEqual(labels, ["Open detail", "Copy fix", "Acknowledge", "Snooze 24 h", "Snooze 7 days"]);
 });
 
-test("bulk ack: selecting two rows and pressing Acknowledge sends ONE request naming both ids", async () => {
+test("bulk ack: selecting two rows and pressing Acknowledge sends ONE request naming both ids", { tags: ["component"] }, async () => {
   const m = await mount();
   const pick = (id) => change(boxes(glanceRows(m.app).find((r) => r.getAttribute("data-id") === id))[0]);
   pick("job:sample.collect");
@@ -143,7 +143,7 @@ test("bulk ack: selecting two rows and pressing Acknowledge sends ONE request na
   assert.ok(m.fetches.filter((f) => f.path === "/api/glance").length >= 2, "the list is re-read after the write");
 });
 
-test("server: GET re-derives acks from the file; POST validates before writing and persists under the state dir", () => {
+test("server: GET re-derives acks from the file; POST validates before writing and persists under the state dir", { tags: ["component"] }, () => {
   const dir = mkdtempSync(path.join(tmpdir(), "ui-glance-"));
   const g = { schema_version: 1, generatedAt: iso(NOW), stale_after_s: 21600, verdict: "broken", signals_checked: 2, needs_you_ids: [], skipped: [],
     items: [item("job:a.b", "jobs", "broken"), item("hooks", "hooks", "working")] };
@@ -166,7 +166,7 @@ test("server: GET re-derives acks from the file; POST validates before writing a
   assert.equal(absent.state, "absent", "an absent glance is a named state, never an empty list");
 });
 
-test("the glance is in the TODAY group of the rail", async () => {
+test("the glance is in the TODAY group of the rail", { tags: ["component"] }, async () => {
   const m = await mount();
   const today = m.ui.railGroups(m.ui.DIVISIONS)[0];
   assert.equal(today.key, "today");

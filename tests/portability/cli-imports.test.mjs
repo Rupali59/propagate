@@ -29,7 +29,7 @@ export function unresolved(specs, root) {
 
 const SOURCES = ["cli.mjs", "digest.mjs"];
 
-test("every cli/*.mjs module imports (a dynamic import that fails is silent until its command runs)", async () => {
+test("every cli/*.mjs module imports (a dynamic import that fails is silent until its command runs)", { tags: ["config"] }, async () => {
   const mods = readdirSync(CLI_DIR).filter((n) => n.endsWith(".mjs")).sort();
   assert.ok(mods.length >= 17, `only ${mods.length} modules under cli/ — the scan has gone blind, it has not found nothing`);
   for (const m of mods) {
@@ -38,19 +38,19 @@ test("every cli/*.mjs module imports (a dynamic import that fails is silent unti
   }
 });
 
-test("cli/ui.client.js is a browser script, not a module: it parses, and is not imported", () => {
+test("cli/ui.client.js is a browser script, not a module: it parses, and is not imported", { tags: ["config"] }, () => {
   // It runs in a page with Preact/htm as globals, so importing it here would throw ReferenceError.
   // Compiling (not running) it proves it is syntactically whole where it now lives.
   assert.doesNotThrow(() => new vm.Script(readFileSync(path.join(CLI_DIR, "ui.client.js"), "utf8"), { filename: "cli/ui.client.js" }));
 });
 
-test("every dynamic import(\"./cli/...\") in cli.mjs and digest.mjs resolves to an existing file", () => {
+test("every dynamic import(\"./cli/...\") in cli.mjs and digest.mjs resolves to an existing file", { tags: ["config"] }, () => {
   const specs = SOURCES.flatMap((f) => cliSpecifiers(readFileSync(path.join(REPO, f), "utf8")));
   assert.ok(specs.length >= 17, `only ${specs.length} ./cli/ import specifiers found in ${SOURCES.join(" + ")} — the scan has gone blind, it has not found nothing`);
   assert.deepEqual(unresolved(specs, REPO), [], "these import() specifiers point at files that do not exist");
 });
 
-test("the specifier check can fail: one specifier mutated in an in-memory copy of cli.mjs is reported", () => {
+test("the specifier check can fail: one specifier mutated in an in-memory copy of cli.mjs is reported", { tags: ["config"] }, () => {
   const real = readFileSync(path.join(REPO, "cli.mjs"), "utf8");
   const first = cliSpecifiers(real)[0];
   assert.ok(first, "no specifier to mutate");

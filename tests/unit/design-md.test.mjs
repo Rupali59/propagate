@@ -18,7 +18,7 @@ import path from "node:path";
 const ROOT = path.join(import.meta.dirname, "../..");
 const doc = readFileSync(path.join(ROOT, "DESIGN.md"), "utf8");
 
-test("DESIGN.md's first fenced sh block runs and derives every semantic token", () => {
+test("DESIGN.md's first fenced sh block runs and derives every semantic token", { tags: ["integration"] }, () => {
   const m = /```sh\n([\s\S]*?)\n```/.exec(doc);
   assert.ok(m, "DESIGN.md has no ```sh block — the derivation instruction is gone, not passing");
   const r = spawnSync("bash", ["-c", m[1]], { cwd: ROOT, encoding: "utf8", timeout: 60000 });

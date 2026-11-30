@@ -67,20 +67,20 @@ async function emptyState(t) {
 // Unconfigured
 // ---------------------------------------------------------------------------
 
-test("an unconfigured machine yields null — never a guessed hub", async (t) => {
+test("an unconfigured machine yields null — never a guessed hub", { tags: ["integration"] }, async (t) => {
   const state = await emptyState(t);
   const c = readConfig({ PROPAGATE_STATE_DIR: state });
   assert.equal(c.hubRoot, null, "no hub declared must be null, not ~/Documents/GitHub");
 });
 
-test("…and says WHY, so absence is attributable", async (t) => {
+test("…and says WHY, so absence is attributable", { tags: ["integration"] }, async (t) => {
   const state = await emptyState(t);
   const c = readConfig({ PROPAGATE_STATE_DIR: state });
   assert.ok(c.diagnostic, "unconfigured must carry a diagnostic");
   assert.match(c.diagnostic, /setup/i, "the diagnostic must name the fix, not just the problem");
 });
 
-test("module load NEVER throws when unconfigured", async (t) => {
+test("module load NEVER throws when unconfigured", { tags: ["integration"] }, async (t) => {
   // The hard constraint. A throw here bricks watcher, CLI and UI at once, so
   // "unconfigured" has to be survivable at import time.
   const state = await emptyState(t);
@@ -91,7 +91,7 @@ test("module load NEVER throws when unconfigured", async (t) => {
 // Declared once, derived everywhere
 // ---------------------------------------------------------------------------
 
-test("declaring the hub derives marketplace, ports and search roots from it", async (t) => {
+test("declaring the hub derives marketplace, ports and search roots from it", { tags: ["integration"] }, async (t) => {
   // The whole point: one fact, not four. A hub that moves must not require
   // finding three other restatements of itself.
   const state = await emptyState(t);
@@ -113,7 +113,7 @@ test("declaring the hub derives marketplace, ports and search roots from it", as
   assert.equal(c.portsFile, path.join(hub, "scripts", "execution", "ports.yml"));
 });
 
-test("the hub can be declared in config.yml, not only in the environment", async (t) => {
+test("the hub can be declared in config.yml, not only in the environment", { tags: ["integration"] }, async (t) => {
   const state = await emptyState(t);
   const hub = await mkdtemp(path.join(tmpdir(), "hub-file-"));
   t.after(() => rm(hub, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }));
@@ -124,7 +124,7 @@ test("the hub can be declared in config.yml, not only in the environment", async
   assert.deepEqual(c.searchRoots, [hub]);
 });
 
-test("env beats config.yml — the documented precedence must not invert", async (t) => {
+test("env beats config.yml — the documented precedence must not invert", { tags: ["integration"] }, async (t) => {
   const state = await emptyState(t);
   const fromFile = await mkdtemp(path.join(tmpdir(), "hub-file-"));
   const fromEnv = await mkdtemp(path.join(tmpdir(), "hub-env-"));
@@ -140,7 +140,7 @@ test("env beats config.yml — the documented precedence must not invert", async
 // Backward compatibility — existing installs must not break
 // ---------------------------------------------------------------------------
 
-test("an existing searchRoots config still wins over the derived default", async (t) => {
+test("an existing searchRoots config still wins over the derived default", { tags: ["integration"] }, async (t) => {
   // Every machine already running this has a config.yml with searchRoots and no
   // hubRoot. Deriving search roots from the hub must not overrule what someone
   // already declared explicitly — that would be a migration wearing the costume
@@ -156,7 +156,7 @@ test("an existing searchRoots config still wins over the derived default", async
   assert.deepEqual(c.searchRoots, [explicit], "an explicit searchRoots is not overridden by the hub");
 });
 
-test("a per-integration override still beats the hub-derived path", async (t) => {
+test("a per-integration override still beats the hub-derived path", { tags: ["integration"] }, async (t) => {
   const state = await emptyState(t);
   const hub = await mkdtemp(path.join(tmpdir(), "hub-"));
   const ports = path.join(hub, "elsewhere.yml");
@@ -171,7 +171,7 @@ test("a per-integration override still beats the hub-derived path", async (t) =>
 // The WRITE side — setup must persist what the read side then resolves
 // ---------------------------------------------------------------------------
 
-test("`setup --hub` persists hubRoot, and the reader resolves it back", async (t) => {
+test("`setup --hub` persists hubRoot, and the reader resolves it back", { tags: ["integration"] }, async (t) => {
   // The read side above was green while `renderConfig({roots, scheduler})` silently
   // DROPPED the hub argument cli.mjs had started passing it. Eight passing tests and
   // a flag that wrote nothing — rule:enforcement-watches-itself in miniature. This is
@@ -192,7 +192,7 @@ test("`setup --hub` persists hubRoot, and the reader resolves it back", async (t
   assert.equal(c.hubRoot, hub, "setup --hub must WRITE the hub, not just accept the flag");
 });
 
-test("setup refuses a hub that does not exist, rather than writing a config that cannot work", async (t) => {
+test("setup refuses a hub that does not exist, rather than writing a config that cannot work", { tags: ["integration"] }, async (t) => {
   const state = await emptyState(t);
   const hub = await mkdtemp(path.join(tmpdir(), "hub-real-"));
   t.after(() => rm(hub, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }));
@@ -215,7 +215,7 @@ test("setup refuses a hub that does not exist, rather than writing a config that
 // The migration path — installs that predate `hubRoot`
 // ---------------------------------------------------------------------------
 
-test("a pre-hubRoot install infers the hub from its single declared searchRoot", async (t) => {
+test("a pre-hubRoot install infers the hub from its single declared searchRoot", { tags: ["integration"] }, async (t) => {
   // Measured on the author's machine when hubRoot landed: marketplaceDir and
   // portsFile both resolved before the change and both were null after, because
   // every existing config declares searchRoots and no hub. Silently losing two
@@ -233,7 +233,7 @@ test("a pre-hubRoot install infers the hub from its single declared searchRoot",
   assert.match(c.diagnostic, /inferred/, "an inferred hub must SAY it was inferred");
 });
 
-test("two declared roots stay null — 'which is the hub' has no non-guessed answer", async (t) => {
+test("two declared roots stay null — 'which is the hub' has no non-guessed answer", { tags: ["integration"] }, async (t) => {
   const state = await emptyState(t);
   const a = await mkdtemp(path.join(tmpdir(), "hub-a-"));
   const b = await mkdtemp(path.join(tmpdir(), "hub-b-"));
@@ -246,7 +246,7 @@ test("two declared roots stay null — 'which is the hub' has no non-guessed ans
   assert.match(c.diagnostic, /setup/i, "and still name the fix");
 });
 
-test("an explicit hubRoot beats the inference — the inference is a fallback, not a co-equal", async (t) => {
+test("an explicit hubRoot beats the inference — the inference is a fallback, not a co-equal", { tags: ["integration"] }, async (t) => {
   const state = await emptyState(t);
   const explicit = await mkdtemp(path.join(tmpdir(), "hub-explicit-"));
   const root = await mkdtemp(path.join(tmpdir(), "root-"));

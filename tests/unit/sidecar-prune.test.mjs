@@ -38,7 +38,7 @@ async function withTempSidecar(yamlText, fn) {
 // 1. one bad downstream path loads, other entries survive, one problem
 // ---------------------------------------------------------------------------
 
-test("one bad downstream path: loads, keeps the other entries, reports one problem", async () => {
+test("one bad downstream path: loads, keeps the other entries, reports one problem", { tags: ["integration"] }, async () => {
   await withTempSidecar(
     [
       "sources:",
@@ -68,7 +68,7 @@ test("one bad downstream path: loads, keeps the other entries, reports one probl
 // 2. the pruned entry is genuinely absent, not just flagged
 // ---------------------------------------------------------------------------
 
-test("the pruned entry is genuinely absent from sources, not just flagged", async () => {
+test("the pruned entry is genuinely absent from sources, not just flagged", { tags: ["integration"] }, async () => {
   await withTempSidecar(
     [
       "sources:",
@@ -90,7 +90,7 @@ test("the pruned entry is genuinely absent from sources, not just flagged", asyn
 // 3. malformed YAML still throws (structural, unrecoverable)
 // ---------------------------------------------------------------------------
 
-test("malformed YAML still throws SidecarError", async () => {
+test("malformed YAML still throws SidecarError", { tags: ["integration"] }, async () => {
   await withTempSidecar("sources:\n  a.md: [unclosed\n", async (sidecarPath) => {
     await assert.rejects(() => loadSidecar(sidecarPath), SidecarError);
   });
@@ -100,13 +100,13 @@ test("malformed YAML still throws SidecarError", async () => {
 // 4. top-level shape violation still throws
 // ---------------------------------------------------------------------------
 
-test("top-level shape violation (sources not an object) still throws", async () => {
+test("top-level shape violation (sources not an object) still throws", { tags: ["integration"] }, async () => {
   await withTempSidecar('sources: "a string"\n', async (sidecarPath) => {
     await assert.rejects(() => loadSidecar(sidecarPath), SidecarError);
   });
 });
 
-test("a source missing propagates_to entirely still throws (fatal, not prunable)", async () => {
+test("a source missing propagates_to entirely still throws (fatal, not prunable)", { tags: ["integration"] }, async () => {
   await withTempSidecar("sources:\n  a.md:\n    concepts: {}\n", async (sidecarPath) => {
     await assert.rejects(() => loadSidecar(sidecarPath), SidecarError);
   });
@@ -116,7 +116,7 @@ test("a source missing propagates_to entirely still throws (fatal, not prunable)
 // 5. pruning that does NOT make the object valid still throws
 // ---------------------------------------------------------------------------
 
-test("when pruning does not yield a valid object, still throws — never returns unproven output", async () => {
+test("when pruning does not yield a valid object, still throws — never returns unproven output", { tags: ["integration"] }, async () => {
   // additionalProperties:false on the sidecar root — pruning a propagates_to
   // entry can never fix an unrelated top-level extra key, so this must
   // remain fatal even though it ALSO happens to contain a prunable entry.
@@ -140,7 +140,7 @@ test("when pruning does not yield a valid object, still throws — never returns
 // 6. a fully valid sidecar is untouched: problems: [], sources unchanged
 // ---------------------------------------------------------------------------
 
-test("a fully valid sidecar returns problems: [] and unchanged sources", async () => {
+test("a fully valid sidecar returns problems: [] and unchanged sources", { tags: ["integration"] }, async () => {
   await withTempSidecar(
     [
       "sources:",
@@ -203,7 +203,7 @@ function runDoctor(root) {
   });
 }
 
-test("doctor FAILS and names the sidecar, source key, and offending path for a pruned entry", async () => {
+test("doctor FAILS and names the sidecar, source key, and offending path for a pruned entry", { tags: ["integration"] }, async () => {
   const { root, sidecarPath } = await makeWorkspaceWithBrokenSidecar();
   try {
     const result = runDoctor(root);

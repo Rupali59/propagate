@@ -43,7 +43,7 @@ function settleJson(env, file) {
   return JSON.parse(r.stdout);
 }
 
-test("settle is READ-ONLY: the event store is byte-identical after the text form and after --json", async () => {
+test("settle is READ-ONLY: the event store is byte-identical after the text form and after --json", { tags: ["integration"] }, async () => {
   const f = await makeChain();
   try {
     const before = storeSnapshot(f.stateDir);
@@ -59,7 +59,7 @@ test("settle is READ-ONLY: the event store is byte-identical after the text form
   }
 });
 
-test("settle B.md lists the edge INTO the file and the edge OUT of it, in fix order, blocked one with a route", async () => {
+test("settle B.md lists the edge INTO the file and the edge OUT of it, in fix order, blocked one with a route", { tags: ["integration"] }, async () => {
   const f = await makeChain();
   try {
     const { ab, bc } = await bothEdited(f);
@@ -92,7 +92,7 @@ test("settle B.md lists the edge INTO the file and the edge OUT of it, in fix or
   }
 });
 
-test("every printed command selects with --edge (never --glob), and parses when run through a shell with a hostile reason", async () => {
+test("every printed command selects with --edge (never --glob), and parses when run through a shell with a hostile reason", { tags: ["integration"] }, async () => {
   const f = await makeChain();
   try {
     await bothEdited(f);
@@ -120,7 +120,7 @@ test("every printed command selects with --edge (never --glob), and parses when 
   }
 });
 
-test("an UNCOMMITTED source edit shows in the diff, and the downstream is diffed too", async () => {
+test("an UNCOMMITTED source edit shows in the diff, and the downstream is diffed too", { tags: ["integration"] }, async () => {
   const f = await makeChain();
   try {
     // makeChain edited A.md and did not commit it; B.md is untouched.
@@ -138,7 +138,7 @@ test("an UNCOMMITTED source edit shows in the diff, and the downstream is diffed
   }
 });
 
-test("a file whose edges are all settled says there is nothing to settle (not an empty screen)", async () => {
+test("a file whose edges are all settled says there is nothing to settle (not an empty screen)", { tags: ["integration"] }, async () => {
   const f = await makeChain();
   try {
     const text = runCli(["settle", "C.md"], f.env);
@@ -150,7 +150,7 @@ test("a file whose edges are all settled says there is nothing to settle (not an
   }
 });
 
-test("a file with no match, and a call with no file, are named refusals", async () => {
+test("a file with no match, and a call with no file, are named refusals", { tags: ["integration"] }, async () => {
   const f = await makeChain();
   try {
     const none = runCli(["settle", "nope-not-here.md"], f.env);
@@ -164,7 +164,7 @@ test("a file with no match, and a call with no file, are named refusals", async 
   }
 });
 
-test("a file whose edges are ALL NEVER_VERIFIED says so, rather than printing nothing", async () => {
+test("a file whose edges are ALL NEVER_VERIFIED says so, rather than printing nothing", { tags: ["integration"] }, async () => {
   const searchRoot = await mkdtemp(path.join(tmpdir(), "settle-nv-root-"));
   const stateDir = await mkdtemp(path.join(tmpdir(), "settle-nv-state-"));
   try {
@@ -207,7 +207,7 @@ function synthRow(id, state, from, to) {
   };
 }
 
-test("settleWorklist: a cross-repo edge is included, and a NEVER_VERIFIED blocker is shown with a route", async () => {
+test("settleWorklist: a cross-repo edge is included, and a NEVER_VERIFIED blocker is shown with a route", { tags: ["integration"] }, async () => {
   // repoA/up.md -> repoA/mid.md (NEVER_VERIFIED), repoA/mid.md -> repoB/leaf.md (DRIFTED, cross-repo)
   const rows = [
     synthRow("aaaa0001", "NEVER_VERIFIED", "/w/repoA/up.md", "/w/repoA/mid.md"),
@@ -231,7 +231,7 @@ test("settleWorklist: a cross-repo edge is included, and a NEVER_VERIFIED blocke
   assert.deepEqual([...item.allowed].sort(), ["decoupled", "deferred"]);
 });
 
-test("settleWorklist: an ambiguous selector lists the candidates instead of picking one", async () => {
+test("settleWorklist: an ambiguous selector lists the candidates instead of picking one", { tags: ["integration"] }, async () => {
   const rows = [
     synthRow("cccc0001", "DRIFTED", "/w/a/CLAUDE.md", "/w/a/x.md"),
     synthRow("cccc0002", "DRIFTED", "/w/b/CLAUDE.md", "/w/b/y.md"),
@@ -262,7 +262,7 @@ function cwdDeps(rows, roots) {
   };
 }
 
-test("settleWorklist: a relative path resolving under the cwd wins over a same-named file elsewhere (the STATE.md case)", async () => {
+test("settleWorklist: a relative path resolving under the cwd wins over a same-named file elsewhere (the STATE.md case)", { tags: ["integration"] }, async () => {
   // Hub /w/hub owns propagation/state/workspace/STATE.md; the nested repo /w/hub/propagate
   // owns its own copy at the same relative path. From inside propagate, the path means
   // propagate's file -- the first version listed the hub's.
@@ -277,7 +277,7 @@ test("settleWorklist: a relative path resolving under the cwd wins over a same-n
   assert.deepEqual(w.items.map((i) => i.edge_id), ["dddd0002"], "only the cwd file's edge is listed");
 });
 
-test("settleWorklist: a relative path matching two files by suffix is resolved by the cwd, not refused (the DATA_MODEL.md case)", async () => {
+test("settleWorklist: a relative path matching two files by suffix is resolved by the cwd, not refused (the DATA_MODEL.md case)", { tags: ["integration"] }, async () => {
   const rows = [
     synthRow("eeee0001", "DRIFTED", "/w/form-collector/src/a.mjs", "/w/form-collector/docs/DATA_MODEL.md"),
     synthRow("eeee0002", "DRIFTED", "/w/propagate/lib/b.mjs", "/w/propagate/docs/DATA_MODEL.md"),

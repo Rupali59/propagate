@@ -44,7 +44,7 @@ function doctor(root) {
   return strip(`${r.stdout ?? ""}${r.stderr ?? ""}`);
 }
 
-test("doctor reports a glob kind:code edge as UNENFORCED", () => {
+test("doctor reports a glob kind:code edge as UNENFORCED", { tags: ["integration"] }, () => {
   const w = ws({ downstreamPath: "lib/**/*.ts", kind: "code" });
   try {
     const out = doctor(w.root);
@@ -55,7 +55,7 @@ test("doctor reports a glob kind:code edge as UNENFORCED", () => {
   }
 });
 
-test("NEGATIVE CONTROL: a CONCRETE kind:code edge is enforced and not reported", () => {
+test("NEGATIVE CONTROL: a CONCRETE kind:code edge is enforced and not reported", { tags: ["integration"] }, () => {
   // A concrete kind:code downstream fires in both directions. Flagging it would be a
   // false alarm on the common case, which is how a real warning gets tuned out.
   const w = ws({ downstreamPath: "lib/a.ts", kind: "code" });
@@ -66,7 +66,7 @@ test("NEGATIVE CONTROL: a CONCRETE kind:code edge is enforced and not reported",
   }
 });
 
-test("NEGATIVE CONTROL: a glob PROSE edge is enforced and not reported", () => {
+test("NEGATIVE CONTROL: a glob PROSE edge is enforced and not reported", { tags: ["integration"] }, () => {
   // Globs are only unenforceable for kind:code, whose reverse direction needs a concrete
   // path. Glob prose edges expand normally.
   const w = ws({ downstreamPath: "lib/**/*.ts", kind: "prose" });

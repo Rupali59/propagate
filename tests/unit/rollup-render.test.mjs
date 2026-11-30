@@ -149,7 +149,7 @@ function buildFixtureRollup() {
 //    rewording).
 // ─────────────────────────────────────────────────────────────────────────
 
-test("renderRollup: five renderings never collapse into each other", () => {
+test("renderRollup: five renderings never collapse into each other", { tags: ["unit"] }, () => {
   const { rendered } = buildFixtureRollup();
 
   assert.match(rendered, /\[OPEN\]/, "items-found (W1) must render distinctly");
@@ -181,7 +181,7 @@ test("renderRollup: five renderings never collapse into each other", () => {
 //    `split("/")[0]` must turn the nested-owner assertions below red.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("rollup: coverage invariant holds -- every ranked item counted exactly once, none lost", () => {
+test("rollup: coverage invariant holds -- every ranked item counted exactly once, none lost", { tags: ["unit"] }, () => {
   const { backlogResult, result } = buildFixtureRollup();
 
   assert.equal(result.coverage.rankedLength, backlogResult.ranked.length);
@@ -215,7 +215,7 @@ test("rollup: coverage invariant holds -- every ranked item counted exactly once
   assert.equal(seen.size, backlogResult.ranked.length);
 });
 
-test("rollup: nested owners are attributed by nearestOwner, not a string-prefix split (Parent vs Parent/Child)", () => {
+test("rollup: nested owners are attributed by nearestOwner, not a string-prefix split (Parent vs Parent/Child)", { tags: ["unit"] }, () => {
   const { result } = buildFixtureRollup();
 
   const parentEntry = result.perOwner.find((o) => o.owner === PARENT);
@@ -238,7 +238,7 @@ test("rollup: nested owners are attributed by nearestOwner, not a string-prefix 
 //    what the footer claims, and every declared input round-trips exactly.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("renderRollup -> parseFooter round-trips every input and the body hash", () => {
+test("renderRollup -> parseFooter round-trips every input and the body hash", { tags: ["unit"] }, () => {
   const { result, rendered } = buildFixtureRollup();
 
   assert.match(rendered, new RegExp(ROLLUP_BODY_MARK.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
@@ -270,7 +270,7 @@ test("renderRollup -> parseFooter round-trips every input and the body hash", ()
   assert.equal(bodyHash(renderedAgain), recomputed, "renderRollup must be pure over the same result");
 });
 
-test("bodyHash returns null when either marker is missing, rather than hashing the whole text silently", () => {
+test("bodyHash returns null when either marker is missing, rather than hashing the whole text silently", { tags: ["unit"] }, () => {
   assert.equal(bodyHash("no markers anywhere in this text"), null);
   assert.equal(bodyHash(ROLLUP_BODY_MARK + "\nbody with no footer marker at all\n"), null);
 });
@@ -285,12 +285,12 @@ test("bodyHash returns null when either marker is missing, rather than hashing t
 //    defensible Task 3 requirement.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("parseFooter: absent marker returns null (not a malformed object, not a throw)", () => {
+test("parseFooter: absent marker returns null (not a malformed object, not a throw)", { tags: ["unit"] }, () => {
   assert.equal(parseFooter("# ECOSYSTEM.md\n\nNo footer here at all.\n"), null);
   assert.equal(parseFooter(""), null);
 });
 
-test("parseFooter: a marker present but missing required fields is 'malformed', never null-as-absent", () => {
+test("parseFooter: a marker present but missing required fields is 'malformed', never null-as-absent", { tags: ["unit"] }, () => {
   const brokenNoClose = `${ROLLUP_FOOTER_MARK}\nalg: sha256-12\nbody: aaaaaaaaaaaa\n`; // no closing -->
   const r1 = parseFooter(brokenNoClose);
   assert.notEqual(r1, null, "a present-but-broken marker must not read as absent");
@@ -310,7 +310,7 @@ test("parseFooter: a marker present but missing required fields is 'malformed', 
   assert.equal(r3.malformed, true);
 });
 
-test("parseFooter: never throws on adversarial input", () => {
+test("parseFooter: never throws on adversarial input", { tags: ["unit"] }, () => {
   const inputs = [
     ROLLUP_FOOTER_MARK, // marker with nothing after it at all
     ROLLUP_FOOTER_MARK + "\n" + ROLLUP_FOOTER_MARK, // marker inside itself
@@ -328,7 +328,7 @@ test("parseFooter: never throws on adversarial input", () => {
 //    brief calls out explicitly (ABSENT -> hash, and hash -> UNREADABLE).
 // ─────────────────────────────────────────────────────────────────────────
 
-test("compareInputs: detects appeared, vanished, changed, and becameUnreadable", () => {
+test("compareInputs: detects appeared, vanished, changed, and becameUnreadable", { tags: ["unit"] }, () => {
   const stored = new Map([
     ["a", "ABSENT"], // will appear
     ["b", "111111111111"], // will become unreadable
@@ -368,7 +368,7 @@ test("compareInputs: detects appeared, vanished, changed, and becameUnreadable",
   }
 });
 
-test("compareInputs: an UNREADABLE input becoming readable is reported, not dropped silently", () => {
+test("compareInputs: an UNREADABLE input becoming readable is reported, not dropped silently", { tags: ["unit"] }, () => {
   const stored = new Map([["x", "UNREADABLE:EACCES"]]);
   const current = new Map([["x", "bbbbbbbbbbbb"]]);
   const diff = compareInputs(stored, current);
@@ -377,7 +377,7 @@ test("compareInputs: an UNREADABLE input becoming readable is reported, not drop
   assert.equal(all[0].key, "x");
 });
 
-test("compareInputs: identical maps produce zero entries in every bucket", () => {
+test("compareInputs: identical maps produce zero entries in every bucket", { tags: ["unit"] }, () => {
   const m = new Map([["a", "ABSENT"], ["b", "aaaaaaaaaaaa"]]);
   const diff = compareInputs(m, new Map(m));
   assert.deepEqual(diff, { changed: [], appeared: [], vanished: [], becameUnreadable: [] });
@@ -417,7 +417,7 @@ const HUB_PROPAGATE_STATE = hubStateFile(PROPAGATE_REPO_ROOT, "STATE.md");
 
 test(
   "rollup against the live tree: propagate appears in its own output with items.length > 0",
-  { timeout: 60_000, skip: HUB_PROPAGATE_STATE ? false : hubAbsentReason("propagation/state/propagate/STATE.md") },
+  { tags: ["unit"], timeout: 60_000, skip: HUB_PROPAGATE_STATE ? false : hubAbsentReason("propagation/state/propagate/STATE.md") },
   () => {
   const result = rollup({ searchRoots: [LIVE_HUB_ROOT] });
 

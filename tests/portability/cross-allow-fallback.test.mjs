@@ -52,7 +52,7 @@ function runHelper(env) {
   return JSON.parse(result.stdout.trim().split("\n").pop());
 }
 
-test("the shipped cross-allow.yml is present at HEAD in this working tree", () => {
+test("the shipped cross-allow.yml is present at HEAD in this working tree", { tags: ["integration"] }, () => {
   // A cheap, direct guard independent of the subprocess below: if this ever fails,
   // nothing downstream can be trusted, and it names the exact fix (git checkout).
   const result = spawnSync("git", ["status", "--porcelain", "--", "cross-allow.yml"], {
@@ -63,7 +63,7 @@ test("the shipped cross-allow.yml is present at HEAD in this working tree", () =
   assert.equal(result.stdout.trim(), "", "cross-allow.yml must be clean (present, unmodified) at the repo root");
 });
 
-test("stranger install (empty PROPAGATE_STATE_DIR, no user copy): CROSS_ALLOW_PATH resolves to a file that EXISTS", () => {
+test("stranger install (empty PROPAGATE_STATE_DIR, no user copy): CROSS_ALLOW_PATH resolves to a file that EXISTS", { tags: ["integration"] }, () => {
   const searchRoot = mkdtempSync(path.join(tmpdir(), "cross-allow-search-"));
   const stateDir = mkdtempSync(path.join(tmpdir(), "cross-allow-state-"));
   try {

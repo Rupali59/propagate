@@ -63,7 +63,7 @@ function runCli(args, cwd) {
   });
 }
 
-test("gitDiffNames: hostile --range with ';' does not execute a second command", async () => {
+test("gitDiffNames: hostile --range with ';' does not execute a second command", { tags: ["integration"] }, async () => {
   const { root, sha1 } = await makeGitRepo();
   const marker = path.join(tmpdir(), `propagate-pwned-${randomUUID()}`);
   try {
@@ -84,7 +84,7 @@ test("gitDiffNames: hostile --range with ';' does not execute a second command",
   }
 });
 
-test("gitDiffNames: hostile --range with $(...) command substitution does not execute", async () => {
+test("gitDiffNames: hostile --range with $(...) command substitution does not execute", { tags: ["integration"] }, async () => {
   const { root, sha1 } = await makeGitRepo();
   const marker = path.join(tmpdir(), `propagate-pwned-${randomUUID()}`);
   try {
@@ -103,7 +103,7 @@ test("gitDiffNames: hostile --range with $(...) command substitution does not ex
   }
 });
 
-test("gitDiffNames: hostile --staged-adjacent backtick payload does not execute", async () => {
+test("gitDiffNames: hostile --staged-adjacent backtick payload does not execute", { tags: ["integration"] }, async () => {
   const { root, sha1 } = await makeGitRepo();
   const marker = path.join(tmpdir(), `propagate-pwned-${randomUUID()}`);
   try {
@@ -118,7 +118,7 @@ test("gitDiffNames: hostile --staged-adjacent backtick payload does not execute"
   }
 });
 
-test("check --range: legitimate range still returns the right changed files (behaviour preserved)", async () => {
+test("check --range: legitimate range still returns the right changed files (behaviour preserved)", { tags: ["integration"] }, async () => {
   const { root, sha1, sha2 } = await makeGitRepo();
   try {
     // #333: a repo no workspace covers now fails loudly, so give the fixture one (untracked).
@@ -133,7 +133,7 @@ test("check --range: legitimate range still returns the right changed files (beh
   }
 });
 
-test("gitDiffNames (direct): legitimate array-form git diff resolves the right files", async () => {
+test("gitDiffNames (direct): legitimate array-form git diff resolves the right files", { tags: ["integration"] }, async () => {
   const { root, sha1, sha2 } = await makeGitRepo();
   try {
     const files = gitDiffNames(["diff", "--name-only", `${sha1}..${sha2}`], root);

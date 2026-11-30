@@ -52,7 +52,7 @@ function stateFile(lines) {
 
 // ── the load-bearing case ────────────────────────────────────────────────────
 
-test("an over-cap file that GROWS is blocked — and the gate writes nothing", () => {
+test("an over-cap file that GROWS is blocked — and the gate writes nothing", { tags: ["integration"] }, () => {
   const { dir, git, runGit } = makeRepo();
   try {
     gatedDir(dir);
@@ -73,7 +73,7 @@ test("an over-cap file that GROWS is blocked — and the gate writes nothing", (
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test("an over-cap file that does NOT grow is allowed — the ratchet is passable on day one", () => {
+test("an over-cap file that does NOT grow is allowed — the ratchet is passable on day one", { tags: ["integration"] }, () => {
   const { dir, git, runGit } = makeRepo();
   try {
     gatedDir(dir);
@@ -92,7 +92,7 @@ test("an over-cap file that does NOT grow is allowed — the ratchet is passable
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test("an over-cap file that SHRINKS is allowed, even while still over", () => {
+test("an over-cap file that SHRINKS is allowed, even while still over", { tags: ["integration"] }, () => {
   const { dir, git, runGit } = makeRepo();
   try {
     mkdirSync(path.join(dir, "propagation", "state", "P"), { recursive: true });
@@ -107,7 +107,7 @@ test("an over-cap file that SHRINKS is allowed, even while still over", () => {
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test("a file UNDER cap may grow freely, right up to the cap", () => {
+test("a file UNDER cap may grow freely, right up to the cap", { tags: ["integration"] }, () => {
   const { dir, git, runGit } = makeRepo();
   try {
     mkdirSync(path.join(dir, "propagation", "state", "P"), { recursive: true });
@@ -122,7 +122,7 @@ test("a file UNDER cap may grow freely, right up to the cap", () => {
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test("crossing the cap in one commit IS blocked — otherwise the ratchet never engages", () => {
+test("crossing the cap in one commit IS blocked — otherwise the ratchet never engages", { tags: ["integration"] }, () => {
   const { dir, git, runGit } = makeRepo();
   try {
     gatedDir(dir);
@@ -139,7 +139,7 @@ test("crossing the cap in one commit IS blocked — otherwise the ratchet never 
 
 // ── the three failure modes the plan named ───────────────────────────────────
 
-test("DELETING an over-cap file is allowed — the fix must not be blocked by the thing it fixes", () => {
+test("DELETING an over-cap file is allowed — the fix must not be blocked by the thing it fixes", { tags: ["integration"] }, () => {
   const { dir, git, runGit } = makeRepo();
   try {
     mkdirSync(path.join(dir, "propagation", "state", "P"), { recursive: true });
@@ -154,7 +154,7 @@ test("DELETING an over-cap file is allowed — the fix must not be blocked by th
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test("a RENAME is delete + add, so moving an over-cap file does not read as growth", () => {
+test("a RENAME is delete + add, so moving an over-cap file does not read as growth", { tags: ["integration"] }, () => {
   const { dir, git, runGit } = makeRepo();
   try {
     mkdirSync(path.join(dir, "W"), { recursive: true });
@@ -173,7 +173,7 @@ test("a RENAME is delete + add, so moving an over-cap file does not read as grow
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test("a BINARY file is never coerced to 0 lines and waved through", () => {
+test("a BINARY file is never coerced to 0 lines and waved through", { tags: ["integration"] }, () => {
   const { dir, git, runGit } = makeRepo();
   try {
     // A capped NAME holding NUL bytes. numstat would report `-\t-\tpath`; the
@@ -191,7 +191,7 @@ test("a BINARY file is never coerced to 0 lines and waved through", () => {
 
 // ── statuses that must not read as passes ────────────────────────────────────
 
-test("GOTCHAS.md is SKIPPED with a reason while its cap is unset — never silently gated", () => {
+test("GOTCHAS.md is SKIPPED with a reason while its cap is unset — never silently gated", { tags: ["integration"] }, () => {
   const { dir, git, runGit } = makeRepo();
   try {
     mkdirSync(path.join(dir, "propagation", "state", "P"), { recursive: true });
@@ -210,7 +210,7 @@ test("GOTCHAS.md is SKIPPED with a reason while its cap is unset — never silen
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test("an ordinary source file is skipped QUIETLY — notable:false — but is still returned", () => {
+test("an ordinary source file is skipped QUIETLY — notable:false — but is still returned", { tags: ["integration"] }, () => {
   const { dir, git, runGit } = makeRepo();
   try {
     writeFileSync(path.join(dir, "index.mjs"), "export const a = 1;\n");
@@ -222,7 +222,7 @@ test("an ordinary source file is skipped QUIETLY — notable:false — but is st
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test("a GOTCHAS skip and a STUB skip ARE notable — the two that must never be buried", () => {
+test("a GOTCHAS skip and a STUB skip ARE notable — the two that must never be buried", { tags: ["integration"] }, () => {
   const { dir, git, runGit } = makeRepo();
   try {
     mkdirSync(path.join(dir, "propagation", "state", "P"), { recursive: true });
@@ -240,21 +240,21 @@ test("a GOTCHAS skip and a STUB skip ARE notable — the two that must never be 
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test("a bypass is REPORTED, and inspects nothing rather than pretending to pass", () => {
+test("a bypass is REPORTED, and inspects nothing rather than pretending to pass", { tags: ["integration"] }, () => {
   const g = capsGate({ repoRoot: "/nope", runGit: () => { throw new Error("must not be called"); }, bypass: true });
   assert.equal(g.bypassed, true);
   assert.equal(g.staged, 0);
   assert.equal(g.blocked.length, 0);
 });
 
-test("an unreadable index is SKIPPED with the reason, not treated as an empty commit", () => {
+test("an unreadable index is SKIPPED with the reason, not treated as an empty commit", { tags: ["integration"] }, () => {
   const g = capsGate({ repoRoot: "/nope", runGit: () => { throw new Error("not a git repository"); } });
   assert.equal(g.skipped.length, 1);
   assert.match(g.skipped[0].reason, /could not read staged paths/);
   assert.equal(g.blocked.length, 0);
 });
 
-test("nothing staged is distinguishable from nothing found", () => {
+test("nothing staged is distinguishable from nothing found", { tags: ["integration"] }, () => {
   const { dir, git, runGit } = makeRepo();
   try {
     writeFileSync(path.join(dir, "a.txt"), "x\n");
@@ -285,7 +285,7 @@ function rulesRepo(perFile, count) {
   return { dir, git, runGit: (a) => git(...a) };
 }
 
-test("a report-only kind over cap and GROWING is allowed, and says why", () => {
+test("a report-only kind over cap and GROWING is allowed, and says why", { tags: ["integration"] }, () => {
   const { dir, git, runGit } = makeRepo();
   try {
     mkdirSync(path.join(dir, "propagation", "state", "P"), { recursive: true });
@@ -303,7 +303,7 @@ test("a report-only kind over cap and GROWING is allowed, and says why", () => {
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test("a GATED kind over cap and growing is still blocked — the narrowing did not disarm it", () => {
+test("a GATED kind over cap and growing is still blocked — the narrowing did not disarm it", { tags: ["integration"] }, () => {
   const { dir, git, runGit } = makeRepo();
   try {
     mkdirSync(path.join(dir, "W"), { recursive: true });
@@ -318,13 +318,13 @@ test("a GATED kind over cap and growing is still blocked — the narrowing did n
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test("GATED_KINDS is exactly the auto-loaded set — a change here is a policy change", () => {
+test("GATED_KINDS is exactly the auto-loaded set — a change here is a policy change", { tags: ["integration"] }, () => {
   // Deliberately brittle. Adding a kind to the gate means asserting it is paid
   // for on every session start; this test is where that claim gets made.
   assert.deepEqual([...GATED_KINDS].sort(), ["CLAUDE.md", "MEMORY.md"]);
 });
 
-test("rules/ aggregate: under cap and growing is allowed", () => {
+test("rules/ aggregate: under cap and growing is allowed", { tags: ["integration"] }, () => {
   const { dir, git, runGit } = rulesRepo(100, 10); // 1000 lines
   try {
     writeFileSync(path.join(dir, "rules/r0.md"), stateFile(150));
@@ -336,7 +336,7 @@ test("rules/ aggregate: under cap and growing is allowed", () => {
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test("rules/ aggregate: OVER cap and growing is blocked", () => {
+test("rules/ aggregate: OVER cap and growing is blocked", { tags: ["integration"] }, () => {
   const { dir, git, runGit } = rulesRepo(150, 10); // 1500 > RULES_DIR_CAP
   try {
     writeFileSync(path.join(dir, "rules/r0.md"), stateFile(200));
@@ -348,7 +348,7 @@ test("rules/ aggregate: OVER cap and growing is blocked", () => {
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test("rules/ aggregate: over cap but SHRINKING is allowed — ratchet, not cap", () => {
+test("rules/ aggregate: over cap but SHRINKING is allowed — ratchet, not cap", { tags: ["integration"] }, () => {
   const { dir, git, runGit } = rulesRepo(150, 10);
   try {
     writeFileSync(path.join(dir, "rules/r0.md"), stateFile(50));
@@ -358,7 +358,7 @@ test("rules/ aggregate: over cap but SHRINKING is allowed — ratchet, not cap",
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test("rules/ aggregate is NOT computed when no rule file is staged — it costs nothing", () => {
+test("rules/ aggregate is NOT computed when no rule file is staged — it costs nothing", { tags: ["integration"] }, () => {
   const { dir, git, runGit } = rulesRepo(150, 10); // already over cap
   try {
     writeFileSync(path.join(dir, "other.md"), "x\n");

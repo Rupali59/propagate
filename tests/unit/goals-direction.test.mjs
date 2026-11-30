@@ -48,7 +48,7 @@ const goalsWith = (quote) => `# Goal states\n\nOnly the hub's line is covered:\n
 
 // ── the two normalisations, each proven to be doing work ───────────────────
 
-test("PROVENANCE is stripped — without it the real pair mismatches on the tag alone", () => {
+test("PROVENANCE is stripped — without it the real pair mismatches on the tag alone", { tags: ["unit"] }, () => {
   const tagged = "a claim ⟨inferred from: `some/path.md`⟩";
   assert.equal(normaliseDirection(tagged), "a claim");
   // ...and prove the regex is what does it, so a future edit cannot quietly
@@ -56,13 +56,13 @@ test("PROVENANCE is stripped — without it the real pair mismatches on the tag 
   assert.match(tagged, PROVENANCE_RE);
 });
 
-test("WRAPPING is normalised — a blockquote and a hanging-indent list item compare equal", () => {
+test("WRAPPING is normalised — a blockquote and a hanging-indent list item compare equal", { tags: ["unit"] }, () => {
   const asQuote = "> **This hub** — stay infrastructure for the other eight and nothing more:\n> one propagation standard, one set of registries.";
   const asListItem = "- **This hub** — stay infrastructure for the other eight and nothing more:\n  one propagation standard, one set of registries.";
   assert.equal(quotedDirection(asQuote), directionByLabel(asListItem, "**This hub**"));
 });
 
-test("a quote matching the live direction reports `matches`", () => {
+test("a quote matching the live direction reports `matches`", { tags: ["unit"] }, () => {
   const v = checkDirectionQuote({
     goalsText: goalsWith("> **This hub** — stay infrastructure for the other eight and nothing more:\n> one propagation standard, one set of registries."),
     northStarText: NORTH_STAR,
@@ -72,7 +72,7 @@ test("a quote matching the live direction reports `matches`", () => {
 
 // ── the state that makes the check worth having ────────────────────────────
 
-test("a quote whose direction has been REWRITTEN reports `diverged`", () => {
+test("a quote whose direction has been REWRITTEN reports `diverged`", { tags: ["unit"] }, () => {
   // The whole point: the goal still says one thing, the direction now says
   // another, and nothing else in the tree can see it.
   const v = checkDirectionQuote({
@@ -83,7 +83,7 @@ test("a quote whose direction has been REWRITTEN reports `diverged`", () => {
   assert.match(v.why, /This hub/, "the label must be named — a reader should not have to go find which goal");
 });
 
-test("matching is on the LABEL, not the body — otherwise the check is tautological", () => {
+test("matching is on the LABEL, not the body — otherwise the check is tautological", { tags: ["unit"] }, () => {
   // If the direction were located by matching its full text, it could only ever
   // find a direction that had NOT changed, and `diverged` would be unreachable.
   // This asserts the lookup still succeeds when the body differs.
@@ -92,14 +92,14 @@ test("matching is on the LABEL, not the body — otherwise the check is tautolog
 
 // ── the three-state discipline ─────────────────────────────────────────────
 
-test("a GOALS.md quoting nothing is `unquoted`, never `matches`", () => {
+test("a GOALS.md quoting nothing is `unquoted`, never `matches`", { tags: ["unit"] }, () => {
   const v = checkDirectionQuote({ goalsText: "# Goals\n\nNo quote here.\n", northStarText: NORTH_STAR });
   assert.equal(v.state, "unquoted");
   assert.notEqual(v.state, "matches", "nothing to compare must never read as agreement");
   assert.match(v.why, /not agreement|nothing to compare/);
 });
 
-test("a quote citing a direction that no longer exists is `absent`, not `diverged`", () => {
+test("a quote citing a direction that no longer exists is `absent`, not `diverged`", { tags: ["unit"] }, () => {
   // Deleted and rewritten are different facts. Only one of them means someone
   // changed their mind about the wording.
   const v = checkDirectionQuote({
@@ -110,7 +110,7 @@ test("a quote citing a direction that no longer exists is `absent`, not `diverge
   assert.match(v.why, /gone|no direction labelled/);
 });
 
-test("a quote with no bold label is `unquoted` — it cannot be located, and says so", () => {
+test("a quote with no bold label is `unquoted` — it cannot be located, and says so", { tags: ["unit"] }, () => {
   const v = checkDirectionQuote({
     goalsText: goalsWith("> just some prose with no label at all"),
     northStarText: NORTH_STAR,
@@ -119,7 +119,7 @@ test("a quote with no bold label is `unquoted` — it cannot be located, and say
   assert.match(v.why, /bold label/);
 });
 
-test("empty and missing inputs degrade to `unquoted`, never throw", () => {
+test("empty and missing inputs degrade to `unquoted`, never throw", { tags: ["unit"] }, () => {
   for (const [g, n] of [["", ""], [null, null], [undefined, NORTH_STAR]]) {
     const v = checkDirectionQuote({ goalsText: g, northStarText: n });
     assert.equal(v.state, "unquoted");

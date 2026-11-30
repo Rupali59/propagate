@@ -18,15 +18,15 @@ const mk = (sha, n = 30, excluded = 3) => ({
 });
 const SHA = "1234abcd".padEnd(40, "0");
 
-test("Review Focus 4: drawSample twice on one brief gives identical output", () => {
+test("Review Focus 4: drawSample twice on one brief gives identical output", { tags: ["unit"] }, () => {
   assert.deepEqual(drawSample(mk(SHA)), drawSample(mk(SHA)));
 });
 
-test("changing protocol_sha changes the choice", () => {
+test("changing protocol_sha changes the choice", { tags: ["unit"] }, () => {
   assert.notDeepEqual(drawSample(mk(SHA)), drawSample(mk("deadbeef".padEnd(40, "0"))));
 });
 
-test("the screening sample is every excluded entry plus 20% (rounded up) of the included rows; support is 20% of claims", () => {
+test("the screening sample is every excluded entry plus 20% (rounded up) of the included rows; support is 20% of claims", { tags: ["unit"] }, () => {
   const s = drawSample(mk(SHA));
   const urls = s.screening.map((x) => x.url);
   for (const u of ["p00", "p01", "p02"]) assert.ok(urls.includes(`https://example.com/${u}`), u);
@@ -35,13 +35,13 @@ test("the screening sample is every excluded entry plus 20% (rounded up) of the 
   assert.equal(s.support.length, Math.ceil(12 * 0.2));
 });
 
-test("at least one of each is drawn from a tiny brief", () => {
+test("at least one of each is drawn from a tiny brief", { tags: ["unit"] }, () => {
   const s = drawSample(mk(SHA, 2, 0));
   assert.equal(s.screening.length, 1);
   assert.equal(drawSample(mk(SHA, 1, 1)).screening.length, 1);
 });
 
-test("the sample never carries the agent's decision", () => {
+test("the sample never carries the agent's decision", { tags: ["unit"] }, () => {
   const text = JSON.stringify(drawSample(mk(SHA)));
   assert.ok(!text.includes("decision"), "no decision field");
   assert.ok(!text.includes("excluded") && !text.includes("included"), "no decision value");
@@ -59,7 +59,7 @@ function scored(n, flips) {
   return scoreAgreement(brief, { screening, support: {} });
 }
 
-test("po 0.9, pe 0.5 gives kappa 0.8: reliable", () => {
+test("po 0.9, pe 0.5 gives kappa 0.8: reliable", { tags: ["unit"] }, () => {
   const r = scored(10, [0]);
   assert.ok(Math.abs(r.raw - 0.9) < 1e-9);
   assert.ok(Math.abs(r.kappa - 0.8) < 1e-9);
@@ -67,14 +67,14 @@ test("po 0.9, pe 0.5 gives kappa 0.8: reliable", () => {
   assert.equal(r.verdict, "reliable");
 });
 
-test("po 0.85, pe 0.5 gives kappa 0.7: unreliable", () => {
+test("po 0.85, pe 0.5 gives kappa 0.7: unreliable", { tags: ["unit"] }, () => {
   const r = scored(20, [0, 1, 10]);
   assert.ok(Math.abs(r.raw - 0.85) < 1e-9);
   assert.ok(Math.abs(r.kappa - 0.7) < 1e-9);
   assert.equal(r.verdict, "unreliable");
 });
 
-test("all one class: kappa is null with a reason, never 0, and the verdict is not a pass", () => {
+test("all one class: kappa is null with a reason, never 0, and the verdict is not a pass", { tags: ["unit"] }, () => {
   const brief = { screened: [{ url: "a", decision: "excluded", reason: "r", lane: "L" }, { url: "b", decision: "excluded", reason: "r", lane: "L" }], claims: [] };
   for (const screening of [{ a: "exclude", b: "exclude" }, { a: "exclude", b: "include" }]) {
     const r = scoreAgreement(brief, { screening, support: {} });
@@ -90,7 +90,7 @@ test("all one class: kappa is null with a reason, never 0, and the verdict is no
   assert.match(r.reason, /the second rater/);
 });
 
-test("#377 regression: 27 excluded, 12 included, 34 not_retrieved samples included rows and never a not_retrieved one", () => {
+test("#377 regression: 27 excluded, 12 included, 34 not_retrieved samples included rows and never a not_retrieved one", { tags: ["unit"] }, () => {
   const screened = [
     ...Array.from({ length: 27 }, (_, i) => ({ url: `https://e.example/x${i}`, decision: "excluded", reason: "r", lane: "L" })),
     ...Array.from({ length: 12 }, (_, i) => ({ url: `https://e.example/i${i}`, decision: "included", reason: "", lane: "L" })),
@@ -107,7 +107,7 @@ test("#377 regression: 27 excluded, 12 included, 34 not_retrieved samples includ
   assert.equal(r.n, 2);
 });
 
-test("recordAgreement requires a rater and a kind, and writes both", () => {
+test("recordAgreement requires a rater and a kind, and writes both", { tags: ["unit"] }, () => {
   const dir = tmp();
   const brief = mk(SHA);
   writeFileSync(path.join(dir, "brief.json"), JSON.stringify(brief));
@@ -123,7 +123,7 @@ test("recordAgreement requires a rater and a kind, and writes both", () => {
   assert.equal(rec.date, "2026-11-26");
 });
 
-test("support failures are counted, never a verdict by themselves", () => {
+test("support failures are counted, never a verdict by themselves", { tags: ["unit"] }, () => {
   const brief = { screened: [{ url: "a", decision: "excluded", reason: "r", lane: "L" }, { url: "b", decision: "included", reason: "", lane: "L" }], claims: [{ id: "C1" }, { id: "C2" }] };
   const r = scoreAgreement(brief, { screening: { a: "exclude", b: "include" }, support: { C1: "does-not-support", C2: "supports" } });
   assert.equal(r.support_failures, 1);
@@ -142,7 +142,7 @@ function answers(brief, flip = false) {
   };
 }
 
-test("recordAgreement without apply leaves the directory byte-identical", () => {
+test("recordAgreement without apply leaves the directory byte-identical", { tags: ["unit"] }, () => {
   const dir = tmp();
   const brief = mk(SHA);
   writeFileSync(path.join(dir, "brief.json"), JSON.stringify(brief));
@@ -154,7 +154,7 @@ test("recordAgreement without apply leaves the directory byte-identical", () => 
   assert.equal(existsSync(path.join(dir, "agreement.json")), false);
 });
 
-test("recordAgreement with apply writes agreement.json, stamped with the protocol_sha", () => {
+test("recordAgreement with apply writes agreement.json, stamped with the protocol_sha", { tags: ["unit"] }, () => {
   const dir = tmp();
   const brief = mk(SHA);
   writeFileSync(path.join(dir, "brief.json"), JSON.stringify(brief));
@@ -163,7 +163,7 @@ test("recordAgreement with apply writes agreement.json, stamped with the protoco
   assert.equal(JSON.parse(readFileSync(r.wrote[0], "utf8")).protocol_sha, SHA);
 });
 
-test("recordAgreement refuses an incomplete, foreign or malformed answer and writes nothing", () => {
+test("recordAgreement refuses an incomplete, foreign or malformed answer and writes nothing", { tags: ["unit"] }, () => {
   const dir = tmp();
   const brief = mk(SHA);
   writeFileSync(path.join(dir, "brief.json"), JSON.stringify(brief));

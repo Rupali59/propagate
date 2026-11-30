@@ -31,7 +31,7 @@ const render = (trackerCache) => {
 };
 const line = (rendered) => rendered.split("\n").find((l) => l.includes("[DELEGATED]")) ?? "";
 
-test("a delegated register with a read tracker says how many are open on GitHub, as of a date -- and is not EMPTY", () => {
+test("a delegated register with a read tracker says how many are open on GitHub, as of a date -- and is not EMPTY", { tags: ["unit"] }, () => {
   const issues = [1, 2].map((n) => ({ number: n, title: "t" + n, url: `https://github.com/o/r/issues/${n}`, labels: [] }));
   const { rendered, backlogResult } = render(cacheWith({ status: "counted", issues, fetchedAt: "2026-10-19T10:00:00.000Z" }));
   assert.match(line(rendered), /delegated → 2 open on GitHub \(as of 2026-10-19\)/);
@@ -39,7 +39,7 @@ test("a delegated register with a read tracker says how many are open on GitHub,
   assert.equal(backlogResult.ranked.filter((i) => i.kind === "github").length, 2);
 });
 
-test("a tracker never read renders `not fetched … this is not 0`; an unreadable one says so, and a stale one names its last read", () => {
+test("a tracker never read renders `not fetched … this is not 0`; an unreadable one says so, and a stale one names its last read", { tags: ["unit"] }, () => {
   const cold = render(cacheWith(null)).rendered;
   assert.match(line(cold), /not fetched yet \(run propagate backlog\); this is not 0/);
   assert.doesNotMatch(line(cold), /0 open/);
@@ -51,7 +51,7 @@ test("a tracker never read renders `not fetched … this is not 0`; an unreadabl
   assert.match(line(stale), /the last read, 1 open \(as of 2026-10-18\), is stale/);
 });
 
-test("the coverage invariant still holds with GitHub rows in `ranked`: every row counted once", () => {
+test("the coverage invariant still holds with GitHub rows in `ranked`: every row counted once", { tags: ["unit"] }, () => {
   const issues = [1, 2, 3].map((n) => ({ number: n, title: "t" + n, url: "u", labels: [] }));
   const backlogResult = backlog({ searchRoots: [ROOT], trackerCache: cacheWith({ status: "counted", issues, fetchedAt: "2026-10-19T10:00:00.000Z" }) });
   const result = rollup({ searchRoots: [ROOT], backlogResult, inventoryResult: EMPTY_INVENTORY });

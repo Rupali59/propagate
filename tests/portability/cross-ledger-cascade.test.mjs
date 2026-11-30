@@ -43,7 +43,7 @@ function runCli(argv, env) {
   return spawnSync(process.execPath, [CLI_PATH, ...argv], { encoding: "utf8", env: { ...process.env, ...env } });
 }
 
-test("CROSS_LEDGER_JSONL resolves to the ROOT path when no propagation/ file exists (the inert default)", async (t) => {
+test("CROSS_LEDGER_JSONL resolves to the ROOT path when no propagation/ file exists (the inert default)", { tags: ["integration"] }, async (t) => {
   const searchRoot = await mkdtemp(path.join(tmpdir(), "cross-cascade-root-"));
   const stateDir = await mkdtemp(path.join(tmpdir(), "cross-cascade-state-"));
   t.after(() => Promise.all([
@@ -57,7 +57,7 @@ test("CROSS_LEDGER_JSONL resolves to the ROOT path when no propagation/ file exi
   assert.equal(paths.CROSS_LEDGER_MD, path.join(searchRoot, "PROPAGATION_CROSS_LEDGER.md"));
 });
 
-test("CROSS_LEDGER_JSONL resolves to propagation/ when a real ledger file already exists there", async (t) => {
+test("CROSS_LEDGER_JSONL resolves to propagation/ when a real ledger file already exists there", { tags: ["integration"] }, async (t) => {
   const searchRoot = await mkdtemp(path.join(tmpdir(), "cross-cascade-moved-"));
   const stateDir = await mkdtemp(path.join(tmpdir(), "cross-cascade-state-"));
   t.after(() => Promise.all([
@@ -75,7 +75,7 @@ test("CROSS_LEDGER_JSONL resolves to propagation/ when a real ledger file alread
   assert.equal(paths.CROSS_LEDGER_MD, path.join(propagationDir, "PROPAGATION_CROSS_LEDGER.md"));
 });
 
-test("a bare empty propagation/ directory (no ledger file inside) does NOT redirect CROSS_LEDGER_JSONL away from the root path", async (t) => {
+test("a bare empty propagation/ directory (no ledger file inside) does NOT redirect CROSS_LEDGER_JSONL away from the root path", { tags: ["integration"] }, async (t) => {
   const searchRoot = await mkdtemp(path.join(tmpdir(), "cross-cascade-bare-"));
   const stateDir = await mkdtemp(path.join(tmpdir(), "cross-cascade-state-"));
   t.after(() => Promise.all([
@@ -94,7 +94,7 @@ test("a bare empty propagation/ directory (no ledger file inside) does NOT redir
   );
 });
 
-test("END TO END: status --cross reports real rows at the root path, not '0 open' (the exact regression that was caught)", async (t) => {
+test("END TO END: status --cross reports real rows at the root path, not '0 open' (the exact regression that was caught)", { tags: ["integration"] }, async (t) => {
   const searchRoot = await mkdtemp(path.join(tmpdir(), "cross-cascade-e2e-"));
   const stateDir = await mkdtemp(path.join(tmpdir(), "cross-cascade-e2e-state-"));
   t.after(() => Promise.all([

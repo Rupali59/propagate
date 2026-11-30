@@ -43,7 +43,7 @@ const forEdge = (stateDir, id) => events(stateDir).filter((e) => e.edge_id === i
 
 /* ── N69: the justification reaches the row ──────────────────────────────── */
 
-test("N69: --note lands in the event's `reason` — the flag that was silently eaten", async (t) => {
+test("N69: --note lands in the event's `reason` — the flag that was silently eaten", { tags: ["integration"] }, async (t) => {
   const { env, searchRoot, stateDir, edgeAB } = await makeChain();
   t.after(() => cleanup(searchRoot, stateDir));
 
@@ -60,7 +60,7 @@ test("N69: --note lands in the event's `reason` — the flag that was silently e
     "the note did not reach the event — this is exactly N69, and stdout would have said it worked");
 });
 
-test("N69: --reason and --note are the SAME field, not two", async (t) => {
+test("N69: --reason and --note are the SAME field, not two", { tags: ["integration"] }, async (t) => {
   const { env, searchRoot, stateDir, edgeAB } = await makeChain();
   t.after(() => cleanup(searchRoot, stateDir));
 
@@ -73,7 +73,7 @@ test("N69: --reason and --note are the SAME field, not two", async (t) => {
   assert.equal(w[0].reason, "same", "identical text in both flags is not a conflict");
 });
 
-test("N69: --reason and --note with DIFFERENT text is refused, and writes nothing", async (t) => {
+test("N69: --reason and --note with DIFFERENT text is refused, and writes nothing", { tags: ["integration"] }, async (t) => {
   // Silently preferring one is the same class of defect as silently dropping
   // it: the user's other sentence goes nowhere and nothing says so.
   const { env, searchRoot, stateDir, edgeAB } = await makeChain();
@@ -91,7 +91,7 @@ test("N69: --reason and --note with DIFFERENT text is refused, and writes nothin
 
 /* ── N69: an unknown flag stops the command ─────────────────────────────── */
 
-test("N69: an unknown flag exits non-zero and writes NOTHING", async (t) => {
+test("N69: an unknown flag exits non-zero and writes NOTHING", { tags: ["integration"] }, async (t) => {
   const { env, searchRoot, stateDir, edgeAB } = await makeChain();
   t.after(() => cleanup(searchRoot, stateDir));
 
@@ -107,7 +107,7 @@ test("N69: an unknown flag exits non-zero and writes NOTHING", async (t) => {
     "a command refused for a bad flag must not have written an event first");
 });
 
-test("N69: the refusal happens BEFORE the work, not after it", async (t) => {
+test("N69: the refusal happens BEFORE the work, not after it", { tags: ["integration"] }, async (t) => {
   // The ordering matters: rejecting after the write would leave the very row
   // this issue is about, plus an error message.
   const { env, searchRoot, stateDir, edgeAB } = await makeChain();
@@ -124,7 +124,7 @@ test("N69: the refusal happens BEFORE the work, not after it", async (t) => {
 
 /* ── N70: the override leaves a trace ───────────────────────────────────── */
 
-test("N70: --out-of-order is recorded on the event, with the upstreams it bypassed", async (t) => {
+test("N70: --out-of-order is recorded on the event, with the upstreams it bypassed", { tags: ["integration"] }, async (t) => {
   const { env, searchRoot, stateDir, edgeAB, edgeBC } = await makeChain();
   t.after(() => cleanup(searchRoot, stateDir));
 
@@ -148,7 +148,7 @@ test("N70: --out-of-order is recorded on the event, with the upstreams it bypass
     "'it was forced past this', and only the second survives once that upstream resolves");
 });
 
-test("N70: an ORDINARY verification carries no override field — the negative control", async (t) => {
+test("N70: an ORDINARY verification carries no override field — the negative control", { tags: ["integration"] }, async (t) => {
   // Without this, `out_of_order: true` on every row would pass the test above
   // while destroying the distinction it exists to make.
   const { env, searchRoot, stateDir, edgeAB } = await makeChain();
@@ -169,7 +169,7 @@ test("N70: an ORDINARY verification carries no override field — the negative c
 
 /* ── N70: and it reaches the surface ────────────────────────────────────── */
 
-test("N70: the forced count distinguishes a forced CLEAN from an ordinary one", async () => {
+test("N70: the forced count distinguishes a forced CLEAN from an ordinary one", { tags: ["integration"] }, async () => {
   // Asserted against `coverageFrom` rather than `status` stdout, and the reason
   // is a check that passed for the wrong reason first: the CLI fixture has no
   // ledger file, so `status` prints "(no ledger file yet)" and never reaches

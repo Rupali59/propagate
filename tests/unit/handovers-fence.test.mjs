@@ -34,7 +34,7 @@ function withFile(body, fn) {
   }
 }
 
-test("a dated heading INSIDE a fence is not a section — the N51 shape exactly", () => {
+test("a dated heading INSIDE a fence is not a section — the N51 shape exactly", { tags: ["unit"] }, () => {
   const body = [
     "# Handovers", "",
     "## 2026-08-01 · a real section", "",
@@ -55,7 +55,7 @@ test("a dated heading INSIDE a fence is not a section — the N51 shape exactly"
   });
 });
 
-test("a `**Resolved:**` inside a fence cannot close the section containing it", () => {
+test("a `**Resolved:**` inside a fence cannot close the section containing it", { tags: ["unit"] }, () => {
   // The dangerous direction. Without fence tracking this section reads closed,
   // and closed is the only state that makes work vanish.
   const body = [
@@ -72,7 +72,7 @@ test("a `**Resolved:**` inside a fence cannot close the section containing it", 
   });
 });
 
-test("tildes fence too, and an unclosed fence does not swallow the rest of the file", () => {
+test("tildes fence too, and an unclosed fence does not swallow the rest of the file", { tags: ["unit"] }, () => {
   const body = [
     "# Handovers", "",
     "~~~", "## 2026-08-05 · fenced with tildes", "~~~", "",
@@ -85,7 +85,7 @@ test("tildes fence too, and an unclosed fence does not swallow the rest of the f
   });
 });
 
-test("a REAL marker directly under a heading still works — the fix must not break the happy path", () => {
+test("a REAL marker directly under a heading still works — the fix must not break the happy path", { tags: ["unit"] }, () => {
   const body = [
     "# Handovers", "",
     "## 2026-08-01 · done thing", "",
@@ -99,7 +99,7 @@ test("a REAL marker directly under a heading still works — the fix must not br
   });
 });
 
-test("a fence between heading and marker CONSUMES the window, so the marker is out of range", () => {
+test("a fence between heading and marker CONSUMES the window, so the marker is out of range", { tags: ["unit"] }, () => {
   // Deliberate. A section-level marker belongs directly under its heading,
   // before any illustration. Not consuming fenced lines would widen
   // MARKER_WINDOW by an arbitrary amount and re-open the false-close door.

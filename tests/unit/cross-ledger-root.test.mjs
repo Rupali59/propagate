@@ -45,20 +45,20 @@ const SKILL_DIR = fileURLToPath(new URL("../../", import.meta.url));
 const HUB = "/tmp/hub";
 const NESTED = "/tmp/hub/Rupali/Experiments";
 
-test("the cross-ledger goes to the declared HUB, not to whichever search root sorts first", () => {
+test("the cross-ledger goes to the declared HUB, not to whichever search root sorts first", { tags: ["integration"] }, () => {
   const got = crossLedgerRoot({ hubRoot: HUB, roots: [NESTED, HUB] });
   assert.equal(got, HUB);
   assert.ok(!String(got).startsWith(NESTED), `resolved inside a nested search root: ${got}`);
 });
 
-test("search-root ORDER cannot move the cross-ledger", () => {
+test("search-root ORDER cannot move the cross-ledger", { tags: ["integration"] }, () => {
   // The bug was entirely an ordering accident, so ordering is the axis to pin.
   const a = crossLedgerRoot({ hubRoot: HUB, roots: [NESTED, HUB] });
   const b = crossLedgerRoot({ hubRoot: HUB, roots: [HUB, NESTED] });
   assert.equal(a, b, "the same tree must resolve identically whatever the walk order");
 });
 
-test("no hub falls back to roots[0] — the pre-hubRoot install, and my first version broke it", () => {
+test("no hub falls back to roots[0] — the pre-hubRoot install, and my first version broke it", { tags: ["integration"] }, () => {
   // THIS ASSERTION WAS BACKWARDS AT FIRST. I asserted null here, which nulled the
   // cross-ledger on every install that declares searchRoots and no hubRoot — G24 says
   // that is every install predating the key — and it reddened EIGHT tests in
@@ -69,7 +69,7 @@ test("no hub falls back to roots[0] — the pre-hubRoot install, and my first ve
   assert.equal(crossLedgerRoot({ hubRoot: null, roots: [NESTED, HUB] }), NESTED, "first root, as before");
 });
 
-test("G24's sentinel survives: NEITHER a hub nor any root resolves to null", () => {
+test("G24's sentinel survives: NEITHER a hub nor any root resolves to null", { tags: ["integration"] }, () => {
   // Null is the loud refusal — readLedgerWithStats is the single choke point that
   // absorbs it. A plausible wrong path would find nothing and report healthy, which
   // is the failure this tool exists to catch.
@@ -77,7 +77,7 @@ test("G24's sentinel survives: NEITHER a hub nor any root resolves to null", () 
   assert.equal(crossLedgerRoot({ hubRoot: null }), null, "roots is optional");
 });
 
-test("THE WIRING, on a fixture whose searchRoots[0] is NOT the hub", async () => {
+test("THE WIRING, on a fixture whose searchRoots[0] is NOT the hub", { tags: ["integration"] }, async () => {
   // The pure tests above pass against a function; the defect was in the WIRING, so
   // this asserts the constant that production actually reads.
   //
@@ -132,7 +132,7 @@ test("THE WIRING, on a fixture whose searchRoots[0] is NOT the hub", async () =>
   }
 });
 
-test("the LEGACY (un-relocated) layout also stays under the hub", async () => {
+test("the LEGACY (un-relocated) layout also stays under the hub", { tags: ["integration"] }, async () => {
   // With no `propagation/PROPAGATION_CROSS_LEDGER.jsonl` on disk, config falls back
   // to the hub-root filename. That fallback had the same SEARCH_ROOTS[0] bug, so it
   // needs its own case — fixing only the relocated branch would leave every install

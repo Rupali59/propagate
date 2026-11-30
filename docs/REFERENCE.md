@@ -1961,6 +1961,14 @@ Lists the registry: one line per entry (`live` or `expired`, `heavy` or `light`,
 
 Not in this repo: the APFS clone of `node_modules` at lane creation is the hub's `scripts/worktree-new.sh` (#463 item 3). Tests: `tests/unit/lane-guards.test.mjs`.
 
+## Test kinds (propagate#473)
+
+Every `tests/**/*.test.mjs` declares its kind with a `node:test` tag, through the `tags` option on each top-level `test`: `test("name", { tags: ["unit"] }, () => { ... })`. The vocabulary is `tests/kinds.json` (the only file the check reads): unit, component, integration, load, config, setup, contract, golden, slow, each with a one-line definition and an `allowlist` of deliberate exceptions, each entry with a reason.
+
+`tests/unit/test-kinds.test.mjs` derives the files by glob with a floor of 300 (below it the scan reads as blind, not clean) and fails on a file with no tag, a tag not in `kinds.json`, or `unit` on a file whose code spawns a subprocess or builds a git repo. `scripts/propose-test-kinds.mjs` prints a proposed kind per file as JSON from the same signals (`scripts/test-kinds-signals.mjs` is the one shared module), so the proposer and the check cannot disagree.
+
+**Selecting by tag needs Node 26.2 or later** (experimental, stability 1.0): `node --test --experimental-test-tag-filter=integration <files>`; the filter is a boolean expression (`unit or component`, `not slow`). On Node below 26.2 (the engines floor is 22.13) tagged files run normally and the tags are ignored; only the filter flag fails, with `bad option`. Gate selection by tag is not wired yet.
+
 ## `hooks/public-text-guard.mjs`: leak guard for text posted to a public repo (propagate#481)
 
 PreToolUse on Bash, narrowed to commands that mention `gh`. Covers `gh issue create|comment|edit|close --comment` and `gh pr create|comment|edit`.

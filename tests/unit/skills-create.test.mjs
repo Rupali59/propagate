@@ -36,7 +36,7 @@ function fixture() {
 
 const noSkills = { skills: [], orphanUsageKeys: [] };
 
-test("takenNames covers live skills, marketplace tiers, and HISTORICAL usage keys", () => {
+test("takenNames covers live skills, marketplace tiers, and HISTORICAL usage keys", { tags: ["unit"] }, () => {
   // The usage counter is never pruned, so a deleted skill's name is still
   // dangerous: reusing it would silently inherit its usage count and corrupt
   // the promotion decision for the new skill.
@@ -49,7 +49,7 @@ test("takenNames covers live skills, marketplace tiers, and HISTORICAL usage key
   assert.ok(taken.has("ghost"), "namespaced usage key must be reduced to its bare name");
 });
 
-test("creation refuses on name collision", async () => {
+test("creation refuses on name collision", { tags: ["unit"] }, async () => {
   const f = fixture();
   try {
     const r = await creationAllowed({
@@ -61,7 +61,7 @@ test("creation refuses on name collision", async () => {
   } finally { rmSync(f.root, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }); }
 });
 
-test("creation refuses malformed names", async () => {
+test("creation refuses malformed names", { tags: ["unit"] }, async () => {
   const f = fixture();
   try {
     for (const bad of ["", "X", "Has Spaces", "UPPER", "-leading", "a".repeat(60), "9starts-with-digit"]) {
@@ -73,7 +73,7 @@ test("creation refuses malformed names", async () => {
   } finally { rmSync(f.root, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }); }
 });
 
-test("the kill switch blocks creation before anything else is evaluated", async () => {
+test("the kill switch blocks creation before anything else is evaluated", { tags: ["unit"] }, async () => {
   const f = fixture();
   try {
     writeFileSync(f.disarmFile, "");
@@ -83,7 +83,7 @@ test("the kill switch blocks creation before anything else is evaluated", async 
   } finally { rmSync(f.root, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }); }
 });
 
-test("quarantine has a hard ceiling", async () => {
+test("quarantine has a hard ceiling", { tags: ["unit"] }, async () => {
   const f = fixture();
   try {
     for (let i = 0; i < MAX_QUARANTINED; i++) mkdirSync(path.join(f.quarantineDir, `filler-${i}`));
@@ -93,7 +93,7 @@ test("quarantine has a hard ceiling", async () => {
   } finally { rmSync(f.root, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }); }
 });
 
-test("the daily rate limit counts only today's `created` events", async () => {
+test("the daily rate limit counts only today's `created` events", { tags: ["unit"] }, async () => {
   const f = fixture();
   try {
     const today = new Date().toISOString().slice(0, 10);
@@ -109,7 +109,7 @@ test("the daily rate limit counts only today's `created` events", async () => {
   } finally { rmSync(f.root, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }); }
 });
 
-test("createdToday survives a corrupt log rather than under-counting", async () => {
+test("createdToday survives a corrupt log rather than under-counting", { tags: ["unit"] }, async () => {
   // Under-counting would silently defeat the rate limit, so a parse failure
   // must not read as "nothing created today".
   const f = fixture();
@@ -122,7 +122,7 @@ test("createdToday survives a corrupt log rather than under-counting", async () 
   } finally { rmSync(f.root, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }); }
 });
 
-test("landInQuarantine writes the skill and logs a created event with evidence", async () => {
+test("landInQuarantine writes the skill and logs a created event with evidence", { tags: ["unit"] }, async () => {
   const f = fixture();
   try {
     const md = `---\nname: demo-skill\ndescription: demo\n---\n\nbody`;

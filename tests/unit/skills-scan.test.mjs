@@ -51,7 +51,7 @@ function writeSkill(dir, name, frontmatterName) {
   );
 }
 
-test("classifies the three installers by symlink shape", () => {
+test("classifies the three installers by symlink shape", { tags: ["unit"] }, () => {
   const f = fixture();
   try {
     // 1. npx skills: the DIRECTORY is a symlink.
@@ -77,7 +77,7 @@ test("classifies the three installers by symlink shape", () => {
   }
 });
 
-test("a directory with no SKILL.md is not a skill", () => {
+test("a directory with no SKILL.md is not a skill", { tags: ["unit"] }, () => {
   const f = fixture();
   try {
     mkdirSync(path.join(f.skills, "not-a-skill"));
@@ -89,7 +89,7 @@ test("a directory with no SKILL.md is not a skill", () => {
   }
 });
 
-test("id is the directory name; a frontmatter mismatch is reported, not corrected", () => {
+test("id is the directory name; a frontmatter mismatch is reported, not corrected", { tags: ["unit"] }, () => {
   // This is the real gstack shape: dir gstack-health, frontmatter `name: health`.
   // Claude Code resolves by directory, so id must follow the directory.
   const f = fixture();
@@ -104,7 +104,7 @@ test("id is the directory name; a frontmatter mismatch is reported, not correcte
   }
 });
 
-test("a dangling SKILL.md symlink is flagged rather than dropped", () => {
+test("a dangling SKILL.md symlink is flagged rather than dropped", { tags: ["unit"] }, () => {
   const f = fixture();
   try {
     mkdirSync(path.join(f.skills, "gstack-checkpoint"));
@@ -121,7 +121,7 @@ test("a dangling SKILL.md symlink is flagged rather than dropped", () => {
   }
 });
 
-test("usage joins by directory name; absent key means never invoked", () => {
+test("usage joins by directory name; absent key means never invoked", { tags: ["unit"] }, () => {
   const f = fixture();
   try {
     writeSkill(path.join(f.skills, "used"), "used");
@@ -141,7 +141,7 @@ test("usage joins by directory name; absent key means never invoked", () => {
   }
 });
 
-test("usage keys with no directory are reported as orphans, not silently dropped", () => {
+test("usage keys with no directory are reported as orphans, not silently dropped", { tags: ["unit"] }, () => {
   // The counter is never pruned on delete. Surfacing these is what makes
   // "absent key == never invoked" a safe inference rather than a guess.
   const f = fixture();
@@ -162,7 +162,7 @@ test("usage keys with no directory are reported as orphans, not silently dropped
   }
 });
 
-test("provenance attaches from the lock; handmade skills stay null, never guessed", () => {
+test("provenance attaches from the lock; handmade skills stay null, never guessed", { tags: ["unit"] }, () => {
   const f = fixture();
   try {
     writeSkill(path.join(f.agents, "azure-thing"), "azure-thing");
@@ -182,7 +182,7 @@ test("provenance attaches from the lock; handmade skills stay null, never guesse
   }
 });
 
-test("malformed inputs degrade to empty rather than throwing", () => {
+test("malformed inputs degrade to empty rather than throwing", { tags: ["unit"] }, () => {
   // Both readers run inside the launchd digest, where a throw is a silent outage.
   const f = fixture();
   try {
@@ -197,7 +197,7 @@ test("malformed inputs degrade to empty rather than throwing", () => {
   }
 });
 
-test("readFrontmatterName tolerates quotes and missing frontmatter", () => {
+test("readFrontmatterName tolerates quotes and missing frontmatter", { tags: ["unit"] }, () => {
   const f = fixture();
   try {
     const a = path.join(f.root, "a.md");
@@ -214,7 +214,7 @@ test("readFrontmatterName tolerates quotes and missing frontmatter", () => {
   }
 });
 
-test("neverInvoked is the AND of both probes, not either alone", () => {
+test("neverInvoked is the AND of both probes, not either alone", { tags: ["unit"] }, () => {
   // The reaper deletes on this flag, so a skill visible to EITHER probe must
   // survive. skillUsage is a file we do not control; transcripts only cover the
   // era since the Skill tool existed. Neither is trustworthy alone.
@@ -249,7 +249,7 @@ test("neverInvoked is the AND of both probes, not either alone", () => {
   }
 });
 
-test("probeTranscripts attributes matches to skills and sessions", () => {
+test("probeTranscripts attributes matches to skills and sessions", { tags: ["unit"] }, () => {
   const f = fixture();
   try {
     const proj = path.join(f.root, "projects", "-Users-x-repo");
@@ -279,7 +279,7 @@ test("probeTranscripts attributes matches to skills and sessions", () => {
   }
 });
 
-test("probeTranscripts returns empty-but-scanned when there are no matches", () => {
+test("probeTranscripts returns empty-but-scanned when there are no matches", { tags: ["unit"] }, () => {
   // Both searchers exit 1 on "no matches". That is a real empty result and must
   // not be reported as a failed scan, or the digest would say "probe
   // unavailable" on a genuinely quiet tree.
@@ -296,13 +296,13 @@ test("probeTranscripts returns empty-but-scanned when there are no matches", () 
   }
 });
 
-test("probeTranscripts reports scanned:false when the tree is missing", () => {
+test("probeTranscripts reports scanned:false when the tree is missing", { tags: ["unit"] }, () => {
   const r = probeTranscripts({ projectsDir: "/nonexistent-transcripts-xyz" });
   assert.equal(r.scanned, false);
   assert.deepEqual(r.byName, {});
 });
 
-test("summarize counts installers, never-invoked and orphans", () => {
+test("summarize counts installers, never-invoked and orphans", { tags: ["unit"] }, () => {
   const f = fixture();
   try {
     writeSkill(path.join(f.skills, "a"), "a");
@@ -381,7 +381,7 @@ function scanCompleteness(f, extra = {}) {
   return Object.fromEntries(scan.skills.map((s) => [s.id, s.completeness]));
 }
 
-test("completeness: a fully-shipped, fully-enabled, reachable skill is all-true", () => {
+test("completeness: a fully-shipped, fully-enabled, reachable skill is all-true", { tags: ["unit"] }, () => {
   const f = completenessFixture();
   try {
     mkdirSync(path.join(f.skills, "good"), { recursive: true });
@@ -412,7 +412,7 @@ test("completeness: a fully-shipped, fully-enabled, reachable skill is all-true"
   }
 });
 
-test("completeness: no frontmatter at all fails structural predicates, never throws", () => {
+test("completeness: no frontmatter at all fails structural predicates, never throws", { tags: ["unit"] }, () => {
   const f = completenessFixture();
   try {
     mkdirSync(path.join(f.skills, "no-frontmatter"), { recursive: true });
@@ -432,7 +432,7 @@ test("completeness: no frontmatter at all fails structural predicates, never thr
   }
 });
 
-test("completeness: description stating WHAT, not WHEN, fails descriptionStatesWhen", () => {
+test("completeness: description stating WHAT, not WHEN, fails descriptionStatesWhen", { tags: ["unit"] }, () => {
   const f = completenessFixture();
   try {
     mkdirSync(path.join(f.skills, "bad-desc"), { recursive: true });
@@ -448,7 +448,7 @@ test("completeness: description stating WHAT, not WHEN, fails descriptionStatesW
   }
 });
 
-test("completeness: a YAML block-scalar description is still read, not literal '|'", () => {
+test("completeness: a YAML block-scalar description is still read, not literal '|'", { tags: ["unit"] }, () => {
   // gstack-design-layer's real shape: `description: |` then indented lines.
   // A single-line regex reads the value as the literal string "|" and would
   // report descriptionStatesWhen:false for every skill written this way.
@@ -481,7 +481,7 @@ test("completeness: a YAML block-scalar description is still read, not literal '
   }
 });
 
-test("completeness: a frontmatter name that disagrees with the directory is reported false, not corrected", () => {
+test("completeness: a frontmatter name that disagrees with the directory is reported false, not corrected", { tags: ["unit"] }, () => {
   const f = completenessFixture();
   try {
     // Real shape: dir gstack-health, frontmatter name: health.
@@ -493,7 +493,7 @@ test("completeness: a frontmatter name that disagrees with the directory is repo
   }
 });
 
-test("completeness: shipped via marketplace.json plugins[] (Tier A), not just a vendored dir (Tier B)", () => {
+test("completeness: shipped via marketplace.json plugins[] (Tier A), not just a vendored dir (Tier B)", { tags: ["unit"] }, () => {
   const f = completenessFixture();
   try {
     writeSkill(path.join(f.skills, "url-plugin"), "url-plugin");
@@ -505,7 +505,7 @@ test("completeness: shipped via marketplace.json plugins[] (Tier A), not just a 
   }
 });
 
-test("completeness: shipped but disabled reads false, never n/a", () => {
+test("completeness: shipped but disabled reads false, never n/a", { tags: ["unit"] }, () => {
   const f = completenessFixture();
   try {
     mkdirSync(path.join(f.skills, "quarantined"), { recursive: true });
@@ -522,7 +522,7 @@ test("completeness: shipped but disabled reads false, never n/a", () => {
   }
 });
 
-test("completeness: a .propagates.yml outside every search root is reported unreachable, never n/a", () => {
+test("completeness: a .propagates.yml outside every search root is reported unreachable, never n/a", { tags: ["unit"] }, () => {
   const f = completenessFixture();
   try {
     mkdirSync(path.join(f.skills, "orphan-sidecar"), { recursive: true });
@@ -540,7 +540,7 @@ test("completeness: a .propagates.yml outside every search root is reported unre
   }
 });
 
-test("completeness: MUTATION -- moving the sidecar out of reach flips sidecarReachable true -> false, and back", () => {
+test("completeness: MUTATION -- moving the sidecar out of reach flips sidecarReachable true -> false, and back", { tags: ["unit"] }, () => {
   // rule:safety-flag-needs-a-test / rule:discernment-checks §1: a predicate
   // never observed to change is not a verified predicate.
   const f = completenessFixture();
@@ -566,7 +566,7 @@ test("completeness: MUTATION -- moving the sidecar out of reach flips sidecarRea
   }
 });
 
-test("completeness: testsGreen is n/a without a tests/ dir, not-run with one but no --with-tests, and a real result when opted in", () => {
+test("completeness: testsGreen is n/a without a tests/ dir, not-run with one but no --with-tests, and a real result when opted in", { tags: ["unit"] }, () => {
   const f = completenessFixture();
   try {
     mkdirSync(path.join(f.skills, "no-tests-dir"), { recursive: true });
@@ -591,7 +591,7 @@ test("completeness: testsGreen is n/a without a tests/ dir, not-run with one but
   }
 });
 
-test("completeness: testsGreen reports no-test-script rather than crashing when package.json has none", () => {
+test("completeness: testsGreen reports no-test-script rather than crashing when package.json has none", { tags: ["unit"] }, () => {
   const f = completenessFixture();
   try {
     mkdirSync(path.join(f.skills, "no-script"), { recursive: true });
@@ -604,7 +604,7 @@ test("completeness: testsGreen reports no-test-script rather than crashing when 
   }
 });
 
-test("existing fields are untouched by adding completeness -- id/dangling/nameMismatch etc. keep their exact shape", () => {
+test("existing fields are untouched by adding completeness -- id/dangling/nameMismatch etc. keep their exact shape", { tags: ["unit"] }, () => {
   const f = completenessFixture();
   try {
     writeSkill(path.join(f.skills, "unchanged"), "unchanged");

@@ -100,7 +100,7 @@ const run = async (args, f = fetcher(), laneRows = []) => {
 
 // ── counts ──────────────────────────────────────────────────────────────────
 
-test("planned, done and carry-over are counted from the fixture, per board and in total", async () => {
+test("planned, done and carry-over are counted from the fixture, per board and in total", { tags: ["component"] }, async () => {
   const f = fetcher();
   const r = await buildSprintReview({ now: NOW, fetcher: f, laneRows: [] });
   assert.equal(r.exit, 0);
@@ -113,13 +113,13 @@ test("planned, done and carry-over are counted from the fixture, per board and i
   assert.equal(r.graphqlCalls, 2);
 });
 
-test("an item whose own Sprint value is another iteration is dropped even if the server returned it", async () => {
+test("an item whose own Sprint value is another iteration is dropped even if the server returned it", { tags: ["component"] }, async () => {
   const store = { 7: [...BOARD7(), item(7, 99, { status: "Ready", sprint: "Sprint 2" })], 18: BOARD18() };
   const r = await buildSprintReview({ now: NOW, fetcher: fetcher({ store }), laneRows: [] });
   assert.equal(r.boards.find((b) => b.number === 7).planned, 6);
 });
 
-test("done requires Finished inside the window: a Done item finished after the end is not done", () => {
+test("done requires Finished inside the window: a Done item finished after the end is not done", { tags: ["component"] }, () => {
   const c = classify(
     [item(7, 1, { status: "Done", finished: "2026-11-09" }), item(7, 2, { status: "Done", finished: "2026-11-04" })].map((n) => ({
       number: n.content.number,
@@ -132,7 +132,7 @@ test("done requires Finished inside the window: a Done item finished after the e
   assert.equal(c.unverified.length, 2);
 });
 
-test("boards that disagree on the iteration dates are reported, per board", async () => {
+test("boards that disagree on the iteration dates are reported, per board", { tags: ["component"] }, async () => {
   const r = await buildSprintReview({ now: NOW, fetcher: fetcher(), laneRows: [] });
   const note = r.notes.find((n) => n.includes("disagree"));
   assert.ok(note, "a disagreement note");
@@ -141,7 +141,7 @@ test("boards that disagree on the iteration dates are reported, per board", asyn
   assert.ok(r.notes.some((n) => n.startsWith("added mid-sprint: not derivable")));
 });
 
-test("missing cost fields are counted", async () => {
+test("missing cost fields are counted", { tags: ["component"] }, async () => {
   const r = await buildSprintReview({ now: NOW, fetcher: fetcher(), laneRows: [] });
   // Status-Done planned: board7 #1 #2 #3 #4, board18 #20 = 5; Finished missing: #4 only
   assert.equal(r.missing.statusDone, 5);
@@ -152,7 +152,7 @@ test("missing cost fields are counted", async () => {
   assert.equal(r.missing.minutes, 1);
 });
 
-test("the Size gain counts this sprint's Done items with Size and Tokens, by Size, against the floor of 5", async () => {
+test("the Size gain counts this sprint's Done items with Size and Tokens, by Size, against the floor of 5", { tags: ["component"] }, async () => {
   const r = await buildSprintReview({ now: NOW, fetcher: fetcher(), laneRows: [] });
   assert.equal(r.calibration.S.n_main_or_unknown, 2);
   assert.equal(r.calibration.M.n_main_or_unknown, 1);
@@ -161,7 +161,7 @@ test("the Size gain counts this sprint's Done items with Size and Tokens, by Siz
   assert.match(text, /S: 0 lane, 2 main-or-unknown from this sprint alone; 3 more of one basis to reach the floor/);
 });
 
-test("--sprint selects by title; a title no board has is exit 2 with the reason", async () => {
+test("--sprint selects by title; a title no board has is exit 2 with the reason", { tags: ["component"] }, async () => {
   const r = await buildSprintReview({ now: NOW, fetcher: fetcher({ store: { 7: [item(7, 1, { sprint: "Sprint 2" })], 18: [] } }), laneRows: [], sprintTitle: "Sprint 2" });
   assert.equal(r.exit, 0);
   assert.equal(r.boards[0].sprint.title, "Sprint 2");
@@ -170,7 +170,7 @@ test("--sprint selects by title; a title no board has is exit 2 with the reason"
   assert.match(none.reason, /no board has a Sprint iteration titled "Sprint 9"/);
 });
 
-test("the default is the most recently ended iteration; a board with none ended falls back to the current one, marked", () => {
+test("the default is the most recently ended iteration; a board with none ended falls back to the current one, marked", { tags: ["component"] }, () => {
   const boards = [
     { number: 1, title: "a", iterations: [{ id: "x", title: "S1", start: "2026-11-01", end: "2026-11-07" }, { id: "y", title: "S2", start: "2026-11-08", end: "2026-11-14" }] },
     { number: 2, title: "b", iterations: [{ id: "z", title: "T1", start: "2026-11-08", end: "2026-11-14" }] },
@@ -184,7 +184,7 @@ test("the default is the most recently ended iteration; a board with none ended 
 
 // ── GraphQL budget ──────────────────────────────────────────────────────────
 
-test("low GraphQL refuses before fetching anything", async () => {
+test("low GraphQL refuses before fetching anything", { tags: ["component"] }, async () => {
   const f = fetcher({ remaining: 50 });
   const r = await buildSprintReview({ now: NOW, fetcher: f, laneRows: [], apply: true });
   assert.equal(r.exit, 2);
@@ -193,7 +193,7 @@ test("low GraphQL refuses before fetching anything", async () => {
   assert.equal(f.writes.length, 0);
 });
 
-test("remaining under 10 + 40 x boards refuses after the listing call and before the item fetch", async () => {
+test("remaining under 10 + 40 x boards refuses after the listing call and before the item fetch", { tags: ["component"] }, async () => {
   const nodes = [7, 18, 30].map((n) => boardNode(n, [iter(`c${n}`, "Sprint 1", "2026-11-05", 4)], []));
   const f = fetcher({ remaining: 120, listingData: listing(nodes), store: { 7: [], 18: [], 30: [] } });
   const r = await buildSprintReview({ now: NOW, fetcher: f, laneRows: [], apply: true });
@@ -205,7 +205,7 @@ test("remaining under 10 + 40 x boards refuses after the listing call and before
 
 // ── the safety flag ─────────────────────────────────────────────────────────
 
-test("WITHOUT --apply no write is reachable: the board store is byte-identical and write() was never called", async () => {
+test("WITHOUT --apply no write is reachable: the board store is byte-identical and write() was never called", { tags: ["component"] }, async () => {
   const combos = [[], ["--json"], ["--sprint", "Sprint 1"], ["--sprint", "Sprint 1", "--json"], ["--sprint", "Sprint 2"], ["--sprint", "Sprint 9"], ["--json", "--sprint", "Sprint 1"]];
   for (const args of combos) {
     const f = fetcher();
@@ -218,7 +218,7 @@ test("WITHOUT --apply no write is reachable: the board store is byte-identical a
   }
 });
 
-test("without --apply the output lists the moves it WOULD make and says nothing was written", async () => {
+test("without --apply the output lists the moves it WOULD make and says nothing was written", { tags: ["component"] }, async () => {
   const { code, text } = await run([]);
   assert.equal(code, 0);
   assert.match(text, /--apply would write 3 move\(s\) \(nothing written\)/);
@@ -227,7 +227,7 @@ test("without --apply the output lists the moves it WOULD make and says nothing 
 
 // ── --apply ─────────────────────────────────────────────────────────────────
 
-test("--apply writes exactly the carry-over moves, board then issue number, into each board's next iteration", async () => {
+test("--apply writes exactly the carry-over moves, board then issue number, into each board's next iteration", { tags: ["component"] }, async () => {
   const f = fetcher();
   const { code, lines } = await run(["--apply"], f);
   assert.equal(code, 0);
@@ -247,14 +247,14 @@ test("--apply writes exactly the carry-over moves, board then issue number, into
   assert.ok(announce >= 0 && wrote > announce);
 });
 
-test("--apply with nothing to carry writes nothing", async () => {
+test("--apply with nothing to carry writes nothing", { tags: ["component"] }, async () => {
   const f = fetcher({ store: { 7: [item(7, 1, { status: "Done", finished: "2026-11-06" })], 18: [] } });
   const { code } = await run(["--apply"], f);
   assert.equal(code, 0);
   assert.equal(f.writes.length, 0);
 });
 
-test("--apply with no later iteration reports it and writes nothing for that board", async () => {
+test("--apply with no later iteration reports it and writes nothing for that board", { tags: ["component"] }, async () => {
   const data = listing([boardNode(7, [iter("i71", "Sprint 1", "2026-11-05", 4)], [])]);
   const f = fetcher({ listingData: data, store: { 7: BOARD7(), 18: [] } });
   const r = await buildSprintReview({ now: NOW, fetcher: f, laneRows: [], apply: true });
@@ -262,14 +262,14 @@ test("--apply with no later iteration reports it and writes nothing for that boa
   assert.match(r.unmovable[0].why, /no later iteration/);
 });
 
-test("the mutation text carries only a Sprint iteration value, nothing else", () => {
+test("the mutation text carries only a Sprint iteration value, nothing else", { tags: ["component"] }, () => {
   const m = moveMutation([{ projectId: "P", itemId: "I", fieldId: "F", toIterationId: "N" }]);
   assert.equal(m, 'mutation{m0:updateProjectV2ItemFieldValue(input:{projectId:"P",itemId:"I",fieldId:"F",value:{iterationId:"N"}}){projectV2Item{id}}}');
 });
 
 // ── CLI ─────────────────────────────────────────────────────────────────────
 
-test("an unknown flag is exit 2, before any fetch", async () => {
+test("an unknown flag is exit 2, before any fetch", { tags: ["component"] }, async () => {
   const f = fetcher();
   const { code, text } = await run(["--aply"], f);
   assert.equal(code, 2);
@@ -277,7 +277,7 @@ test("an unknown flag is exit 2, before any fetch", async () => {
   assert.equal(f.calls, 0);
 });
 
-test("a Sprint that has not ended is reviewed but its carry-over is never moved", async () => {
+test("a Sprint that has not ended is reviewed but its carry-over is never moved", { tags: ["component"] }, async () => {
   const data = listing([boardNode(7, [], [iter("i72", "Sprint 2", "2026-11-09", 7), iter("i73", "Sprint 3", "2026-11-16", 7)])]);
   const f = fetcher({ listingData: data, store: { 7: [item(7, 5, { status: "Ready", sprint: "Sprint 2" })] } });
   const r = await buildSprintReview({ now: NOW, fetcher: f, laneRows: [], apply: true });

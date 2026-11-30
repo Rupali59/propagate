@@ -46,7 +46,7 @@ function stripComments(src) {
 
 const CODE = stripComments(SOURCE);
 
-test("lib/claims/check.mjs imports no model/SDK client", () => {
+test("lib/claims/check.mjs imports no model/SDK client", { tags: ["unit"] }, () => {
   for (const forbidden of ["@anthropic-ai", "openai", "anthropic", "langchain"]) {
     assert.doesNotMatch(
       CODE,
@@ -56,13 +56,13 @@ test("lib/claims/check.mjs imports no model/SDK client", () => {
   }
 });
 
-test("lib/claims/check.mjs makes no network call", () => {
+test("lib/claims/check.mjs makes no network call", { tags: ["unit"] }, () => {
   assert.doesNotMatch(CODE, /\bfetch\s*\(/, "must not call fetch()");
   assert.doesNotMatch(CODE, /from\s+["']node:https?["']/, "must not import node:http or node:https");
   assert.doesNotMatch(CODE, /require\(\s*["']https?["']\s*\)/, "must not require http/https");
 });
 
-test("lib/claims/check.mjs's only subprocess call is a local, read-only git ref check", () => {
+test("lib/claims/check.mjs's only subprocess call is a local, read-only git ref check", { tags: ["unit"] }, () => {
   // execFileSync IS present (branch-citation check) — that's allowed; the
   // property under test is that every invocation is `git`, and every git
   // subcommand used is `rev-parse --verify` against a LOCAL ref path
@@ -82,7 +82,7 @@ test("lib/claims/check.mjs's only subprocess call is a local, read-only git ref 
   assert.match(CODE, /"rev-parse"/, "expected the local rev-parse --verify pattern");
 });
 
-test("lib/claims/check.mjs does not print — rendering stays in cli/claims.mjs", () => {
+test("lib/claims/check.mjs does not print — rendering stays in cli/claims.mjs", { tags: ["unit"] }, () => {
   // cli/ansi.mjs's own header: "zero of 58 lib/ modules contain an
   // ANSI escape, and none of them print." This module is lib/, so it holds
   // to the same rule this repo already enforces elsewhere.
@@ -144,7 +144,7 @@ for (const modPath of ALL_CLAIMS_MODULES) {
   });
 }
 
-test("the widened scan actually covers more than just check.mjs", () => {
+test("the widened scan actually covers more than just check.mjs", { tags: ["unit"] }, () => {
   // A check that silently scans one file forever is the exact failure this
   // widening exists to prevent — assert the corpus is not degenerate.
   assert.ok(ALL_CLAIMS_MODULES.length >= 5, `expected several lib/claims/ modules, found ${ALL_CLAIMS_MODULES.length}`);

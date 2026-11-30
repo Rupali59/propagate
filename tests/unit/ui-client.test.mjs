@@ -185,7 +185,7 @@ const clipboard = (m) => { const wrote = []; m.ctx.navigator = { clipboard: { wr
 
 /* -- it renders at all ---------------------------------------------------- */
 
-test("the client mounts and renders a rail, a list and a detail pane", async () => {
+test("the client mounts and renders a rail, a list and a detail pane", { tags: ["unit"] }, async () => {
   const { app, ui, unstubbed } = await mount();
   assert.ok(byClass(app, "rail").length, "no rail rendered");
   assert.ok(byClass(app, "list").length, "no list rendered");
@@ -194,7 +194,7 @@ test("the client mounts and renders a rail, a list and a detail pane", async () 
   assert.deepEqual(unstubbed, [], "the mount asked for an endpoint this test does not stub");
 });
 
-test("first paint reads the inbox, then the three after-paint reads -- and nothing lazy", async () => {
+test("first paint reads the inbox, then the three after-paint reads -- and nothing lazy", { tags: ["unit"] }, async () => {
   // REWRITTEN (plan E8, then D12 and F5). The test used to pin ONE request. The
   // redesign adds exactly three, and the point of pinning the set is unchanged: the
   // lazy views (health, registers, reminders, baseline, the graph) cost more than
@@ -210,7 +210,7 @@ test("first paint reads the inbox, then the three after-paint reads -- and nothi
 
 /* -- the rail and the one count definition -------------------------------- */
 
-test("the rail shows live counts, and a count that is not loaded is BLANK not zero", async () => {
+test("the rail shows live counts, and a count that is not loaded is BLANK not zero", { tags: ["unit"] }, async () => {
   const { app } = await mount();
   const labels = byClass(app, "div").map(textOf);
   // OVERVIEW joined at the front on 2026-10-16, and GLANCE after it on 2026-11-16 (propagate#296), so every index
@@ -221,7 +221,7 @@ test("the rail shows live counts, and a count that is not loaded is BLANK not ze
   for (const i of [0, 1, 5, 6, 7, 8]) assert.doesNotMatch(labels[i], /\d/, `${labels[i]} must not render a count it does not have`);
 });
 
-test("the Judge badge EQUALS the rendered To-judge rows, by the widget's own counter (plan test 8)", async () => {
+test("the Judge badge EQUALS the rendered To-judge rows, by the widget's own counter (plan test 8)", { tags: ["unit"] }, async () => {
   // Two independent derivations of one number: the server's buildWorklist over the
   // items, and the rows the page draws. The 46-versus-78 defect was these two
   // disagreeing in different units.
@@ -235,7 +235,7 @@ test("the Judge badge EQUALS the rendered To-judge rows, by the widget's own cou
   assert.equal(ui.judgeModel(fromRealm(INBOX), new Set()).diverged.length, 1);
 });
 
-test("the rail is a nav landmark with aria-current on the open view (F3)", async () => {
+test("the rail is a nav landmark with aria-current on the open view (F3)", { tags: ["unit"] }, async () => {
   const { app } = await mount();
   const nav = byTag(app, "nav")[0];
   assert.equal(nav.getAttribute("aria-label"), "views");
@@ -248,7 +248,7 @@ test("the rail is a nav landmark with aria-current on the open view (F3)", async
 
 /* -- Judge: the list ------------------------------------------------------ */
 
-test("the queue is grouped by workspace, then by source node", async () => {
+test("the queue is grouped by workspace, then by source node", { tags: ["unit"] }, async () => {
   // REWRITTEN from "READY collapses a shared node+state into ONE expandable row".
   // Rows are edges now, because a selection crosses nodes and a batch row hid the
   // unit the verdict writes to. The grouping is a header, not a collapse.
@@ -261,12 +261,12 @@ test("the queue is grouped by workspace, then by source node", async () => {
   assert.equal(rows(app).length, 3, "3 judgeable edges render as 3 rows (the DIVERGED one is under its chip)");
 });
 
-test("the top row is fixOrder's first, not a re-sorted one", async () => {
+test("the top row is fixOrder's first, not a re-sorted one", { tags: ["unit"] }, async () => {
   const { app } = await mount();
   assert.match(textOf(rows(app)[0]), /lib\/b\.mjs/, "orderIndex 1 leads To judge");
 });
 
-test("a DIVERGED edge offers only both-reconciled, and says to edit both files first (D2)", async () => {
+test("a DIVERGED edge offers only both-reconciled, and says to edit both files first (D2)", { tags: ["unit"] }, async () => {
   const m = await mount();
   click(btnText(m.app, /Pick a side/));
   await m.settle();
@@ -278,21 +278,21 @@ test("a DIVERGED edge offers only both-reconciled, and says to edit both files f
   assert.match(labels[0], /r/, "and it shows its key");
 });
 
-test("every disposition button comes from item.allowed", async () => {
+test("every disposition button comes from item.allowed", { tags: ["unit"] }, async () => {
   const { app } = await mount();
   const labels = byClass(app, "disp")[0].childNodes.map(textOf);
   assert.equal(labels.length, ALLOWED.length);
   assert.ok(labels.some((l) => /no-change-needed\s*n/.test(l)), "no-change-needed carries its key");
 });
 
-test("a key hint is rendered only for dispositions that HAVE a key", async () => {
+test("a key hint is rendered only for dispositions that HAVE a key", { tags: ["unit"] }, async () => {
   const { ui } = await mount();
   assert.equal(ui.keyFor("no-change-needed"), "n");
   assert.equal(ui.keyFor("both-reconciled"), "r");
   assert.equal(ui.keyFor("wontfix"), null, "no key, so no hint to render");
 });
 
-test("an empty To-judge names where the work went (F7)", async () => {
+test("an empty To-judge names where the work went (F7)", { tags: ["unit"] }, async () => {
   const empty = inboxOf({ ready: [READY[0]], blocked: BLOCKED, parked: PARKED });
   const m = await mount({ inbox: empty });
   const t = textOf(byClass(m.app, "empty")[0]);
@@ -309,7 +309,7 @@ test("an empty To-judge names where the work went (F7)", async () => {
 
 /* -- Judge: evidence ------------------------------------------------------ */
 
-test("evidence is fetched on select, once per edge, and only the NEXT row is prefetched (E3)", async () => {
+test("evidence is fetched on select, once per edge, and only the NEXT row is prefetched (E3)", { tags: ["unit"] }, async () => {
   const m = await mount();
   assert.deepEqual(evidenceCalls(m), ["b", "c"], "the selected row and its neighbour -- not the queue");
   m.press("j");
@@ -320,7 +320,7 @@ test("evidence is fetched on select, once per edge, and only the NEXT row is pre
   assert.deepEqual(evidenceCalls(m), ["b", "c", "d"], "going back re-reads the cache, not the server");
 });
 
-test("both diffs render side by side, and the downstream says that unchanged IS drift", async () => {
+test("both diffs render side by side, and the downstream says that unchanged IS drift", { tags: ["unit"] }, async () => {
   const { app } = await mount();
   const t = textOf(detail(app));
   assert.match(t, /-old b/);
@@ -329,7 +329,7 @@ test("both diffs render side by side, and the downstream says that unchanged IS 
   assert.equal(byClass(app, "evbox").length, 2);
 });
 
-test("verdict buttons are disabled while evidence loads, and enabled when it lands", async () => {
+test("verdict buttons are disabled while evidence loads, and enabled when it lands", { tags: ["unit"] }, async () => {
   let release;
   const gate = new Promise((r) => { release = r; });
   // Evidence for b is held open on purpose: `untracked` keeps the harness from
@@ -355,7 +355,7 @@ test("verdict buttons are disabled while evidence loads, and enabled when it lan
   assert.ok(after.every((b) => !b.disabled && b.getAttribute("disabled") === null), "buttons should enable once the evidence has loaded");
 });
 
-test("an evidence ERROR enables the verdict and says so (the diff must not block judging)", async () => {
+test("an evidence ERROR enables the verdict and says so (the diff must not block judging)", { tags: ["unit"] }, async () => {
   const m = await mount({ routes: { "/api/evidence": respond(500, { ok: false, error: "git exploded" }) } });
   const t = textOf(detail(m.app));
   assert.match(t, /evidence/i);
@@ -367,7 +367,7 @@ test("an evidence ERROR enables the verdict and says so (the diff must not block
 
 /* -- Judge: the reason belongs to an EDGE (#70.1) ------------------------- */
 
-test("a reason typed on one edge never appears on another, and survives going back (plan test 2)", async () => {
+test("a reason typed on one edge never appears on another, and survives going back (plan test 2)", { tags: ["unit"] }, async () => {
   const m = await mount();
   typeInto(byTag(m.app, "textarea")[0], "reason typed for edge b only");
   m.press("j");
@@ -380,7 +380,7 @@ test("a reason typed on one edge never appears on another, and survives going ba
   assert.equal(byTag(m.app, "textarea")[0].value, "reason typed for edge b only", "going back lost the text");
 });
 
-test("a verdict sends the reason of the edge it was pressed on, with the content ids it SAW (F1)", async () => {
+test("a verdict sends the reason of the edge it was pressed on, with the content ids it SAW (F1)", { tags: ["unit"] }, async () => {
   const m = await mount();
   typeInto(byTag(m.app, "textarea")[0], "checked lib/b.mjs:1 against cli/b.mjs");
   m.press("j");                       // move away: b's text must stay b's
@@ -398,7 +398,7 @@ test("a verdict sends the reason of the edge it was pressed on, with the content
   assert.equal(call.opts.keepalive, true, "the write must outlive the page (F8)");
 });
 
-test("a verdict with a short reason is refused on the page and writes nothing", async () => {
+test("a verdict with a short reason is refused on the page and writes nothing", { tags: ["unit"] }, async () => {
   const m = await mount();
   typeInto(byTag(m.app, "textarea")[0], "short");
   m.press("n");
@@ -409,12 +409,12 @@ test("a verdict with a short reason is refused on the page and writes nothing", 
 
 /* -- the undo window ------------------------------------------------------ */
 
-test("the undo window is five seconds and is not a compensating event", async () => {
+test("the undo window is five seconds and is not a compensating event", { tags: ["unit"] }, async () => {
   const { ui } = await mount();
   assert.equal(ui.UNDO_MS, 5000);
 });
 
-test("a held verdict hides its row, and undo brings it back having written nothing (F8)", async () => {
+test("a held verdict hides its row, and undo brings it back having written nothing (F8)", { tags: ["unit"] }, async () => {
   const m = await mount();
   typeInto(byTag(m.app, "textarea")[0], "a perfectly adequate reason");
   m.press("n");
@@ -428,7 +428,7 @@ test("a held verdict hides its row, and undo brings it back having written nothi
   assert.equal(byTag(m.app, "textarea")[0].value, "a perfectly adequate reason", "and the reason is kept");
 });
 
-test("a refused single verdict leaves the row and keeps the reason", async () => {
+test("a refused single verdict leaves the row and keeps the reason", { tags: ["unit"] }, async () => {
   const m = await mount({ routes: { "/api/dispose": respond(409, { ok: false, error: "edge moved to REVERSED since selection" }) } });
   typeInto(byTag(m.app, "textarea")[0], "a perfectly adequate reason");
   m.press("n");
@@ -438,7 +438,7 @@ test("a refused single verdict leaves the row and keeps the reason", async () =>
   assert.equal(byTag(m.app, "textarea")[0].value, "a perfectly adequate reason", "the reason must survive a refusal");
 });
 
-test("under reduced motion the ring is replaced by a NUMBER, not removed", async () => {
+test("under reduced motion the ring is replaced by a NUMBER, not removed", { tags: ["unit"] }, async () => {
   // The ring IS the clock. Hiding it without a fallback removes the
   // information rather than the animation.
   const { stylesheet } = await import("../../cli/ui.mjs"); // the CSS as served (cli/ui/css/*.css, joined)
@@ -449,7 +449,7 @@ test("under reduced motion the ring is replaced by a NUMBER, not removed", async
 
 /* -- bulk (D1) ------------------------------------------------------------ */
 
-test("nothing is ticked or preselected when the page opens (plan test 3a)", async () => {
+test("nothing is ticked or preselected when the page opens (plan test 3a)", { tags: ["unit"] }, async () => {
   const { app } = await mount();
   const boxes = ticks(app);
   assert.equal(boxes.length, 3, "one native checkbox per row");
@@ -457,7 +457,7 @@ test("nothing is ticked or preselected when the page opens (plan test 3a)", asyn
   assert.ok(boxes.every((b) => /^select /.test(b.getAttribute("aria-label"))), "each checkbox is labelled source to downstream (F3)");
 });
 
-test("x ticks across groups, and the bulk verdict offers only the dispositions EVERY row allows (plan test 3b)", async () => {
+test("x ticks across groups, and the bulk verdict offers only the dispositions EVERY row allows (plan test 3b)", { tags: ["unit"] }, async () => {
   const m = await mount();
   m.press("x");                       // b
   click(btnText(m.app, /Pick a side/));
@@ -473,7 +473,7 @@ test("x ticks across groups, and the bulk verdict offers only the dispositions E
   assert.match(t, /share no disposition/);
 });
 
-test("with a shared disposition set the bulk bar offers exactly the intersection", async () => {
+test("with a shared disposition set the bulk bar offers exactly the intersection", { tags: ["unit"] }, async () => {
   const m = await mount();
   m.press("x"); m.press("j"); m.press("x"); m.press("j"); m.press("x");
   await m.settle();
@@ -484,7 +484,7 @@ test("with a shared disposition set the bulk bar offers exactly the intersection
   assert.match(textOf(detail(m.app)), /3 edges, one verdict/);
 });
 
-test("a bulk verdict sends {edges}, never node_id, with one reason and each edge's own state (plan test 3c)", async () => {
+test("a bulk verdict sends {edges}, never node_id, with one reason and each edge's own state (plan test 3c)", { tags: ["unit"] }, async () => {
   const m = await mount();
   m.press("x"); m.press("j"); m.press("x");     // b and c: the SAME node
   await m.settle();
@@ -504,7 +504,7 @@ test("a bulk verdict sends {edges}, never node_id, with one reason and each edge
   assert.deepEqual(body.edges[0].observed, { source: "s-b", downstream: "d-b" }, "evidence that was shown is echoed back");
 });
 
-test("a bulk verdict is ONE held batch: undo writes nothing for any member", async () => {
+test("a bulk verdict is ONE held batch: undo writes nothing for any member", { tags: ["unit"] }, async () => {
   const m = await mount();
   m.press("x"); m.press("j"); m.press("x");
   await m.settle();
@@ -520,7 +520,7 @@ test("a bulk verdict is ONE held batch: undo writes nothing for any member", asy
   assert.equal(disposeCalls(m).length, 0);
 });
 
-test("a partial bulk (207) names each refusal and leaves ONLY the refused rows ticked", async () => {
+test("a partial bulk (207) names each refusal and leaves ONLY the refused rows ticked", { tags: ["unit"] }, async () => {
   const m = await mount({ routes: { "/api/dispose": respond(207, { ok: false, results: [
     { edge_id: "b", ok: true, event_id: "e1" },
     { edge_id: "c", ok: false, code: 409, error: "edge moved to REVERSED since selection — reload" },
@@ -542,7 +542,7 @@ test("a partial bulk (207) names each refusal and leaves ONLY the refused rows t
   assert.equal(checked.length, 1, "exactly the refused row stays ticked");
 });
 
-test("Esc clears the selection", async () => {
+test("Esc clears the selection", { tags: ["unit"] }, async () => {
   const m = await mount();
   m.press("x");
   await m.settle();
@@ -552,7 +552,7 @@ test("Esc clears the selection", async () => {
   assert.ok(!ticks(m.app).some((b) => b.checked));
 });
 
-test("the selection is pruned against every payload (F8)", async () => {
+test("the selection is pruned against every payload (F8)", { tags: ["unit"] }, async () => {
   // A tick on an edge another window judged must not survive the payload that lost
   // it -- and must not come BACK ticked if a later payload returns the edge. The
   // visible symptom is the strip's count: tickedRows filters by what is on screen,
@@ -572,7 +572,7 @@ test("the selection is pruned against every payload (F8)", async () => {
   assert.ok(cBox && !cBox.checked, "c returned ticked");
 });
 
-test("pruneTicked drops ids that left the payload and keeps the ones that did not", async () => {
+test("pruneTicked drops ids that left the payload and keeps the ones that did not", { tags: ["unit"] }, async () => {
   const { ui } = await mount();
   const out = ui.pruneTicked(new Set(["a", "b", "z"]), new Set(["a", "b"]));
   assert.deepEqual([...out].sort(), ["a", "b"]);
@@ -582,7 +582,7 @@ test("pruneTicked drops ids that left the payload and keeps the ones that did no
 
 /* -- the other populations: parked (D11), unplaced, never verified --------- */
 
-test("a parked edge is judgeable: its dispositions are derived, its evidence is labelled, its body carries NEVER_VERIFIED", async () => {
+test("a parked edge is judgeable: its dispositions are derived, its evidence is labelled, its body carries NEVER_VERIFIED", { tags: ["unit"] }, async () => {
   const m = await mount({ routes: { "/api/evidence": (c) => {
     const id = JSON.parse(c.body).edge_id;
     if (id !== "p1") return evidenceFor(id);
@@ -604,14 +604,14 @@ test("a parked edge is judgeable: its dispositions are derived, its evidence is 
   assert.deepEqual(fromRealm(body), { edge_id: "p1", disposition: "no-change-needed", reason: "waiting is over, both read", observed: { source: "s-p1", downstream: "d-p1" } });
 });
 
-test("edges counted but not placed in the fix order are named, never silently dropped", async () => {
+test("edges counted but not placed in the fix order are named, never silently dropped", { tags: ["unit"] }, async () => {
   const inbox = inboxOf();
   inbox.worklist = { ...inbox.worklist, toJudgeIncludesUnplaced: 2 };
   const m = await mount({ inbox });
   assert.match(textOf(byClass(m.app, "list")[0]), /2 edges in the count have no place in the fix order and cannot be listed here/);
 });
 
-test("Never verified is read-only: counts and the buckets, the reason there is no button, and a copyable bulk command", async () => {
+test("Never verified is read-only: counts and the buckets, the reason there is no button, and a copyable bulk command", { tags: ["unit"] }, async () => {
   const m = await mount({ routes: { "/api/baseline": { buckets: { baselineable: 6, noCoCommit: 253, boundReached: 1, ineligibleCrossRepo: 64, examinedAndDeferred: 33 },
     total: 357, accountedFor: true, unaccounted: 0, error: null } } });
   const log = withPlot(m);
@@ -631,7 +631,7 @@ test("Never verified is read-only: counts and the buckets, the reason there is n
   assert.equal(log.shapes.length, 5, "one drawn shape per bucket");
 });
 
-test("a never-verified bucket leads somewhere only when something is there: Parked opens, baselineable copies, the rest say why not", async () => {
+test("a never-verified bucket leads somewhere only when something is there: Parked opens, baselineable copies, the rest say why not", { tags: ["unit"] }, async () => {
   const k = { baselineable: 6, noCoCommit: 253, boundReached: 1, ineligibleCrossRepo: 64, examinedAndDeferred: 33 };
   const m = await mount({ routes: { "/api/baseline": { buckets: k, total: 357, accountedFor: true, unaccounted: 0, error: null } } });
   const wrote = clipboard(m);
@@ -663,7 +663,7 @@ test("a never-verified bucket leads somewhere only when something is there: Park
   assert.equal(m.ctx.location.hash, "#/judge?chip=parked");
 });
 
-test("a baseline split that does not add up SAYS so", async () => {
+test("a baseline split that does not add up SAYS so", { tags: ["unit"] }, async () => {
   const m = await mount({ routes: { "/api/baseline": { buckets: { baselineable: 1, noCoCommit: 1, boundReached: 0, ineligibleCrossRepo: 0, examinedAndDeferred: 0 },
     total: 99, accountedFor: false, unaccounted: 97, error: null } } });
   click(btnText(m.app, /Never judged/));
@@ -673,7 +673,7 @@ test("a baseline split that does not add up SAYS so", async () => {
 
 /* -- the seen-set and the "new" dot (D12) ---------------------------------- */
 
-test("a 'new' dot marks edges whose content key is not in the seen-set -- and OPENING Judge writes nothing", async () => {
+test("a 'new' dot marks edges whose content key is not in the seen-set -- and OPENING Judge writes nothing", { tags: ["unit"] }, async () => {
   const m = await mount({ routes: { "/api/seen-edges": { ok: true, status: "ok", triples: ["b|s-b|d-b"] } } });
   const dots = byClass(m.app, "newdot");
   assert.equal(dots.length, 2, "c and d are new; b is seen");
@@ -682,7 +682,7 @@ test("a 'new' dot marks edges whose content key is not in the seen-set -- and OP
     "advance-on-view: the cursor moved just because the page opened (PR-023)");
 });
 
-test("'Mark seen' posts the triples that were RENDERED, and the dots go", async () => {
+test("'Mark seen' posts the triples that were RENDERED, and the dots go", { tags: ["unit"] }, async () => {
   const m = await mount({ routes: { "/api/seen-edges": (c) => (c.opts.method === "POST" ? { ok: true } : { ok: true, status: "ok", triples: [] }) } });
   assert.equal(byClass(m.app, "newdot").length, 3);
   click(btnText(m.app, /^Mark seen$/));
@@ -693,7 +693,7 @@ test("'Mark seen' posts the triples that were RENDERED, and the dots go", async 
   assert.equal(byClass(m.app, "newdot").length, 0);
 });
 
-test("leaving Judge posts what was on screen", async () => {
+test("leaving Judge posts what was on screen", { tags: ["unit"] }, async () => {
   const m = await mount({ routes: { "/api/seen-edges": (c) => (c.opts.method === "POST" ? { ok: true } : { ok: true, status: "ok", triples: [] }) } });
   m.setHash("#/unblock");
   await m.settle();
@@ -702,7 +702,7 @@ test("leaving Judge posts what was on screen", async () => {
   assert.equal(fromRealm(JSON.parse(post.body).triples).length, 3);
 });
 
-test("with no seen-set yet, nothing is marked new -- and the page says why", async () => {
+test("with no seen-set yet, nothing is marked new -- and the page says why", { tags: ["unit"] }, async () => {
   // "missing" is a first look. Marking all edges new would be 78 dots meaning nothing.
   const m = await mount({ routes: { "/api/seen-edges": { ok: true, status: "missing", triples: [] } } });
   assert.equal(byClass(m.app, "newdot").length, 0);
@@ -711,7 +711,7 @@ test("with no seen-set yet, nothing is marked new -- and the page says why", asy
 
 /* -- routing -------------------------------------------------------------- */
 
-test("every old hash lands on its new view, and an unknown hash lands on Judge (plan test 4)", async () => {
+test("every old hash lands on its new view, and an unknown hash lands on Judge (plan test 4)", { tags: ["unit"] }, async () => {
   const { ui } = await mount();
   const table = { ready: "judge", parked: "judge", gap: "judge", blocked: "unblock", reference: "health",
     analytics: "activity", stream: "activity", conflicts: "reminders", graph: "graph",
@@ -728,7 +728,7 @@ test("every old hash lands on its new view, and an unknown hash lands on Judge (
   assert.equal(ui.readHash().view, "judge");
 });
 
-test("readHash parses ?edge= and an unknown hash falls back to judge", async () => {
+test("readHash parses ?edge= and an unknown hash falls back to judge", { tags: ["unit"] }, async () => {
   const m = await mount({ hash: "#/judge?edge=abc%20d" });
   const none = { section: null, state: null, chip: null, focus: null, tick: { ids: [], rejected: false }, ws: null, age: null, source: null, item: null, verdict: null };  // item and verdict joined 2026-11-16 (propagate#296, the glance route); tick joined 2026-10-17 (Phase 3): no parameter is no ids and not a rejection
   assert.deepEqual(fromRealm(m.ui.readHash()), { view: "judge", edge: "abc d", ...none });
@@ -739,7 +739,7 @@ test("readHash parses ?edge= and an unknown hash falls back to judge", async () 
   assert.deepEqual(fromRealm(m.ui.readHash()), { view: "health", edge: null, ...none, section: "Workspace:" });
 });
 
-test("?state= filters To judge to that state and SAYS so with a clearable control", async () => {
+test("?state= filters To judge to that state and SAYS so with a clearable control", { tags: ["unit"] }, async () => {
   const m = await mount({ hash: "#/judge?state=REVERSED" });
   const filt = byClass(m.app, "filt");
   assert.equal(filt.length, 1, "a filtered list must never look like the whole queue");
@@ -747,7 +747,7 @@ test("?state= filters To judge to that state and SAYS so with a clearable contro
   assert.ok(byClass(m.app, "item").every((r) => !/DRI/.test(textOf(r))), "no DRIFTED row survives a REVERSED filter");
 });
 
-test("?chip=both opens Pick a side; an unknown chip or state is ignored, never a blank list", async () => {
+test("?chip=both opens Pick a side; an unknown chip or state is ignored, never a blank list", { tags: ["unit"] }, async () => {
   const m = await mount({ hash: "#/judge?chip=both" });
   assert.match(textOf(byClass(m.app, "chip").find((c) => /\bon\b/.test(c.getAttribute("class")))), /Pick a side/);
   const u = await mount({ hash: "#/judge?chip=nope&state=EVERYTHING" });
@@ -755,7 +755,7 @@ test("?chip=both opens Pick a side; an unknown chip or state is ignored, never a
   assert.match(textOf(byClass(u.app, "chip").find((c) => /\bon\b/.test(c.getAttribute("class")))), /To judge/);
 });
 
-test("?edge= selects that edge, switching to the chip it lives in", async () => {
+test("?edge= selects that edge, switching to the chip it lives in", { tags: ["unit"] }, async () => {
   // Unblock's "Judge root" lands here, and a DIVERGED root is not under To judge.
   const m = await mount({ hash: "#/judge?edge=a" });
   const sel = byClass(m.app, "sel");
@@ -765,7 +765,7 @@ test("?edge= selects that edge, switching to the chip it lives in", async () => 
 
 /* -- Unblock -------------------------------------------------------------- */
 
-test("Unblock shows the stat row, ranks roots that free something, and 'Judge root' routes to ?edge=", async () => {
+test("Unblock shows the stat row, ranks roots that free something, and 'Judge root' routes to ?edge=", { tags: ["unit"] }, async () => {
   const m = await mount({ hash: "#/unblock" });
   const t = textOf(detail(m.app));
   assert.match(t, /Blocked\s*1/);
@@ -782,7 +782,7 @@ test("Unblock shows the stat row, ranks roots that free something, and 'Judge ro
   assert.match(textOf(byClass(m.app, "div").find((b) => b.getAttribute("aria-current") === "page")), /JUDGE/);
 });
 
-test("a root outside the queue is NEVER VERIFIED: a shell-quoted command, and no Judge button", async () => {
+test("a root outside the queue is NEVER VERIFIED: a shell-quoted command, and no Judge button", { tags: ["unit"] }, async () => {
   const items = [edge("x", "DRIFTED", { orderIndex: 0, blocked: true, blockedBy: [{ edge_id: "it's-root", from: "/u/Documents/GitHub/k/a.md", to: "/u/Documents/GitHub/k/b.md", state: "NEVER_VERIFIED" }] })];
   const inbox = inboxOf({ ready: [], blocked: items, parked: [] });
   const m = await mount({ inbox, hash: "#/unblock" });
@@ -794,7 +794,7 @@ test("a root outside the queue is NEVER VERIFIED: a shell-quoted command, and no
     "the id must be shell-quoted so a quote in it cannot end the argument");
 });
 
-test("joint blockers are grouped under the file their edges flow into", async () => {
+test("joint blockers are grouped under the file their edges flow into", { tags: ["unit"] }, async () => {
   const mk = (id, ...roots) => edge(id, "DRIFTED", { orderIndex: 9, blocked: true, node_id: "n:" + id,
     blockedBy: roots.map((r) => ({ edge_id: r, from: "/u/Documents/GitHub/p/" + r + ".md", to: "/u/Documents/GitHub/p/" + r + "-dst.md", state: "DRIFTED" })),
     downstream: "/u/Documents/GitHub/p/shared.md", downstreamShort: "p/shared.md" });
@@ -807,7 +807,7 @@ test("joint blockers are grouped under the file their edges flow into", async ()
   assert.match(t, /Need several\s*2/);
 });
 
-test("joint blockers sharing one root set are ONE group naming every file (live pass 2026-10-15)", async () => {
+test("joint blockers sharing one root set are ONE group naming every file (live pass 2026-10-15)", { tags: ["unit"] }, async () => {
   const mk = (id, dst, ...roots) => edge(id, "DRIFTED", { orderIndex: 9, blocked: true, node_id: "n:" + id,
     blockedBy: roots.map((r) => ({ edge_id: r, from: "/u/Documents/GitHub/p/" + r + ".md", to: "/u/Documents/GitHub/p/" + r + "-dst.md", state: "DRIFTED" })),
     downstream: "/u/Documents/GitHub/p/" + dst, downstreamShort: "p/" + dst });
@@ -819,7 +819,7 @@ test("joint blockers sharing one root set are ONE group naming every file (live 
   assert.match(t, /2 blocked edges flow into p\/a\.md and p\/b\.md; settle these roots together/);
 });
 
-test("an empty Unblock states what it checked", async () => {
+test("an empty Unblock states what it checked", { tags: ["unit"] }, async () => {
   const inbox = inboxOf({ blocked: [] });
   const m = await mount({ inbox, hash: "#/unblock" });
   assert.match(textOf(detail(m.app)), /Nothing is blocked \(4 edges checked\)/);
@@ -842,7 +842,7 @@ const HEALTH = {
   ],
 };
 
-test("?section= opens Health AT that section: a summary line, its rows marked, its warnings open", async () => {
+test("?section= opens Health AT that section: a summary line, its rows marked, its warnings open", { tags: ["unit"] }, async () => {
   const m = await mount({ hash: "#/health?section=State", routes: { "/api/health": HEALTH } });
   const banner = byClass(m.app, "banner").find((b) => /focus/.test(b.getAttribute("class")));
   assert.ok(banner, "a focused section always shows SOMETHING, even when it is all green");
@@ -854,7 +854,7 @@ test("?section= opens Health AT that section: a summary line, its rows marked, i
   assert.match(textOf(byClass(unknown.app, "banner").find((b) => /focus/.test(b.getAttribute("class")))), /no doctor section by that name/);
 });
 
-test("Health opens with one derived line, then fail rows before accepted rows, each with its action", async () => {
+test("Health opens with one derived line, then fail rows before accepted rows, each with its action", { tags: ["unit"] }, async () => {
   const m = await mount({ hash: "#/health", routes: { "/api/health": HEALTH } });
   const t = textOf(detail(m.app));
   assert.match(t, /2 fail · 1 accepted · 3 warn in 1 section · snapshot 14 min old/);
@@ -869,14 +869,14 @@ test("Health opens with one derived line, then fail rows before accepted rows, e
   assert.doesNotMatch(t, /Rules block/i);
 });
 
-test("an unreadable snapshot is a sentence with the way out, not an empty list", async () => {
+test("an unreadable snapshot is a sentence with the way out, not an empty list", { tags: ["unit"] }, async () => {
   const m = await mount({ hash: "#/health", routes: { "/api/health": { ok: false, reason: "no snapshot yet", sections: null, ageMs: null } } });
   const t = textOf(detail(m.app));
   assert.match(t, /doctor snapshot unreadable: no snapshot yet/);
   assert.match(textOf(byClass(m.app, "cmd")[0]), /propagate doctor/);
 });
 
-test("zero failures reads as a result, with the snapshot age", async () => {
+test("zero failures reads as a result, with the snapshot age", { tags: ["unit"] }, async () => {
   const quiet = { ...HEALTH, totals: { ...HEALTH.totals, fail: 0, accepted: 0 }, sections: [{ name: "State", pass: 4, warn: 0, fail: 0, info: 0, note: 0, accepted: 0, entries: [] }] };
   const m = await mount({ hash: "#/health", routes: { "/api/health": quiet } });
   assert.match(textOf(detail(m.app)), /0 fail/);
@@ -885,7 +885,7 @@ test("zero failures reads as a result, with the snapshot age", async () => {
 
 /* -- Activity ------------------------------------------------------------- */
 
-test("Activity draws verdicts as a Plot bar per day and kind, and states its share without NaN", async () => {
+test("Activity draws verdicts as a Plot bar per day and kind, and states its share without NaN", { tags: ["unit"] }, async () => {
   const m = await mount({ hash: "#/judge" });
   const log = withPlot(m);
   m.setHash("#/activity"); await m.settle();
@@ -899,7 +899,7 @@ test("Activity draws verdicts as a Plot bar per day and kind, and states its sha
   assert.equal(byClass(m.app, "vcol").length + byClass(m.app, "vseg-quiet").length + byClass(m.app, "changed").length, 0, "the hand-built columns are gone");
 });
 
-test("Activity says what could not be read and why, never 14 zeros -- and never the word 'unknown'", async () => {
+test("Activity says what could not be read and why, never 14 zeros -- and never the word 'unknown'", { tags: ["unit"] }, async () => {
   const bad = { ...SURFACE, velocity: { status: "unknown", reason: "event store unreadable: EACCES", days: [] }, usage: { status: "none-recorded", reason: "no command records in the runs store" } };
   const m = await mount({ hash: "#/activity", routes: { "/api/surface": bad } });
   const t = textOf(detail(m.app));
@@ -909,13 +909,13 @@ test("Activity says what could not be read and why, never 14 zeros -- and never 
   assert.equal(byClass(m.app, "plot").length, 0);
 });
 
-test("a day-less window with no events says so", async () => {
+test("a day-less window with no events says so", { tags: ["unit"] }, async () => {
   const none = { ...SURFACE, velocity: { status: "ok", reason: null, windowDays: 14, events: 0, noChangeEvents: 0, noChangeShareOfEvents: null, days: [] } };
   const m = await mount({ hash: "#/activity", routes: { "/api/surface": none } });
   assert.match(textOf(detail(m.app)), /No verdicts in 14 days \(event store read\)/);
 });
 
-test("a day with no reading is a GAP in the runs chart, counted and never drawn as a zero", async () => {
+test("a day with no reading is a GAP in the runs chart, counted and never drawn as a zero", { tags: ["unit"] }, async () => {
   // The old sparkline broke its path at a null day. The line is bars now; the property is the same:
   // a day nobody measured is not a day with zero runs.
   const { ui } = await mount();
@@ -928,7 +928,7 @@ test("a day with no reading is a GAP in the runs chart, counted and never drawn 
 
 /* -- Explore -------------------------------------------------------------- */
 
-test("Reminders never prints 'undefined' for a failed read, whichever field carries the reason (#70.5)", async () => {
+test("Reminders never prints 'undefined' for a failed read, whichever field carries the reason (#70.5)", { tags: ["unit"] }, async () => {
   // The bridge says `reason`; the server's own catch says `error`. The panel read only
   // the first, so a 200 {ok:false, error} printed "could not read the reminders list
   // — undefined".
@@ -942,7 +942,7 @@ test("Reminders never prints 'undefined' for a failed read, whichever field carr
   assert.match(textOf(detail(http.app)), /Nothing was examined/);
 });
 
-test("Registers is read-only: rows and counts, no write control", async () => {
+test("Registers is read-only: rows and counts, no write control", { tags: ["unit"] }, async () => {
   const reg = { error: null,
     issues: [{ kind: "issue", short: "propagate/ISSUES.md", line: 10, text: "N1 · something", id: "N1", priority: "S2", actions: ["issue-close"] }],
     todos: [{ kind: "todo", short: "k/TODOS.md", line: 3, text: "do the thing", priority: null, actions: ["todo-tick"] }],
@@ -958,7 +958,7 @@ test("Registers is read-only: rows and counts, no write control", async () => {
   assert.equal(buttons(detail(m.app)).length, 0, "a register write control arrived before its own design pass (D7)");
 });
 
-test("Graph has a loading state, an error state with a retry, and a loaded state", async () => {
+test("Graph has a loading state, an error state with a retry, and a loaded state", { tags: ["unit"] }, async () => {
   const bad = await mount({ hash: "#/graph", routes: { "/graph": rawText(500, "could not render the graph — boom") } });
   assert.match(textOf(detail(bad.app)), /could not render the graph — boom/);
   assert.ok(btnText(detail(bad.app), /retry/));
@@ -969,7 +969,7 @@ test("Graph has a loading state, an error state with a retry, and a loaded state
 
 /* -- how it fails: the api() wrapper (#70.4, plan test 5) ------------------ */
 
-test("a 401 shows 'token expired, reopen from the widget' and not a skeleton or a crash", async () => {
+test("a 401 shows 'token expired, reopen from the widget' and not a skeleton or a crash", { tags: ["unit"] }, async () => {
   const m = await mount({ inbox: undefined, routes: { "/api/inbox": respond(401, { ok: false, error: "token" }) } });
   const t = textOf(byClass(m.app, "banner")[0]);
   assert.match(t, /token expired, reopen from the widget/);
@@ -977,7 +977,7 @@ test("a 401 shows 'token expired, reopen from the widget' and not a skeleton or 
   assert.ok(!btnText(byClass(m.app, "banner")[0], /retry/), "a dead token has nothing to retry");
 });
 
-test("a 500 shows the server's sentence and a retry that re-fetches", async () => {
+test("a 500 shows the server's sentence and a retry that re-fetches", { tags: ["unit"] }, async () => {
   const m = await mount({ inbox: undefined, routes: { "/api/inbox": (c) => (c.n === 1 ? respond(500, { ok: false, error: "reconcile exploded" }) : INBOX) } });
   const b = byClass(m.app, "banner")[0];
   assert.match(textOf(b), /reconcile exploded/);
@@ -988,19 +988,19 @@ test("a 500 shows the server's sentence and a retry that re-fetches", async () =
   assert.equal(rows(m.app).length, 3);
 });
 
-test("a rejected fetch ends in a sentence, not a skeleton", async () => {
+test("a rejected fetch ends in a sentence, not a skeleton", { tags: ["unit"] }, async () => {
   const m = await mount({ inbox: undefined, routes: { "/api/inbox": rejectWith(new Error("connect ECONNREFUSED")) } });
   assert.match(textOf(byClass(m.app, "banner")[0]), /could not reach the server — connect ECONNREFUSED/);
   assert.equal(byClass(m.app, "skel").length, 0);
 });
 
-test("a body that is not JSON ends in a sentence, not a skeleton", async () => {
+test("a body that is not JSON ends in a sentence, not a skeleton", { tags: ["unit"] }, async () => {
   const m = await mount({ inbox: undefined, routes: { "/api/inbox": rawText(200, "<html>a proxy login page</html>") } });
   assert.match(textOf(byClass(m.app, "banner")[0]), /not JSON/);
   assert.equal(byClass(m.app, "skel").length, 0);
 });
 
-test("a per-division error renders in that division, and the rail survives", async () => {
+test("a per-division error renders in that division, and the rail survives", { tags: ["unit"] }, async () => {
   // REWRITTEN from the PARKED-only case. A failed division arrives as `ready: null`
   // plus an error, and reading the null as an empty list would say "nothing to judge"
   // about a queue that could not be computed.
@@ -1020,12 +1020,12 @@ test("a per-division error renders in that division, and the rail survives", asy
   assert.doesNotMatch(textOf(byClass(p.app, "list")[0]), /Nothing parked/);
 });
 
-test("a fatal reconcile renders the reason, not an empty page", async () => {
+test("a fatal reconcile renders the reason, not an empty page", { tags: ["unit"] }, async () => {
   const { app } = await mount({ inbox: { fatal: "reconcile failed: no workspaces", divisions: null } });
   assert.match(textOf(byClass(app, "banner")[0]), /no workspaces/);
 });
 
-test("a stale response is ignored: the LATEST refresh wins even when an older one lands last (F8)", async () => {
+test("a stale response is ignored: the LATEST refresh wins even when an older one lands last (F8)", { tags: ["unit"] }, async () => {
   // The first refresh is slow and old; the second is fast and new. Without the
   // load number the slow one resolves last and paints the old data back.
   //
@@ -1046,7 +1046,7 @@ test("a stale response is ignored: the LATEST refresh wins even when an older on
   assert.match(textOf(byClass(m.app, "sum")[0]), /222/, "the older response overwrote the newer one");
 });
 
-test("refresh re-fetches the current view's own endpoints, and the badges with them (#70.7)", async () => {
+test("refresh re-fetches the current view's own endpoints, and the badges with them (#70.7)", { tags: ["unit"] }, async () => {
   const m = await mount({ hash: "#/health", routes: { "/api/health": HEALTH } });
   const before = m.calls.length;
   click(btnText(m.app, /^refresh$/));
@@ -1055,7 +1055,7 @@ test("refresh re-fetches the current view's own endpoints, and the badges with t
   for (const p of ["/api/inbox", "/api/surface", "/api/health"]) assert.ok(again.includes(p), `refresh did not re-fetch ${p}: ${JSON.stringify(again)}`);
 });
 
-test("a server older than the page is announced (F5), and an unreadable version is not", async () => {
+test("a server older than the page is announced (F5), and an unreadable version is not", { tags: ["unit"] }, async () => {
   const stale = await mount({ build: "page-build", routes: { "/api/version": { ok: true, build: "server-build" } } });
   assert.match(textOf(byClass(stale.app, "banner")[0]), /server older than page/);
   const same = await mount({ build: "page-build", routes: { "/api/version": { ok: true, build: "page-build" } } });
@@ -1066,7 +1066,7 @@ test("a server older than the page is announced (F5), and an unreadable version 
 
 /* -- every badge the views emit has a rule (the UNMATCHED lesson, derived) -- */
 
-test("every badge class a rendered view emits has a stylesheet rule", async () => {
+test("every badge class a rendered view emits has a stylesheet rule", { tags: ["unit"] }, async () => {
   // A badge with no rule renders as ink on NO background: the element is there, the
   // text is not, and nothing errors. The population is what the views actually
   // RENDER, gathered from the DOM -- a source regex went blind here, because most
@@ -1099,7 +1099,7 @@ test("every badge class a rendered view emits has a stylesheet rule", async () =
 
 /* -- text and numbers ----------------------------------------------------- */
 
-test("no view renders HTML-entity text, 'undefined' or 'NaN' (#70.2, #70.3, #70.6)", async () => {
+test("no view renders HTML-entity text, 'undefined' or 'NaN' (#70.2, #70.3, #70.6)", { tags: ["unit"] }, async () => {
   for (const hash of ["#/judge", "#/unblock", "#/health", "#/activity", "#/registers"]) {
     const m = await mount({ hash, routes: { "/api/health": HEALTH, "/api/registers": { error: null, issues: [], todos: [], handovers: [] } } });
     const t = textOf(m.app);
@@ -1109,7 +1109,7 @@ test("no view renders HTML-entity text, 'undefined' or 'NaN' (#70.2, #70.3, #70.
   }
 });
 
-test("pct and ratio cannot print NaN from a zero denominator", async () => {
+test("pct and ratio cannot print NaN from a zero denominator", { tags: ["unit"] }, async () => {
   const { ui } = await mount();
   assert.equal(ui.ratio(0, 0), null);
   assert.equal(ui.pct(ui.ratio(1, 0)), "unknown");
@@ -1121,7 +1121,7 @@ test("pct and ratio cannot print NaN from a zero denominator", async () => {
 
 /* -- the pure helpers, still reachable ------------------------------------ */
 
-test("groupRows keeps first-seen order at both levels and never drops an unplaced edge", async () => {
+test("groupRows keeps first-seen order at both levels and never drops an unplaced edge", { tags: ["unit"] }, async () => {
   const { ui } = await mount();
   const rowsIn = [
     { edge_id: "1", node_id: "n:a", sourceShort: "w1/x", orderIndex: 0 },
@@ -1134,7 +1134,7 @@ test("groupRows keeps first-seen order at both levels and never drops an unplace
   assert.deepEqual(fromRealm(out.flat.map((r) => r.edge_id)), ["1", "3", "2", "4"], "grouped, but within a node the server's order holds");
 });
 
-test("disposeBody sends {edge_id} for one edge and {edges} for a selection -- never node_id", async () => {
+test("disposeBody sends {edge_id} for one edge and {edges} for a selection -- never node_id", { tags: ["unit"] }, async () => {
   const { ui } = await mount();
   const one = ui.disposeBody({ kind: "edge", entries: [{ edge_id: "e1", state: "DRIFTED" }], disposition: "deferred", reason: "long enough reason here" });
   assert.deepEqual(fromRealm(one), { edge_id: "e1", disposition: "deferred", reason: "long enough reason here" });
@@ -1145,7 +1145,7 @@ test("disposeBody sends {edge_id} for one edge and {edges} for a selection -- ne
   assert.equal(many.node_id, undefined);
 });
 
-test("counts reports an unloaded count as null, never as 0", async () => {
+test("counts reports an unloaded count as null, never as 0", { tags: ["unit"] }, async () => {
   const { ui } = await mount();
   assert.deepEqual(fromRealm(ui.counts(null)), {});
   const partial = JSON.parse(JSON.stringify(INBOX));
@@ -1153,14 +1153,14 @@ test("counts reports an unloaded count as null, never as 0", async () => {
   assert.equal(ui.counts(partial).judge, null);
 });
 
-test("intersectAllowed is the dispositions every row allows, in the first row's order", async () => {
+test("intersectAllowed is the dispositions every row allows, in the first row's order", { tags: ["unit"] }, async () => {
   const { ui } = await mount();
   assert.deepEqual(fromRealm(ui.intersectAllowed([{ allowed: ["a", "b", "c"] }, { allowed: ["c", "b"] }])), ["b", "c"]);
   assert.deepEqual(fromRealm(ui.intersectAllowed([])), []);
   assert.deepEqual(fromRealm(ui.intersectAllowed([{ allowed: ["a"] }, { allowed: ["b"] }])), []);
 });
 
-test("a parked row's dispositions are derived from the queue, and are none when there is nothing to derive from", async () => {
+test("a parked row's dispositions are derived from the queue, and are none when there is nothing to derive from", { tags: ["unit"] }, async () => {
   const { ui } = await mount();
   assert.deepEqual(fromRealm(ui.parkedAllowed(fromRealm(INBOX))), ALLOWED);
   assert.deepEqual(fromRealm(ui.parkedAllowed({ divisions: { worklist: { ready: [edge("a", "DIVERGED")], blocked: [] } } })), []);
@@ -1193,7 +1193,7 @@ const APPROVED_MEANING = {
   "baselined": "First check: accept today as the start (reason needed)",
 };
 
-test("every verdict button shows its one-line meaning beneath it (approved copy)", async () => {
+test("every verdict button shows its one-line meaning beneath it (approved copy)", { tags: ["unit"] }, async () => {
   const m = await mount({ hash: "#/judge?state=DRIFTED" });
   const opts = byClass(m.app, "vopt");
   assert.equal(opts.length, ALLOWED.length, "one option per allowed verdict; a floor so a silent scan cannot pass");
@@ -1209,7 +1209,7 @@ test("every verdict button shows its one-line meaning beneath it (approved copy)
   assert.equal(textOf(byClass(d.app, "vmean")[0]), APPROVED_MEANING["both-reconciled"]);
 });
 
-test("the header says links and file pairs, and a row says workspaces and times (approved copy)", async () => {
+test("the header says links and file pairs, and a row says workspaces and times (approved copy)", { tags: ["unit"] }, async () => {
   const inbox = inboxOf({ ready: [
     edge("x", "DRIFTED", { boundary: "crosses the line", judgedCount: 1, noiseRatio: 0.8 }),
     edge("y", "DRIFTED", { boundary: "crosses the line", judgedCount: 5, noiseRatio: 0.8, node_id: "propagate:other.mjs" }),
@@ -1222,7 +1222,7 @@ test("the header says links and file pairs, and a row says workspaces and times 
   assert.doesNotMatch(textOf(m.app), /declared|expanded|crosses the line|mostly no-op|judged \dx/);
 });
 
-test("Registers renders markdown as elements: bold is bold, no literal asterisks, and HTML stays text", async () => {
+test("Registers renders markdown as elements: bold is bold, no literal asterisks, and HTML stays text", { tags: ["unit"] }, async () => {
   const reg = { error: null, issues: [], handovers: [],
     todos: [
       { kind: "todo", short: "state/workspace/TODOS.md", line: 488, priority: 0, text: "**TM-032 — Re-run /plan-eng-review** (P0, blocks impl) with `utm_source=x` and a stray ** marker" },
@@ -1242,7 +1242,7 @@ test("Registers renders markdown as elements: bold is bold, no literal asterisks
   assert.match(textOf(byTag(d, "th")[0]), /priority/, "the column is named");
 });
 
-test("Health puts 'no action mapped' in its own block, apart from the detail text", async () => {
+test("Health puts 'no action mapped' in its own block, apart from the detail text", { tags: ["unit"] }, async () => {
   const m = await mount({ hash: "#/health", routes: { "/api/health": HEALTH } });
   const none = byClass(m.app, "none-mapped");
   assert.equal(none.length, 1, "the one unmapped fail row");
@@ -1252,7 +1252,7 @@ test("Health puts 'no action mapped' in its own block, apart from the detail tex
   assert.ok(detailNode && /1 empty/.test(textOf(detailNode)), "the detail is a sibling element, not text in the same node");
 });
 
-test("Activity has a day axis on both Plot charts, thinned so 30 days do not become 30 labels", async () => {
+test("Activity has a day axis on both Plot charts, thinned so 30 days do not become 30 labels", { tags: ["unit"] }, async () => {
   const m = await mount({ hash: "#/judge" });
   const log = withPlot(m);
   m.setHash("#/activity"); await m.settle();
@@ -1271,7 +1271,7 @@ test("Activity has a day axis on both Plot charts, thinned so 30 days do not bec
   assert.ok(ui.axisLabels(days).size <= 7 && ui.axisLabels(days).has("2026-09-01") && ui.axisLabels(days).has("2026-09-30"), "the Plot axis uses the same thinning");
 });
 
-test("tipText: every kind answers in words, and zero, empty and garbage never print NaN or undefined", async () => {
+test("tipText: every kind answers in words, and zero, empty and garbage never print NaN or undefined", { tags: ["unit"] }, async () => {
   const { ui } = await mount();
   const T = (k, v) => fromRealm(ui.tipText(k, v));
   // (the per-day "verdicts" kind went with the hand-built columns; the Plot bars use "vbar", below)
@@ -1298,7 +1298,7 @@ test("tipText: every kind answers in words, and zero, empty and garbage never pr
   assert.equal(ui.tipText("no-such-kind", { a: 1 }), null);
 });
 
-test("tipPlace keeps the tooltip inside the viewport by flipping, and never off the top-left", async () => {
+test("tipPlace keeps the tooltip inside the viewport by flipping, and never off the top-left", { tags: ["unit"] }, async () => {
   const { ui } = await mount();
   const roomy = fromRealm(ui.tipPlace(100, 100, 1200, 800));
   assert.ok(roomy.left > 100 && roomy.top > 100, "below and right of the pointer when there is room");
@@ -1311,7 +1311,7 @@ test("tipPlace keeps the tooltip inside the viewport by flipping, and never off 
   assert.ok(Number.isFinite(bad.left) && Number.isFinite(bad.top), "a pointer with no coordinates still places the box");
 });
 
-test("hovering a verdict bar shows a formatted tooltip, and leaving hides it", async () => {
+test("hovering a verdict bar shows a formatted tooltip, and leaving hides it", { tags: ["unit"] }, async () => {
   const m = await mount({ hash: "#/judge" });
   const log = withPlot(m);
   m.setHash("#/activity"); await m.settle();
@@ -1330,7 +1330,7 @@ test("hovering a verdict bar shows a formatted tooltip, and leaving hides it", a
   assert.match(textOf(tipBox(m.app)), /Wed 14 Oct.*none recorded/);
 });
 
-test("a command bar shows its tooltip, and clicking it copies `propagate <command>`", async () => {
+test("a command bar shows its tooltip, and clicking it copies `propagate <command>`", { tags: ["unit"] }, async () => {
   // Real timers: the 1.5s "copied" flash would be sped up to 15ms and gone before it could be read.
   const m = await mount({ hash: "#/judge", speedUp: false });
   const wrote = clipboard(m);
@@ -1348,7 +1348,7 @@ test("a command bar shows its tooltip, and clicking it copies `propagate <comman
   assert.match(textOf(detail(m.app)), /copied: propagate status/, "the page says so");
 });
 
-test("clicking a verdict bar on Activity opens Judge; the same bar on the Overview opens Activity", async () => {
+test("clicking a verdict bar on Activity opens Judge; the same bar on the Overview opens Activity", { tags: ["unit"] }, async () => {
   const m = await mount({ hash: "#/judge" });
   const log = withPlot(m);
   m.setHash("#/activity"); await m.settle();
@@ -1366,7 +1366,7 @@ test("clicking a verdict bar on Activity opens Judge; the same bar on the Overvi
   assert.equal(m.ui.routeForBar("verdicts", { day: "2026-10-15" }, "activity"), "judge");
 });
 
-test("Unblock, Health and Registers rows each carry a tooltip built from what the row shows", async () => {
+test("Unblock, Health and Registers rows each carry a tooltip built from what the row shows", { tags: ["unit"] }, async () => {
   const u = await mount({ hash: "#/unblock" });
   const root = dtRows(u.app)[0];
   hover(root);
@@ -1384,7 +1384,7 @@ test("Unblock, Health and Registers rows each carry a tooltip built from what th
   assert.match(textOf(tipBox(r.app)), /T-9.*priority P2 · k\/TODOS\.md · line 3.*click to copy k\/TODOS\.md:3/);
 });
 
-test("NO native title= attribute is left in any rendered view: every hint is the one tooltip", async () => {
+test("NO native title= attribute is left in any rendered view: every hint is the one tooltip", { tags: ["unit"] }, async () => {
   const views = { "#/judge": {}, "#/unblock": {}, "#/health": { "/api/health": HEALTH }, "#/activity": {},
     "#/registers": { "/api/registers": { error: null, issues: [], todos: [{ kind: "todo", short: "a", text: "t", priority: 1 }], handovers: [] } },
     "#/reminders": { "/api/conflicts": { ok: true, rows: [], summary: { total: 0 }, list: "L" } },
@@ -1406,7 +1406,7 @@ test("NO native title= attribute is left in any rendered view: every hint is the
   assert.match(textOf(tipBox(m.app)), /Refresh.*re-read this view and the counts/);
 });
 
-test("a Reminders timeout is a plain sentence with a Retry that re-reads; other failures keep the server's words", async () => {
+test("a Reminders timeout is a plain sentence with a Retry that re-reads; other failures keep the server's words", { tags: ["unit"] }, async () => {
   const m = await mount({ hash: "#/reminders", routes: { "/api/conflicts": { ok: false, reason: "osascript timed out after 3000ms reading list Inbox" } } });
   const t = textOf(detail(m.app));
   assert.match(t, /Reminders did not answer in 3s\. Open Reminders once and allow access, then retry\./);
@@ -1455,7 +1455,7 @@ const srcRows = (app) => findAll(app, (n) => n.nodeType === 1 && n.localName ===
 const srcNames = (app) => srcRows(app).map((r) => textOf(byClass(r, "nm")[0]));
 const th = (app, re) => byTag(app, "th").find((t) => re.test(textOf(t)));
 
-test("an empty hash opens the Overview, which is the rail's first item; an unknown hash still opens Judge", async () => {
+test("an empty hash opens the Overview, which is the rail's first item; an unknown hash still opens Judge", { tags: ["unit"] }, async () => {
   const m = await mountOv({ hash: "" });
   const on = byClass(m.app, "div").filter((b) => b.getAttribute("aria-current") === "page");
   assert.equal(on.length, 1);
@@ -1474,7 +1474,7 @@ test("an empty hash opens the Overview, which is the rail's first item; an unkno
   assert.equal(p("#/judge?ws=%E0%A4%A").ws, null, "a malformed escape is no filter, never a throw");
 });
 
-test("the Overview renders its five KPIs and the sources table from the fixture, with NO chart library", async () => {
+test("the Overview renders its five KPIs and the sources table from the fixture, with NO chart library", { tags: ["unit"] }, async () => {
   const m = await mountOv();
   assert.equal(m.ui.plotUnavailable(), "the chart library did not load", "this suite must be running without Plot, or the test proves nothing");
   const k = kpiCards(m.app).map(textOf);
@@ -1499,7 +1499,7 @@ test("the Overview renders its five KPIs and the sources table from the fixture,
   assert.deepEqual(m.unstubbed, []);
 });
 
-test("each KPI card routes where Part 5 says, and Oldest wait opens the age band the oldest edge is in", async () => {
+test("each KPI card routes where Part 5 says, and Oldest wait opens the age band the oldest edge is in", { tags: ["unit"] }, async () => {
   const want = ["#/judge", "#/unblock", "#/judge?age=gt4w", "#/activity", "#/health"];
   const m = await mountOv();
   for (let i = 0; i < want.length; i++) {
@@ -1513,7 +1513,7 @@ test("each KPI card routes where Part 5 says, and Oldest wait opens the age band
   assert.equal(m.ui.routeForKpi("nope", {}), null);
 });
 
-test("a KPI whose figure is unknown says so: Judged today and Health are never a silent zero", async () => {
+test("a KPI whose figure is unknown says so: Judged today and Health are never a silent zero", { tags: ["unit"] }, async () => {
   const bad = { ...SURFACE, velocity: { status: "unavailable", reason: "no event store", days: [] } };
   const m = await mountOv({ routes: { "/api/surface": bad, "/api/health": respond(500, { error: "doctor missing" }) } });
   const k = kpiCards(m.app).map(textOf);
@@ -1521,7 +1521,7 @@ test("a KPI whose figure is unknown says so: Judged today and Health are never a
   assert.match(k[4], /Health\s*could not readdoctor missing/);
 });
 
-test("the sources table sorts by a clicked header, flips on a second click, and says which way (aria-sort)", async () => {
+test("the sources table sorts by a clicked header, flips on a second click, and says which way (aria-sort)", { tags: ["unit"] }, async () => {
   const m = await mountOv();
   assert.equal(th(m.app, /^edges/).getAttribute("aria-sort"), "descending");
   click(th(m.app, /^blocked/)); await m.settle();
@@ -1538,7 +1538,7 @@ test("the sources table sorts by a clicked header, flips on a second click, and 
   assert.equal(th(m.app, /what moved/).getAttribute("aria-sort"), null);
 });
 
-test("a source row opens Judge on exactly that source; 'all N sources' opens Judge unfiltered", async () => {
+test("a source row opens Judge on exactly that source; 'all N sources' opens Judge unfiltered", { tags: ["unit"] }, async () => {
   const m = await mountOv();
   click(srcRows(m.app)[1]); await m.settle();
   assert.equal(m.ctx.location.hash, "#/judge?source=" + encodeURIComponent(SRC_B));
@@ -1555,7 +1555,7 @@ test("a source row opens Judge on exactly that source; 'all N sources' opens Jud
 
 const itemTitles = (app) => byClass(app, "item").map((r) => textOf(byClass(r, "ttl")[0]));
 
-test("?ws= narrows Judge to one workspace, shows a clearable 'only ...' control, and clearing restores the list", async () => {
+test("?ws= narrows Judge to one workspace, shows a clearable 'only ...' control, and clearing restores the list", { tags: ["unit"] }, async () => {
   const m = await mount({ hash: "#/judge?ws=WS1", inbox: OV_INBOX });
   assert.deepEqual(itemTitles(m.app).map((t) => t.replace(/ new$/, "")).sort(), ["WS1/alpha.md → propagate/cli/x1.mjs", "WS1/alpha.md → propagate/cli/x2.mjs"]);
   const filt = byClass(m.app, "filt");
@@ -1567,13 +1567,13 @@ test("?ws= narrows Judge to one workspace, shows a clearable 'only ...' control,
   assert.equal(byClass(m.app, "item").length, OV_INBOX.worklist.toJudge, "cleared: the whole To-judge queue is back");
 });
 
-test("?ws=crosses workspaces matches the label the chart printed, not the server's 'crosses the line'", async () => {
+test("?ws=crosses workspaces matches the label the chart printed, not the server's 'crosses the line'", { tags: ["unit"] }, async () => {
   const m = await mount({ hash: "#/judge?ws=" + encodeURIComponent("crosses workspaces"), inbox: OV_INBOX });
   assert.equal(byClass(m.app, "item").length, 1, "x4 only: x5 is the same boundary but BLOCKED, so Judge never lists it");
   assert.match(textOf(byClass(m.app, "filt")[0]), /only crosses workspaces/);
 });
 
-test("?age= keeps only that waiting band, and an unknown band is ignored rather than emptying the list", async () => {
+test("?age= keeps only that waiting band, and an unknown band is ignored rather than emptying the list", { tags: ["unit"] }, async () => {
   const m = await mount({ hash: "#/judge?age=gt4w", inbox: OV_INBOX });
   assert.equal(byClass(m.app, "item").length, 1, "only x1 (40 days) waited more than four weeks");
   assert.match(textOf(byClass(m.app, "filt")[0]), /only waited > 4 weeks/);
@@ -1584,7 +1584,7 @@ test("?age= keeps only that waiting band, and an unknown band is ignored rather 
   assert.equal(byClass(bad.app, "item").length, OV_INBOX.worklist.toJudge);
 });
 
-test("?source= is an EXACT path, offers 'select all N', and ticking them gives the bulk panel the whole set", async () => {
+test("?source= is an EXACT path, offers 'select all N', and ticking them gives the bulk panel the whole set", { tags: ["unit"] }, async () => {
   const m = await mount({ hash: "#/judge?source=" + encodeURIComponent(SRC_A), inbox: OV_INBOX });
   assert.equal(byClass(m.app, "item").length, 2, "x1 and x2; x3 is DIVERGED and lives under its own chip");
   assert.match(textOf(byClass(m.app, "filt")[0]), /only alpha\.md\s*2/);
@@ -1600,7 +1600,7 @@ test("?source= is an EXACT path, offers 'select all N', and ticking them gives t
   assert.match(textOf(byClass(other.app, "empty")[0]), /Nothing matches this filter/, "a filtered-empty list must not read as an empty queue");
 });
 
-test("ws, age, source and state COMBINE, each with its own control, and the chip counts follow the filters", async () => {
+test("ws, age, source and state COMBINE, each with its own control, and the chip counts follow the filters", { tags: ["unit"] }, async () => {
   const m = await mount({ hash: "#/judge?state=REVERSED&ws=WS1&source=" + encodeURIComponent(SRC_A) + "&age=1to7d", inbox: OV_INBOX });
   assert.equal(byClass(m.app, "item").length, 1, "x2 is the only REVERSED, WS1, alpha.md, 1-7 day edge");
   assert.equal(byClass(m.app, "filt").length, 4, "state + ws + age + source");
@@ -1611,7 +1611,7 @@ test("ws, age, source and state COMBINE, each with its own control, and the chip
   assert.equal(byClass(m.app, "filt").length, 3);
 });
 
-test("the filters also narrow the Both-sides-moved chip (a DIVERGED bar opens it with ws=)", async () => {
+test("the filters also narrow the Both-sides-moved chip (a DIVERGED bar opens it with ws=)", { tags: ["unit"] }, async () => {
   const m = await mount({ hash: "#/judge?ws=WS1&chip=both", inbox: OV_INBOX });
   assert.equal(byClass(m.app, "item").length, 1, "x3");
   const none = await mount({ hash: "#/judge?ws=WS2&chip=both", inbox: OV_INBOX });
@@ -1620,7 +1620,7 @@ test("the filters also narrow the Both-sides-moved chip (a DIVERGED bar opens it
 
 /* -- chart data, routing and wiring: pure, no browser ------------------------ */
 
-test("routeForBar: every chart datum maps to ONE destination, and a datum it cannot route maps to null", async () => {
+test("routeForBar: every chart datum maps to ONE destination, and a datum it cannot route maps to null", { tags: ["unit"] }, async () => {
   const { ui } = await mountOv();
   const r = ui.routeForBar;
   assert.equal(r("queue", { ws: "WS1", state: "DRIFTED" }), "judge?ws=WS1&state=DRIFTED");
@@ -1639,7 +1639,7 @@ test("routeForBar: every chart datum maps to ONE destination, and a datum it can
   assert.equal(back.view, "judge"); assert.equal(back.ws, "a&b=c"); assert.equal(back.state, "REVERSED");
 });
 
-test("queueBars / waitBars / verdictBars aggregate by key and keep the total honest", async () => {
+test("queueBars / waitBars / verdictBars aggregate by key and keep the total honest", { tags: ["unit"] }, async () => {
   const { ui } = await mountOv();
   const model = fromRealm(ui.overviewModel(fromRealm(OV_INBOX), Date.now()));
   assert.equal(model.edges, 6);
@@ -1657,7 +1657,7 @@ test("queueBars / waitBars / verdictBars aggregate by key and keep the total hon
   assert.deepEqual(fromRealm(ui.verdictBars({ status: "unavailable", days: [{ day: "x", total: 1 }] })), [], "an unavailable series draws nothing, not a flat line");
 });
 
-test("the age bucket edges: 0 and 6 and 27 and 28 days, and null is its own band", async () => {
+test("the age bucket edges: 0 and 6 and 27 and 28 days, and null is its own band", { tags: ["unit"] }, async () => {
   const { ui } = await mountOv();
   assert.deepEqual([0, 0.9, 1, 6, 7, 27, 28, 400, null, undefined, NaN].map(ui.ageKey),
     ["lt1d", "lt1d", "1to7d", "1to7d", "1to4w", "1to4w", "gt4w", "gt4w", "never", "never", "never"]);
@@ -1689,7 +1689,7 @@ function fakePlot(doc, log = {}) {
   };
 }
 
-test("buildPlot: every colour is a TOKEN resolved at render, every shape is labelled with its datum key", async () => {
+test("buildPlot: every colour is a TOKEN resolved at render, every shape is labelled with its datum key", { tags: ["unit"] }, async () => {
   const m = await mountOv();
   const asked = [];
   const tok = (n) => { asked.push(n); return "TOK(" + n + ")"; };
@@ -1709,7 +1709,7 @@ test("buildPlot: every colour is a TOKEN resolved at render, every shape is labe
   assert.doesNotMatch(JSON.stringify(log.opts.color), /#[0-9a-f]{3,8}\b|rgb\(|oklch\(/i);
 });
 
-test("wireChart: a click on a drawn shape goes where routeForBar says; a shape it cannot match is left alone and counted", async () => {
+test("wireChart: a click on a drawn shape goes where routeForBar says; a shape it cannot match is left alone and counted", { tags: ["unit"] }, async () => {
   const m = await mountOv();
   const model = m.ui.overviewModel(OV_INBOX, Date.now());
   const q = m.ui.queueBars(model.rows);
@@ -1731,7 +1731,7 @@ test("wireChart: a click on a drawn shape goes where routeForBar says; a shape i
   assert.equal(m.ui.wireChart(null, "queue", q.bars, () => {}), 0, "no node: nothing wired, no throw");
 });
 
-test("tipText speaks for the new shapes in words, and never prints NaN or a bare zero", async () => {
+test("tipText speaks for the new shapes in words, and never prints NaN or a bare zero", { tags: ["unit"] }, async () => {
   const { ui } = await mountOv();
   const t = (k, v) => fromRealm(ui.tipText(k, v));
   assert.deepEqual(t("qbar", { ws: "WS1", state: "DIVERGED", n: 1, wsTotal: 4 }), { title: "WS1 · both sides moved", lines: ["1 edge", "25% of the 4 in WS1", "click to judge these"] });
@@ -1743,7 +1743,7 @@ test("tipText speaks for the new shapes in words, and never prints NaN or a bare
 
 /* -- with a Plot that exists ---------------------------------------------------- */
 
-test("with Plot present the three charts draw, every shape is clickable, and the click navigates", async () => {
+test("with Plot present the three charts draw, every shape is clickable, and the click navigates", { tags: ["unit"] }, async () => {
   const m = await mountOv();
   const log = [];
   m.ctx.Plot = fakePlot(m.doc, {});
@@ -1760,7 +1760,7 @@ test("with Plot present the three charts draw, every shape is clickable, and the
   assert.match(m.ctx.location.hash, /^#\/judge\?age=(lt1d|1to7d|1to4w|gt4w|never)$/);
 });
 
-test("a Plot that THROWS never takes the view down: that chart says why, the KPIs and the table stay", async () => {
+test("a Plot that THROWS never takes the view down: that chart says why, the KPIs and the table stay", { tags: ["unit"] }, async () => {
   const m = await mountOv();
   m.ctx.Plot = { plot() { throw new Error("boom: no svg"); }, barX() {}, barY() {}, ruleX() {}, ruleY() {} };
   m.setHash("#/overview"); await m.settle();
@@ -1771,7 +1771,7 @@ test("a Plot that THROWS never takes the view down: that chart says why, the KPI
   assert.equal(srcRows(m.app).length, 3);
 });
 
-test("a Plot that draws but matches no shapes says its hover and click are off, instead of pretending", async () => {
+test("a Plot that draws but matches no shapes says its hover and click are off, instead of pretending", { tags: ["unit"] }, async () => {
   const m = await mountOv();
   const P = fakePlot(m.doc, {});
   const real = P.plot;
@@ -1781,7 +1781,7 @@ test("a Plot that draws but matches no shapes says its hover and click are off, 
   assert.equal(byClass(m.app, "cov").filter((c) => /hover and click are unavailable/.test(textOf(c))).length, 3);
 });
 
-test("Overview failure states have a voice: a failed inbox, and a failed worklist, are not an empty dashboard", async () => {
+test("Overview failure states have a voice: a failed inbox, and a failed worklist, are not an empty dashboard", { tags: ["unit"] }, async () => {
   const bad = await mountOv({ routes: { "/api/inbox": respond(500, { error: "disk gone" }) } });
   assert.match(textOf(byClass(bad.app, "banner")[0]), /the queue could not be read/);
   const failed = inboxOf();
@@ -1793,7 +1793,7 @@ test("Overview failure states have a voice: a failed inbox, and a failed worklis
   assert.match(textOf(byClass(empty.app, "empty")[0]), /Nothing waiting/);
 });
 
-test("a source whose edges are ALL blocked opens Unblock, never an empty Judge (live render 2026-10-16)", async () => {
+test("a source whose edges are ALL blocked opens Unblock, never an empty Judge (live render 2026-10-16)", { tags: ["unit"] }, async () => {
   const m = await mount({});
   const r = (g) => m.ui.sourceRoute(g);
   assert.equal(r({ source: "/u/a.md", edges: 14, blocked: 14 }), "unblock");
@@ -1808,7 +1808,7 @@ test("a source whose edges are ALL blocked opens Unblock, never an empty Judge (
 const tabIndexOf = (n) => n.getAttribute("tabIndex") ?? n.getAttribute("tabindex");
 const cardText = (app, re) => textOf(byClass(app, "chart").find((c) => re.test(textOf(c))) || { textContent: "" });
 
-test("Phase 0: a pending read says 'loading…', a failed read says 'could not read — <reason>', and the two never share a word", async () => {
+test("Phase 0: a pending read says 'loading…', a failed read says 'could not read — <reason>', and the two never share a word", { tags: ["unit"] }, async () => {
   // Pure first: the same Overview model in the three states /api/surface and /api/health can be in.
   const m = await mountOv();
   const model = m.ui.overviewModel(OV_INBOX, Date.now());
@@ -1833,7 +1833,7 @@ test("Phase 0: a pending read says 'loading…', a failed read says 'could not r
   assert.equal(m.ui.velocityNote({ status: "ok" }), null);
 });
 
-test("Phase 0: on screen, a held /api/surface reads 'loading…' and a failed one 'could not read', in the KPI AND the chart", async () => {
+test("Phase 0: on screen, a held /api/surface reads 'loading…' and a failed one 'could not read', in the KPI AND the chart", { tags: ["unit"] }, async () => {
   const held = await mountOv({ untracked: ["/api/surface"], routes: { "/api/surface": () => new Promise(() => {}) } });
   assert.match(kpiCards(held.app).map(textOf)[3], /^Judged today\s*loading…/);
   assert.match(cardText(held.app, /Verdicts per day/), /loading…/);
@@ -1849,7 +1849,7 @@ test("Phase 0: on screen, a held /api/surface reads 'loading…' and a failed on
 
 /* -- Kpi ------------------------------------------------------------------------ */
 
-test("Kpi: every card has a route or says why in its tooltip -- the Unblock row is clickable now, and the fallback sentence never shows", async () => {
+test("Kpi: every card has a route or says why in its tooltip -- the Unblock row is clickable now, and the fallback sentence never shows", { tags: ["unit"] }, async () => {
   const m = await mount({ hash: "#/unblock" });
   const cards = byClass(m.app, "kpi");
   assert.equal(cards.length, 3);
@@ -1875,7 +1875,7 @@ test("Kpi: every card has a route or says why in its tooltip -- the Unblock row 
   assert.equal(model({ blocked: 2, rootsTotal: 1, ranked: [{ edge_id: "r1", inQueue: false }] })[1].route, "unblock?focus=roots", "a never-verified top root cannot be judged: fall back to the list");
 });
 
-test("Kpi: a card given no route and no reason shows the fallback sentence that reads as a defect -- and no real view does", async () => {
+test("Kpi: a card given no route and no reason shows the fallback sentence that reads as a defect -- and no real view does", { tags: ["unit"] }, async () => {
   const m = await mountOv();
   // The fallbacks themselves, rendered bare: that they exist and show is what makes their absence below mean something.
   const { h, render } = m.ctx.preact;
@@ -1918,7 +1918,7 @@ test("Kpi: a card given no route and no reason shows the fallback sentence that 
 
 /* -- DataTable ------------------------------------------------------------------ */
 
-test("sortRows: null sorts last in BOTH directions, text A to Z, numbers by size, ties by the tie key", async () => {
+test("sortRows: null sorts last in BOTH directions, text A to Z, numbers by size, ties by the tie key", { tags: ["unit"] }, async () => {
   const { ui } = await mount();
   const rows = [{ k: "b", v: 2 }, { k: "a", v: 2 }, { k: "n", v: null }, { k: "c", v: 9 }, { k: "m", v: undefined }];
   const order = (dir) => fromRealm(ui.sortRows(rows, (r) => r.v, dir, (r) => r.k)).map((r) => r.k).join("");
@@ -1928,7 +1928,7 @@ test("sortRows: null sorts last in BOTH directions, text A to Z, numbers by size
   assert.deepEqual(fromRealm(ui.sortRows(null, () => 0, "asc")), [], "no rows is an empty list, not a throw");
 });
 
-test("every DataTable row takes focus, Enter acts only when the ROW has focus, and a control inside a row stops its own click", async () => {
+test("every DataTable row takes focus, Enter acts only when the ROW has focus, and a control inside a row stops its own click", { tags: ["unit"] }, async () => {
   const m = await mountOv();
   const row = srcRows(m.app)[0];
   assert.ok(dtRows(m.app).every((r) => tabIndexOf(r) === "0"));
@@ -1950,7 +1950,7 @@ test("every DataTable row takes focus, Enter acts only when the ROW has focus, a
   assert.equal(stopped, 1, "Copy must stop the click, or the row copies as well");
 });
 
-test("Unblock roots: a root in the queue opens Judge, a never-verified one copies its baseline command, and both flash 'copied'", async () => {
+test("Unblock roots: a root in the queue opens Judge, a never-verified one copies its baseline command, and both flash 'copied'", { tags: ["unit"] }, async () => {
   const items = [edge("x", "DRIFTED", { orderIndex: 0, blocked: true, blockedBy: [{ edge_id: "it's-root", from: "/u/Documents/GitHub/k/a.md", to: "/u/Documents/GitHub/k/b.md", state: "NEVER_VERIFIED" }] })];
   const m = await mount({ inbox: inboxOf({ ready: [], blocked: items, parked: [] }), hash: "#/unblock", speedUp: false });
   const wrote = clipboard(m);
@@ -1966,7 +1966,7 @@ test("Unblock roots: a root in the queue opens Judge, a never-verified one copie
   assert.equal(q.ctx.location.hash, "#/judge?edge=a");
 });
 
-test("Health: warn rows are grouped by section and each carries a tooltip; a mapped next step copies on click", async () => {
+test("Health: warn rows are grouped by section and each carries a tooltip; a mapped next step copies on click", { tags: ["unit"] }, async () => {
   const m = await mount({ hash: "#/health", routes: { "/api/health": HEALTH }, speedUp: false });
   const wrote = clipboard(m);
   const sections = byTag(detail(m.app), "details");
@@ -1994,7 +1994,7 @@ test("Health: warn rows are grouped by section and each carries a tooltip; a map
   assert.equal(wrote.length, before, "an inert row copies nothing");
 });
 
-test("Registers and Reminders rows copy their locator: file:line for a register item, the best available for a reminder", async () => {
+test("Registers and Reminders rows copy their locator: file:line for a register item, the best available for a reminder", { tags: ["unit"] }, async () => {
   const reg = { error: null, handovers: [], todos: [],
     issues: [{ kind: "issue", file: "/u/Documents/GitHub/propagate/ISSUES.md", short: "propagate/ISSUES.md", line: 10, text: "N1 · something", id: "N1", priority: "S2" },
       { kind: "issue", text: "no file recorded", id: "N2", priority: null }] };
@@ -2025,7 +2025,7 @@ test("Registers and Reminders rows copy their locator: file:line for a register 
 
 /* -- one chart implementation, one banner ------------------------------------------ */
 
-test("every chart in every view is Plot: the Velocity columns, the Spark and the div Bars are gone", async () => {
+test("every chart in every view is Plot: the Velocity columns, the Spark and the div Bars are gone", { tags: ["unit"] }, async () => {
   const src = read("cli/ui.client.js");
   assert.ok(src.length > 20000, "the scan has gone blind");
   assert.doesNotMatch(src, /function (Velocity|Spark|Bars)\b/, "a deleted chart implementation came back");
@@ -2043,7 +2043,7 @@ test("every chart in every view is Plot: the Velocity columns, the Spark and the
   // The Never verified buckets are Plot too -- covered where they are opened, above.
 });
 
-test("a hand-written div.banner is gone: every error is ErrorBanner, and each one that can be retried offers 'retry'", async () => {
+test("a hand-written div.banner is gone: every error is ErrorBanner, and each one that can be retried offers 'retry'", { tags: ["unit"] }, async () => {
   const src = read("cli/ui.client.js");
   const from = src.indexOf("function ErrorBanner");
   const eb = src.slice(from, src.indexOf("/** Stop a click"));
@@ -2084,7 +2084,7 @@ test("a hand-written div.banner is gone: every error is ErrorBanner, and each on
   assert.match(textOf(byClass(dead.app, "banner")[0]), /token expired/);
 });
 
-test("Unblock ?focus= is parsed, and a value the page does not know is ignored rather than put in a selector", async () => {
+test("Unblock ?focus= is parsed, and a value the page does not know is ignored rather than put in a selector", { tags: ["unit"] }, async () => {
   const { ui } = await mount();
   assert.equal(fromRealm(ui.parseHash("#/unblock?focus=roots")).focus, "roots");
   assert.equal(fromRealm(ui.parseHash("#/unblock")).focus, null);
@@ -2101,7 +2101,7 @@ test("Unblock ?focus= is parsed, and a value the page does not know is ignored r
 
 /* ══ Phase 1b (2026-10-16): five touch-point fixes found on the Phase 0-1 review ══ */
 
-test("Phase 1b/1: 'To judge' and 'Blocked' say 'loading…' while the queue is read and 'could not read' when it failed, never 'unknown'", async () => {
+test("Phase 1b/1: 'To judge' and 'Blocked' say 'loading…' while the queue is read and 'could not read' when it failed, never 'unknown'", { tags: ["unit"] }, async () => {
   const m = await mountOv();
   const model = fromRealm(m.ui.overviewModel(OV_INBOX, Date.now()));
   // The model as it is when a figure is MISSING: the payload carried no worklist / leverage count.
@@ -2123,7 +2123,7 @@ test("Phase 1b/1: 'To judge' and 'Blocked' say 'loading…' while the queue is r
   assert.equal(held.judge.text, String(OV_INBOX.worklist.toJudge));
 });
 
-test("Phase 1b/2: Enter and Space on a focused Judge row select it like a click; on the checkbox inside it they do not", async () => {
+test("Phase 1b/2: Enter and Space on a focused Judge row select it like a click; on the checkbox inside it they do not", { tags: ["unit"] }, async () => {
   const m = await mount();
   const list = () => rows(m.app);
   assert.match(list()[0].getAttribute("class"), /\bsel\b/, "the first row starts selected");
@@ -2143,7 +2143,7 @@ test("Phase 1b/2: Enter and Space on a focused Judge row select it like a click;
   }
 });
 
-test("Phase 1b/3: clearing a Judge filter chip rewrites the hash without that parameter and keeps the others", async () => {
+test("Phase 1b/3: clearing a Judge filter chip rewrites the hash without that parameter and keeps the others", { tags: ["unit"] }, async () => {
   const { ui } = await mount();
   // the pure rewrite first
   const w = (h, k, c) => ui.hashWithout(h, k, c);
@@ -2165,14 +2165,14 @@ test("Phase 1b/3: clearing a Judge filter chip rewrites the hash without that pa
   }
 });
 
-test("Phase 1b/4: a runs-per-day bar's tooltip says it is hover only", async () => {
+test("Phase 1b/4: a runs-per-day bar's tooltip says it is hover only", { tags: ["unit"] }, async () => {
   const { ui } = await mount();
   const t = fromRealm(ui.tipText("runs", { day: "2026-10-15", count: 5 }));
   assert.match(t.lines[t.lines.length - 1], /hover only — no list behind a day's count/);
   assert.equal(t.lines[0], "5 commands run");
 });
 
-test("Phase 1b/5: the header refresh re-reads /api/baseline when the Never-verified chip is open, and /graph on the Graph view", async () => {
+test("Phase 1b/5: the header refresh re-reads /api/baseline when the Never-verified chip is open, and /graph on the Graph view", { tags: ["unit"] }, async () => {
   const baseline = { buckets: { baselineable: 6, noCoCommit: 253, boundReached: 1, ineligibleCrossRepo: 64, examinedAndDeferred: 33 }, total: 357, accountedFor: true, unaccounted: 0, error: null };
   const count = (m, p) => m.calls.filter((c) => c === p).length;
   const m = await mount({ routes: { "/api/baseline": baseline } });
@@ -2198,7 +2198,7 @@ const tiles = (app) => byClass(app, "kpi").filter((k) => /\bmt\b/.test(k.getAttr
 const tileNamed = (app, name) => tiles(app).find((t) => new RegExp("^" + name).test(textOf(t)));
 const stripBtn = (app, re) => buttons(strip(app)).find((b) => re.test(textOf(b)));
 
-test("Phase 2 strip: the top root that frees the most is named with what it frees, and its button opens Judge on that edge", async () => {
+test("Phase 2 strip: the top root that frees the most is named with what it frees, and its button opens Judge on that edge", { tags: ["unit"] }, async () => {
   const m = await mountOv();
   const s = strip(m.app);
   assert.ok(s, "the Overview has a next-step strip");
@@ -2213,13 +2213,13 @@ test("Phase 2 strip: the top root that frees the most is named with what it free
   assert.equal(m.ctx.location.hash, "#/unblock", "the secondary action opens the roots list");
 });
 
-test("Phase 2 strip: the age is the root's own 'last judged', from its worklist row", async () => {
+test("Phase 2 strip: the age is the root's own 'last judged', from its worklist row", { tags: ["unit"] }, async () => {
   const aged = inboxOf({ ready: OV_READY.map((e) => (e.edge_id === "x3" ? { ...e, last: { ts: AGO(44) } } : e)), blocked: OV_BLOCKED, parked: [] });
   const m = await mountOv({ inbox: aged });
   assert.match(textOf(strip(m.app)), /last judged 44 d ago/);
 });
 
-test("Phase 2 strip: with nothing blocked it shows bottleneckReason, never an empty strip, and offers no button", async () => {
+test("Phase 2 strip: with nothing blocked it shows bottleneckReason, never an empty strip, and offers no button", { tags: ["unit"] }, async () => {
   const clear = inboxOf({ ready: OV_READY, blocked: [], parked: [] });
   assert.equal(clear.leverage.bottleneckReason, "nothing is blocked", "the fixture is built by the real buildLeverage");
   const m = await mountOv({ inbox: clear });
@@ -2230,7 +2230,7 @@ test("Phase 2 strip: with nothing blocked it shows bottleneckReason, never an em
   assert.equal(buttons(s).length, 0, "nothing to act on, so no button that goes nowhere");
 });
 
-test("Phase 2 strip: a root that was never verified is not routed to Judge; it offers the baseline command to copy, and says why", async () => {
+test("Phase 2 strip: a root that was never verified is not routed to Judge; it offers the baseline command to copy, and says why", { tags: ["unit"] }, async () => {
   const lone = inboxOf({ ready: [], parked: [], blocked: [edge("zb", "DRIFTED", { orderIndex: 0, blocked: true,
     blockedBy: [{ edge_id: "zz", from: "/u/Documents/GitHub/propagate/lib/zz.mjs", to: "/u/Documents/GitHub/propagate/cli/zz.mjs", state: "NEVER_VERIFIED" }] })] });
   assert.equal(lone.leverage.allRoots[0].inQueue, false, "the fixture root is genuinely not in the queue");
@@ -2245,7 +2245,7 @@ test("Phase 2 strip: a root that was never verified is not routed to Judge; it o
   assert.equal(m.ctx.location.hash, before, "copying does not navigate");
 });
 
-test("Phase 2 strip: blocked edges that no single root frees go to the settle-together groups", async () => {
+test("Phase 2 strip: blocked edges that no single root frees go to the settle-together groups", { tags: ["unit"] }, async () => {
   const two = [
     edge("r1", "DRIFTED", { orderIndex: 0 }), edge("r2", "DRIFTED", { orderIndex: 1 }),
   ];
@@ -2258,7 +2258,7 @@ test("Phase 2 strip: blocked edges that no single root frees go to the settle-to
   assert.equal(m.ctx.location.hash, "#/unblock?focus=together");
 });
 
-test("Phase 2 machinery: six tiles from /api/machinery, each with its count, detail and a stated destination", async () => {
+test("Phase 2 machinery: six tiles from /api/machinery, each with its count, detail and a stated destination", { tags: ["unit"] }, async () => {
   const m = await mountOv();
   const t = tiles(m.app);
   assert.equal(t.length, 6, "six tiles");
@@ -2277,7 +2277,7 @@ test("Phase 2 machinery: six tiles from /api/machinery, each with its count, det
   unhover(tileNamed(m.app, "Backlog"));
 });
 
-test("Phase 2 machinery (Phase 4b): no tile copies a command any more -- all six open a page, and the clipboard stays untouched", async () => {
+test("Phase 2 machinery (Phase 4b): no tile copies a command any more -- all six open a page, and the clipboard stays untouched", { tags: ["unit"] }, async () => {
   // A fresh Overview per tile: after the first navigation the Overview is no longer on screen.
   for (const [name, hash] of [["Claims", "#/claims"], ["Rules", "#/rules"], ["Caps", "#/caps"], ["Skills", "#/skills"], ["Backlog", "#/backlog"], ["Goals", "#/goals"]]) {
     const m = await mountOv({ speedUp: false, routes: { "/api/claims": CLAIMS_P, "/api/rules": RULES_P, "/api/caps": CAPS_P, "/api/skills": SKILLS_P, "/api/backlog": BACKLOG_P, "/api/goals": GOALS_P } });
@@ -2289,7 +2289,7 @@ test("Phase 2 machinery (Phase 4b): no tile copies a command any more -- all six
   }
 });
 
-test("Phase 2 machinery: one source that failed reads 'could not read — <reason>' on its own tile; the other five are untouched and no tile shows 0", async () => {
+test("Phase 2 machinery: one source that failed reads 'could not read — <reason>' on its own tile; the other five are untouched and no tile shows 0", { tags: ["unit"] }, async () => {
   const bad = { ...MACH, skills: { status: "error", reason: "cannot read ~/.claude/skills: EACCES", count: null, of: null, label: null, top: null } };
   const m = await mountOv({ routes: { "/api/machinery": bad } });
   const sk = textOf(tileNamed(m.app, "Skills"));
@@ -2305,7 +2305,7 @@ test("Phase 2 machinery: one source that failed reads 'could not read — <reaso
   assert.equal(m.ctx.location.hash, "#/skills");
 });
 
-test("Phase 2 machinery: a failed request and a block the server forgot to send both say 'could not read', each with its own reason", async () => {
+test("Phase 2 machinery: a failed request and a block the server forgot to send both say 'could not read', each with its own reason", { tags: ["unit"] }, async () => {
   const failed = await mountOv({ routes: { "/api/machinery": respond(500, { ok: false, error: "machinery exploded" }) } });
   assert.ok(tiles(failed.app).every((t) => /could not read — machinery exploded/.test(textOf(t))));
   const { claims, ...missing } = MACH;
@@ -2314,7 +2314,7 @@ test("Phase 2 machinery: a failed request and a block the server forgot to send 
   assert.match(textOf(tileNamed(m.app, "Rules")), /19 of 34/);
 });
 
-test("Phase 2 machinery: while the request is outstanding the tiles say 'loading…', and the five KPIs are already on screen", async () => {
+test("Phase 2 machinery: while the request is outstanding the tiles say 'loading…', and the five KPIs are already on screen", { tags: ["unit"] }, async () => {
   const m = await mountOv({ untracked: ["/api/machinery"], routes: { "/api/machinery": () => new Promise(() => {}) } });
   assert.equal(tiles(m.app).length, 6);
   assert.ok(tiles(m.app).every((t) => /loading…/.test(textOf(t))), "pending reads loading…");
@@ -2326,7 +2326,7 @@ test("Phase 2 machinery: while the request is outstanding the tiles say 'loading
   assert.match(textOf(tipBox(m.app)), /Still reading this source/);
 });
 
-test("Phase 2 machinery: /api/machinery is asked for only AFTER /api/surface has landed, and only on the Overview", async () => {
+test("Phase 2 machinery: /api/machinery is asked for only AFTER /api/surface has landed, and only on the Overview", { tags: ["unit"] }, async () => {
   const m = await mountOv();
   const order = m.calls.filter((c) => c === "/api/surface" || c === "/api/machinery");
   assert.deepEqual(order, ["/api/surface", "/api/machinery"], "the slow read queues behind the one the KPIs need");
@@ -2337,7 +2337,7 @@ test("Phase 2 machinery: /api/machinery is asked for only AFTER /api/surface has
   assert.equal(held.calls.filter((c) => c === "/api/machinery").length, 0, "while the surface read is pending, the machinery read has not started");
 });
 
-test("Phase 2 machinery: the pure model gives every tile a destination or a reason, in every state", async () => {
+test("Phase 2 machinery: the pure model gives every tile a destination or a reason, in every state", { tags: ["unit"] }, async () => {
   const { ui } = await mount();
   const model = (st) => fromRealm(ui.machineryTiles(fromRealm(st), null));
   for (const st of [{ status: "loading" }, { status: "idle" }, { status: "error", error: "boom" }, { status: "ok", data: MACH }, { status: "ok", data: {} },
@@ -2359,7 +2359,7 @@ const nodeHead = (app, re) => byClass(app, "nhead").find((n) => re.test(textOf(n
 const tickedCount = (app) => ticks(app).filter((b) => b.checked).length;
 const HOLD_PASSED_MS = 250;   // speedUp divides the 5 s hold by 100, so 50 ms; five times that has passed
 
-test("Phase 3: a node header ticks every edge of its node and opens the bulk panel, and sends NOTHING by itself", async () => {
+test("Phase 3: a node header ticks every edge of its node and opens the bulk panel, and sends NOTHING by itself", { tags: ["unit"] }, async () => {
   const m = await mount();
   const head = nodeHead(m.app, /propagate:shared\.mjs/);
   assert.ok(head, "the shared node has a header");
@@ -2375,7 +2375,7 @@ test("Phase 3: a node header ticks every edge of its node and opens the bulk pan
   assert.equal(disposeCalls(m).length, 0, "a header click must not send a verdict, now or when a hold would have expired");
 });
 
-test("Phase 3: the node header answers Enter and Space on itself, and ignores a key from something inside it", async () => {
+test("Phase 3: the node header answers Enter and Space on itself, and ignores a key from something inside it", { tags: ["unit"] }, async () => {
   for (const key of ["Enter", " "]) {
     const m = await mount();
     const head = nodeHead(m.app, /propagate:shared\.mjs/);
@@ -2389,7 +2389,7 @@ test("Phase 3: the node header answers Enter and Space on itself, and ignores a 
   }
 });
 
-test("Phase 3: the node header's tooltip says exactly what clicking does", async () => {
+test("Phase 3: the node header's tooltip says exactly what clicking does", { tags: ["unit"] }, async () => {
   const m = await mount();
   hover(nodeHead(m.app, /propagate:shared\.mjs/)); await m.settle();
   const t = textOf(tipBox(m.app));
@@ -2397,7 +2397,7 @@ test("Phase 3: the node header's tooltip says exactly what clicking does", async
   assert.match(t, /Nothing is written until you pick a verdict and the 5 s hold ends/);
 });
 
-test("Phase 3: a node verdict goes through the SAME bulk write: {edges}, never node_id; a short reason is refused before any request", async () => {
+test("Phase 3: a node verdict goes through the SAME bulk write: {edges}, never node_id; a short reason is refused before any request", { tags: ["unit"] }, async () => {
   const m = await mount();
   click(nodeHead(m.app, /propagate:shared\.mjs/)); await m.settle();
   typeInto(byTag(m.app, "textarea")[0], "too short"); await m.settle();
@@ -2416,7 +2416,7 @@ test("Phase 3: a node verdict goes through the SAME bulk write: {edges}, never n
   assert.deepEqual(body.edges[0].observed, { source: "s-b", downstream: "d-b" }, "the evidence guard rides along unchanged");
 });
 
-test("Phase 3: a node verdict cancelled with undo within the hold writes NOTHING, even after the hold would have expired", async () => {
+test("Phase 3: a node verdict cancelled with undo within the hold writes NOTHING, even after the hold would have expired", { tags: ["unit"] }, async () => {
   const m = await mount();
   click(nodeHead(m.app, /propagate:shared\.mjs/)); await m.settle();
   typeInto(byTag(m.app, "textarea")[0], "both read against their sources"); await m.settle();
@@ -2431,7 +2431,7 @@ test("Phase 3: a node verdict cancelled with undo within the hold writes NOTHING
   assert.equal(tickedCount(m.app), 2, "the node stays ticked so the person can choose again");
 });
 
-test("Phase 3: ?tick= is parsed to ids, and ONE bad piece rejects the whole value (hostile literals)", async () => {
+test("Phase 3: ?tick= is parsed to ids, and ONE bad piece rejects the whole value (hostile literals)", { tags: ["unit"] }, async () => {
   const { ui } = await mount();
   const p = (v) => fromRealm(ui.parseTick(v));
   assert.deepEqual(p("b,c"), { ids: ["b", "c"], rejected: false });
@@ -2445,7 +2445,7 @@ test("Phase 3: ?tick= is parsed to ids, and ONE bad piece rejects the whole valu
   assert.equal(fromRealm(ui.parseHash("#/judge")).tick.rejected, false);
 });
 
-test("Phase 3: #/judge?tick= pre-ticks ONLY edges in the queue, lists the ones that are not, and writes nothing", async () => {
+test("Phase 3: #/judge?tick= pre-ticks ONLY edges in the queue, lists the ones that are not, and writes nothing", { tags: ["unit"] }, async () => {
   const m = await mount({ hash: "#/judge?tick=b,c,ghost0001" });
   await m.settle();
   assert.equal(tickedCount(m.app), 2, "b and c are in the queue; ghost0001 is not");
@@ -2457,7 +2457,7 @@ test("Phase 3: #/judge?tick= pre-ticks ONLY edges in the queue, lists the ones t
   assert.equal(disposeCalls(m).length, 0, "opening a link ticks; it never writes");
 });
 
-test("Phase 3: a hostile tick= value ticks nothing, says so, and never reaches a selector or the server", async () => {
+test("Phase 3: a hostile tick= value ticks nothing, says so, and never reaches a selector or the server", { tags: ["unit"] }, async () => {
   const hostile = "#/judge?tick=" + encodeURIComponent('b,"],body');
   const m = await mount({ hash: hostile });
   const asked = [];
@@ -2470,7 +2470,7 @@ test("Phase 3: a hostile tick= value ticks nothing, says so, and never reaches a
   assert.equal(disposeCalls(m).length, 0);
 });
 
-test("Phase 3: Unblock's settle-together header opens Judge with those roots ticked (click and Enter), and its tooltip says so", async () => {
+test("Phase 3: Unblock's settle-together header opens Judge with those roots ticked (click and Enter), and its tooltip says so", { tags: ["unit"] }, async () => {
   const mk = (id, ...roots) => edge(id, "DRIFTED", { orderIndex: 9, blocked: true, node_id: "n:" + id,
     blockedBy: roots.map((r) => ({ edge_id: r, from: "/u/Documents/GitHub/p/" + r + ".md", to: "/u/Documents/GitHub/p/" + r + "-dst.md", state: "DRIFTED" })),
     downstream: "/u/Documents/GitHub/p/shared.md", downstreamShort: "p/shared.md" });
@@ -2548,7 +2548,7 @@ const mountPage = (name, payload, extra = {}) => mount({ hash: "#/" + name, rout
 const firstCells = (m) => dtRows(m.app).map((r) => textOf(r));
 const rowFor = (m, re) => dtRows(m.app).find((r) => re.test(textOf(r)));
 
-test("Phase 4a: the four pages each ask for their own endpoint, only when opened", async () => {
+test("Phase 4a: the four pages each ask for their own endpoint, only when opened", { tags: ["unit"] }, async () => {
   const j = await mount({ hash: "#/judge" });
   for (const p of Object.values(PAGE_ROUTES)) assert.equal(j.calls.filter((c) => c === p).length, 0, p + " is lazy");
   for (const name of Object.keys(PAGE_ROUTES)) {
@@ -2561,7 +2561,7 @@ test("Phase 4a: the four pages each ask for their own endpoint, only when opened
   }
 });
 
-test("Phase 4a claims: rows show kind, file:line and the message; the summary says files checked; markup in a path or message is text", async () => {
+test("Phase 4a claims: rows show kind, file:line and the message; the summary says files checked; markup in a path or message is text", { tags: ["unit"] }, async () => {
   const m = await mountPage("claims", CLAIMS_P);
   assert.match(textOf(detail(m.app)), /4 findings · 702 files and 50 sidecars checked · 3 globs skipped/);
   assert.match(textOf(detail(m.app)), /Which claims in docs no longer match the code\? · read-only/);
@@ -2573,7 +2573,7 @@ test("Phase 4a claims: rows show kind, file:line and the message; the summary sa
   assert.match(textOf(rowFor(m, /onerror/)), /reads as history/);
 });
 
-test("Phase 4a claims: the kind chips filter the table, a second click clears, and every chip shows its count", async () => {
+test("Phase 4a claims: the kind chips filter the table, a second click clears, and every chip shows its count", { tags: ["unit"] }, async () => {
   const m = await mountPage("claims", CLAIMS_P);
   const chips = () => byClass(m.app, "chip");
   assert.deepEqual(chips().map(textOf), ["all4", "expired date2", "rotted internal citation1", "footer date is behind the newest inline date1"]);
@@ -2588,7 +2588,7 @@ test("Phase 4a claims: the kind chips filter the table, a second click clears, a
   assert.equal(dtRows(m.app).length, 4);
 });
 
-test("Phase 4a claims: a row copies file:line; with no line it copies the file; with no file it is inert and the tooltip says why", async () => {
+test("Phase 4a claims: a row copies file:line; with no line it copies the file; with no file it is inert and the tooltip says why", { tags: ["unit"] }, async () => {
   const m = await mountPage("claims", CLAIMS_P);
   const wrote = clipboard(m);
   click(rowFor(m, /DOC\.md/)); await m.settle();
@@ -2604,7 +2604,7 @@ test("Phase 4a claims: a row copies file:line; with no line it copies the file; 
   assert.equal(wrote.length, 2, "an inert row copies nothing");
 });
 
-test("Phase 4a claims: the empty state names what was examined, never a bare blank; a failed source is its reason, never an empty table", async () => {
+test("Phase 4a claims: the empty state names what was examined, never a bare blank; a failed source is its reason, never an empty table", { tags: ["unit"] }, async () => {
   const empty = await mountPage("claims", { ...CLAIMS_P, rows: [], kinds: [], summary: { ...CLAIMS_P.summary, findings: 0 } });
   assert.match(textOf(detail(empty.app)), /0 findings in 702 files checked and 50 sidecars/);
   assert.equal(dtRows(empty.app).length, 0);
@@ -2618,7 +2618,7 @@ test("Phase 4a claims: the empty state names what was examined, never a bare bla
   assert.ok(btnText(bad.app, /^retry$/), "and it offers a retry");
 });
 
-test("Phase 4a: a page says loading while its request is outstanding, and an ok:false body is also a banner with its reason", async () => {
+test("Phase 4a: a page says loading while its request is outstanding, and an ok:false body is also a banner with its reason", { tags: ["unit"] }, async () => {
   for (const name of Object.keys(PAGE_ROUTES)) {
     const m = await mount({ hash: "#/" + name, untracked: [PAGE_ROUTES[name]], routes: { [PAGE_ROUTES[name]]: () => new Promise(() => {}) } });
     assert.ok(byClass(m.app, "skel").length > 0, name + " shows a skeleton while loading");
@@ -2628,7 +2628,7 @@ test("Phase 4a: a page says loading while its request is outstanding, and an ok:
   assert.match(textOf(detail(weird.app)), /caps could not be read — a 200 that says it failed/);
 });
 
-test("Phase 4a rules: restated first, then unexercised, adopted, firing; the row shows restated-in and referenced counts and the scope", async () => {
+test("Phase 4a rules: restated first, then unexercised, adopted, firing; the row shows restated-in and referenced counts and the scope", { tags: ["unit"] }, async () => {
   const m = await mountPage("rules", RULES_P);
   const ids = dtRows(m.app).map((r) => textOf(byClass(r, "nm")[0]));
   assert.deepEqual(ids, ["copied-rule", "dusty-rule", "pathless-rule", "adopted-rule", "firing-rule"]);
@@ -2639,7 +2639,7 @@ test("Phase 4a rules: restated first, then unexercised, adopted, firing; the row
   assert.doesNotMatch(textOf(m.app), /promote/i);
 });
 
-test("Phase 4a rules: a row copies the rule file path as the library resolved it; a restated row's tooltip names where; a row with no path is inert and says why", async () => {
+test("Phase 4a rules: a row copies the rule file path as the library resolved it; a restated row's tooltip names where; a row with no path is inert and says why", { tags: ["unit"] }, async () => {
   const m = await mountPage("rules", RULES_P);
   const wrote = clipboard(m);
   click(rowFor(m, /firing-rule/)); await m.settle();
@@ -2659,7 +2659,7 @@ test("Phase 4a rules: a row copies the rule file path as the library resolved it
   assert.equal(wrote.length, 2);
 });
 
-test("Phase 4a rules: the empty state names the population, a failed source is its reason", async () => {
+test("Phase 4a rules: the empty state names the population, a failed source is its reason", { tags: ["unit"] }, async () => {
   const empty = await mountPage("rules", { ...RULES_P, rows: [], summary: { ...RULES_P.summary, rules: 0 } });
   assert.match(textOf(detail(empty.app)), /0 rules found in the rules directory, so none could be checked/);
   const bad = await mountPage("rules", respond(502, { ok: false, error: "rules check did not run (no-rules)" }));
@@ -2667,7 +2667,7 @@ test("Phase 4a rules: the empty state names the population, a failed source is i
   assert.equal(byTag(bad.app, "table").length, 0);
 });
 
-test("Phase 4a caps: worst ratio first, over and yellow are different badges, an exempt file has no ratio and sorts last", async () => {
+test("Phase 4a caps: worst ratio first, over and yellow are different badges, an exempt file has no ratio and sorts last", { tags: ["unit"] }, async () => {
   const m = await mountPage("caps", CAPS_P);
   const files = dtRows(m.app).map((r) => textOf(byClass(r, "mono")[0]));
   assert.deepEqual(files, ["t/TODOS.md", "m/CLAUDE.md", "o/CLAUDE.md", "g/GOTCHAS.md"]);
@@ -2680,7 +2680,7 @@ test("Phase 4a caps: worst ratio first, over and yellow are different badges, an
   assert.match(textOf(detail(m.app)), /157 measured · 2 over · 1 yellow \(within reach of the cap\) · 1 exempt/);
 });
 
-test("Phase 4a caps: a row copies the file path; the empty state says how many were measured; a failed source is its reason", async () => {
+test("Phase 4a caps: a row copies the file path; the empty state says how many were measured; a failed source is its reason", { tags: ["unit"] }, async () => {
   const m = await mountPage("caps", CAPS_P);
   const wrote = clipboard(m);
   click(rowFor(m, /m\/CLAUDE/)); await m.settle();
@@ -2694,7 +2694,7 @@ test("Phase 4a caps: a row copies the file path; the empty state says how many w
   assert.match(textOf(detail(bad.app)), /caps could not be read — caps could not place the files: hub root is not configured/);
 });
 
-test("Phase 4a skills: never invoked first, then dormant, then active; each row shows provenance, uses and last used", async () => {
+test("Phase 4a skills: never invoked first, then dormant, then active; each row shows provenance, uses and last used", { tags: ["unit"] }, async () => {
   const m = await mountPage("skills", SKILLS_P);
   const ids = dtRows(m.app).map((r) => textOf(byClass(r, "nm")[0]));
   assert.deepEqual(ids, ["never-ran", "odd<script>", "stale", "busy"]);
@@ -2704,7 +2704,7 @@ test("Phase 4a skills: never invoked first, then dormant, then active; each row 
   assert.match(textOf(detail(m.app)), /4 skills · 2 never invoked · 1 dormant \(last used over 90 days ago\)/);
 });
 
-test("Phase 4a skills: it says plainly what 'never invoked' means, in the CLI's own words, and says when the transcript probe was unavailable", async () => {
+test("Phase 4a skills: it says plainly what 'never invoked' means, in the CLI's own words, and says when the transcript probe was unavailable", { tags: ["unit"] }, async () => {
   const m = await mountPage("skills", SKILLS_P);
   const t = textOf(detail(m.app));
   assert.match(t, /"Never invoked" means zero in skillUsage AND zero in transcripts/);
@@ -2714,7 +2714,7 @@ test("Phase 4a skills: it says plainly what 'never invoked' means, in the CLI's 
   assert.match(textOf(detail(blind.app)), /transcript probe was unavailable, so this rests on the usage counter alone/);
 });
 
-test("Phase 4a skills: a row copies the skill name; empty and failed are stated", async () => {
+test("Phase 4a skills: a row copies the skill name; empty and failed are stated", { tags: ["unit"] }, async () => {
   const m = await mountPage("skills", SKILLS_P);
   const wrote = clipboard(m);
   click(rowFor(m, /stale/)); await m.settle();
@@ -2725,7 +2725,7 @@ test("Phase 4a skills: a row copies the skill name; empty and failed are stated"
   assert.match(textOf(detail(bad.app)), /skills could not be read — cannot read \/u\/\.claude\/skills: EACCES/);
 });
 
-test("Phase 4a: every row of every page is focusable and either acts or says why it does not", async () => {
+test("Phase 4a: every row of every page is focusable and either acts or says why it does not", { tags: ["unit"] }, async () => {
   for (const [name, payload] of [["claims", CLAIMS_P], ["rules", RULES_P], ["caps", CAPS_P], ["skills", SKILLS_P]]) {
     const m = await mountPage(name, payload);
     for (const r of dtRows(m.app)) {
@@ -2740,7 +2740,7 @@ test("Phase 4a: every row of every page is focusable and either acts or says why
   }
 });
 
-test("Phase 4a/4b: each Overview tile opens its page, and the page then reads the same endpoint", async () => {
+test("Phase 4a/4b: each Overview tile opens its page, and the page then reads the same endpoint", { tags: ["unit"] }, async () => {
   for (const [tile, hash, endpoint] of [["Claims", "#/claims", "/api/claims"], ["Rules", "#/rules", "/api/rules"], ["Caps", "#/caps", "/api/caps"], ["Skills", "#/skills", "/api/skills"],
     ["Backlog", "#/backlog", "/api/backlog"], ["Goals", "#/goals", "/api/goals"]]) {
     const payload = { "/api/claims": CLAIMS_P, "/api/rules": RULES_P, "/api/caps": CAPS_P, "/api/skills": SKILLS_P, "/api/backlog": BACKLOG_P, "/api/goals": GOALS_P }[endpoint];
@@ -2754,7 +2754,7 @@ test("Phase 4a/4b: each Overview tile opens its page, and the page then reads th
   }
 });
 
-test("Phase 4a: the new hashes route to their pages and an unknown hash keeps landing on Judge", async () => {
+test("Phase 4a: the new hashes route to their pages and an unknown hash keeps landing on Judge", { tags: ["unit"] }, async () => {
   const { ui } = await mount();
   for (const v of ["claims", "rules", "caps", "skills"]) assert.equal(ui.parseHash("#/" + v).view, v);
   assert.equal(ui.parseHash("#/claimz").view, "judge", "an unknown name still lands on Judge");
@@ -2762,7 +2762,7 @@ test("Phase 4a: the new hashes route to their pages and an unknown hash keeps la
   assert.equal(ui.parseHash("#/claims?kind=expired-date").view, "claims", "a query does not change the view");
 });
 
-test("Phase 4a: refresh on a page bypasses the server's cache for that page and re-reads it", async () => {
+test("Phase 4a: refresh on a page bypasses the server's cache for that page and re-reads it", { tags: ["unit"] }, async () => {
   const m = await mountPage("caps", CAPS_P);
   const before = m.fetches.filter((f) => f.path === "/api/caps").length;
   click(btnText(m.app, /^refresh$/)); await m.settle();
@@ -2771,7 +2771,7 @@ test("Phase 4a: refresh on a page bypasses the server's cache for that page and 
   assert.ok(urls.length > before + 1, "and then re-reads the page");
 });
 
-test("Phase 4a: every badge class the four pages render has its own CSS rule (the UNMATCHED lesson)", async () => {
+test("Phase 4a: every badge class the four pages render has its own CSS rule (the UNMATCHED lesson)", { tags: ["unit"] }, async () => {
   const { stylesheet } = await import("../../cli/ui.mjs");
   const css = stylesheet().replace(/\/\*[\s\S]*?\*\//g, "");
   const seen = new Set();
@@ -2855,7 +2855,7 @@ const part = (key, over) => ({ ...HISTORY_P.parts.find((p) => p.key === key), ..
 const histWith = (over) => ({ ...HISTORY_P, parts: HISTORY_P.parts.map((p) => (over[p.key] ? { ...p, ...over[p.key] } : p)) });
 const NONE = (key, command, reason) => ({ key, title: { release: "Release check", monitor: "Monitor", doctor: "Doctor" }[key], command, status: "none", at: null, outcome: null, reason, note: null, rows: [], summary: {} });
 
-test("Phase 4b paging: pageWindow is exact at the edges, clamps a page past the end, and an empty table is page 1 of 1", async () => {
+test("Phase 4b paging: pageWindow is exact at the edges, clamps a page past the end, and an empty table is page 1 of 1", { tags: ["unit"] }, async () => {
   const { ui } = await mount();
   const w = (...a) => fromRealm(ui.pageWindow(...a));
   assert.equal(ui.TABLE_PAGE_SIZE, 50);
@@ -2867,7 +2867,7 @@ test("Phase 4b paging: pageWindow is exact at the edges, clamps a page past the 
   assert.equal(w(194, -4, 50).page, 0);
 });
 
-test("Phase 4b paging: 120 rows show 50 at a time with 'showing a-b of N', prev and next, and the summary line still reports the FULL count", async () => {
+test("Phase 4b paging: 120 rows show 50 at a time with 'showing a-b of N', prev and next, and the summary line still reports the FULL count", { tags: ["unit"] }, async () => {
   const m = await mount4b("backlog", BACKLOG_BIG);
   assert.equal(dtRows(m.app).length, 50);
   assert.equal(showing(m.app), "showing 1–50 of 120");
@@ -2887,7 +2887,7 @@ test("Phase 4b paging: 120 rows show 50 at a time with 'showing a-b of N', prev 
   assert.match(textOf(pagerOf(m.app)), /page 2 of 3/);
 });
 
-test("Phase 4b paging: a table of 50 rows or fewer has no pager at all", async () => {
+test("Phase 4b paging: a table of 50 rows or fewer has no pager at all", { tags: ["unit"] }, async () => {
   const m = await mount4b("backlog", BACKLOG_P);
   assert.ok(pagerOf(m.app) === null);
   assert.equal(dtRows(m.app).length, 5);
@@ -2897,7 +2897,7 @@ test("Phase 4b paging: a table of 50 rows or fewer has no pager at all", async (
   assert.equal(showing(over.app), "showing 1–50 of 51", "51 is the first count that needs a second page");
 });
 
-test("Phase 4b paging: SORT acts on every row before the page is cut -- the last row of 120 comes first when sorted by priority, and a sort returns to page 1", async () => {
+test("Phase 4b paging: SORT acts on every row before the page is cut -- the last row of 120 comes first when sorted by priority, and a sort returns to page 1", { tags: ["unit"] }, async () => {
   const m = await mount4b("backlog", BACKLOG_BIG);
   const hdr = () => byTag(m.app, "th").find((t) => /^priority/.test(textOf(t)));
   // The page opens sorted by priority ascending already (P0 first), so the P0 item that sits LAST in the payload is on page 1.
@@ -2912,7 +2912,7 @@ test("Phase 4b paging: SORT acts on every row before the page is cut -- the last
   assert.match(textOf(dtRows(m.app)[0]), /item 119/, "ascending again: the single P0 is first across the whole set");
 });
 
-test("Phase 4b paging: a FILTER applies before paging, the pager then counts the filtered rows, and a filter returns to page 1", async () => {
+test("Phase 4b paging: a FILTER applies before paging, the pager then counts the filtered rows, and a filter returns to page 1", { tags: ["unit"] }, async () => {
   const m = await mount4b("backlog", BACKLOG_BIG);
   click(pagerBtn(m.app, /next/)); await m.settle();
   assert.equal(showing(m.app), "showing 51–100 of 120");
@@ -2928,7 +2928,7 @@ test("Phase 4b paging: a FILTER applies before paging, the pager then counts the
   assert.equal(dtRows(m.app).length, 1);
 });
 
-test("Phase 4b paging: filter + filter that match nothing say so with the filters named, and 'clear filters' restores the whole table at page 1", async () => {
+test("Phase 4b paging: filter + filter that match nothing say so with the filters named, and 'clear filters' restores the whole table at page 1", { tags: ["unit"] }, async () => {
   const m = await mount4b("backlog", BACKLOG_BIG);
   const chip = (re) => byClass(m.app, "chip").find((c) => re.test(textOf(c)));
   click(chip(/^state/)); await m.settle();
@@ -2940,7 +2940,7 @@ test("Phase 4b paging: filter + filter that match nothing say so with the filter
   assert.equal(showing(m.app), "showing 1–50 of 120");
 });
 
-test("Phase 4b paging: '[' and ']' page while focus is in the table; PageUp and PageDown are left to scroll; a one-page table ignores them", async () => {
+test("Phase 4b paging: '[' and ']' page while focus is in the table; PageUp and PageDown are left to scroll; a one-page table ignores them", { tags: ["unit"] }, async () => {
   const m = await mount4b("backlog", BACKLOG_BIG);
   const key = (k) => { const ev = { type: "keydown", key: k, prevented: false, preventDefault() { this.prevented = true; } }; byTag(m.app, "table")[0].dispatchEvent(ev); return ev; };
   const next = key("]"); await m.settle();
@@ -2959,7 +2959,7 @@ test("Phase 4b paging: '[' and ']' page while focus is in the table; PageUp and 
   assert.equal(ev.prevented, false);
 });
 
-test("Phase 4b paging: Claims (194 rows) is paged too, and its summary line still says 194 findings", async () => {
+test("Phase 4b paging: Claims (194 rows) is paged too, and its summary line still says 194 findings", { tags: ["unit"] }, async () => {
   const rows = Array.from({ length: 194 }, (_, i) => ({ id: "c" + i, kind: "expired-date", kindLabel: "expired date", file: GH + "a/D" + i + ".md", line: i + 1, claim: "x", message: "finding " + i, historical: false }));
   const m = await mountPage("claims", { ...CLAIMS_P, rows, kinds: [{ kind: "expired-date", label: "expired date", count: 194 }], summary: { ...CLAIMS_P.summary, findings: 194 } });
   assert.equal(dtRows(m.app).length, 50);
@@ -2972,7 +2972,7 @@ test("Phase 4b paging: Claims (194 rows) is paged too, and its summary line stil
 
 /* ---- Backlog ---- */
 
-test("Phase 4b backlog: columns are priority, id, shortened item, file:line and kind; a long item is cut with its full text in the tooltip; markup is text", async () => {
+test("Phase 4b backlog: columns are priority, id, shortened item, file:line and kind; a long item is cut with its full text in the tooltip; markup is text", { tags: ["unit"] }, async () => {
   const m = await mount4b("backlog", BACKLOG_P);
   assert.match(textOf(detail(m.app)), /^Backlog/);
   assert.match(textOf(detail(m.app)), /What open work is recorded, and what is unprioritised\? · read-only/);
@@ -2987,7 +2987,7 @@ test("Phase 4b backlog: columns are priority, id, shortened item, file:line and 
   unhover(long);
 });
 
-test("Phase 4b backlog: the summary names items, files and the priority breakdown, then the CLI's floor caveat, then what is NOT listed", async () => {
+test("Phase 4b backlog: the summary names items, files and the priority breakdown, then the CLI's floor caveat, then what is NOT listed", { tags: ["unit"] }, async () => {
   const m = await mount4b("backlog", BACKLOG_P);
   const t = textOf(detail(m.app));
   assert.match(t, /5 items in 4 files · P0 1 · P1 0 · P2 1 · P3 0 · none 3 · 1 duplicates merged/);
@@ -2997,7 +2997,7 @@ test("Phase 4b backlog: the summary names items, files and the priority breakdow
   assert.ok(byClass(m.app, "caveat").length === 1, "the caveat is its own line, not buried in the summary");
 });
 
-test("Phase 4b backlog: priority chips (P0..P3, none) and kind chips filter, a second click clears, and each chip shows its count", async () => {
+test("Phase 4b backlog: priority chips (P0..P3, none) and kind chips filter, a second click clears, and each chip shows its count", { tags: ["unit"] }, async () => {
   const m = await mount4b("backlog", BACKLOG_P);
   const chips = () => byClass(m.app, "chip").map(textOf);
   assert.deepEqual(chips(), ["any priority5", "P01", "P10", "P21", "P30", "none3", "any kind5", "todo1", "state1", "issue1", "other2"]);
@@ -3014,7 +3014,7 @@ test("Phase 4b backlog: priority chips (P0..P3, none) and kind chips filter, a s
   assert.match(textOf(detail(m.app)), /No item matches P3 among 5/, "a priority nobody holds is stated, not an empty table");
 });
 
-test("Phase 4b backlog: a row copies file:line; a missing line copies the file; a missing file is inert and its tooltip says why", async () => {
+test("Phase 4b backlog: a row copies file:line; a missing line copies the file; a missing file is inert and its tooltip says why", { tags: ["unit"] }, async () => {
   const m = await mount4b("backlog", BACKLOG_P);
   const wrote = clipboard(m);
   const row = (re) => dtRows(m.app).find((r) => re.test(textOf(r)));
@@ -3030,7 +3030,7 @@ test("Phase 4b backlog: a row copies file:line; a missing line copies the file; 
   assert.equal(wrote.length, 2);
 });
 
-test("Phase 4b backlog: the empty state names the files read; a failed source is its reason and never a table", async () => {
+test("Phase 4b backlog: the empty state names the files read; a failed source is its reason and never a table", { tags: ["unit"] }, async () => {
   const empty = await mount4b("backlog", { ...BACKLOG_P, rows: [], kinds: [], summary: { ...BACKLOG_P.summary, items: 0, files: 0, caveat: null, byPriority: { P0: 0, P1: 0, P2: 0, P3: 0, none: 0 } } });
   assert.match(textOf(detail(empty.app)), /0 open items in 4 register files read \(2 STATE\.md, 1 TODOS\.md, 1 ISSUES\.md\)/);
   assert.equal(byTag(empty.app, "table").length, 0);
@@ -3052,7 +3052,7 @@ const BACKLOG_GH = {
     github: { trackers: 2, counted: 1, unreadable: 1, unsupported: 0, notFetched: 0, stale: 0, open: 2, ranked: 2, handoverIssues: 4, asOf: "2026-10-19T01:00:00.000Z", asOfText: "2 h ago", cacheError: null } },
 };
 
-test("#104 backlog: a GitHub row links to its issue (new tab, no opener), shows the repo, and clicking the link does not also copy the row", async () => {
+test("#104 backlog: a GitHub row links to its issue (new tab, no opener), shows the repo, and clicking the link does not also copy the row", { tags: ["unit"] }, async () => {
   const m = await mount4b("backlog", BACKLOG_GH);
   const wrote = clipboard(m);
   const row = dtRows(m.app).find((r) => /a moved task/.test(textOf(r)));
@@ -3075,7 +3075,7 @@ test("#104 backlog: a GitHub row links to its issue (new tab, no opener), shows 
   assert.equal(dtRows(m.app).length, 2);
 });
 
-test("#104 backlog: the delegated note says N open on GitHub, as of when, what could not be read (not 0), and that handover issues are not ranked", async () => {
+test("#104 backlog: the delegated note says N open on GitHub, as of when, what could not be read (not 0), and that handover issues are not ranked", { tags: ["unit"] }, async () => {
   const m = await mount4b("backlog", BACKLOG_GH);
   const t = textOf(detail(m.app));
   assert.match(t, /2 registers delegate to GitHub: 2 open on GitHub, as of 2 h ago · 1 tracker\(s\) could not be read, and are not counted as 0 · 4 handover issue\(s\) on GitHub are briefings and are not ranked\./);
@@ -3086,7 +3086,7 @@ test("#104 backlog: the delegated note says N open on GitHub, as of when, what c
   assert.doesNotMatch(textOf(detail(cold.app)), /0 open on GitHub/);
 });
 
-test("#104 backlog: the refresh button POSTs to /api/trackers/refresh, shows the outcome, and re-reads the page; a failed refresh says so", async () => {
+test("#104 backlog: the refresh button POSTs to /api/trackers/refresh, shows the outcome, and re-reads the page; a failed refresh says so", { tags: ["unit"] }, async () => {
   let hits = 0;
   const routes = { "/api/trackers/refresh": () => { hits++; return { ok: true, fetched: 2, failed: 0, skipped: 0 }; } };
   const m = await mount4b("backlog", BACKLOG_GH, routes);
@@ -3108,7 +3108,7 @@ test("#104 backlog: the refresh button POSTs to /api/trackers/refresh, shows the
   assert.equal(buttons(detail(old.app)).filter((b) => /refresh from GitHub/.test(textOf(b))).length, 0);
 });
 
-test("Phase 4b backlog: Registers is still there, still has no button, and its header links to Backlog", async () => {
+test("Phase 4b backlog: Registers is still there, still has no button, and its header links to Backlog", { tags: ["unit"] }, async () => {
   const reg = { error: null, issues: [], todos: [], handovers: [] };
   const m = await mount({ hash: "#/registers", routes: { "/api/registers": reg } });
   const links = findAll(detail(m.app), (n) => n.nodeType === 1 && n.localName === "a");
@@ -3120,7 +3120,7 @@ test("Phase 4b backlog: Registers is still there, still has no button, and its h
 
 /* ---- Goals & Plans ---- */
 
-test("Phase 4b goals: goals and plans are two tables; an unreadable goals file is a row with its reason; unknown is not closed", async () => {
+test("Phase 4b goals: goals and plans are two tables; an unreadable goals file is a row with its reason; unknown is not closed", { tags: ["unit"] }, async () => {
   const m = await mount4b("goals", GOALS_P);
   const t = textOf(detail(m.app));
   assert.match(t, /^Goals & Plans/);
@@ -3139,7 +3139,7 @@ test("Phase 4b goals: goals and plans are two tables; an unreadable goals file i
   assert.match(t, /open <b>judgement<\/b>/);
 });
 
-test("Phase 4b goals: a goal row copies its FILE; a goal with a command has a second Copy that copies the command (all lines) and not the file", async () => {
+test("Phase 4b goals: a goal row copies its FILE; a goal with a command has a second Copy that copies the command (all lines) and not the file", { tags: ["unit"] }, async () => {
   const m = await mount4b("goals", GOALS_P);
   const wrote = clipboard(m);
   const gt = byTag(m.app, "table")[0];
@@ -3155,7 +3155,7 @@ test("Phase 4b goals: a goal row copies its FILE; a goal with a command has a se
   assert.match(textOf(row(/closed, nobody can check it/)), /none - cannot be checked/);
 });
 
-test("Phase 4b goals: the unreadable goals file copies its path; every row acts or says why", async () => {
+test("Phase 4b goals: the unreadable goals file copies its path; every row acts or says why", { tags: ["unit"] }, async () => {
   const m = await mount4b("goals", GOALS_P);
   const wrote = clipboard(m);
   const gt = byTag(m.app, "table")[0];
@@ -3165,7 +3165,7 @@ test("Phase 4b goals: the unreadable goals file copies its path; every row acts 
   assert.match(textOf(tipBox(m.app)), /this file was not read: no '## <N> · <title>' goal sections found/);
 });
 
-test("Phase 4b plans: status words, an unknown date stays 'date unknown', the unreadable plan shows its reason, a row copies the plan path", async () => {
+test("Phase 4b plans: status words, an unknown date stays 'date unknown', the unreadable plan shows its reason, a row copies the plan path", { tags: ["unit"] }, async () => {
   const m = await mount4b("goals", GOALS_P);
   const wrote = clipboard(m);
   const pt = byTag(m.app, "table")[1];
@@ -3179,7 +3179,7 @@ test("Phase 4b plans: status words, an unknown date stays 'date unknown', the un
   assert.match(textOf(detail(m.app)), /linked = cited directly by a hub seed · finished = its Status names a finished word · archived = it sits under archive\/ · undeclared = none of those/);
 });
 
-test("Phase 4b plans: a plans failure is a banner with its reason in the plans' place and the goals table still shows; an empty root names what was scanned", async () => {
+test("Phase 4b plans: a plans failure is a banner with its reason in the plans' place and the goals table still shows; an empty root names what was scanned", { tags: ["unit"] }, async () => {
   const bad = await mount4b("goals", { ...GOALS_P, plans: { ok: false, error: "plans check scanned 0 markdown files under /r -- it ran and looked at nothing" } });
   assert.equal(byTag(bad.app, "table").length, 1, "only the goals table");
   assert.match(textOf(detail(bad.app)), /plans could not be read — plans check scanned 0 markdown files/);
@@ -3188,7 +3188,7 @@ test("Phase 4b plans: a plans failure is a banner with its reason in the plans' 
   assert.match(textOf(detail(none.app)), /0 plans among 12 markdown files scanned under propagate/);
 });
 
-test("Phase 4b goals: a failed goals source is its reason, never an empty table; zero goals names the files", async () => {
+test("Phase 4b goals: a failed goals source is its reason, never an empty table; zero goals names the files", { tags: ["unit"] }, async () => {
   const bad = await mount4b("goals", respond(502, { ok: false, error: "goals found no GOALS.md -- it ran and looked at nothing" }));
   assert.match(textOf(detail(bad.app)), /goals could not be read — goals found no GOALS\.md/);
   assert.equal(byTag(bad.app, "table").length, 0);
@@ -3198,7 +3198,7 @@ test("Phase 4b goals: a failed goals source is its reason, never an empty table;
 
 /* ---- History ---- */
 
-test("Phase 4b history: three recorded parts, each with its time, outcome and rows; it only ever asks for /api/history", async () => {
+test("Phase 4b history: three recorded parts, each with its time, outcome and rows; it only ever asks for /api/history", { tags: ["unit"] }, async () => {
   const m = await mount4b("history", HISTORY_P);
   const t = textOf(detail(m.app));
   assert.match(t, /^History/);
@@ -3218,7 +3218,7 @@ test("Phase 4b history: three recorded parts, each with its time, outcome and ro
   assert.deepEqual(m.unstubbed, []);
 });
 
-test("Phase 4b history: release is PARTIAL -- it says plainly that no gate result is recorded, shows the exit rows, and offers the command", async () => {
+test("Phase 4b history: release is PARTIAL -- it says plainly that no gate result is recorded, shows the exit rows, and offers the command", { tags: ["unit"] }, async () => {
   const m = await mount4b("history", HISTORY_P);
   const rel = byClass(m.app, "hpart")[0];
   const t = textOf(rel);
@@ -3234,7 +3234,7 @@ test("Phase 4b history: release is PARTIAL -- it says plainly that no gate resul
   assert.deepEqual(Array.from(wrote), ["propagate release --check"], "the command is copied, never run");
 });
 
-test("Phase 4b history: nothing recorded says so, names the reason, and offers the command to copy", async () => {
+test("Phase 4b history: nothing recorded says so, names the reason, and offers the command to copy", { tags: ["unit"] }, async () => {
   const none = histWith({ release: NONE("release", "propagate release --check", "no recorded run — the command ledger holds no release run, and release --check does not persist its result"),
     monitor: NONE("monitor", "propagate monitor --dry-run", "no recorded run — there is no monitor.log, so monitor has never run here"),
     doctor: NONE("doctor", "propagate doctor", "no recorded run — no snapshot yet — the monitor has not run since this was added") });
@@ -3250,7 +3250,7 @@ test("Phase 4b history: nothing recorded says so, names the reason, and offers t
   assert.match(t, /Run it yourself \(this page never does\)/);
 });
 
-test("Phase 4b history: a failed doctor run shows its reason and the last good time; a part that cannot be read is a banner and the other two still show", async () => {
+test("Phase 4b history: a failed doctor run shows its reason and the last good time; a part that cannot be read is a banner and the other two still show", { tags: ["unit"] }, async () => {
   const m = await mount4b("history", histWith({
     doctor: { status: "failed", rows: [], outcome: "the last run failed", reason: "doctor failed on its last run — boom", summary: { lastGoodAt: "2026-10-17T04:00:00.000Z" } },
     monitor: { status: "error", rows: [], outcome: null, reason: "monitor.log has 3 lines and none match the format logRun writes — the scan has gone blind, it has not found nothing", summary: {} } }));
@@ -3264,7 +3264,7 @@ test("Phase 4b history: a failed doctor run shows its reason and the last good t
   assert.match(textOf(byClass(none.app, "hpart")[2]), /there is no earlier good run/);
 });
 
-test("Phase 4b history: a doctor row opens that section in Health, and the section name round-trips through the hash", async () => {
+test("Phase 4b history: a doctor row opens that section in Health, and the section name round-trips through the hash", { tags: ["unit"] }, async () => {
   const m = await mount4b("history", HISTORY_P);
   const doc = byClass(m.app, "hpart")[2];
   const dr = byClass(doc, "dt-row")[0];
@@ -3274,7 +3274,7 @@ test("Phase 4b history: a doctor row opens that section in Health, and the secti
   assert.equal(m.ui.parseHash(m.ctx.location.hash).section, "Delivery & <b>x</b>");
 });
 
-test("Phase 4b history: a monitor row copies its log line; a release row is inert and says what was not recorded", async () => {
+test("Phase 4b history: a monitor row copies its log line; a release row is inert and says what was not recorded", { tags: ["unit"] }, async () => {
   const m = await mount4b("history", HISTORY_P);
   const wrote = clipboard(m);
   const [rel, mon] = byClass(m.app, "hpart");
@@ -3290,7 +3290,7 @@ test("Phase 4b history: a monitor row copies its log line; a release row is iner
   assert.equal(wrote.length, 1, "an inert row copies nothing");
 });
 
-test("Phase 4b history: a failed source is its reason and never an empty page", async () => {
+test("Phase 4b history: a failed source is its reason and never an empty page", { tags: ["unit"] }, async () => {
   const bad = await mount4b("history", respond(502, { ok: false, error: "history exploded" }));
   assert.match(textOf(detail(bad.app)), /history could not be read — history exploded/);
   assert.equal(byClass(bad.app, "hpart").length, 0);
@@ -3298,7 +3298,7 @@ test("Phase 4b history: a failed source is its reason and never an empty page", 
 
 /* ---- routing, rail, refresh, CSS ---- */
 
-test("Phase 4b: the new pages are lazy, each asks only for its own endpoint, and each shows a skeleton while loading", async () => {
+test("Phase 4b: the new pages are lazy, each asks only for its own endpoint, and each shows a skeleton while loading", { tags: ["unit"] }, async () => {
   const j = await mount({ hash: "#/judge" });
   for (const e of ["/api/backlog", "/api/goals", "/api/history"]) assert.equal(j.calls.filter((c) => c === e).length, 0, e + " is lazy");
   for (const name of ["backlog", "goals", "history"]) {
@@ -3312,7 +3312,7 @@ test("Phase 4b: the new pages are lazy, each asks only for its own endpoint, and
   }
 });
 
-test("Phase 4b: the hashes route to the pages, History sits beside Activity and Graph, and Backlog and Goals lead the WORK group", async () => {
+test("Phase 4b: the hashes route to the pages, History sits beside Activity and Graph, and Backlog and Goals lead the WORK group", { tags: ["unit"] }, async () => {
   const { ui } = await mount();
   for (const v of ["backlog", "goals", "history"]) assert.equal(ui.parseHash("#/" + v).view, v);
   assert.equal(ui.parseHash("#/backlogs").view, "judge", "an unknown name still lands on Judge");
@@ -3320,7 +3320,7 @@ test("Phase 4b: the hashes route to the pages, History sits beside Activity and 
   assert.deepEqual(groups, ["today:overview,glance", "settle:judge,unblock", "machinery:health,claims,rules,caps,skills", "work:backlog,goals,registers,reminders", "history:activity,history,graph"]);
 });
 
-test("Phase 4b: refresh on each new page bypasses the server's cache for that page and re-reads it", async () => {
+test("Phase 4b: refresh on each new page bypasses the server's cache for that page and re-reads it", { tags: ["unit"] }, async () => {
   for (const [name, payload] of [["backlog", BACKLOG_P], ["goals", GOALS_P], ["history", HISTORY_P]]) {
     const m = await mount4b(name, payload);
     const before = m.fetches.filter((f) => f.path === "/api/" + name).length;
@@ -3331,7 +3331,7 @@ test("Phase 4b: refresh on each new page bypasses the server's cache for that pa
   }
 });
 
-test("Phase 4b: every row of the new pages is focusable and either acts or says why it does not", async () => {
+test("Phase 4b: every row of the new pages is focusable and either acts or says why it does not", { tags: ["unit"] }, async () => {
   for (const [name, payload] of [["backlog", BACKLOG_P], ["goals", GOALS_P], ["history", HISTORY_P]]) {
     const m = await mount4b(name, payload);
     assert.ok(dtRows(m.app).length > 0, name);
@@ -3347,7 +3347,7 @@ test("Phase 4b: every row of the new pages is focusable and either acts or says 
   }
 });
 
-test("Phase 4b: every badge class the new pages render has its own CSS rule (the UNMATCHED lesson)", async () => {
+test("Phase 4b: every badge class the new pages render has its own CSS rule (the UNMATCHED lesson)", { tags: ["unit"] }, async () => {
   const { stylesheet } = await import("../../cli/ui.mjs");
   const css = stylesheet().replace(/\/\*[\s\S]*?\*\//g, "");
   const seen = new Set();
@@ -3362,7 +3362,7 @@ test("Phase 4b: every badge class the new pages render has its own CSS rule (the
   assert.deepEqual(bare, [], `rendered with no rule: ${bare.join(", ")}`);
 });
 
-test("Phase 4b history: a recorded release shows its four gates with status and detail, an 'exit status only' row says so, and a corrupt line is a visible row", async () => {
+test("Phase 4b history: a recorded release shows its four gates with status and detail, an 'exit status only' row says so, and a corrupt line is a visible row", { tags: ["unit"] }, async () => {
   const gates = [{ name: "version-manifests", status: "passed", detail: "four <b>manifests</b> agree" }, { name: "suite", status: "passed", detail: "1 pass" }, { name: "make-public-check", status: "could-not-run", detail: "no identity map" }, { name: "stranger-install", status: "failed", detail: "doctor exited 1" }];
   const rel = { key: "release", title: "Release check", command: "propagate release --check", status: "recorded", at: "2026-10-17T10:00:00.000Z", outcome: "BLOCKED \u00b7 v0.15.34", reason: null, note: null, gates,
     rows: [{ id: "a|rec", at: "2026-10-17T10:00:00.000Z", recorded: true, overall: "blocked", outcome: "error", version: "0.15.34", gates, ms: null, origin: null },

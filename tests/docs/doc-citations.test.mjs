@@ -39,7 +39,7 @@ function currentDocs() {
   return [...out, "SKILL.md", "STATE.md"];
 }
 
-test("every tests/… path cited in a current doc resolves", () => {
+test("every tests/… path cited in a current doc resolves", { tags: ["config"] }, () => {
   const docs = currentDocs();
   assert.ok(docs.length > 5, `expected a populated doc list, got ${docs.length}`);
 
@@ -73,7 +73,7 @@ const gotchasPath = [
 
 test(
   "every `Guarded by:` citation in GOTCHAS names something that exists",
-  { skip: gotchasPath ? false : hubAbsentReason("propagation/state/propagate/GOTCHAS.md") },
+  { tags: ["config"], skip: gotchasPath ? false : hubAbsentReason("propagation/state/propagate/GOTCHAS.md") },
   () => {
     const body = readFileSync(gotchasPath, "utf8");
     const claims = [...body.matchAll(/^\*\*Guarded by:\*\* `([^`]+)`/gm)].map((m) => m[1]);

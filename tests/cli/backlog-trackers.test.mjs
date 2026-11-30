@@ -70,7 +70,7 @@ const plain = (s) => s.replace(/\x1b\[[0-9;]*m/g, "");
 
 /* -- parseGithubIssuesUrl -------------------------------------------------- */
 
-test("parseGithubIssuesUrl takes an issues-list URL and refuses everything it cannot count", () => {
+test("parseGithubIssuesUrl takes an issues-list URL and refuses everything it cannot count", { tags: ["integration"] }, () => {
   assert.deepEqual(parseGithubIssuesUrl("https://github.com/Rupali59/obsidian-vk-publish/issues"), { repo: "Rupali59/obsidian-vk-publish" });
   assert.deepEqual(parseGithubIssuesUrl("https://github.com/o/r/issues/"), { repo: "o/r" });
   assert.deepEqual(parseGithubIssuesUrl("https://github.com/o/r/issues?q=is%3Aopen"), { repo: "o/r" });
@@ -82,7 +82,7 @@ test("parseGithubIssuesUrl takes an issues-list URL and refuses everything it ca
 
 /* -- readDelegatedTrackers: three states, never conflated ------------------- */
 
-test("a readable tracker is counted, and an EMPTY one is counted 0 — distinct from unreadable", () => {
+test("a readable tracker is counted, and an EMPTY one is counted 0 — distinct from unreadable", { tags: ["integration"] }, () => {
   const dir = mkdtempSync(path.join(tmpdir(), "pr034-gh-"));
   try {
     const two = fakeGh(dir, { stdout: "[{},{}]" });
@@ -97,7 +97,7 @@ test("a readable tracker is counted, and an EMPTY one is counted 0 — distinct 
   }
 });
 
-test("every way of failing to read the tracker is `unreadable` with a reason, never a count", () => {
+test("every way of failing to read the tracker is `unreadable` with a reason, never a count", { tags: ["integration"] }, () => {
   const dir = mkdtempSync(path.join(tmpdir(), "pr034-gh-"));
   try {
     const cases = [
@@ -117,7 +117,7 @@ test("every way of failing to read the tracker is `unreadable` with a reason, ne
   }
 });
 
-test("a destination that is not a GitHub issues list is `unsupported`, and gh is never run for it", () => {
+test("a destination that is not a GitHub issues list is `unsupported`, and gh is never run for it", { tags: ["integration"] }, () => {
   const dir = mkdtempSync(path.join(tmpdir(), "pr034-gh-"));
   try {
     const gh = fakeGh(dir, { stdout: "[{}]" });
@@ -130,7 +130,7 @@ test("a destination that is not a GitHub issues list is `unsupported`, and gh is
   }
 });
 
-test("hitting the --limit cap is reported as a floor (capped), not as an exact count", () => {
+test("hitting the --limit cap is reported as a floor (capped), not as an exact count", { tags: ["integration"] }, () => {
   const dir = mkdtempSync(path.join(tmpdir(), "pr034-gh-"));
   try {
     const gh = fakeGh(dir, { stdout: JSON.stringify(Array.from({ length: TRACKER_LIMIT }, () => ({}))) });
@@ -147,7 +147,7 @@ test("hitting the --limit cap is reported as a floor (capped), not as an exact c
 // only network call, opt-in"). This test used to assert that gh was NOT run without --trackers. It now asserts
 // the opposite: the work of every delegated register lives in GitHub issues, so plain `backlog` reads them
 // (bounded, through a cache) -- and the old guarantee survives as `--offline`, tested right below.
-test("backlog NAMES a delegated register's tracker and READS it by default; the ranked list carries the issues", () => {
+test("backlog NAMES a delegated register's tracker and READS it by default; the ranked list carries the issues", { tags: ["integration"] }, () => {
   const root = delegatingTree();
   const stateDir = mkdtempSync(path.join(tmpdir(), "pr034-state-"));
   try {
@@ -167,7 +167,7 @@ test("backlog NAMES a delegated register's tracker and READS it by default; the 
   }
 });
 
-test("backlog --offline runs NO gh at all, reads the last cache, and says how old it is -- or that there is none, which is not 0", () => {
+test("backlog --offline runs NO gh at all, reads the last cache, and says how old it is -- or that there is none, which is not 0", { tags: ["integration"] }, () => {
   const root = delegatingTree();
   const stateDir = mkdtempSync(path.join(tmpdir(), "pr034-state-"));
   try {
@@ -199,7 +199,7 @@ test("backlog --offline runs NO gh at all, reads the last cache, and says how ol
   }
 });
 
-test("backlog names an unreadable tracker and its cache age; one that failed AFTER a good read keeps its rows, marked STALE -- never +0", () => {
+test("backlog names an unreadable tracker and its cache age; one that failed AFTER a good read keeps its rows, marked STALE -- never +0", { tags: ["integration"] }, () => {
   const root = delegatingTree();
   const stateDir = mkdtempSync(path.join(tmpdir(), "pr034-state-"));
   try {
@@ -226,7 +226,7 @@ test("backlog names an unreadable tracker and its cache age; one that failed AFT
   }
 });
 
-test("a gh that hangs cannot hang `backlog`: the refresh is bounded and the command still answers (G53: a 60 s sleep is the signal)", () => {
+test("a gh that hangs cannot hang `backlog`: the refresh is bounded and the command still answers (G53: a 60 s sleep is the signal)", { tags: ["integration"] }, () => {
   const root = delegatingTree();
   const stateDir = mkdtempSync(path.join(tmpdir(), "pr034-state-"));
   try {
@@ -261,7 +261,7 @@ function loggingGh(dir, stdout) {
   return { bin, calls: () => (existsSync(log) ? readFileSync(log, "utf8").trim().split("\n") : []) };
 }
 
-test("parseGithubIssuesUrl reads label: filters in every encoding gh users paste", () => {
+test("parseGithubIssuesUrl reads label: filters in every encoding gh users paste", { tags: ["integration"] }, () => {
   const u = "https://github.com/o/r/issues";
   assert.deepEqual(parseGithubIssuesUrl(`${u}?q=label:project:propagate`), { repo: "o/r", labels: ["project:propagate"] });
   assert.deepEqual(parseGithubIssuesUrl(`${u}?q=label%3Aproject%3Apropagate`), { repo: "o/r", labels: ["project:propagate"] });
@@ -272,7 +272,7 @@ test("parseGithubIssuesUrl reads label: filters in every encoding gh users paste
   assert.deepEqual(parseGithubIssuesUrl(`${u}?q=is%3Aopen`), { repo: "o/r" }, "no label term -> no labels key");
 });
 
-test("a label filter becomes `gh issue list --label`, one flag per label", () => {
+test("a label filter becomes `gh issue list --label`, one flag per label", { tags: ["integration"] }, () => {
   const dir = mkdtempSync(path.join(tmpdir(), "pr034-gh-"));
   try {
     const gh = loggingGh(dir, "[{},{}]");
@@ -289,7 +289,7 @@ test("a label filter becomes `gh issue list --label`, one flag per label", () =>
   }
 });
 
-test("two registers on the same repo AND filter count once; different filters each count", () => {
+test("two registers on the same repo AND filter count once; different filters each count", { tags: ["integration"] }, () => {
   const dir = mkdtempSync(path.join(tmpdir(), "pr034-gh-"));
   try {
     const gh = loggingGh(dir, "[{},{},{}]");
@@ -312,7 +312,7 @@ test("two registers on the same repo AND filter count once; different filters ea
   }
 });
 
-test("a bare repo link plus a filtered link on the same repo: both reported, the filtered one flagged as included", () => {
+test("a bare repo link plus a filtered link on the same repo: both reported, the filtered one flagged as included", { tags: ["integration"] }, () => {
   const dir = mkdtempSync(path.join(tmpdir(), "pr034-gh-"));
   try {
     const gh = loggingGh(dir, "[{},{}]");

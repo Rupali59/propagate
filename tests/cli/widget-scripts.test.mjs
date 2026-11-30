@@ -84,7 +84,7 @@ function spawnVictim() {
   return Number(r.stdout.trim());
 }
 
-test("open-ui.sh (c): a token URL that answers 200 is reused; no server started, URL opened", () => {
+test("open-ui.sh (c): a token URL that answers 200 is reused; no server started, URL opened", { tags: ["integration"] }, () => {
   const sb = uiSandbox({ curlCode: 200 });
   try {
     const r = run(OPENUI, sb, env(sb));
@@ -94,7 +94,7 @@ test("open-ui.sh (c): a token URL that answers 200 is reused; no server started,
   } finally { sb.cleanup(); }
 });
 
-test("open-ui.sh (d): stale + recorded pid verified as cli.mjs ui -> old stopped, new started, url+pid rewritten", () => {
+test("open-ui.sh (d): stale + recorded pid verified as cli.mjs ui -> old stopped, new started, url+pid rewritten", { tags: ["integration"] }, () => {
   const victim = spawnVictim();
   const sb = uiSandbox({ curlCode: 404, recordedPid: victim, holderPid: victim, psCommands: { [victim]: "node /x/propagate/cli.mjs ui" } });
   try {
@@ -110,7 +110,7 @@ test("open-ui.sh (d): stale + recorded pid verified as cli.mjs ui -> old stopped
   } finally { killNewServer(sb); try { process.kill(victim, "SIGKILL"); } catch {} sb.cleanup(); }
 });
 
-test("open-ui.sh (e): stale, NO recorded pid, port held -> no second server, no kill, attributable message, non-zero", () => {
+test("open-ui.sh (e): stale, NO recorded pid, port held -> no second server, no kill, attributable message, non-zero", { tags: ["integration"] }, () => {
   const holder = spawnVictim();
   const sb = uiSandbox({ curlCode: 404, holderPid: holder, psCommands: { [holder]: "node /x/propagate/cli.mjs ui" } });
   try {
@@ -123,7 +123,7 @@ test("open-ui.sh (e): stale, NO recorded pid, port held -> no second server, no 
   } finally { try { process.kill(holder, "SIGKILL"); } catch {} sb.cleanup(); }
 });
 
-test("open-ui.sh (f): recorded pid whose command is NOT cli.mjs ui -> not killed, no second server, non-zero", () => {
+test("open-ui.sh (f): recorded pid whose command is NOT cli.mjs ui -> not killed, no second server, non-zero", { tags: ["integration"] }, () => {
   const victim = spawnVictim();
   const sb = uiSandbox({ curlCode: 404, recordedPid: victim, holderPid: victim, psCommands: { [victim]: "/usr/bin/python3 some_other_service.py" } });
   try {
@@ -135,7 +135,7 @@ test("open-ui.sh (f): recorded pid whose command is NOT cli.mjs ui -> not killed
   } finally { try { process.kill(victim, "SIGKILL"); } catch {} sb.cleanup(); }
 });
 
-test("open-ui.sh: dead (no answer, nothing on the port) -> starts one server and records url+pid", () => {
+test("open-ui.sh: dead (no answer, nothing on the port) -> starts one server and records url+pid", { tags: ["integration"] }, () => {
   const sb = uiSandbox({ curlCode: "000" });
   try {
     const r = run(OPENUI, sb, env(sb));
@@ -148,7 +148,7 @@ test("open-ui.sh: dead (no answer, nothing on the port) -> starts one server and
 
 // ------------------------------------------------- external commands exist
 
-test("every external command open-ui.sh invokes EXISTS on this machine", () => {
+test("every external command open-ui.sh invokes EXISTS on this machine", { tags: ["integration"] }, () => {
   // THE BUG THIS CAUGHT. `open-ui.sh` ran `nohup setsid node ...`. `setsid` is a
   // LINUX utility and macOS does not have it, so nohup refused to exec, no server
   // started, and a click did nothing but append one line to a log nobody opens.

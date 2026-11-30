@@ -96,7 +96,7 @@ function row(id, ts, source, extra = {}) {
 
 // ── RED 1: --all-refs picks up a row that exists only on a non-checked-out branch ──
 
-test("--all-refs picks up a row that exists only on a non-checked-out branch", async () => {
+test("--all-refs picks up a row that exists only on a non-checked-out branch", { tags: ["integration"] }, async () => {
   const { subRoot, fromPath, intoPath } = await makeGitWorkspace();
 
   await commitLedgerOnBranch(subRoot, "main", [row("001", "2026-01-01T00:00:00.000Z", "lib/a.ts")]);
@@ -120,7 +120,7 @@ test("--all-refs picks up a row that exists only on a non-checked-out branch", a
 
 // ── RED 2: a row present on three branches migrates exactly ONCE ──
 
-test("a row present on three branches migrates exactly once", async () => {
+test("a row present on three branches migrates exactly once", { tags: ["integration"] }, async () => {
   const { subRoot, fromPath, intoPath } = await makeGitWorkspace();
 
   const shared = row("001", "2026-01-01T00:00:00.000Z", "lib/shared.ts");
@@ -141,7 +141,7 @@ test("a row present on three branches migrates exactly once", async () => {
 
 // ── RED 3: every migrated row carries source_worktree.branch ──
 
-test("every migrated row carries source_worktree.branch naming the ref it came from", async () => {
+test("every migrated row carries source_worktree.branch naming the ref it came from", { tags: ["integration"] }, async () => {
   const { subRoot, fromPath, intoPath } = await makeGitWorkspace();
 
   await commitLedgerOnBranch(subRoot, "main", [row("001", "2026-01-01T00:00:00.000Z", "lib/a.ts")]);
@@ -167,7 +167,7 @@ test("every migrated row carries source_worktree.branch naming the ref it came f
 
 // ── RED 5: dry-run writes nothing, even under --all-refs ──
 
-test("dry-run under --all-refs writes nothing — destination snapshot unchanged", async () => {
+test("dry-run under --all-refs writes nothing — destination snapshot unchanged", { tags: ["integration"] }, async () => {
   const { subRoot, fromPath, intoPath } = await makeGitWorkspace();
   await commitLedgerOnBranch(subRoot, "main", [row("001", "2026-01-01T00:00:00.000Z", "lib/a.ts")]);
   await commitLedgerOnBranch(subRoot, "feature-z", [
@@ -184,7 +184,7 @@ test("dry-run under --all-refs writes nothing — destination snapshot unchanged
 
 // ── RED 6: re-running --apply --all-refs is idempotent ──
 
-test("re-running --apply --all-refs is idempotent", async () => {
+test("re-running --apply --all-refs is idempotent", { tags: ["integration"] }, async () => {
   const { subRoot, fromPath, intoPath } = await makeGitWorkspace();
   await commitLedgerOnBranch(subRoot, "main", [row("001", "2026-01-01T00:00:00.000Z", "lib/a.ts")]);
   await commitLedgerOnBranch(subRoot, "feature-w", [
@@ -210,7 +210,7 @@ test("re-running --apply --all-refs is idempotent", async () => {
 
 // ── RED 7: a ref with no ledger at that path is skipped and reported ──
 
-test("a ref with no ledger at that path is skipped and reported, never silently", async () => {
+test("a ref with no ledger at that path is skipped and reported, never silently", { tags: ["integration"] }, async () => {
   const { subRoot, fromPath, intoPath } = await makeGitWorkspace();
   await commitLedgerOnBranch(subRoot, "main", [row("001", "2026-01-01T00:00:00.000Z", "lib/a.ts")]);
 
@@ -235,7 +235,7 @@ test("a ref with no ledger at that path is skipped and reported, never silently"
 
 // ── Manifest carries ref-sweep metadata ──
 
-test("the manifest records refsSwept and skippedRefs under --all-refs", async () => {
+test("the manifest records refsSwept and skippedRefs under --all-refs", { tags: ["integration"] }, async () => {
   const { subRoot, fromPath, intoPath } = await makeGitWorkspace();
   await commitLedgerOnBranch(subRoot, "main", [row("001", "2026-01-01T00:00:00.000Z", "lib/a.ts")]);
 
@@ -249,7 +249,7 @@ test("the manifest records refsSwept and skippedRefs under --all-refs", async ()
 
 // ── --from-ref reads exactly one ref, never checks it out ──
 
-test("--from-ref reads exactly one ref and stamps it, without touching the checked-out branch", async () => {
+test("--from-ref reads exactly one ref and stamps it, without touching the checked-out branch", { tags: ["integration"] }, async () => {
   const { subRoot, fromPath, intoPath } = await makeGitWorkspace();
   await commitLedgerOnBranch(subRoot, "main", [row("001", "2026-01-01T00:00:00.000Z", "lib/a.ts")]);
   await commitLedgerOnBranch(subRoot, "other-branch", [
@@ -274,7 +274,7 @@ test("--from-ref reads exactly one ref and stamps it, without touching the check
 // (ledger, ref, oldId) index alone is blind to them under --all-refs — this
 // is the id-independent, mode-independent content-key guard's reason to exist.
 
-test("a row migrated in plain (working-tree) mode is recognized and skipped by a later --all-refs run", async () => {
+test("a row migrated in plain (working-tree) mode is recognized and skipped by a later --all-refs run", { tags: ["integration"] }, async () => {
   const { subRoot, fromPath, intoPath } = await makeGitWorkspace();
 
   await commitLedgerOnBranch(subRoot, "main", [
@@ -328,7 +328,7 @@ function statusChange(id, status, timestamp, extra = {}) {
   return { type: "status_change", id, status, timestamp, closed_by: "drain", ...extra };
 }
 
-test("a transition belonging to a plain-mode-migrated row is skipped by --all-refs, not re-appended", async () => {
+test("a transition belonging to a plain-mode-migrated row is skipped by --all-refs, not re-appended", { tags: ["integration"] }, async () => {
   const { subRoot, fromPath, intoPath } = await makeGitWorkspace();
 
   await commitLedgerOnBranch(subRoot, "main", [
@@ -377,7 +377,7 @@ test("a transition belonging to a plain-mode-migrated row is skipped by --all-re
   assert.equal(afterRerun, afterSweep, "destination is byte-identical after the second --all-refs --apply — no unbounded growth");
 });
 
-test("--all-refs --apply run twice leaves the destination byte-identical the second time (unbounded-growth check)", async () => {
+test("--all-refs --apply run twice leaves the destination byte-identical the second time (unbounded-growth check)", { tags: ["integration"] }, async () => {
   const { subRoot, fromPath, intoPath } = await makeGitWorkspace();
 
   await commitLedgerOnBranch(subRoot, "main", [
@@ -432,7 +432,7 @@ function countType(rawText, type) {
  * exactly one row in `SSJK-mb`, `source=CLAUDE.md`, `open` on
  * `feat/impersonate-lucide-icons` against `done` on the other four branches.
  */
-test("N41: differing final status across refs is reported as contested, not silently dropped", async () => {
+test("N41: differing final status across refs is reported as contested, not silently dropped", { tags: ["integration"] }, async () => {
   const { subRoot, fromPath, intoPath } = await makeGitWorkspace();
   const TS = "2026-02-02T00:00:00.000Z";
 
@@ -467,7 +467,7 @@ test("N41: differing final status across refs is reported as contested, not sile
   assert.equal(migrated.status, "open", "and keep its own content state, unchanged (D5: a flag, not a ninth state)");
 });
 
-test("N41: agreement across refs is NOT contested — the flag must be able to stay off", async () => {
+test("N41: agreement across refs is NOT contested — the flag must be able to stay off", { tags: ["integration"] }, async () => {
   // Otherwise every multi-branch row is flagged and the signal is worthless.
   const { subRoot, fromPath, intoPath } = await makeGitWorkspace();
   const TS = "2026-02-04T00:00:00.000Z";

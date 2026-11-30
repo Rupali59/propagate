@@ -29,7 +29,7 @@ function stub(body) {
 }
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
 
-test("a notifier that never exits leaves notify() resolved in under 1 s, and the notifier keeps running detached", async () => {
+test("a notifier that never exits leaves notify() resolved in under 1 s, and the notifier keeps running detached", { tags: ["unit"] }, async () => {
   const d = tmp();
   const pidFile = path.join(d, "pid");
   const bin = stub(`echo $$ > ${JSON.stringify(pidFile)}\nexec sleep 600`);
@@ -44,7 +44,7 @@ test("a notifier that never exits leaves notify() resolved in under 1 s, and the
   process.kill(pid, "SIGKILL");
 });
 
-test("a notifier that cannot be spawned still resolves (falls to osascript path, never throws)", async () => {
+test("a notifier that cannot be spawned still resolves (falls to osascript path, never throws)", { tags: ["unit"] }, async () => {
   const f = path.join(tmp(), "not-executable");
   writeFileSync(f, "x"); // exists but mode 0644: spawn fails with EACCES
   const t0 = Date.now();
@@ -59,27 +59,27 @@ const glanceRow = (dir) => {
   return { items: glance.items.filter((i) => i.signal === "digest"), skipped: glance.skipped.filter((s) => s.signal === "digest") };
 };
 
-test("a start record with no finish, older than 24 h, is a stuck row on the glance", () => {
+test("a start record with no finish, older than 24 h, is a stuck row on the glance", { tags: ["unit"] }, () => {
   const { items } = glanceRow(runFile({ started: iso(NOW - 30 * H), finished: null, pid: 1 }));
   assert.equal(items.length, 1);
   assert.equal(items[0].verdict, "broken");
   assert.match(items[0].what, /^digest stuck: started 30h ago, never finished/);
 });
 
-test("a start with no finish inside 24 h is running, not stuck; a finish after the start is working", () => {
+test("a start with no finish inside 24 h is running, not stuck; a finish after the start is working", { tags: ["unit"] }, () => {
   assert.equal(glanceRow(runFile({ started: iso(NOW - 2 * H), finished: null })).items[0].verdict, "working");
   const fin = glanceRow(runFile({ started: iso(NOW - 40 * H), finished: iso(NOW - 39 * H) })).items[0];
   assert.equal(fin.verdict, "working");
 });
 
-test("a missing record reads as never ran, skipped, not stuck; an unreadable one is unknown", () => {
+test("a missing record reads as never ran, skipped, not stuck; an unreadable one is unknown", { tags: ["unit"] }, () => {
   const miss = glanceRow(runFile());
   assert.equal(miss.items.length, 0);
   assert.match(JSON.stringify(miss.skipped), /digest never ran/);
   assert.equal(digestRunRow({ dir: runFile("{not json"), now: NOW }).unknown.what, "digest run record unreadable");
 });
 
-test("recordDigestStart then recordDigestFinish round-trips, and another pid's record is never finished", () => {
+test("recordDigestStart then recordDigestFinish round-trips, and another pid's record is never finished", { tags: ["unit"] }, () => {
   const d = tmp();
   recordDigestStart(d, NOW);
   assert.equal(digestRunRow({ dir: d, now: NOW + 30 * H }).broken !== undefined, true);

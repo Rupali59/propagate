@@ -62,7 +62,7 @@ async function fixture() {
   return { searchRoot, stateDir, artifact: path.join(searchRoot, "ECOSYSTEM.md") };
 }
 
-test("--check on an ABSENT artifact exits 2 (could-not-run), never 1 (stale)", async () => {
+test("--check on an ABSENT artifact exits 2 (could-not-run), never 1 (stale)", { tags: ["integration"] }, async () => {
   const { searchRoot, stateDir, artifact } = await fixture();
   try {
     assert.equal(existsSync(artifact), false, "fixture must start with no artifact");
@@ -79,7 +79,7 @@ test("--check on an ABSENT artifact exits 2 (could-not-run), never 1 (stale)", a
   }
 });
 
-test("--check on a freshly generated artifact exits 0", async () => {
+test("--check on a freshly generated artifact exits 0", { tags: ["integration"] }, async () => {
   const { searchRoot, stateDir, artifact } = await fixture();
   try {
     const gen = runCli(["rollup"], { searchRoot, stateDir });
@@ -93,7 +93,7 @@ test("--check on a freshly generated artifact exits 0", async () => {
   }
 });
 
-test("content appended AFTER the footer is detected (3) and NOT clobbered", async () => {
+test("content appended AFTER the footer is detected (3) and NOT clobbered", { tags: ["integration"] }, async () => {
   const { searchRoot, stateDir, artifact } = await fixture();
   try {
     assert.equal(runCli(["rollup"], { searchRoot, stateDir }).status, 0);
@@ -124,7 +124,7 @@ test("content appended AFTER the footer is detected (3) and NOT clobbered", asyn
   }
 });
 
-test("--force is the documented way past a hand edit, and only --force", async () => {
+test("--force is the documented way past a hand edit, and only --force", { tags: ["integration"] }, async () => {
   const { searchRoot, stateDir, artifact } = await fixture();
   try {
     assert.equal(runCli(["rollup"], { searchRoot, stateDir }).status, 0);
@@ -149,7 +149,7 @@ test("--force is the documented way past a hand edit, and only --force", async (
   }
 });
 
-test("a body edit is still detected — the original guard is not weakened by the new one", async () => {
+test("a body edit is still detected — the original guard is not weakened by the new one", { tags: ["integration"] }, async () => {
   const { searchRoot, stateDir, artifact } = await fixture();
   try {
     assert.equal(runCli(["rollup"], { searchRoot, stateDir }).status, 0);

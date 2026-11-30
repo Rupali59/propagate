@@ -40,7 +40,7 @@ async function tree() {
   return root;
 }
 
-test("tier 1 — filename conventions resolve, and say they came from the filename", async () => {
+test("tier 1 — filename conventions resolve, and say they came from the filename", { tags: ["config"] }, async () => {
   const root = await tree();
   assert.deepEqual(kindOf(path.join(root, "docs/DECISIONS.md")), {
     kind: "decision-log", source: "filename", supersedes: [],
@@ -49,21 +49,21 @@ test("tier 1 — filename conventions resolve, and say they came from the filena
   assert.equal(kindOf(path.join(root, "docs/README.md")).kind, "router");
 });
 
-test("tier 2 — directory conventions resolve", async () => {
+test("tier 2 — directory conventions resolve", { tags: ["config"] }, async () => {
   const root = await tree();
   assert.equal(kindOf(path.join(root, "docs/content/legal/PRIVACY-CONTENT.md")).kind, "page-spec");
   assert.equal(kindOf(path.join(root, "docs/sdk/auth-model.md")).kind, "functionality-spec");
   assert.equal(kindOf(path.join(root, "docs/sdk/auth-model.md")).source, "directory");
 });
 
-test("the residue reports `undeclared` — a value, never a silence", async () => {
+test("the residue reports `undeclared` — a value, never a silence", { tags: ["config"] }, async () => {
   const root = await tree();
   const r = kindOf(path.join(root, "docs/V1-SURFACE.md"));
   assert.equal(r.kind, null);
   assert.equal(r.source, "undeclared", "must name WHY it has no kind, not just return null");
 });
 
-test("PRECEDENCE — frontmatter beats inference, and must never reverse", async () => {
+test("PRECEDENCE — frontmatter beats inference, and must never reverse", { tags: ["config"] }, async () => {
   const root = await tree();
   // A file in docs/plans/ with a date: inference says `plan`. The author says otherwise.
   const p = path.join(root, "docs/plans/2026-06-20-a-thing.md");
@@ -73,14 +73,14 @@ test("PRECEDENCE — frontmatter beats inference, and must never reverse", async
   assert.equal(r.source, "frontmatter");
 });
 
-test("supersedes parses a list or a scalar, with anchors preserved", () => {
+test("supersedes parses a list or a scalar, with anchors preserved", { tags: ["config"] }, () => {
   assert.deepEqual(parseSupersedes("[../a.md, ../b.md#2026-06-21]"), ["../a.md", "../b.md#2026-06-21"]);
   assert.deepEqual(parseSupersedes("../solo.md"), ["../solo.md"]);
   assert.deepEqual(parseSupersedes(undefined), []);
   assert.deepEqual(parseSupersedes(""), []);
 });
 
-test("prose-only supersession is flagged — this is the 75-instance case", async () => {
+test("prose-only supersession is flagged — this is the 75-instance case", { tags: ["config"] }, async () => {
   const root = await tree();
   const p = path.join(root, "docs/plans/2026-06-20-a-thing.md");
   await writeFile(p, "# Plan\n\nSupersedes the 2026-06-14 Vipin lock in `../DECISIONS.md`.\n", "utf8");
@@ -90,7 +90,7 @@ test("prose-only supersession is flagged — this is the 75-instance case", asyn
   assert.match(hit.hits[0].text, /Supersedes the 2026-06-14/);
 });
 
-test("a TABLE ROW recording third-party supersession is not a claim by this doc", async () => {
+test("a TABLE ROW recording third-party supersession is not a claim by this doc", { tags: ["config"] }, async () => {
   // `docs/SYSTEMS.md` is a registry with a `superseded_by:` column. Each row is a
   // fact about the component it names, not a claim that SYSTEMS.md overrules
   // anything — and "fixing" it by declaring `supersedes:` would assert that it
@@ -112,7 +112,7 @@ test("a TABLE ROW recording third-party supersession is not a claim by this doc"
   assert.equal(proseOnlySupersession(p), null, "registry rows are data, not undeclared supersessions");
 });
 
-test("a prose claim is STILL flagged when the same file also has tables", async () => {
+test("a prose claim is STILL flagged when the same file also has tables", { tags: ["config"] }, async () => {
   // The negative control. Without it the table filter could be "flag nothing", and
   // the ratchet would quietly stop measuring the thing it names.
   const root = await tree();
@@ -136,21 +136,21 @@ test("a prose claim is STILL flagged when the same file also has tables", async 
   assert.match(hit.hits[0].text, /This plan supersedes/);
 });
 
-test("an indented table row is still a table row", async () => {
+test("an indented table row is still a table row", { tags: ["config"] }, async () => {
   const root = await tree();
   const p = path.join(root, "docs/plans/2026-06-22-indented.md");
   await writeFile(p, "# Plan\n\n  | a | superseded_by: `../X.md` |\n", "utf8");
   assert.equal(proseOnlySupersession(p), null);
 });
 
-test("declaring it silences the prose check — a check that cannot go quiet measures nothing", async () => {
+test("declaring it silences the prose check — a check that cannot go quiet measures nothing", { tags: ["config"] }, async () => {
   const root = await tree();
   const p = path.join(root, "docs/plans/2026-06-20-a-thing.md");
   await writeFile(p, "---\nsupersedes: [../DECISIONS.md#2026-06-14]\n---\n\nSupersedes the lock.\n", "utf8");
   assert.equal(proseOnlySupersession(p), null);
 });
 
-test("supersession inverts — the superseded doc is never edited", async () => {
+test("supersession inverts — the superseded doc is never edited", { tags: ["config"] }, async () => {
   const root = await tree();
   const spec = path.join(root, "docs/content/legal/PRIVACY-CONTENT.md");
   await writeFile(spec, "---\nkind: page-spec\nsupersedes: [../../DECISIONS.md#2026-06-21]\n---\n\n# Privacy\n", "utf8");
@@ -162,7 +162,7 @@ test("supersession inverts — the superseded doc is never edited", async () => 
   assert.match(idx.get(decisions)[0].by, /PRIVACY-CONTENT\.md$/);
 });
 
-test("frontmatter absent is not an error, and every KIND documents its lifecycle", () => {
+test("frontmatter absent is not an error, and every KIND documents its lifecycle", { tags: ["config"] }, () => {
   assert.equal(frontmatter("# no frontmatter\n"), null);
   for (const [k, why] of Object.entries(KINDS)) {
     assert.ok(why.what.length > 10, `${k} must state the lifecycle it implies, not just exist`);
@@ -175,7 +175,7 @@ test("frontmatter absent is not an error, and every KIND documents its lifecycle
 // tells nobody what should create, maintain, link or never restate.
 const MAINTAIN_RULES = ["age", "declared-state", "append-only", "completeness", "reference-integrity", "none"];
 
-test("every KIND record carries all five guideline fields, non-empty", () => {
+test("every KIND record carries all five guideline fields, non-empty", { tags: ["config"] }, () => {
   for (const [k, rec] of Object.entries(KINDS)) {
     assert.equal(typeof rec, "object", `${k} must be a record, not a string`);
     for (const field of ["what", "create", "link", "never"]) {
@@ -193,7 +193,7 @@ test("every KIND record carries all five guideline fields, non-empty", () => {
 
 // propagate#242 — design docs are inferred by name and by a /designs/ directory, and a
 // declared kind still wins. Literal fixtures on purpose: no shared builder.
-test("DESIGN.md and a /designs/ directory infer kind design; frontmatter still wins", async () => {
+test("DESIGN.md and a /designs/ directory infer kind design; frontmatter still wins", { tags: ["config"] }, async () => {
   const root = await mkdtemp(path.join(tmpdir(), "dockind-design-"));
   await mkdir(path.join(root, "docs", "designs"), { recursive: true });
   const byName = path.join(root, "DESIGN.md");
@@ -218,7 +218,7 @@ test("DESIGN.md and a /designs/ directory infer kind design; frontmatter still w
   assert.equal(KINDS.design.maintain.rule, "reference-integrity");
 });
 
-test("broken-path citations: narrow by design, because the naive rule was 12x noise", async () => {
+test("broken-path citations: narrow by design, because the naive rule was 12x noise", { tags: ["config"] }, async () => {
   const root = await mkdtemp(path.join(tmpdir(), "dockind-paths-"));
   await mkdir(path.join(root, "lib"), { recursive: true });
   await writeFile(path.join(root, "lib", "real.ts"), "export const x = 1;\n", "utf8");
@@ -247,7 +247,7 @@ test("broken-path citations: narrow by design, because the naive rule was 12x no
   );
 });
 
-test("a path resolving against the workspace root is not broken", async () => {
+test("a path resolving against the workspace root is not broken", { tags: ["config"] }, async () => {
   // `docs/constitution/VIPIN.md` is correct from the WORKSPACE root and absent from the
   // project root. Resolving against only one of them called 9 such citations broken.
   const ws = await mkdtemp(path.join(tmpdir(), "dockind-ws-"));
@@ -262,11 +262,11 @@ test("a path resolving against the workspace root is not broken", async () => {
   assert.deepEqual(brokenPathCitations(doc, [proj]), ["docs/VIPIN.md"], "and without it, it reads as broken");
 });
 
-test("an unreadable doc returns null — not an empty array that reads as clean", () => {
+test("an unreadable doc returns null — not an empty array that reads as clean", { tags: ["config"] }, () => {
   assert.equal(brokenPathCitations(path.join(tmpdir(), "definitely-absent-xyz.md"), ["/"]), null);
 });
 
-test("table cells are OPT-IN — the default must not see them", async () => {
+test("table cells are OPT-IN — the default must not see them", { tags: ["config"] }, async () => {
   // Measured 2026-08-15 at identical scope: admitting whole-cell table paths catches the
   // motivating case (sanskrit-texts' 11 dead Hora/ rows) for +314 tree-wide, 2008 -> 2322.
   // An earlier note said "~50 -> 2325" — that compared a 6-project subset against the
@@ -293,7 +293,7 @@ test("table cells are OPT-IN — the default must not see them", async () => {
   );
 });
 
-test("proseOnlySupersession ignores the archival FILENAME, but still catches a prose claim", async () => {
+test("proseOnlySupersession ignores the archival FILENAME, but still catches a prose claim", { tags: ["config"] }, async () => {
   // `docs/conventions/STATE_MANAGEMENT.md` mandates the archival name
   // `<name>-superseded-<date>.md`. Before the stripPaths() fix, following that
   // convention — and every doc that correctly linked to an archived file — counted
@@ -342,7 +342,7 @@ test("proseOnlySupersession ignores the archival FILENAME, but still catches a p
  * and a TOML comment. Documenting the metric tripped its own ratchet while the row for it
  * was being written — which is the sense in which the check could not reach zero.
  */
-test("a claim inside a fenced block is a sample, not a claim", async () => {
+test("a claim inside a fenced block is a sample, not a claim", { tags: ["config"] }, async () => {
   const root = await tree();
   const p = path.join(root, "docs/plans/2026-06-20-fenced.md");
   await writeFile(
@@ -357,7 +357,7 @@ test("a claim inside a fenced block is a sample, not a claim", async () => {
   );
 });
 
-test("a real claim OUTSIDE a fence still counts when the doc also has fences", async () => {
+test("a real claim OUTSIDE a fence still counts when the doc also has fences", { tags: ["config"] }, async () => {
   // The other half. A fix that silences fenced content must not silence the document.
   const root = await tree();
   const p = path.join(root, "docs/plans/2026-06-20-mixed.md");
@@ -372,7 +372,7 @@ test("a real claim OUTSIDE a fence still counts when the doc also has fences", a
   assert.match(hit.hits[0].text, /Supersedes the 2026-06-14/);
 });
 
-test("an UNTERMINATED fence must not swallow the rest of the file", async () => {
+test("an UNTERMINATED fence must not swallow the rest of the file", { tags: ["config"] }, async () => {
   // Fail-safe, same shape the HYGIENE_RENDER strip needed: a missing closing fence is a
   // typo, and a typo must not silently disable the check for everything below it.
   const root = await tree();
@@ -383,7 +383,7 @@ test("an UNTERMINATED fence must not swallow the rest of the file", async () => 
   assert.match(hit.hits[0].text, /Supersedes the 2026-06-14/);
 });
 
-test("a claim whose target sits on the NEXT line is missed — a stated floor", async () => {
+test("a claim whose target sits on the NEXT line is missed — a stated floor", { tags: ["config"] }, async () => {
   // The known limit of a line-wise scan, asserted rather than left implied so
   // nobody reads the count as a total. If this ever needs fixing, it is a
   // deliberate widening and the baseline moves with it.
@@ -393,7 +393,7 @@ test("a claim whose target sits on the NEXT line is missed — a stated floor", 
   assert.equal(proseOnlySupersession(p), null, "same-line only: this is a floor, not a total");
 });
 
-test("a doc with no fences counts exactly as before", async () => {
+test("a doc with no fences counts exactly as before", { tags: ["config"] }, async () => {
   // The regression guard: this is the overwhelmingly common case and must not move.
   const root = await tree();
   const p = path.join(root, "docs/plans/2026-06-20-plain.md");
@@ -407,7 +407,7 @@ test("a doc with no fences counts exactly as before", async () => {
 // gotchas — the third member of the STATE / DECISIONS / GOTCHAS set
 // ---------------------------------------------------------------------------
 
-test("GOTCHAS.md resolves to the `gotchas` kind, not `undeclared`", () => {
+test("GOTCHAS.md resolves to the `gotchas` kind, not `undeclared`", { tags: ["config"] }, () => {
   // Until 2026-08-22 this returned {kind: null, source: "undeclared"} for every
   // GOTCHAS.md in the tree: the taxonomy knew DECISIONS.md and STATE.md and not
   // the third file of the same set. Everything downstream that branches on kind
@@ -419,14 +419,14 @@ test("GOTCHAS.md resolves to the `gotchas` kind, not `undeclared`", () => {
   }
 });
 
-test("`gotchas` is declared in KINDS with a lifecycle, like every other kind", () => {
+test("`gotchas` is declared in KINDS with a lifecycle, like every other kind", { tags: ["config"] }, () => {
   // A kind byFilename() can return but KINDS does not describe is a half-registered
   // kind: it classifies, and then no consumer can say what its staleness rule is.
   assert.ok(Object.keys(KINDS).includes("gotchas"));
   assert.match(KINDS.gotchas.what, /INERT/, "its lifecycle must name the failure unique to it");
 });
 
-test("registering gotchas did not steal any other filename", () => {
+test("registering gotchas did not steal any other filename", { tags: ["config"] }, () => {
   // The negative control. A `.includes("GOTCHAS")` style check would also have
   // matched nothing else here, but this pins the neighbours explicitly so a future
   // widening of the rule fails loudly rather than quietly reclassifying docs.
@@ -443,7 +443,7 @@ test("registering gotchas did not steal any other filename", () => {
   }
 });
 
-test("#212: a passive notice naming its superseder, and a doc naming ITSELF, are not undeclared claims", async () => {
+test("#212: a passive notice naming its superseder, and a doc naming ITSELF, are not undeclared claims", { tags: ["config"] }, async () => {
   // Measured 2026-11-06/07 on the real tree: 9 of 36 flagged docs were these two shapes, and none could be cleared
   // by a `supersedes:` key on that file. JYOTISH-CONVENTIONS.md ("Superseded for Engine A … by ENGINE-2013.md") and
   // a sanskrit-texts plan whose only .md on the line was its own path. Each boundary below was found by measuring,
@@ -486,7 +486,7 @@ test("#212: a passive notice naming its superseder, and a doc naming ITSELF, are
 // standards pages — frontmatter `kind:` is the STANDARD's kind there, not a doc kind
 // ---------------------------------------------------------------------------
 
-test("a standards page reads as doc kind `standard`, whatever its frontmatter kind says", () => {
+test("a standards page reads as doc kind `standard`, whatever its frontmatter kind says", { tags: ["config"] }, () => {
   // `kind: tool` is a standard's kind (tool | global | production | design); read as a doc
   // kind it was unknown, and `kind: design` was misread as a design doc.
   const cases = {
@@ -501,18 +501,18 @@ test("a standards page reads as doc kind `standard`, whatever its frontmatter ki
   }
 });
 
-test("a page under kb/standards/ is still doc kind `standard` (#322)", () => {
+test("a page under kb/standards/ is still doc kind `standard` (#322)", { tags: ["config"] }, () => {
   // The hub moves `standards/` to `kb/standards/`; the guard keys on the `standards/` segment, which survives.
   const r = kindOf("/hub/kb/standards/tool/flutter.md", () => "---\nid: flutter\nkind: tool\nauthority: vendor docs\n---\n# Flutter\n");
   assert.equal(r.kind, "standard");
   assert.equal(r.source, "frontmatter");
 });
 
-test("`standard` is declared in KINDS with a lifecycle, like every other kind", () => {
+test("`standard` is declared in KINDS with a lifecycle, like every other kind", { tags: ["config"] }, () => {
   assert.ok(Object.keys(KINDS).includes("standard"));
 });
 
-test("the standards guard needs the path segment and the marker, not either alone", () => {
+test("the standards guard needs the path segment and the marker, not either alone", { tags: ["config"] }, () => {
   // No `standards/` segment: an ordinary design doc keeps `design`.
   assert.equal(kindOf("/p/docs/web.md", () => "---\nkind: design\nauthority: x\n---\n").kind, "design");
   // Segment but no `authority:` and no `id:` with a standards kind: the declared doc kind stands.
@@ -520,12 +520,12 @@ test("the standards guard needs the path segment and the marker, not either alon
   assert.equal(kindOf("/p/standards/notes.md", () => "---\nid: n\nkind: plan\n---\n").kind, "plan");
 });
 
-test("an ordinary doc's frontmatter kind still counts when it is a known kind", () => {
+test("an ordinary doc's frontmatter kind still counts when it is a known kind", { tags: ["config"] }, () => {
   const r = kindOf("/p/docs/X.md", () => "---\nkind: plan\n---\n# X\n");
   assert.deepEqual(r, { kind: "plan", source: "frontmatter", supersedes: [] });
 });
 
-test("an unknown frontmatter kind falls through to the filename and directory rules", () => {
+test("an unknown frontmatter kind falls through to the filename and directory rules", { tags: ["config"] }, () => {
   const banana = "---\nkind: banana\n---\n# X\n";
   const byName = kindOf("/p/docs/GOTCHAS.md", () => banana);
   assert.deepEqual([byName.kind, byName.source], ["gotchas", "filename"]);

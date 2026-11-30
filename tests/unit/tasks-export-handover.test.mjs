@@ -41,7 +41,7 @@ const refuses = (after, re, inserted = INSERTED, over = {}) => {
   assert.match(v.error, re);
 };
 
-test("CONTROL: build inserts the Moved line under each marked heading; unknown and closed are untouched", () => {
+test("CONTROL: build inserts the Moved line under each marked heading; unknown and closed are untouched", { tags: ["unit"] }, () => {
   const r = buildHandoverMarkers(BEFORE, MARKS, { file: FILE, date: DATE });
   assert.equal(r.ok, true, r.error);
   assert.equal(r.text, GOOD, "the builder agrees with the hand-written output");
@@ -49,66 +49,66 @@ test("CONTROL: build inserts the Moved line under each marked heading; unknown a
   assert.deepEqual(verifyHandoverMarkers({ ...ARGS, after: GOOD, inserted: INSERTED }), { ok: true });
 });
 
-test("guard: a marker below the 3-line window leaves the section open -> refused naming the window", () => {
+test("guard: a marker below the 3-line window leaves the section open -> refused naming the window", { tags: ["unit"] }, () => {
   const far = BEFORE.replace("## 2026-10-01 · Alpha\n\n**Done when:** a works\n\nbody a\n", `## 2026-10-01 · Alpha\n\n**Done when:** a works\n\nbody a\nl4\nl5\n${MARKER1}\n\n`);
   // section order/count intact, but the marker is out of window -> Alpha still reads open
   refuses(far, /not "moved" — the marker is outside the reader's window/, [MARKER1, "", "l4", "l5"], { marks: [MARKS[0]] });
 });
 
-test("guard: wrong URL in the marker -> refused", () => {
+test("guard: wrong URL in the marker -> refused", { tags: ["unit"] }, () => {
   const bad = GOOD.replace(U2, "https://github.com/o/r/issues/99");
   refuses(bad, /moved is .*not/);
 });
 
-test("guard: marking an UNKNOWN section (not open) is refused even though it would read moved", () => {
+test("guard: marking an UNKNOWN section (not open) is refused even though it would read moved", { tags: ["unit"] }, () => {
   const bad = GOOD.replace("## 2026-10-03 · Gamma\n", `## 2026-10-03 · Gamma\n**Moved:** ${DATE} → ${U1}\n\n`);
   refuses(bad, /was unknown, not open/, [...INSERTED, `**Moved:** ${DATE} → ${U1}`, ""], { marks: [...MARKS, { line: lineOf("Gamma"), url: U1 }] });
 });
 
-test("guard: a section silently dropped -> section count", () => {
+test("guard: a section silently dropped -> section count", { tags: ["unit"] }, () => {
   const bad = GOOD.replace("## 2026-10-03 · Gamma\n\njust prose, no marker\n\n", "");
   refuses(bad, /section count changed/);
 });
 
-test("guard: an UNMARKED section changes status (unknown -> open) -> refused", () => {
+test("guard: an UNMARKED section changes status (unknown -> open) -> refused", { tags: ["unit"] }, () => {
   const bad = GOOD.replace("just prose, no marker", "**Done when:** sneaked in");
   refuses(bad, /unmarked section "Gamma" changed/, INSERTED);
 });
 
-test("guard: an unmarked section is also marked moved (a marker on the wrong section) -> refused", () => {
+test("guard: an unmarked section is also marked moved (a marker on the wrong section) -> refused", { tags: ["unit"] }, () => {
   const bad = GOOD.replace("## 2026-10-03 · Gamma\n", `## 2026-10-03 · Gamma\n**Moved:** ${DATE} → ${U1}\n\n`);
   refuses(bad, /unmarked section "Gamma" changed/, [...INSERTED, `**Moved:** ${DATE} → ${U1}`, ""]);
 });
 
-test("guard: original text edited (a body line altered) -> original is not a subsequence", () => {
+test("guard: original text edited (a body line altered) -> original is not a subsequence", { tags: ["unit"] }, () => {
   const bad = GOOD.replace("body a", "body A");
   refuses(bad, /original lines were found, in order/);
 });
 
-test("guard: extra non-inserted line appears -> extras must equal the inserted", () => {
+test("guard: extra non-inserted line appears -> extras must equal the inserted", { tags: ["unit"] }, () => {
   const bad = GOOD.replace("body b", "body b\nsurprise");
   refuses(bad, /not original text, expected exactly the 4 inserted/);
 });
 
-test("guard: a fence opened at the end of the file (declared inserted, sections unchanged) -> fences unbalanced", () => {
+test("guard: a fence opened at the end of the file (declared inserted, sections unchanged) -> fences unbalanced", { tags: ["unit"] }, () => {
   // Isolates the fence guard: section count, statuses and the subsequence/extras checks all pass.
   refuses(`${GOOD}\`\`\`\n`,/fence delimiters are no longer balanced/, [...INSERTED, "```"]);
 });
 
-test("build refuses a mark whose line is not a heading (file changed since planned)", () => {
+test("build refuses a mark whose line is not a heading (file changed since planned)", { tags: ["unit"] }, () => {
   const r = buildHandoverMarkers(BEFORE, [{ line: 1 + lineOf("body a") - 1, url: U1 }], { file: FILE, date: DATE });
   assert.equal(r.ok, false);
   assert.match(r.error, /not a section heading/);
 });
 
-test("WINDOW: a section whose first lines are a long Done-when paragraph still reads moved after insert", () => {
+test("WINDOW: a section whose first lines are a long Done-when paragraph still reads moved after insert", { tags: ["unit"] }, () => {
   const long = ["# H", "", "## 2026-10-01 · Long", "", "**Done when:** line one of the condition", "continues here", "and here", "and there", "and further", "", "tail", ""].join("\n");
   const r = buildHandoverMarkers(long, [{ line: 3, url: U1 }], { file: FILE, date: DATE });
   assert.equal(r.ok, true, r.error);
   assert.match(r.text, /## 2026-10-01 · Long\n\*\*Moved:\*\* 2026-10-18 → /);
 });
 
-test("FENCE: a heading-looking line inside a fenced block is not a section and survives byte-identical", () => {
+test("FENCE: a heading-looking line inside a fenced block is not a section and survives byte-identical", { tags: ["unit"] }, () => {
   const fenced = ["# H", "", "## 2026-10-01 · Real", "", "**Done when:** x", "", "```", "## 2026-01-01 · x", "```", "", "end", ""].join("\n");
   const r = buildHandoverMarkers(fenced, [{ line: 3, url: U1 }], { file: FILE, date: DATE });
   assert.equal(r.ok, true, r.error);

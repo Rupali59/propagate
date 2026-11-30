@@ -59,7 +59,7 @@ const survey = async (args, inject) => {
 };
 const jsonOf = (r) => JSON.parse(r.out);
 
-test("survey --json: every field of the documented shape is present", async () => {
+test("survey --json: every field of the documented shape is present", { tags: ["component"] }, async () => {
   const dir = tmp();
   const inj = base({ fetch: stub(NPM_OK), gh: ghStub(fx("github.json")) });
   const r = await survey(["widget", "--sources", "code", "--json", "--dir", dir], inj);
@@ -84,7 +84,7 @@ test("survey --json: every field of the documented shape is present", async () =
   assert.equal(Object.values(j.counts.by_kind).reduce((a, b) => a + b, 0), j.items.length);
 });
 
-test("survey: the default directory is <state>/kb/surveys/<date>-<slug of the question, at most 60 chars>", async () => {
+test("survey: the default directory is <state>/kb/surveys/<date>-<slug of the question, at most 60 chars>", { tags: ["component"] }, async () => {
   const inj = base({ fetch: stub(NPM_OK) });
   const q = "An Existing Claude Skill for Literature Review: what is there, and is it good enough to adopt?";
   const r = await survey([q, "--engine", "npm", "--json"], inj);
@@ -97,7 +97,7 @@ test("survey: the default directory is <state>/kb/surveys/<date>-<slug of the qu
   assert.equal(slugify("x".repeat(80)).length, 60);
 });
 
-test("survey: the default is --sources all, broader than discover's academic default", async () => {
+test("survey: the default is --sources all, broader than discover's academic default", { tags: ["component"] }, async () => {
   const hosts = [];
   const f = async (url) => (hosts.push(new URL(url).host), { status: 200, text: async () => "{}", headers: { get: () => null } });
   const inj = base({ fetch: f, gh: ghStub("{}") });
@@ -107,14 +107,14 @@ test("survey: the default is --sources all, broader than discover's academic def
   assert.ok(hosts.includes("registry.npmjs.org") && hosts.includes("api.openalex.org"));
 });
 
-test("exit 0: at least one item and no source failed", async () => {
+test("exit 0: at least one item and no source failed", { tags: ["component"] }, async () => {
   const r = await survey(["widget", "--engine", "npm", "--dir", tmp()], base({ fetch: stub(NPM_OK) }));
   assert.equal(r.code, 0);
   assert.match(r.out, /^package {2}npm:widget-kit {2}widget-kit/m);
   assert.match(r.out, /2 item\(s\) \(package 2\) from 1 source\(s\)/);
 });
 
-test("exit 1: no item and no source failed, stated as 0 items from the sources asked", async () => {
+test("exit 1: no item and no source failed, stated as 0 items from the sources asked", { tags: ["component"] }, async () => {
   const r = await survey(["widget", "--engine", "npm", "--json", "--dir", tmp()], base({ fetch: stub(NPM_EMPTY) }));
   assert.equal(r.code, 1);
   const j = jsonOf(r);
@@ -123,7 +123,7 @@ test("exit 1: no item and no source failed, stated as 0 items from the sources a
   assert.equal(j.counts.items, 0);
 });
 
-test("exit 2: a failed source is named in sources_failed and the other source's items are still printed", async () => {
+test("exit 2: a failed source is named in sources_failed and the other source's items are still printed", { tags: ["component"] }, async () => {
   const inj = base({ fetch: stub(NPM_DOWN), gh: ghStub(fx("github.json")) });
   const r = await survey(["widget", "--sources", "code", "--json", "--dir", tmp()], inj);
   assert.equal(r.code, 2, "a failed source must exit 2");
@@ -137,7 +137,7 @@ test("exit 2: a failed source is named in sources_failed and the other source's 
   assert.notEqual(j.counts.items, 0);
 });
 
-test("exit 2: a failure alone is never 0 items (exit 2, not 1)", async () => {
+test("exit 2: a failure alone is never 0 items (exit 2, not 1)", { tags: ["component"] }, async () => {
   const r = await survey(["widget", "--engine", "npm", "--json", "--dir", tmp()], base({ fetch: stub(NPM_DOWN) }));
   assert.equal(r.code, 2);
   const j = jsonOf(r);
@@ -145,13 +145,13 @@ test("exit 2: a failure alone is never 0 items (exit 2, not 1)", async () => {
   assert.equal(j.sources_failed[0].engine, "npm");
 });
 
-test("exit 2: text mode names the failure on stderr", async () => {
+test("exit 2: text mode names the failure on stderr", { tags: ["component"] }, async () => {
   const r = await survey(["widget", "--engine", "npm", "--dir", tmp()], base({ fetch: stub(NPM_DOWN) }));
   assert.equal(r.code, 2);
   assert.match(r.err, /DISCOVER_HTTP: error: npm: npm: error: HTTP 500/);
 });
 
-test("exit 2: usage errors, an unwritable folder, a bad engine", async () => {
+test("exit 2: usage errors, an unwritable folder, a bad engine", { tags: ["component"] }, async () => {
   for (const args of [[], ["a", "b"], ["widget", "--bogus"], ["widget", "--limit"], ["widget", "--timeout", "0"]]) {
     const r = await survey([...args, "--json"], base());
     assert.equal(r.code, 2, JSON.stringify(args));
@@ -167,7 +167,7 @@ test("exit 2: usage errors, an unwritable folder, a bad engine", async () => {
   assert.equal(jsonOf(e).sources_failed[0].code, "DISCOVER_USAGE");
 });
 
-test("--timeout: sources that never finish are reported failed as SURVEY_TIMEOUT, exit 2", async () => {
+test("--timeout: sources that never finish are reported failed as SURVEY_TIMEOUT, exit 2", { tags: ["component"] }, async () => {
   const never = () => new Promise(() => {});
   const r = await survey(["widget", "--engine", "npm", "--timeout", "0.05", "--json", "--dir", tmp()], base({ fetch: never }));
   assert.equal(r.code, 2);
@@ -176,7 +176,7 @@ test("--timeout: sources that never finish are reported failed as SURVEY_TIMEOUT
   assert.equal(j.counts.items, 0);
 });
 
-test("--fetch: body_path only on ok items; the rest say not_retrieved with a reason", async () => {
+test("--fetch: body_path only on ok items; the rest say not_retrieved with a reason", { tags: ["component"] }, async () => {
   const inj = base({
     fetch: stub(NPM_OK),
     fetchImpl: async (url) => {
@@ -214,7 +214,7 @@ function snapshot(root) {
   return m;
 }
 
-test("safety: a survey (with --fetch) writes nothing outside its own folder and the body store", async () => {
+test("safety: a survey (with --fetch) writes nothing outside its own folder and the body store", { tags: ["component"] }, async () => {
   const state = tmp();
   const hub = tmp();
   mkdirSync(path.join(hub, "propagation", "state"), { recursive: true });
@@ -276,7 +276,7 @@ function claimsFile(state, { sha = true } = {}) {
 }
 const verify = async (args, inject) => (inject.io.out.length = inject.io.err.length = 0, { code: await kbCmd(["survey", "verify", ...args], inject), out: inject.io.out.join("\n"), err: inject.io.err.join("\n") });
 
-test("verify: ok quotes (by body_path and by sha256) exit 0 and write nothing", async () => {
+test("verify: ok quotes (by body_path and by sha256) exit 0 and write nothing", { tags: ["component"] }, async () => {
   const inj = base();
   const { f } = claimsFile(inj.stateDirPath);
   const before = snapshot(inj.stateDirPath);
@@ -289,7 +289,7 @@ test("verify: ok quotes (by body_path and by sha256) exit 0 and write nothing", 
   assert.deepEqual([...snapshot(inj.stateDirPath)], [...before], "verify is pure");
 });
 
-test("verify: too_short, too_long, not_found and body_missing are each named, exit 1", async () => {
+test("verify: too_short, too_long, not_found and body_missing are each named, exit 1", { tags: ["component"] }, async () => {
   const inj = base();
   const { bodyPath } = claimsFile(inj.stateDirPath);
   const f = path.join(inj.stateDirPath, "bad.json");
@@ -308,7 +308,7 @@ test("verify: too_short, too_long, not_found and body_missing are each named, ex
   assert.match(t.out, /not_found/);
 });
 
-test("verify: unreadable or malformed input exits 2", async () => {
+test("verify: unreadable or malformed input exits 2", { tags: ["component"] }, async () => {
   const inj = base();
   const f = path.join(inj.stateDirPath, "nope.json");
   assert.equal((await verify([f, "--json"], inj)).code, 2);

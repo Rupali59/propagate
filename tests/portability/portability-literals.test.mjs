@@ -43,7 +43,7 @@ function evalIn(code, env = {}) {
   return (r.stdout ?? "").trim();
 }
 
-test("skills-scan resolves its search tool through PATH", () => {
+test("skills-scan resolves its search tool through PATH", { tags: ["integration"] }, () => {
   // Asserting "the result is not /opt/homebrew/bin/rg" would test THIS MACHINE, not
   // the code: here rg genuinely lives there and a correct PATH lookup finds it. So
   // point PATH at a directory holding a decoy and require the decoy to win — that
@@ -64,7 +64,7 @@ test("skills-scan resolves its search tool through PATH", () => {
   }
 });
 
-test("skills-scan degrades attributably when no search tool exists at all", () => {
+test("skills-scan degrades attributably when no search tool exists at all", { tags: ["integration"] }, () => {
   // The condition a minimal container is in. Absence must be attributable
   // (rule:discernment-checks §2): "no skills found" and "could not look" are
   // different facts, and the second must never render as the first.
@@ -76,7 +76,7 @@ test("skills-scan degrades attributably when no search tool exists at all", () =
   assert.equal(out, "null", `with an empty PATH the scanner must be null, got ${out}`);
 });
 
-test("notify resolves a Homebrew path only when the file is there, else null", () => {
+test("notify resolves a Homebrew path only when the file is there, else null", { tags: ["integration"] }, () => {
   // #312: the Homebrew prefixes ARE probed after $PATH (launchd's PATH misses them), but a path comes back only
   // if the binary exists in one of them. The old bug was returning a literal path without looking.
   const out = evalIn(
@@ -88,7 +88,7 @@ test("notify resolves a Homebrew path only when the file is there, else null", (
   assert.equal(out, JSON.stringify(present ?? null), `expected ${present ?? "null"}, got ${out}`);
 });
 
-test("the telegram integration is configurable, not rebuilt from HOME", () => {
+test("the telegram integration is configurable, not rebuilt from HOME", { tags: ["integration"] }, () => {
   const out = evalIn(
     `import { INTEGRATIONS } from "./lib/core/config.mjs";
      console.log(INTEGRATIONS.telegramDir);`,
@@ -104,7 +104,7 @@ test("the telegram integration is configurable, not rebuilt from HOME", () => {
   );
 });
 
-test("the backup-directory skip list is declared once", async () => {
+test("the backup-directory skip list is declared once", { tags: ["integration"] }, async () => {
   const [discovery, refs] = await Promise.all([
     import("../../lib/core/discovery.mjs"),
     import("../../lib/edges/refs.mjs"),
@@ -119,7 +119,7 @@ test("the backup-directory skip list is declared once", async () => {
   );
 });
 
-test("a generated liveness probe names configured roots, not the author's", () => {
+test("a generated liveness probe names configured roots, not the author's", { tags: ["integration"] }, () => {
   const out = evalIn(
     `import { livenessProbeFor } from "./lib/report/inventory.mjs";
      console.log(livenessProbeFor("SOME_DOC.md"));`,
@@ -132,7 +132,7 @@ test("a generated liveness probe names configured roots, not the author's", () =
   );
 });
 
-test("the SHIPPED cross-allow.yml names no absolute machine-specific path", () => {
+test("the SHIPPED cross-allow.yml names no absolute machine-specific path", { tags: ["integration"] }, () => {
   // This file is checked in, so whatever it contains ships to every install. It
   // carried three of the author's repo roots as the default allowlist — on any other
   // machine those paths do not resolve, and the allowlist that is supposed to BOUND
@@ -150,7 +150,7 @@ test("the SHIPPED cross-allow.yml names no absolute machine-specific path", () =
   );
 });
 
-test("a user cross-allow.yml takes precedence over the shipped one", () => {
+test("a user cross-allow.yml takes precedence over the shipped one", { tags: ["integration"] }, () => {
   const dir = mkdtempSync(path.join(tmpdir(), "propagate-xa-"));
   try {
     writeFileSync(path.join(dir, "cross-allow.yml"), "partner_roots: []\n");

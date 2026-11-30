@@ -52,7 +52,7 @@ async function commitFile(dir, name, contents) {
 // enumerateRefs
 // ─────────────────────────────────────────────────────────────────────────
 
-test("enumerateRefs — a repo with 2 worktrees enumerates both, canonical flagged correctly", async () => {
+test("enumerateRefs — a repo with 2 worktrees enumerates both, canonical flagged correctly", { tags: ["integration"] }, async () => {
   const repo = await makeTempRepo();
   await commitFile(repo, "file.txt", "hello\n");
 
@@ -84,7 +84,7 @@ test("enumerateRefs — a repo with 2 worktrees enumerates both, canonical flagg
   assert.equal(featureBranch.path, null);
 });
 
-test("enumerateRefs — detached HEAD worktree reports ref:null, detached:true, no invented name", async () => {
+test("enumerateRefs — detached HEAD worktree reports ref:null, detached:true, no invented name", { tags: ["integration"] }, async () => {
   const repo = await makeTempRepo();
   await commitFile(repo, "file.txt", "hello\n");
   const sha = git(["rev-parse", "HEAD"], repo);
@@ -103,14 +103,14 @@ test("enumerateRefs — detached HEAD worktree reports ref:null, detached:true, 
   assert.equal(detachedEntry.head, sha);
 });
 
-test("enumerateRefs — non-git directory returns empty refs and error:null, distinguishable from a failure", async () => {
+test("enumerateRefs — non-git directory returns empty refs and error:null, distinguishable from a failure", { tags: ["integration"] }, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "refs-test-nongit-"));
   const { refs, error } = await enumerateRefs(dir);
   assert.deepEqual(refs, []);
   assert.equal(error, null);
 });
 
-test("enumerateRefs — a git failure never throws and populates error, distinct from the non-repo case", async () => {
+test("enumerateRefs — a git failure never throws and populates error, distinct from the non-repo case", { tags: ["integration"] }, async () => {
   // A directory that carries a .git marker (so it is NOT the "no repo here"
   // case) but is not a functioning repo, so the actual git calls fail.
   const dir = await mkdtemp(path.join(tmpdir(), "refs-test-brokengit-"));
@@ -122,7 +122,7 @@ test("enumerateRefs — a git failure never throws and populates error, distinct
   assert.ok(error && error.length > 0, "expected a non-empty error string");
 });
 
-test("enumerateRefs — missing path reports error, not a silent empty non-repo answer", async () => {
+test("enumerateRefs — missing path reports error, not a silent empty non-repo answer", { tags: ["integration"] }, async () => {
   const { refs, error } = await enumerateRefs("/no/such/path/at/all/12345");
   assert.deepEqual(refs, []);
   assert.ok(error && error.length > 0);
@@ -132,7 +132,7 @@ test("enumerateRefs — missing path reports error, not a silent empty non-repo 
 // findLedgersUnder
 // ─────────────────────────────────────────────────────────────────────────
 
-test("findLedgersUnder — a ledger inside .claude/worktrees/<n>/docs/ is found and marked dot-directory-undiscoverable", async () => {
+test("findLedgersUnder — a ledger inside .claude/worktrees/<n>/docs/ is found and marked dot-directory-undiscoverable", { tags: ["integration"] }, async () => {
   const root = await mkdtemp(path.join(tmpdir(), "refs-test-findledgers-"));
   const nestedDocs = path.join(
     root,
@@ -153,7 +153,7 @@ test("findLedgersUnder — a ledger inside .claude/worktrees/<n>/docs/ is found 
   assert.equal(found.reason, "dot-directory");
 });
 
-test("findLedgersUnder — a normally-discoverable ledger is marked discoverable:true", async () => {
+test("findLedgersUnder — a normally-discoverable ledger is marked discoverable:true", { tags: ["integration"] }, async () => {
   const root = await mkdtemp(path.join(tmpdir(), "refs-test-findledgers-ok-"));
   const wsRoot = path.join(root, "SomeWorkspace");
   const docsDir = path.join(wsRoot, "docs");
@@ -169,7 +169,7 @@ test("findLedgersUnder — a normally-discoverable ledger is marked discoverable
   assert.equal(found.reason, null);
 });
 
-test("findLedgersUnder — empty/non-existent root returns []", () => {
+test("findLedgersUnder — empty/non-existent root returns []", { tags: ["integration"] }, () => {
   assert.deepEqual(findLedgersUnder("/no/such/root/98765"), []);
 });
 
@@ -177,7 +177,7 @@ test("findLedgersUnder — empty/non-existent root returns []", () => {
 // refsForEdge
 // ─────────────────────────────────────────────────────────────────────────
 
-test("refsForEdge — two sides in different repos resolve independently, sameRepo:false", async () => {
+test("refsForEdge — two sides in different repos resolve independently, sameRepo:false", { tags: ["integration"] }, async () => {
   const repoA = await makeTempRepo("refs-test-edge-a-");
   await commitFile(repoA, "source.md", "source content\n");
   const repoB = await makeTempRepo("refs-test-edge-b-");
@@ -199,7 +199,7 @@ test("refsForEdge — two sides in different repos resolve independently, sameRe
   assert.equal(downstream.error, null);
 });
 
-test("refsForEdge — two sides in the same repo resolve with sameRepo:true", async () => {
+test("refsForEdge — two sides in the same repo resolve with sameRepo:true", { tags: ["integration"] }, async () => {
   const repo = await makeTempRepo("refs-test-edge-same-");
   await commitFile(repo, "source.md", "source content\n");
   await commitFile(repo, "downstream.ts", "downstream content\n");
@@ -215,7 +215,7 @@ test("refsForEdge — two sides in the same repo resolve with sameRepo:true", as
   assert.equal(source.head, downstream.head);
 });
 
-test("refsForEdge — a side outside any repo resolves to repoRoot:null without throwing", async () => {
+test("refsForEdge — a side outside any repo resolves to repoRoot:null without throwing", { tags: ["integration"] }, async () => {
   const repo = await makeTempRepo("refs-test-edge-orphan-");
   await commitFile(repo, "source.md", "source content\n");
   const orphanDir = await mkdtemp(path.join(tmpdir(), "refs-test-orphan-"));
@@ -238,7 +238,7 @@ test("refsForEdge — a side outside any repo resolves to repoRoot:null without 
 // M1 — the two fields that are FREE on the existing for-each-ref spawn
 // ---------------------------------------------------------------------------
 
-test("branch entries carry upstreamTrack and lastCommitIso", async (t) => {
+test("branch entries carry upstreamTrack and lastCommitIso", { tags: ["integration"] }, async (t) => {
   // The v3 plan doc claimed all four registry fields come from "widening one
   // format string at zero extra spawns". Tested against git directly, only two
   // do: %(upstream:track) and %(committerdate:iso-strict) are real atoms, while
@@ -278,7 +278,7 @@ test("branch entries carry upstreamTrack and lastCommitIso", async (t) => {
 // Remote-only branches — work that exists but is checked out nowhere locally
 // ---------------------------------------------------------------------------
 
-test("includeRemoteOnly adds branches that exist only on origin", async (t) => {
+test("includeRemoteOnly adds branches that exist only on origin", { tags: ["integration"] }, async (t) => {
   // THE DEFECT THIS CLOSES. `enumerateRefs` read refs/heads only, so a branch
   // pushed and then deleted locally — or never checked out on this machine —
   // was invisible. Measured on Vipin Kaushik 2026-08-24: 24 local heads against
@@ -335,7 +335,7 @@ test("includeRemoteOnly adds branches that exist only on origin", async (t) => {
   assert.equal(new Set(both).size, both.length, "a branch present both places must appear ONCE, not twice");
 });
 
-test("a remote-only branch names its upstream, and does not fake a tracking state", async (t) => {
+test("a remote-only branch names its upstream, and does not fake a tracking state", { tags: ["integration"] }, async (t) => {
   // `upstream_track` is empty BY CONSTRUCTION for a remote ref — it has no
   // local tracking state to be ahead or behind of. That is inapplicable, not
   // "asked and none", and inventing `[ahead 0]` would be a fabricated fact.

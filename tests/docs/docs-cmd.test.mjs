@@ -104,7 +104,7 @@ function fixtureDocPaths(root) {
 
 // ── --doctrine ───────────────────────────────────────────────────────────
 
-test("--doctrine with no kind covers every kind in KINDS, not a hardcoded ten", async () => {
+test("--doctrine with no kind covers every kind in KINDS, not a hardcoded ten", { tags: ["integration"] }, async () => {
   const names = Object.keys(KINDS);
   const { code, logs, errs } = await captureConsole(() => docsCmd(["--doctrine"], { workspaces: [] }));
   assert.equal(code, 0);
@@ -113,7 +113,7 @@ test("--doctrine with no kind covers every kind in KINDS, not a hardcoded ten", 
   for (const name of names) assert.match(printed, new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
 });
 
-test("--doctrine <kind> prints all five fields for that kind", async () => {
+test("--doctrine <kind> prints all five fields for that kind", { tags: ["integration"] }, async () => {
   const { code, logs } = await captureConsole(() => docsCmd(["--doctrine", "design"], { workspaces: [] }));
   assert.equal(code, 0);
   const printed = logs.join("\n");
@@ -124,7 +124,7 @@ test("--doctrine <kind> prints all five fields for that kind", async () => {
   assert.match(printed, /restate the playbook's token or component vocabulary/); // never
 });
 
-test("--doctrine <kind> --json returns exactly KINDS[kind] plus the kind name, nothing else on stdout", async () => {
+test("--doctrine <kind> --json returns exactly KINDS[kind] plus the kind name, nothing else on stdout", { tags: ["integration"] }, async () => {
   const { code, logs, errs } = await captureConsole(() =>
     docsCmd(["--doctrine", "design", "--json"], { workspaces: [] }),
   );
@@ -135,7 +135,7 @@ test("--doctrine <kind> --json returns exactly KINDS[kind] plus the kind name, n
   assert.deepEqual(parsed, { kind: "design", ...KINDS.design });
 });
 
-test("--doctrine with an unknown kind errors with a named reason and exit 2 — never prints nothing", async () => {
+test("--doctrine with an unknown kind errors with a named reason and exit 2 — never prints nothing", { tags: ["integration"] }, async () => {
   const { code, logs, errs } = await captureConsole(() =>
     docsCmd(["--doctrine", "not-a-real-kind"], { workspaces: [] }),
   );
@@ -147,7 +147,7 @@ test("--doctrine with an unknown kind errors with a named reason and exit 2 — 
   for (const name of Object.keys(KINDS)) assert.match(errs[0], new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
 });
 
-test("--doctrine with an unknown kind, --json: the error is JSON (still stdout), exit 2, stderr untouched", async () => {
+test("--doctrine with an unknown kind, --json: the error is JSON (still stdout), exit 2, stderr untouched", { tags: ["integration"] }, async () => {
   const { code, logs, errs } = await captureConsole(() =>
     docsCmd(["--doctrine", "not-a-real-kind", "--json"], { workspaces: [] }),
   );
@@ -159,7 +159,7 @@ test("--doctrine with an unknown kind, --json: the error is JSON (still stdout),
   assert.deepEqual(parsed.knownKinds, Object.keys(KINDS));
 });
 
-test("--doctrine reads nothing from the injected workspace list — O(10), free (empty workspaces is fine)", async () => {
+test("--doctrine reads nothing from the injected workspace list — O(10), free (empty workspaces is fine)", { tags: ["integration"] }, async () => {
   // workspaces: [] would break every scanning mode; --doctrine must not care.
   const { code } = await captureConsole(() => docsCmd(["--doctrine"], { workspaces: [] }));
   assert.equal(code, 0);
@@ -167,7 +167,7 @@ test("--doctrine reads nothing from the injected workspace list — O(10), free 
 
 // ── --kinds --json ───────────────────────────────────────────────────────
 
-test("--kinds --json emits ONLY JSON on stdout, and its counts match a direct kindOf() census", async () => {
+test("--kinds --json emits ONLY JSON on stdout, and its counts match a direct kindOf() census", { tags: ["integration"] }, async () => {
   const root = await fixtureTree();
   const { code, logs, errs } = await captureConsole(() =>
     docsCmd(["--kinds", "--json"], { workspaces: [{ root }] }),
@@ -192,7 +192,7 @@ test("--kinds --json emits ONLY JSON on stdout, and its counts match a direct ki
   assert.equal(expectedUndeclared, 3, "sanity: this fixture is deliberately 2 declared / 3 undeclared");
 });
 
-test("--kinds (human mode) still prints the truncated undeclared preview and points at --undeclared", async () => {
+test("--kinds (human mode) still prints the truncated undeclared preview and points at --undeclared", { tags: ["integration"] }, async () => {
   const root = await fixtureTree();
   const { logs } = await captureConsole(() => docsCmd(["--kinds"], { workspaces: [{ root }] }));
   const printed = logs.join("\n");
@@ -201,7 +201,7 @@ test("--kinds (human mode) still prints the truncated undeclared preview and poi
 
 // ── --undeclared ─────────────────────────────────────────────────────────
 
-test("--undeclared emits the FULL worklist, count equal to the census's own undeclared total — never hardcoded", async () => {
+test("--undeclared emits the FULL worklist, count equal to the census's own undeclared total — never hardcoded", { tags: ["integration"] }, async () => {
   const root = await fixtureTree();
   const { code, logs, errs } = await captureConsole(() =>
     docsCmd(["--undeclared", "--json"], { workspaces: [{ root }] }),
@@ -223,14 +223,14 @@ test("--undeclared emits the FULL worklist, count equal to the census's own unde
   }
 });
 
-test("--undeclared best-guess: a deploy-flavoured name guesses ops, a plan-flavoured name guesses plan, an unhinted name guesses null", async () => {
+test("--undeclared best-guess: a deploy-flavoured name guesses ops, a plan-flavoured name guesses plan, an unhinted name guesses null", { tags: ["integration"] }, async () => {
   const root = await fixtureTree();
   assert.equal(guessKind(path.join(root, "docs", "notes-deploy-checklist.md")), "ops");
   assert.equal(guessKind(path.join(root, "docs", "api-plan-notes.md")), "plan");
   assert.equal(guessKind(path.join(root, "docs", "blue-sky-thoughts.md")), null);
 });
 
-test("--undeclared with nothing undeclared says so explicitly, not a bare empty list", async () => {
+test("--undeclared with nothing undeclared says so explicitly, not a bare empty list", { tags: ["integration"] }, async () => {
   const root = await mkdtemp(path.join(tmpdir(), "docs-cmd-clean-"));
   await mkdir(path.join(root, "docs"), { recursive: true });
   await writeFile(path.join(root, "docs", "DECISIONS.md"), "# Decisions\n");
@@ -269,7 +269,7 @@ function flipStoredBodyHash(text) {
   return text.replace(needle, `body: ${flipped}`);
 }
 
-test("--reference on a path that does not exist yet creates it, and a --check on the result is current", async () => {
+test("--reference on a path that does not exist yet creates it, and a --check on the result is current", { tags: ["integration"] }, async () => {
   const artifact = await refPath();
   assert.equal(existsSync(artifact), false);
   const gen = await captureConsole(() => docsCmd(["--reference"], { referenceArtifact: artifact }));
@@ -284,7 +284,7 @@ test("--reference on a path that does not exist yet creates it, and a --check on
   assert.match(check.errs.join("\n"), /current/);
 });
 
-test("REGRESSION: regenerating repeatedly is idempotent — the heading does not accumulate a copy per run", async () => {
+test("REGRESSION: regenerating repeatedly is idempotent — the heading does not accumulate a copy per run", { tags: ["integration"] }, async () => {
   // Caught during manual verification of this change: an earlier version put
   // the "## Doc kind guidelines (generated)" heading BEFORE `REFERENCE_BODY_MARK`.
   // `spliceReferenceDoc` preserves everything before the mark as "existing
@@ -312,7 +312,7 @@ test("REGRESSION: regenerating repeatedly is idempotent — the heading does not
   assert.equal(check.code, 0);
 });
 
-test("--reference on an EXISTING hand-authored file with no marker treats it as ungenerated, not hand-edited — appends without --force and preserves the prose", async () => {
+test("--reference on an EXISTING hand-authored file with no marker treats it as ungenerated, not hand-edited — appends without --force and preserves the prose", { tags: ["integration"] }, async () => {
   const artifact = await refPath();
   const handProse = "# Some hand-authored heading\n\nReal prose that must survive regeneration verbatim.\n";
   await writeFile(artifact, handProse, "utf8");
@@ -324,7 +324,7 @@ test("--reference on an EXISTING hand-authored file with no marker treats it as 
   assert.match(after, new RegExp(REFERENCE_BODY_MARK.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
 });
 
-test("--reference --check on an existing file with no generated section yet is could-not-run (2), never stale or hand-edited", async () => {
+test("--reference --check on an existing file with no generated section yet is could-not-run (2), never stale or hand-edited", { tags: ["integration"] }, async () => {
   const artifact = await refPath();
   await writeFile(artifact, "# Unrelated prose, never generated by this tool\n", "utf8");
   const { code, logs, errs } = await captureConsole(() => docsCmd(["--reference", "--check"], { referenceArtifact: artifact }));
@@ -334,7 +334,7 @@ test("--reference --check on an existing file with no generated section yet is c
   assert.match(errs.join("\n"), /no generated section yet/);
 });
 
-test("--reference --check --json on an absent path is could-not-run (2), JSON on stdout, stderr untouched", async () => {
+test("--reference --check --json on an absent path is could-not-run (2), JSON on stdout, stderr untouched", { tags: ["integration"] }, async () => {
   const artifact = await refPath();
   const { code, logs, errs } = await captureConsole(() =>
     docsCmd(["--reference", "--check", "--json"], { referenceArtifact: artifact }),
@@ -347,7 +347,7 @@ test("--reference --check --json on an absent path is could-not-run (2), JSON on
   assert.equal(parsed.path, artifact);
 });
 
-test("hand-editing the generated body: --check reports hand-edited (3) with the stored-vs-current hashes named, and a bare regenerate refuses too, leaving the file byte-identical", async () => {
+test("hand-editing the generated body: --check reports hand-edited (3) with the stored-vs-current hashes named, and a bare regenerate refuses too, leaving the file byte-identical", { tags: ["integration"] }, async () => {
   const artifact = await refPath();
   await docsCmd(["--reference"], { referenceArtifact: artifact }); // generate once, silently
   const original = await readFile(artifact, "utf8");
@@ -375,7 +375,7 @@ test("hand-editing the generated body: --check reports hand-edited (3) with the 
   assert.equal(recheck.code, 0, "current again after --force regenerates");
 });
 
-test("--reference --dry-run never writes, and prints the generated section to stdout", async () => {
+test("--reference --dry-run never writes, and prints the generated section to stdout", { tags: ["integration"] }, async () => {
   const artifact = await refPath();
   const { code, logs } = await captureConsole(() => docsCmd(["--reference", "--dry-run"], { referenceArtifact: artifact }));
   assert.equal(code, 0);
@@ -383,7 +383,7 @@ test("--reference --dry-run never writes, and prints the generated section to st
   assert.match(logs.join("\n"), new RegExp(REFERENCE_BODY_MARK.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
 });
 
-test("--reference --dry-run --json reports would-write, still never touches disk", async () => {
+test("--reference --dry-run --json reports would-write, still never touches disk", { tags: ["integration"] }, async () => {
   const artifact = await refPath();
   const { code, logs } = await captureConsole(() =>
     docsCmd(["--reference", "--dry-run", "--json"], { referenceArtifact: artifact }),
@@ -394,7 +394,7 @@ test("--reference --dry-run --json reports would-write, still never touches disk
   assert.equal(existsSync(artifact), false);
 });
 
-test("a stale INPUT (simulated: the stored footer names an input hash that no longer matches) reports --check exit 1, and regenerating without --force clears it back to 0", async () => {
+test("a stale INPUT (simulated: the stored footer names an input hash that no longer matches) reports --check exit 1, and regenerating without --force clears it back to 0", { tags: ["integration"] }, async () => {
   const artifact = await refPath();
   await docsCmd(["--reference"], { referenceArtifact: artifact });
   const original = await readFile(artifact, "utf8");
@@ -421,7 +421,7 @@ test("a stale INPUT (simulated: the stored footer names an input hash that no lo
   assert.equal(recheck.code, 0);
 });
 
-test("--reference is self-verifying: the rendered precedence example matches a live kindOf() call, not a hardcoded string", async () => {
+test("--reference is self-verifying: the rendered precedence example matches a live kindOf() call, not a hardcoded string", { tags: ["integration"] }, async () => {
   const artifact = await refPath();
   await docsCmd(["--reference"], { referenceArtifact: artifact });
   const text = await readFile(artifact, "utf8");
@@ -435,7 +435,7 @@ test("--reference is self-verifying: the rendered precedence example matches a l
 
 // ── --reference mutation checks (rule:discernment-checks §1) ──────────────
 
-test("MUTATION CHECK: flipping the stored body hash's last hex digit is enough to trip hand-edited detection", async () => {
+test("MUTATION CHECK: flipping the stored body hash's last hex digit is enough to trip hand-edited detection", { tags: ["integration"] }, async () => {
   const artifact = await refPath();
   await docsCmd(["--reference"], { referenceArtifact: artifact });
   const original = await readFile(artifact, "utf8");
@@ -445,14 +445,14 @@ test("MUTATION CHECK: flipping the stored body hash's last hex digit is enough t
   assert.equal(code, 3, "a one-character stored-hash mismatch must be caught, not tolerated as noise");
 });
 
-test("MUTATION CHECK: an UNTOUCHED round trip (generate, read back, check) is current — proves the hand-edit test above isn't vacuously red", async () => {
+test("MUTATION CHECK: an UNTOUCHED round trip (generate, read back, check) is current — proves the hand-edit test above isn't vacuously red", { tags: ["integration"] }, async () => {
   const artifact = await refPath();
   await docsCmd(["--reference"], { referenceArtifact: artifact });
   const { code } = await captureConsole(() => docsCmd(["--reference", "--check"], { referenceArtifact: artifact }));
   assert.equal(code, 0);
 });
 
-test("MUTATION CHECK: bodyHash recomputed over the untouched file matches the stored footer body — proves the generator's own placeholder-then-rehash sequence is correct", async () => {
+test("MUTATION CHECK: bodyHash recomputed over the untouched file matches the stored footer body — proves the generator's own placeholder-then-rehash sequence is correct", { tags: ["integration"] }, async () => {
   const artifact = await refPath();
   await docsCmd(["--reference"], { referenceArtifact: artifact });
   const text = await readFile(artifact, "utf8");
@@ -468,7 +468,7 @@ test("MUTATION CHECK: bodyHash recomputed over the untouched file matches the st
 // stay in the suite (rather than a throwaway manual check) so a future
 // regression in the same shape is caught the same way.
 
-test("MUTATION CHECK: a kind missing from the printed --doctrine table would be caught", async () => {
+test("MUTATION CHECK: a kind missing from the printed --doctrine table would be caught", { tags: ["integration"] }, async () => {
   const { logs } = await captureConsole(() => docsCmd(["--doctrine"], { workspaces: [] }));
   const printed = logs.join("\n");
   // A kind name that does not exist must NOT appear — proves the assertion
@@ -476,7 +476,7 @@ test("MUTATION CHECK: a kind missing from the printed --doctrine table would be 
   assert.doesNotMatch(printed, /zzz-not-a-kind-zzz/);
 });
 
-test("MUTATION CHECK: --kinds --json with a doc reclassified would move the count — the census is not a constant", async () => {
+test("MUTATION CHECK: --kinds --json with a doc reclassified would move the count — the census is not a constant", { tags: ["integration"] }, async () => {
   const root = await fixtureTree();
   // Add a sixth doc that IS declared (filename tier: GOTCHAS.md) and confirm
   // scanned/byKind move by exactly one — proving byKind is actually derived
@@ -488,7 +488,7 @@ test("MUTATION CHECK: --kinds --json with a doc reclassified would move the coun
   assert.equal(parsed.byKind.gotchas, 1);
 });
 
-test("MUTATION CHECK: an unknown --doctrine kind that happens to be real (case mismatch) is still rejected", async () => {
+test("MUTATION CHECK: an unknown --doctrine kind that happens to be real (case mismatch) is still rejected", { tags: ["integration"] }, async () => {
   // KINDS keys are lowercase-hyphenated; "Design" must not silently resolve
   // to "design" — proves the lookup is an exact key match, not case-folded.
   const { code, errs } = await captureConsole(() => docsCmd(["--doctrine", "Design"], { workspaces: [] }));
@@ -503,7 +503,7 @@ test("MUTATION CHECK: an unknown --doctrine kind that happens to be real (case m
 // exit code. `--doctrine` is safe to run for real here — it is checked
 // before any workspace scan, so this does not pay the 21s cost.
 
-test("cli.mjs docs --doctrine design --json (real subprocess): argv reaches docsCmd, JSON-only stdout, exit 0", () => {
+test("cli.mjs docs --doctrine design --json (real subprocess): argv reaches docsCmd, JSON-only stdout, exit 0", { tags: ["integration"] }, () => {
   const res = spawnSync(process.execPath, [CLI_PATH, "docs", "--doctrine", "design", "--json"], {
     encoding: "utf8",
     env: { ...process.env, PROPAGATE_STATE_DIR: "/tmp/propagate-docs-cmd-test-unused" },
@@ -514,7 +514,7 @@ test("cli.mjs docs --doctrine design --json (real subprocess): argv reaches docs
   assert.deepEqual(parsed, { kind: "design", ...KINDS.design });
 });
 
-test("cli.mjs docs --doctrine bogus --json (real subprocess): exit 2, JSON error on stdout", () => {
+test("cli.mjs docs --doctrine bogus --json (real subprocess): exit 2, JSON error on stdout", { tags: ["integration"] }, () => {
   const res = spawnSync(process.execPath, [CLI_PATH, "docs", "--doctrine", "bogus-kind", "--json"], {
     encoding: "utf8",
     env: { ...process.env, PROPAGATE_STATE_DIR: "/tmp/propagate-docs-cmd-test-unused" },
@@ -525,7 +525,7 @@ test("cli.mjs docs --doctrine bogus --json (real subprocess): exit 2, JSON error
   assert.match(parsed.error, /unknown kind "bogus-kind"/);
 });
 
-test("cli.mjs docs --reference --check --json (real subprocess, read-only): argv reaches docsCmd against this repo's OWN docs/REFERENCE.md", () => {
+test("cli.mjs docs --reference --check --json (real subprocess, read-only): argv reaches docsCmd against this repo's OWN docs/REFERENCE.md", { tags: ["integration"] }, () => {
   // Read-only (--check never writes), so this is safe to run against the
   // real file — same posture as the --doctrine subprocess tests above.
   // Asserts one of the two legitimate outcomes rather than a fixed exit

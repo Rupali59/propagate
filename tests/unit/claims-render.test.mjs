@@ -37,7 +37,7 @@ function verdictsFor(doc, kinds) {
   );
 }
 
-test("a verdict renders as a marker directly beneath its block", () => {
+test("a verdict renders as a marker directly beneath its block", { tags: ["unit"] }, () => {
   const r = renderMarkers(DOC, verdictsFor(DOC, ["fact", "impression"]));
   assert.equal(r.added, 2);
   assert.equal(r.handEdited.length, 0);
@@ -46,14 +46,14 @@ test("a verdict renders as a marker directly beneath its block", () => {
   assert.match(lines[1], MARKER_RE, "the marker must sit on the line after its block");
 });
 
-test("BLOCK IDENTITY SURVIVES RENDERING — the invariant the whole design rests on", () => {
+test("BLOCK IDENTITY SURVIVES RENDERING — the invariant the whole design rests on", { tags: ["unit"] }, () => {
   const before = splitBlocks(DOC).filter((b) => b.judgeable).map((b) => b.sha);
   const rendered = renderMarkers(DOC, verdictsFor(DOC, ["fact", "impression"])).text;
   const after = splitBlocks(rendered).filter((b) => b.judgeable).map((b) => b.sha);
   assert.deepEqual(after, before, "a marker must not change the hash of the block it describes");
 });
 
-test("rendering twice changes nothing — no marker pile-up", () => {
+test("rendering twice changes nothing — no marker pile-up", { tags: ["unit"] }, () => {
   const v = verdictsFor(DOC, ["fact", "impression"]);
   const once = renderMarkers(DOC, v);
   const twice = renderMarkers(once.text, v);
@@ -61,13 +61,13 @@ test("rendering twice changes nothing — no marker pile-up", () => {
   assert.equal(twice.text, once.text, "idempotence: re-rendering an already-rendered file is a no-op");
 });
 
-test("prose is never touched — only marker lines may be added, changed or removed", () => {
+test("prose is never touched — only marker lines may be added, changed or removed", { tags: ["unit"] }, () => {
   const rendered = renderMarkers(DOC, verdictsFor(DOC, ["fact", "impression"])).text;
   const proseOnly = rendered.split("\n").filter((l) => !MARKER_RE.test(l)).join("\n");
   assert.equal(proseOnly, DOC, "authored bytes must survive verbatim, unreflowed and unreindented");
 });
 
-test("a verdict that disappears takes its marker with it", () => {
+test("a verdict that disappears takes its marker with it", { tags: ["unit"] }, () => {
   const v = verdictsFor(DOC, ["fact", "impression"]);
   const rendered = renderMarkers(DOC, v).text;
   // Store now knows nothing: e.g. the verdicts were dropped as orphaned.
@@ -76,7 +76,7 @@ test("a verdict that disappears takes its marker with it", () => {
   assert.equal(r.text.split("\n").filter((l) => MARKER_RE.test(l)).length, 0);
 });
 
-test("a HAND-EDITED marker is reported, never silently corrected", () => {
+test("a HAND-EDITED marker is reported, never silently corrected", { tags: ["unit"] }, () => {
   const v = verdictsFor(DOC, ["fact", "impression"]);
   const rendered = renderMarkers(DOC, v).text;
   // Someone disagreed and edited the OUTPUT rather than the judgment.
@@ -88,7 +88,7 @@ test("a HAND-EDITED marker is reported, never silently corrected", () => {
   assert.match(r.handEdited[0].expected, /fact/);
 });
 
-test("the marker carries standing and finding when present, and omits them when not", () => {
+test("the marker carries standing and finding when present, and omits them when not", { tags: ["unit"] }, () => {
   const base = { block_sha: "c".repeat(64), kind: "fact", ts: TS };
   assert.doesNotMatch(markerFor(base), /current/, "the default standing is not noise worth printing");
   assert.match(markerFor({ ...base, standing: "wrong" }), /wrong/);
@@ -96,19 +96,19 @@ test("the marker carries standing and finding when present, and omits them when 
   assert.match(markerFor({ ...base, by_kind: "agent" }), /by:agent/, "who judged is part of the record");
 });
 
-test("markers are HTML comments — invisible rendered, plain in source where agents read", () => {
+test("markers are HTML comments — invisible rendered, plain in source where agents read", { tags: ["unit"] }, () => {
   const m = markerFor({ block_sha: "e".repeat(64), kind: "policy", ts: TS });
   assert.ok(m.startsWith("<!--") && m.endsWith("-->"));
   assert.match(m, MARKER_RE);
 });
 
-test("an unjudged block gets no marker at all", () => {
+test("an unjudged block gets no marker at all", { tags: ["unit"] }, () => {
   const r = renderMarkers(DOC, new Map());
   assert.equal(r.added, 0);
   assert.equal(r.text, DOC, "nothing judged means nothing written");
 });
 
-test("nothing-judged is NOT the same state as markers-are-current", async () => {
+test("nothing-judged is NOT the same state as markers-are-current", { tags: ["unit"] }, async () => {
   const { renderStatus } = await import("../../lib/claims/render.mjs");
   // With no store at all, a document full of judgeable blocks must report
   // "nothing judged", never "current". Conflating them is how a path-spelling bug

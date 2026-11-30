@@ -21,13 +21,13 @@ const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "work-db-"));
 const rows = (db, sql) => db.prepare(sql).all().map((r) => ({ ...r })); // node:sqlite rows have a null prototype
 const thrown = (fn) => { try { fn(); } catch (e) { return e; } assert.fail("expected a throw"); };
 
-test("constants are the specified values", () => {
+test("constants are the specified values", { tags: ["integration"] }, () => {
   assert.equal(LEASE_MS, 30 * 60 * 1000);
   assert.equal(PARK_AFTER, 2);
   assert.equal(SCHEMA_VERSION, 1);
 });
 
-test("errors: fail throws a WorkError with code, what, next and exit; misuse throws a plain Error", () => {
+test("errors: fail throws a WorkError with code, what, next and exit; misuse throws a plain Error", { tags: ["integration"] }, () => {
   const e = thrown(() => fail("WORK_NOT_FOUND", "no such item", "propagate work list"));
   assert.ok(e instanceof WorkError);
   assert.deepEqual([e.code, e.what, e.next, e.exit], ["WORK_NOT_FOUND", "no such item", "propagate work list", 1]);
@@ -40,7 +40,7 @@ test("errors: fail throws a WorkError with code, what, next and exit; misuse thr
   assert.equal(Object.keys(CODES).length, 12);
 });
 
-test("openDb creates work/queue.db with all tables; a second open leaves the schema unchanged", () => {
+test("openDb creates work/queue.db with all tables; a second open leaves the schema unchanged", { tags: ["integration"] }, () => {
   const dir = tmp();
   const a = openDb(dir);
   assert.equal(a.created_now, true);
@@ -59,7 +59,7 @@ test("openDb creates work/queue.db with all tables; a second open leaves the sch
   b.db.close();
 });
 
-test("the CHECK constraint refuses an unknown state", () => {
+test("the CHECK constraint refuses an unknown state", { tags: ["integration"] }, () => {
   const { db } = openDb(tmp());
   const ins = (state) => db.prepare(
     "INSERT INTO work_items(id,kind,dedupe_key,payload,created,expires_at,state) VALUES (?,?,?,?,?,?,?)",
@@ -69,7 +69,7 @@ test("the CHECK constraint refuses an unknown state", () => {
   db.close();
 });
 
-test("the dedupe index frees a key only when the holder is expired", () => {
+test("the dedupe index frees a key only when the holder is expired", { tags: ["integration"] }, () => {
   const { db } = openDb(tmp());
   const ins = (id, state) => db.prepare(
     "INSERT INTO work_items(id,kind,dedupe_key,payload,created,expires_at,state) VALUES (?,?,?,?,?,?,?)",
@@ -81,7 +81,7 @@ test("the dedupe index frees a key only when the holder is expired", () => {
   db.close();
 });
 
-test("busy_timeout reads back 5000 and journal_mode reads back wal; busyMs is honoured", () => {
+test("busy_timeout reads back 5000 and journal_mode reads back wal; busyMs is honoured", { tags: ["integration"] }, () => {
   const { db } = openDb(tmp());
   assert.equal(db.prepare("PRAGMA busy_timeout").get().timeout, 5000);
   assert.equal(db.prepare("PRAGMA journal_mode").get().journal_mode, "wal");
@@ -91,7 +91,7 @@ test("busy_timeout reads back 5000 and journal_mode reads back wal; busyMs is ho
   d2.close();
 });
 
-test("a null session and null lease round-trip (binding rule: null and integers, never undefined or booleans)", () => {
+test("a null session and null lease round-trip (binding rule: null and integers, never undefined or booleans)", { tags: ["integration"] }, () => {
   const { db } = openDb(tmp());
   db.prepare("INSERT INTO work_items(id,kind,scope,dedupe_key,payload,created,expires_at,state,session,lease_until,parked_label_seen) VALUES (?,?,?,?,?,?,?,?,?,?,?)")
     .run("n", "k", null, "k:n", "{}", 1, 2, "pending", null, null, 0);
@@ -103,7 +103,7 @@ test("a null session and null lease round-trip (binding rule: null and integers,
   db.close();
 });
 
-test("opening prints no ExperimentalWarning (R6), and a different warning still prints", () => {
+test("opening prints no ExperimentalWarning (R6), and a different warning still prints", { tags: ["integration"] }, () => {
   const dir = tmp();
   const r = spawnSync(process.execPath, ["-e",
     `import(${JSON.stringify(DB_URL)}).then(m => { m.openDb(${JSON.stringify(dir)}).db.close(); process.emitWarning("kept", "ExperimentalWarning"); })`,
@@ -114,7 +114,7 @@ test("opening prints no ExperimentalWarning (R6), and a different warning still 
   assert.match(r.stderr, /ExperimentalWarning: kept/);
 });
 
-test("the warning filter drops only the SQLite ExperimentalWarning (R6), for string and options forms", () => {
+test("the warning filter drops only the SQLite ExperimentalWarning (R6), for string and options forms", { tags: ["integration"] }, () => {
   const seen = [];
   const emit = wrapEmitWarning((w, ...a) => seen.push([String(w?.message ?? w), a[0]?.type ?? a[0]]));
   emit("SQLite is an experimental feature and might change at any time", "ExperimentalWarning");
@@ -130,13 +130,13 @@ test("the warning filter drops only the SQLite ExperimentalWarning (R6), for str
 
 // ---- C7 / R4: migrations ----------------------------------------------------------------------------------------
 
-test("a new database reads user_version 1", () => {
+test("a new database reads user_version 1", { tags: ["integration"] }, () => {
   const { db } = openDb(tmp());
   assert.equal(db.prepare("PRAGMA user_version").get().user_version, 1);
   db.close();
 });
 
-test("a database newer than the code is WORK_STORE_TOO_NEW, never opened or altered", () => {
+test("a database newer than the code is WORK_STORE_TOO_NEW, never opened or altered", { tags: ["integration"] }, () => {
   const dir = tmp();
   const { db } = openDb(dir);
   db.exec("PRAGMA user_version = 99");
@@ -149,7 +149,7 @@ test("a database newer than the code is WORK_STORE_TOO_NEW, never opened or alte
   raw.close();
 });
 
-test("a v0 database with no tables, and a 0-byte file, migrate to 1 and report created_now", () => {
+test("a v0 database with no tables, and a 0-byte file, migrate to 1 and report created_now", { tags: ["integration"] }, () => {
   const dir = tmp();
   fs.mkdirSync(path.join(dir, "work"));
   fs.writeFileSync(dbPath(dir), ""); // 0 bytes
@@ -169,7 +169,7 @@ test("a v0 database with no tables, and a 0-byte file, migrate to 1 and report c
   b.db.close();
 });
 
-test("an unreadable file (not SQLite) is WORK_STORE_UNREADABLE, exit 2", () => {
+test("an unreadable file (not SQLite) is WORK_STORE_UNREADABLE, exit 2", { tags: ["integration"] }, () => {
   const dir = tmp();
   fs.mkdirSync(path.join(dir, "work"));
   fs.writeFileSync(dbPath(dir), "this is not a sqlite database, it is longer than a header".repeat(5));
@@ -196,7 +196,7 @@ function runBarrier(dir, n = 3) {
   })));
 }
 
-test("concurrent first opens all succeed, once-created, one schema (R4: 3 openers at a barrier, 10 rounds)", async () => {
+test("concurrent first opens all succeed, once-created, one schema (R4: 3 openers at a barrier, 10 rounds)", { tags: ["integration"] }, async () => {
   for (let i = 0; i < 10; i++) {
     const dir = tmp();
     const results = await runBarrier(dir);
@@ -211,7 +211,7 @@ test("concurrent first opens all succeed, once-created, one schema (R4: 3 opener
 
 // ---- C6b: unsafe stores -----------------------------------------------------------------------------------------
 
-test("a state dir under Library/CloudStorage or Library/Mobile Documents is WORK_STORE_UNSAFE, and so are Dropbox-style segments", () => {
+test("a state dir under Library/CloudStorage or Library/Mobile Documents is WORK_STORE_UNSAFE, and so are Dropbox-style segments", { tags: ["integration"] }, () => {
   const base = tmp();
   const never = () => { throw new Error("the mount probe must not run once the path rules refuse"); };
   for (const sub of ["Library/CloudStorage/GoogleDrive-x/state", "Library/Mobile Documents/com~apple~CloudDocs/s", "Dropbox/s", "Google Drive/s", "OneDrive/s"]) {
@@ -223,7 +223,7 @@ test("a state dir under Library/CloudStorage or Library/Mobile Documents is WORK
   }
 });
 
-test("a mount probe reporting a non-local volume is WORK_STORE_UNSAFE; a probe failure warns and opens; a real temp dir passes", () => {
+test("a mount probe reporting a non-local volume is WORK_STORE_UNSAFE; a probe failure warns and opens; a real temp dir passes", { tags: ["integration"] }, () => {
   const e = thrown(() => openDb(tmp(), { mountProbe: () => ({ local: false }) }));
   assert.equal(e.code, "WORK_STORE_UNSAFE");
   const probeFails = openDb(tmp(), { mountProbe: () => { throw new Error("df not found"); } });
@@ -236,7 +236,7 @@ test("a mount probe reporting a non-local volume is WORK_STORE_UNSAFE; a probe f
   assert.deepEqual(assertStoreSafe(tmp(), { mountProbe: () => ({ local: true }) }), []);
 });
 
-test("the mount parser reads macOS lines from the right (spaces in the mount point; no local flag) and Linux network types", () => {
+test("the mount parser reads macOS lines from the right (spaces in the mount point; no local flag) and Linux network types", { tags: ["integration"] }, () => {
   const mac = [
     "/dev/disk3s1s1 on / (apfs, sealed, local, read-only, journaled)",
     "//user@nas on /Volumes/My Share (smbfs, nodev, nosuid, mounted by user)",
@@ -255,7 +255,7 @@ test("the mount parser reads macOS lines from the right (spaces in the mount poi
 
 // ---- R10: node floor --------------------------------------------------------------------------------------------
 
-test("an injected SQLite import failure is WORK_NODE_TOO_OLD naming the floor, also through openDb", () => {
+test("an injected SQLite import failure is WORK_NODE_TOO_OLD naming the floor, also through openDb", { tags: ["integration"] }, () => {
   const e = thrown(() => sqliteClass(null, new Error("No such built-in module: node:sqlite")));
   assert.equal(e.code, "WORK_NODE_TOO_OLD");
   assert.equal(e.exit, 2);
@@ -265,7 +265,7 @@ test("an injected SQLite import failure is WORK_NODE_TOO_OLD naming the floor, a
   assert.equal(typeof sqliteClass(), "function", "the real import resolves on this Node");
 });
 
-test("engines.node and the pinned CI floor job agree", () => {
+test("engines.node and the pinned CI floor job agree", { tags: ["integration"] }, () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
   const m = /^>=(\d+\.\d+)$/.exec(pkg.engines.node);
   assert.ok(m, `engines.node ${pkg.engines.node} is not of the form >=MAJOR.MINOR`);
@@ -290,14 +290,14 @@ test("engines.node and the pinned CI floor job agree", () => {
 
 // ---- C4 / R7: the read-only open --------------------------------------------------------------------------------
 
-test("openDbReadOnly: a missing file is unknown and creates nothing", () => {
+test("openDbReadOnly: a missing file is unknown and creates nothing", { tags: ["integration"] }, () => {
   const dir = tmp();
   const r = openDbReadOnly(dir);
   assert.deepEqual(r, { status: "unknown", reason: "no store" });
   assert.ok(!fs.existsSync(path.join(dir, "work")), "nothing may be created");
 });
 
-test("openDbReadOnly: reads rows while a writer in another process holds BEGIN IMMEDIATE, in under 100 ms", async () => {
+test("openDbReadOnly: reads rows while a writer in another process holds BEGIN IMMEDIATE, in under 100 ms", { tags: ["integration"] }, async () => {
   const dir = tmp();
   const w = openDb(dir);
   w.db.prepare("INSERT INTO work_items(id,kind,dedupe_key,payload,created,expires_at,state) VALUES ('r1','k','k:r1','{}',1,2,'pending')").run();
@@ -327,7 +327,7 @@ test("openDbReadOnly: reads rows while a writer in another process holds BEGIN I
   }
 });
 
-test("openDbReadOnly: a newer store, and an open that throws SQLITE_BUSY, are unknown, never an empty list", () => {
+test("openDbReadOnly: a newer store, and an open that throws SQLITE_BUSY, are unknown, never an empty list", { tags: ["integration"] }, () => {
   const dir = tmp();
   const { db } = openDb(dir);
   db.exec("PRAGMA user_version = 99");
@@ -365,7 +365,7 @@ const itemRows = (dir) => {
   try { return rows(db, "SELECT * FROM work_items ORDER BY created, id"); } finally { db.close(); }
 };
 
-test("queue: a second enqueue with the same key is created:false with one row; after expire the key enqueues anew", () => {
+test("queue: a second enqueue with the same key is created:false with one row; after expire the key enqueues anew", { tags: ["integration"] }, () => {
   const { dir, o } = mk();
   const a = enqueue(item("evaluate:github.com/acme/x"), o);
   assert.equal(a.created, true);
@@ -382,7 +382,7 @@ test("queue: a second enqueue with the same key is created:false with one row; a
   assert.equal(itemRows(dir).length, 2);
 });
 
-test("queue: the default ttl and the default id shape", () => {
+test("queue: the default ttl and the default id shape", { tags: ["integration"] }, () => {
   const { o, c } = mk();
   const { item: it } = enqueue({ kind: "evaluate", dedupe_key: "k1" }, o);
   assert.equal(it.expires_at, c.t + DEFAULT_TTL_MS);
@@ -392,14 +392,14 @@ test("queue: the default ttl and the default id shape", () => {
   assert.equal(x.item.id, "w_fixed");
 });
 
-test("queue: claim on an empty queue returns null, and a claim of another kind does not see the item", () => {
+test("queue: claim on an empty queue returns null, and a claim of another kind does not see the item", { tags: ["integration"] }, () => {
   const { o } = mk();
   assert.equal(claim({ kind: "evaluate", session: "s1" }, o), null);
   enqueue(item("k1"), o);
   assert.equal(claim({ kind: "other", session: "s1" }, o), null);
 });
 
-test("queue: FIFO, the older item is claimed first", () => {
+test("queue: FIFO, the older item is claimed first", { tags: ["integration"] }, () => {
   const { o, c } = mk();
   const first = enqueue(item("k-old"), o).item;
   c.t += 5;
@@ -409,7 +409,7 @@ test("queue: FIFO, the older item is claimed first", () => {
   assert.equal(claim({ kind: "evaluate", session: "s3" }, o), null);
 });
 
-test("queue: claim returns state claimed, a lease, a token and claims+1", () => {
+test("queue: claim returns state claimed, a lease, a token and claims+1", { tags: ["integration"] }, () => {
   const { o, c } = mk();
   enqueue(item("k1"), o);
   const got = claim({ kind: "evaluate", session: "s1" }, o);
@@ -420,7 +420,7 @@ test("queue: claim returns state claimed, a lease, a token and claims+1", () => 
   assert.match(got.token, /^[0-9a-f-]{20,}$/);
 });
 
-test("queue P3: a late ack after a re-claim is WORK_LEASE_EXPIRED naming `work list --kind`; the new claimant owns it", () => {
+test("queue P3: a late ack after a re-claim is WORK_LEASE_EXPIRED naming `work list --kind`; the new claimant owns it", { tags: ["integration"] }, () => {
   const { dir, o, c } = mk();
   const it = enqueue(item("k1"), o).item;
   const a = claim({ kind: "evaluate", session: "A" }, o);
@@ -438,7 +438,7 @@ test("queue P3: a late ack after a re-claim is WORK_LEASE_EXPIRED naming `work l
   assert.equal(ack(it.id, { session: "B", token: b.token }, o).state, "acked");
 });
 
-test("queue P3: an expired lease nobody re-claimed still accepts its own token, for ack and for a refusal", () => {
+test("queue P3: an expired lease nobody re-claimed still accepts its own token, for ack and for a refusal", { tags: ["integration"] }, () => {
   const { o, c } = mk();
   const i1 = enqueue(item("k1"), o).item;
   const a1 = claim({ kind: "evaluate", session: "A" }, o);
@@ -453,7 +453,7 @@ test("queue P3: an expired lease nobody re-claimed still accepts its own token, 
   assert.equal(r.state, "pending");
 });
 
-test("queue R11: two lanes sharing one session id are fenced by token", () => {
+test("queue R11: two lanes sharing one session id are fenced by token", { tags: ["integration"] }, () => {
   const { o, c } = mk();
   const it = enqueue(item("k1"), o).item;
   const lane1 = claim({ kind: "evaluate", session: "S" }, o);
@@ -465,7 +465,7 @@ test("queue R11: two lanes sharing one session id are fenced by token", () => {
   assert.equal(ack(it.id, { session: "S", token: lane2.token }, o).state, "acked");
 });
 
-test("queue: ack by the wrong session is WORK_NOT_CLAIMANT; an unknown id is WORK_NOT_FOUND", () => {
+test("queue: ack by the wrong session is WORK_NOT_CLAIMANT; an unknown id is WORK_NOT_FOUND", { tags: ["integration"] }, () => {
   const { o } = mk();
   const it = enqueue(item("k1"), o).item;
   const a = claim({ kind: "evaluate", session: "A" }, o);
@@ -479,7 +479,7 @@ test("queue: ack by the wrong session is WORK_NOT_CLAIMANT; an unknown id is WOR
   assert.equal(e4.code, "WORK_NOT_CLAIMANT");
 });
 
-test("queue R18: a double ack with the same token is idempotent (already:true) and writes no second event", () => {
+test("queue R18: a double ack with the same token is idempotent (already:true) and writes no second event", { tags: ["integration"] }, () => {
   const { dir, o } = mk();
   const it = enqueue(item("k1"), o).item;
   const a = claim({ kind: "evaluate", session: "A" }, o);
@@ -493,7 +493,7 @@ test("queue R18: a double ack with the same token is idempotent (already:true) a
   assert.equal(other.code, "WORK_NOT_CLAIMANT");
 });
 
-test("queue R12: ack or release of an item past its ttl is WORK_ITEM_EXPIRED (issue closed, nothing to do)", () => {
+test("queue R12: ack or release of an item past its ttl is WORK_ITEM_EXPIRED (issue closed, nothing to do)", { tags: ["integration"] }, () => {
   const { o, c } = mk();
   const it = enqueue(item("k1", { ttlMs: 1000 }), o).item;
   const a = claim({ kind: "evaluate", session: "A" }, o);
@@ -510,7 +510,7 @@ test("queue R12: ack or release of an item past its ttl is WORK_ITEM_EXPIRED (is
   assert.equal(thrown(() => ack(it2.id, { session: "A", token: a2.token }, o)).code, "WORK_ITEM_EXPIRED");
 });
 
-test("queue: two refusals park the item, claim skips it, unpark makes it claimable again", () => {
+test("queue: two refusals park the item, claim skips it, unpark makes it claimable again", { tags: ["integration"] }, () => {
   const { o } = mk();
   const it = enqueue(item("k1"), o).item;
   let g = claim({ kind: "evaluate", session: "A" }, o);
@@ -525,7 +525,7 @@ test("queue: two refusals park the item, claim skips it, unpark makes it claimab
   assert.equal(claim({ kind: "evaluate", session: "C" }, o).id, it.id);
 });
 
-test("queue: a non-refusal release returns the item to pending with refusals unchanged", () => {
+test("queue: a non-refusal release returns the item to pending with refusals unchanged", { tags: ["integration"] }, () => {
   const { o } = mk();
   const it = enqueue(item("k1"), o).item;
   const g = claim({ kind: "evaluate", session: "A" }, o);
@@ -534,7 +534,7 @@ test("queue: a non-refusal release returns the item to pending with refusals unc
   assert.equal(thrown(() => release(it.id, { session: "A", token: g.token }, o)).code, "WORK_LEASE_EXPIRED");
 });
 
-test("queue: every transition writes exactly one work_events row with its op", () => {
+test("queue: every transition writes exactly one work_events row with its op", { tags: ["integration"] }, () => {
   const { dir, o, c } = mk();
   const it = enqueue(item("k1"), o).item;
   enqueue(item("k1"), o); // a conflict is not a transition
@@ -557,7 +557,7 @@ test("queue: every transition writes exactly one work_events row with its op", (
   assert.ok(c.t > 0);
 });
 
-test("queue: a null session and a null scope round-trip (every optional is bound as null, never undefined)", () => {
+test("queue: a null session and a null scope round-trip (every optional is bound as null, never undefined)", { tags: ["integration"] }, () => {
   const { dir, o } = mk();
   const it = enqueue({ kind: "evaluate", dedupe_key: "k1", payload: undefined, scope: undefined, ttlMs: undefined }, o).item;
   assert.equal(it.scope, null);
@@ -574,7 +574,7 @@ test("queue: a null session and a null scope round-trip (every optional is bound
   assert.equal(release(i2.id, { session: "A", token: g2.token, refusal: true, reason: undefined }, o).refusals, 1);
 });
 
-test("queue: list reports effective_state, pending for an expired lease and expired past the ttl; plain objects", () => {
+test("queue: list reports effective_state, pending for an expired lease and expired past the ttl; plain objects", { tags: ["integration"] }, () => {
   const { dir, o, c } = mk();
   const a = enqueue(item("k-a"), o).item;
   c.t += 1;
@@ -599,7 +599,7 @@ test("queue: list reports effective_state, pending for an expired lease and expi
   try { assert.equal(list({ kind: "evaluate" }, { db: ro.db, now: c.now }).length, 2); } finally { ro.db.close(); }
 });
 
-test("queue R8: the *InTx forms run inside the caller's transaction and open none; a rollback undoes row and event", () => {
+test("queue R8: the *InTx forms run inside the caller's transaction and open none; a rollback undoes row and event", { tags: ["integration"] }, () => {
   const dir = tmp();
   const c = clock();
   const { db } = openDb(dir);
@@ -633,7 +633,7 @@ test("queue R8: the *InTx forms run inside the caller's transaction and open non
   } finally { db.close(); }
 });
 
-test("queue: unpark of a missing id is WORK_NOT_FOUND, of a non-parked item WORK_USAGE; expire of an expired item is a no-op", () => {
+test("queue: unpark of a missing id is WORK_NOT_FOUND, of a non-parked item WORK_USAGE; expire of an expired item is a no-op", { tags: ["integration"] }, () => {
   const { dir, o } = mk();
   assert.equal(thrown(() => unpark("w_nope", o)).code, "WORK_NOT_FOUND");
   assert.equal(thrown(() => expire("w_nope", { reason: "x" }, o)).code, "WORK_NOT_FOUND");
@@ -645,7 +645,7 @@ test("queue: unpark of a missing id is WORK_NOT_FOUND, of a non-parked item WORK
   assert.equal(events(dir).filter((e) => e.op === "expire").length, 1);
 });
 
-test("R17 guard: no work test file uses the shared state dir (floor: files scanned)", () => {
+test("R17 guard: no work test file uses the shared state dir (floor: files scanned)", { tags: ["integration"] }, () => {
   const unitDir = path.join(ROOT, "tests", "unit");
   const files = fs.readdirSync(unitDir).filter((f) => /^work(-[\w-]+)?\.test\.mjs$/.test(f));
   // The real number of work test files, named so a stray match (workspace-resolve, worktrees) cannot satisfy it.
@@ -664,7 +664,7 @@ test("R17 guard: no work test file uses the shared state dir (floor: files scann
   }
 });
 
-test("R17 runtime guard: with the sentinel state dir, an entry point that forgets its dir fails loudly", () => {
+test("R17 runtime guard: with the sentinel state dir, an entry point that forgets its dir fails loudly", { tags: ["integration"] }, () => {
   assert.match(process.env.PROPAGATE_STATE_DIR, /^\/dev\/null\//);
   assert.throws(() => Reflect.apply(openDb, null, []),/ENOTDIR|not a directory|EACCES|ENOENT|WORK_/i);
 });

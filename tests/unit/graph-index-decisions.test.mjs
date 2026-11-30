@@ -111,7 +111,7 @@ async function cleanup({ stateDir, workDir }) {
   await rm(workDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
 }
 
-test("the v3 ledger is indexed — a decision node exists, not just a parsed count", async () => {
+test("the v3 ledger is indexed — a decision node exists, not just a parsed count", { tags: ["integration"] }, async () => {
   const fx = await buildFixture();
   try {
     const db = new DatabaseSync(fx.dbPath, { readOnly: true });
@@ -125,7 +125,7 @@ test("the v3 ledger is indexed — a decision node exists, not just a parsed cou
   }
 });
 
-test("stats.decisions counts the KIND, and is not inflated by the project tier", async () => {
+test("stats.decisions counts the KIND, and is not inflated by the project tier", { tags: ["integration"] }, async () => {
   const fx = await buildFixture();
   try {
     const db = new DatabaseSync(fx.dbPath, { readOnly: true });
@@ -142,7 +142,7 @@ test("stats.decisions counts the KIND, and is not inflated by the project tier",
   }
 });
 
-test("a pointer stub contributes no decisions — absence is real, not a parse failure", async () => {
+test("a pointer stub contributes no decisions — absence is real, not a parse failure", { tags: ["integration"] }, async () => {
   const fx = await buildFixture();
   try {
     const db = new DatabaseSync(fx.dbPath, { readOnly: true });

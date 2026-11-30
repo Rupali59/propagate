@@ -56,7 +56,7 @@ function embedded(html) {
 // 1 — self-contained
 // ---------------------------------------------------------------------------
 
-test("the page reaches no external host", () => {
+test("the page reaches no external host", { tags: ["unit"] }, () => {
   // FAILING INPUT: add `<script src="https://cdn…">` to the template and this
   // goes red. Verified by doing exactly that.
   const { html } = render([row("/A", "/B", "DRIFTED")]);
@@ -72,7 +72,7 @@ test("the page reaches no external host", () => {
   assert.doesNotMatch(html, /@import/, "no CSS @import");
 });
 
-test("the embedded script is syntactically valid JavaScript", () => {
+test("the embedded script is syntactically valid JavaScript", { tags: ["unit"] }, () => {
   // A page whose script throws on load renders an empty canvas and still
   // "looks fine" above the fold. FAILING INPUT: an unescaped U+2028 in a path,
   // which is legal JSON and a line terminator in JS — that is what embedJson
@@ -84,7 +84,7 @@ test("the embedded script is syntactically valid JavaScript", () => {
   assert.doesNotThrow(() => embedded(html), "embedded JSON must parse");
 });
 
-test("a path containing </script> cannot break out of the data block", () => {
+test("a path containing </script> cannot break out of the data block", { tags: ["unit"] }, () => {
   // FAILING INPUT: JSON.stringify alone. `</script>` inside a JSON string
   // still closes the element in an HTML parser.
   const { html } = render([row("/A/</script><img>.md", "/B.md", "DRIFTED")]);
@@ -98,7 +98,7 @@ test("a path containing </script> cannot break out of the data block", () => {
 // 2 — complete
 // ---------------------------------------------------------------------------
 
-test("every node and edge reaches the embedded blob", () => {
+test("every node and edge reaches the embedded blob", { tags: ["unit"] }, () => {
   // FAILING INPUT: a `.slice(0, 100)` anywhere in toPageData. Verified red.
   const rows = [];
   for (let i = 0; i < 300; i++) rows.push(row(`/n${i}`, `/n${i + 1}`, i % 7 === 0 ? "DRIFTED" : "CLEAN"));
@@ -110,7 +110,7 @@ test("every node and edge reaches the embedded blob", () => {
   assert.equal(d.stats.nodes, g.stats.nodes);
 });
 
-test("the fix order in the page is the same list, in the same order, as fixOrder()", () => {
+test("the fix order in the page is the same list, in the same order, as fixOrder()", { tags: ["unit"] }, () => {
   // Terminal and page disagreeing about the worklist is worse than having only
   // one of them. FAILING INPUT: sort the page copy differently.
   const rows = [
@@ -124,7 +124,7 @@ test("the fix order in the page is the same list, in the same order, as fixOrder
   assert.deepEqual(d.fixOrder.map((i) => i.id), order.items.map((i) => i.edge_id));
 });
 
-test("the excluded NEVER_VERIFIED count is stated on the page, not just omitted", () => {
+test("the excluded NEVER_VERIFIED count is stated on the page, not just omitted", { tags: ["unit"] }, () => {
   // FAILING INPUT: drop `excludedUnverified` from toPageData — the page then
   // shows a short worklist with no hint that anything was withheld (G2).
   const g = buildGraph([row("/A", "/B", "DRIFTED"), row("/C", "/D", "NEVER_VERIFIED")]);
@@ -137,7 +137,7 @@ test("the excluded NEVER_VERIFIED count is stated on the page, not just omitted"
 // Defects are carried through to the page
 // ---------------------------------------------------------------------------
 
-test("cycles, duplicate pairs and unmatched globs all reach the page", () => {
+test("cycles, duplicate pairs and unmatched globs all reach the page", { tags: ["unit"] }, () => {
   const g = buildGraph([
     row("/X", "/Y", "CLEAN"),
     row("/Y", "/X", "CLEAN"),
@@ -158,7 +158,7 @@ test("cycles, duplicate pairs and unmatched globs all reach the page", () => {
 // Theme — the rule is "no colour defined ONLY inside a media/[data-theme] block"
 // ---------------------------------------------------------------------------
 
-test("every theme token has a definition on bare :root", () => {
+test("every theme token has a definition on bare :root", { tags: ["unit"] }, () => {
   // FAILING INPUT: move a token's only definition into the dark media query.
   // The page then renders that colour as `unset` in light mode.
   const { html } = render([row("/A", "/B")]);
@@ -171,7 +171,7 @@ test("every theme token has a definition on bare :root", () => {
   assert.deepEqual(missing, [], "these tokens are used but never defined on bare :root");
 });
 
-test("dark is defined for both prefers-color-scheme and an explicit data-theme", () => {
+test("dark is defined for both prefers-color-scheme and an explicit data-theme", { tags: ["unit"] }, () => {
   const { html } = render([row("/A", "/B")]);
   assert.match(html, /@media \(prefers-color-scheme: dark\)/);
   assert.match(html, /:root:not\(\[data-theme="light"\]\)/, "system dark must not override an explicit light choice");
@@ -179,7 +179,7 @@ test("dark is defined for both prefers-color-scheme and an explicit data-theme",
   assert.match(html, /body\s*\{[^}]*background:\s*var\(--bg\)/, "body needs an explicit background");
 });
 
-test("wide content scrolls inside its own container, not the page body", () => {
+test("wide content scrolls inside its own container, not the page body", { tags: ["unit"] }, () => {
   const { html } = render([row("/A", "/B")]);
   assert.match(html, /\.scroll\s*\{[^}]*overflow-x:\s*auto/);
   assert.match(html, /class="scroll"/);
@@ -189,13 +189,13 @@ test("wide content scrolls inside its own container, not the page body", () => {
 // toPageData specifics
 // ---------------------------------------------------------------------------
 
-test("paths are made relative to the given root", () => {
+test("paths are made relative to the given root", { tags: ["unit"] }, () => {
   const g = buildGraph([row("/root/a.md", "/root/b.md", "DRIFTED")]);
   const d = toPageData(g, fixOrder(g), { root: "/root" });
   assert.deepEqual(d.nodes.map((n) => n.p).sort(), ["a.md", "b.md"]);
 });
 
-test("a node takes the WORST state among its incident edges", () => {
+test("a node takes the WORST state among its incident edges", { tags: ["unit"] }, () => {
   // /B is downstream of one CLEAN and one DIVERGED edge. Colouring it CLEAN
   // would hide the defect. FAILING INPUT: last-write-wins instead of severity.
   const g = buildGraph([
@@ -206,7 +206,7 @@ test("a node takes the WORST state among its incident edges", () => {
   assert.equal(d.nodes.find((n) => n.p === "/B").s, "DIVERGED");
 });
 
-test("an empty graph still renders a valid page", () => {
+test("an empty graph still renders a valid page", { tags: ["unit"] }, () => {
   const g = buildGraph([]);
   const html = renderGraphHtml(g, fixOrder(g));
   assert.match(html, /<!doctype html>/i);

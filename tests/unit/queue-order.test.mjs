@@ -40,7 +40,7 @@ const ROWS = [
   row("e-clean", "h.md", "i.md", "CLEAN"),   // not actionable at all
 ];
 
-test("READY + BLOCKED == the actionable set, with nothing unplaced", () => {
+test("READY + BLOCKED == the actionable set, with nothing unplaced", { tags: ["unit"] }, () => {
   const order = orderFor(ROWS);
   const items = buildQueue(ROWS, new Map(), { root: "/r/", order });
 
@@ -52,7 +52,7 @@ test("READY + BLOCKED == the actionable set, with nothing unplaced", () => {
   assert.equal(items.filter((i) => i.orderMissing !== null).length, 0);
 });
 
-test("a downstream of an unsettled source is BLOCKED, and names its blocker", () => {
+test("a downstream of an unsettled source is BLOCKED, and names its blocker", { tags: ["unit"] }, () => {
   const order = orderFor(ROWS);
   const items = buildQueue(ROWS, new Map(), { root: "/r/", order });
   const bc = items.find((i) => i.edge_id === "e-bc");
@@ -66,7 +66,7 @@ test("a downstream of an unsettled source is BLOCKED, and names its blocker", ()
   assert.equal(items.find((i) => i.edge_id === "e-ab").blocked, false, "the root is not blocked");
 });
 
-test("rows come back in fixOrder sequence — the top row IS the next action", () => {
+test("rows come back in fixOrder sequence — the top row IS the next action", { tags: ["unit"] }, () => {
   // The whole redesign rests on "start at the top". A noise-based re-sort, which
   // is what this function did before, quietly breaks that promise: it can put a
   // layer-2 row above an unstarted layer-0 one.
@@ -78,7 +78,7 @@ test("rows come back in fixOrder sequence — the top row IS the next action", (
   assert.ok(items[items.length - 1].layer >= items[0].layer);
 });
 
-test("an actionable row the worklist omits is NULL and says so — never silently READY", () => {
+test("an actionable row the worklist omits is NULL and says so — never silently READY", { tags: ["unit"] }, () => {
   // Constructed directly: an order map that knows about only one of the four.
   // Both sides filter on isActionable so this should not happen, which is
   // exactly why it must be detected rather than assumed away.
@@ -91,7 +91,7 @@ test("an actionable row the worklist omits is NULL and says so — never silentl
   assert.match(orphan.orderMissing, /absent from the fix-order worklist/);
 });
 
-test("no order map at all is a DIFFERENT absence from an omitted row", () => {
+test("no order map at all is a DIFFERENT absence from an omitted row", { tags: ["unit"] }, () => {
   // "I was not given a worklist" and "the worklist did not contain this edge"
   // are different facts; a single null for both would hide a real join failure.
   const items = buildQueue(ROWS, new Map(), { root: "/r/" });
@@ -99,7 +99,7 @@ test("no order map at all is a DIFFERENT absence from an omitted row", () => {
   assert.ok(items.every((i) => i.layer === null && i.blocked === null));
 });
 
-test("without an order map the old noise sort is preserved exactly", () => {
+test("without an order map the old noise sort is preserved exactly", { tags: ["unit"] }, () => {
   // tests/cli/ui-queue.test.mjs calls buildQueue with no order map. Changing
   // the fallback ordering would break it for a reason unrelated to this change.
   const hist = new Map([
@@ -114,7 +114,7 @@ test("without an order map the old noise sort is preserved exactly", () => {
 
 // ── N89: the worklist orders by severity, not by the alphabet ─────────────
 
-test("within a layer, REVERSED outranks DRIFTED — severity, not name", async () => {
+test("within a layer, REVERSED outranks DRIFTED — severity, not name", { tags: ["unit"] }, async () => {
   // THE DEFECT THIS FIXES, and it was live rather than hypothetical. fixOrder
   // sorted with `state.localeCompare`, and the two orderings diverge at the
   // second position:
@@ -141,7 +141,7 @@ test("within a layer, REVERSED outranks DRIFTED — severity, not name", async (
     "worst first, by STATE_SEVERITY");
 });
 
-test("an unranked state sorts LAST, not first", async () => {
+test("an unranked state sorts LAST, not first", { tags: ["unit"] }, async () => {
   // severityRank returns the list length for anything it does not know. A 0
   // would put an unrecognised state at the top of the worklist and present it
   // as the most urgent thing in the tree.
@@ -151,7 +151,7 @@ test("an unranked state sorts LAST, not first", async () => {
   assert.ok(severityRank("NOT_A_REAL_STATE") > severityRank("CLEAN"));
 });
 
-test("the renderer and the model share ONE ranking", async () => {
+test("the renderer and the model share ONE ranking", { tags: ["unit"] }, async () => {
   // graph-html.mjs held the only copy while graph.mjs sorted by name. Two
   // definitions of "worse" is the same shape as two definitions of the
   // hub/workspace line, and this is the import that prevents it.

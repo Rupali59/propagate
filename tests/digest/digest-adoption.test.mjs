@@ -62,7 +62,7 @@ const SAMPLE_ASK = {
   candidateCount: 1,
 };
 
-test("adoption: renders exactly one ADOPTION block when there is something to ask", () => {
+test("adoption: renders exactly one ADOPTION block when there is something to ask", { tags: ["unit"] }, () => {
   const snapshot = baseSnapshot({ adoption: { available: true, ask: SAMPLE_ASK } });
   const diff = computeDiff(snapshot, priorFrom(snapshot));
   assert.equal(diff.adoptionLines.length > 0, true);
@@ -75,21 +75,21 @@ test("adoption: renders exactly one ADOPTION block when there is something to as
   assert.equal(headingCount, 1);
 });
 
-test("adoption: renders nothing when there is nothing to ask", () => {
+test("adoption: renders nothing when there is nothing to ask", { tags: ["unit"] }, () => {
   const snapshot = baseSnapshot({ adoption: { available: true, ask: null } });
   const diff = computeDiff(snapshot, priorFrom(snapshot));
   assert.deepEqual(diff.adoptionLines, []);
   assert.doesNotMatch(formatDigest(diff), /ADOPTION/);
 });
 
-test("adoption: absent from the snapshot entirely (older buildSnapshot) renders nothing, not an error", () => {
+test("adoption: absent from the snapshot entirely (older buildSnapshot) renders nothing, not an error", { tags: ["unit"] }, () => {
   const snapshot = baseSnapshot(); // no `adoption` key at all
   const diff = computeDiff(snapshot, priorFrom(snapshot));
   assert.deepEqual(diff.adoptionLines, []);
   assert.doesNotMatch(formatDigest(diff), /ADOPTION/);
 });
 
-test("adoption: probe failure reports the vanished-signal line, not silence (G2)", () => {
+test("adoption: probe failure reports the vanished-signal line, not silence (G2)", { tags: ["unit"] }, () => {
   const snapshot = baseSnapshot({ adoption: { available: false, error: "SYSTEMS.md unreadable: boom" } });
   const diff = computeDiff(snapshot, priorFrom(snapshot));
   assert.equal(diff.adoptionLines.length, 1);
@@ -97,21 +97,21 @@ test("adoption: probe failure reports the vanished-signal line, not silence (G2)
   assert.match(diff.adoptionLines[0], /boom/);
 });
 
-test("adoption: an open question alone breaks the quiet-day collapse", () => {
+test("adoption: an open question alone breaks the quiet-day collapse", { tags: ["unit"] }, () => {
   const snapshot = baseSnapshot({ adoption: { available: true, ask: SAMPLE_ASK } });
   const diff = computeDiff(snapshot, priorFrom(snapshot));
   const text = formatDigest(diff);
   assert.doesNotMatch(text, /^propagate: no change/);
 });
 
-test("adoption: nothing to ask + nothing else changed still collapses to the one-line quiet form", () => {
+test("adoption: nothing to ask + nothing else changed still collapses to the one-line quiet form", { tags: ["unit"] }, () => {
   const snapshot = baseSnapshot({ adoption: { available: true, ask: null } });
   const diff = computeDiff(snapshot, priorFrom(snapshot));
   const text = formatDigest(diff);
   assert.match(text, /^propagate: no change, watcher: retired \(v2 reconcile ok\).*0 open$/);
 });
 
-test("adoption: never renders a proposed adoption_date value", () => {
+test("adoption: never renders a proposed adoption_date value", { tags: ["unit"] }, () => {
   const snapshot = baseSnapshot({ adoption: { available: true, ask: SAMPLE_ASK } });
   const diff = computeDiff(snapshot, priorFrom(snapshot));
   const text = formatDigest(diff);

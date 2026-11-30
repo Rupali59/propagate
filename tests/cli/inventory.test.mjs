@@ -42,7 +42,7 @@ function skillDir(root, name, { description = "does a thing", body = "body" } = 
   return dir;
 }
 
-test("readFrontmatterDescription reads the description scalar", () => {
+test("readFrontmatterDescription reads the description scalar", { tags: ["integration"] }, () => {
   const root = tmp("inv-skills-");
   try {
     const dir = skillDir(root, "has-desc", { description: "triggers on X" });
@@ -52,7 +52,7 @@ test("readFrontmatterDescription reads the description scalar", () => {
   }
 });
 
-test("readFrontmatterDescription returns null when there is no description line", () => {
+test("readFrontmatterDescription returns null when there is no description line", { tags: ["integration"] }, () => {
   const root = tmp("inv-skills-");
   try {
     const dir = skillDir(root, "no-desc", { description: null });
@@ -64,7 +64,7 @@ test("readFrontmatterDescription returns null when there is no description line"
   }
 });
 
-test("an invoked skill classifies active with usage/transcript evidence", () => {
+test("an invoked skill classifies active with usage/transcript evidence", { tags: ["integration"] }, () => {
   const root = tmp("inv-skills-");
   try {
     skillDir(root, "used-skill");
@@ -83,7 +83,7 @@ test("an invoked skill classifies active with usage/transcript evidence", () => 
   }
 });
 
-test("a never-invoked skill WITH a description classifies installed-never-invoked, evidence carries the probe window", () => {
+test("a never-invoked skill WITH a description classifies installed-never-invoked, evidence carries the probe window", { tags: ["integration"] }, () => {
   const root = tmp("inv-skills-");
   try {
     skillDir(root, "quiet-skill", { description: "does something" });
@@ -103,7 +103,7 @@ test("a never-invoked skill WITH a description classifies installed-never-invoke
   }
 });
 
-test("a never-invoked skill with NO description frontmatter is flagged as unable to autotrigger", () => {
+test("a never-invoked skill with NO description frontmatter is flagged as unable to autotrigger", { tags: ["integration"] }, () => {
   const root = tmp("inv-skills-");
   try {
     skillDir(root, "no-trigger", { description: null });
@@ -121,7 +121,7 @@ test("a never-invoked skill with NO description frontmatter is flagged as unable
   }
 });
 
-test("a dangling SKILL.md symlink classifies unknown, never a default status", () => {
+test("a dangling SKILL.md symlink classifies unknown, never a default status", { tags: ["integration"] }, () => {
   const root = tmp("inv-skills-");
   try {
     const dir = path.join(root, "dangling-one");
@@ -140,7 +140,7 @@ test("a dangling SKILL.md symlink classifies unknown, never a default status", (
   }
 });
 
-test("transcriptWindow recurses into nested session/subagent directories", () => {
+test("transcriptWindow recurses into nested session/subagent directories", { tags: ["integration"] }, () => {
   const root = tmp("inv-tx-");
   try {
     const proj = path.join(root, "proj1");
@@ -164,7 +164,7 @@ test("transcriptWindow recurses into nested session/subagent directories", () =>
   }
 });
 
-test("transcriptWindow on a missing dir reports error, not a fabricated zero window", () => {
+test("transcriptWindow on a missing dir reports error, not a fabricated zero window", { tags: ["integration"] }, () => {
   const w = transcriptWindow({ projectsDir: "/nonexistent/path/for/sure" });
   assert.equal(w.error, "projects dir unreadable");
   assert.equal(w.start, null);
@@ -172,7 +172,7 @@ test("transcriptWindow on a missing dir reports error, not a fabricated zero win
 
 // ── plugins ─────────────────────────────────────────────────────────────
 
-test("inventoryPlugins classifies true as active-unadopted and false as dormant, with evidence", () => {
+test("inventoryPlugins classifies true as active-unadopted and false as dormant, with evidence", { tags: ["integration"] }, () => {
   const root = tmp("inv-plugins-");
   try {
     const settingsPath = path.join(root, "settings.json");
@@ -190,7 +190,7 @@ test("inventoryPlugins classifies true as active-unadopted and false as dormant,
   }
 });
 
-test("inventoryPlugins on an unreadable settings file reports an error, not an empty success", () => {
+test("inventoryPlugins on an unreadable settings file reports an error, not an empty success", { tags: ["integration"] }, () => {
   const { items, error } = inventoryPlugins({ settingsPath: "/nonexistent/settings.json" });
   assert.equal(items.length, 0);
   assert.match(error, /unreadable or absent/);
@@ -213,7 +213,7 @@ function initRepo(dir, { withRemote = false, commitAgeDays = 0 } = {}) {
   return dir;
 }
 
-test("a recently-committed repo with a remote classifies active", () => {
+test("a recently-committed repo with a remote classifies active", { tags: ["integration"] }, () => {
   const root = tmp("inv-repos-");
   try {
     initRepo(path.join(root, "proj"), { withRemote: true });
@@ -228,7 +228,7 @@ test("a recently-committed repo with a remote classifies active", () => {
   }
 });
 
-test("a recent repo with NO remote classifies active-unadopted, never silently dropped", () => {
+test("a recent repo with NO remote classifies active-unadopted, never silently dropped", { tags: ["integration"] }, () => {
   const root = tmp("inv-repos-");
   try {
     initRepo(path.join(root, "proj"), { withRemote: false });
@@ -242,7 +242,7 @@ test("a recent repo with NO remote classifies active-unadopted, never silently d
   }
 });
 
-test("a directory with real files and no .git anywhere below it is reported, not silently skipped", () => {
+test("a directory with real files and no .git anywhere below it is reported, not silently skipped", { tags: ["integration"] }, () => {
   const root = tmp("inv-repos-");
   try {
     const noGit = path.join(root, "no-git-project");
@@ -257,7 +257,7 @@ test("a directory with real files and no .git anywhere below it is reported, not
   }
 });
 
-test("an empty directory with no real files is not reported as a no-git artifact", () => {
+test("an empty directory with no real files is not reported as a no-git artifact", { tags: ["integration"] }, () => {
   const root = tmp("inv-repos-");
   try {
     mkdirSync(path.join(root, "just-empty"), { recursive: true });
@@ -268,7 +268,7 @@ test("an empty directory with no real files is not reported as a no-git artifact
   }
 });
 
-test("a repo walk past its depth budget records a drop, never a silent truncation", () => {
+test("a repo walk past its depth budget records a drop, never a silent truncation", { tags: ["integration"] }, () => {
   const root = tmp("inv-repos-");
   try {
     const deep = path.join(root, "a", "b", "c", "d", "e");
@@ -282,7 +282,7 @@ test("a repo walk past its depth budget records a drop, never a silent truncatio
   }
 });
 
-test("a zero-budget walk reports every root-level child as dropped, not silently empty", () => {
+test("a zero-budget walk reports every root-level child as dropped, not silently empty", { tags: ["integration"] }, () => {
   const root = tmp("inv-repos-");
   try {
     mkdirSync(path.join(root, "child"), { recursive: true });
@@ -298,7 +298,7 @@ test("a zero-budget walk reports every root-level child as dropped, not silently
 
 // ── standalone artifacts ───────────────────────────────────────────────
 
-test("countReferrers excludes the file's own path and counts distinct referring files", () => {
+test("countReferrers excludes the file's own path and counts distinct referring files", { tags: ["integration"] }, () => {
   const root = tmp("inv-standalone-");
   try {
     const target = path.join(root, "CANON.md");
@@ -313,7 +313,7 @@ test("countReferrers excludes the file's own path and counts distinct referring 
   }
 });
 
-test("a standalone artifact with zero referrers and stale mtime classifies dormant", () => {
+test("a standalone artifact with zero referrers and stale mtime classifies dormant", { tags: ["integration"] }, () => {
   const root = tmp("inv-standalone-");
   try {
     const target = path.join(root, "ORPHAN.md");
@@ -327,7 +327,7 @@ test("a standalone artifact with zero referrers and stale mtime classifies dorma
   }
 });
 
-test("a standalone artifact with zero referrers but a recent mtime classifies active-unadopted", () => {
+test("a standalone artifact with zero referrers but a recent mtime classifies active-unadopted", { tags: ["integration"] }, () => {
   const root = tmp("inv-standalone-");
   try {
     const target = path.join(root, "FRESH.md");
@@ -339,14 +339,14 @@ test("a standalone artifact with zero referrers but a recent mtime classifies ac
   }
 });
 
-test("a missing seed file reports unknown, never a fabricated status", () => {
+test("a missing seed file reports unknown, never a fabricated status", { tags: ["integration"] }, () => {
   const { items } = inventoryStandalone({ seeds: ["/definitely/not/here.md"] });
   assert.equal(items[0].status, STATUS.UNKNOWN);
 });
 
 // ── top-level inventory() and emitRows() ───────────────────────────────
 
-test("inventory() never writes anything -- read-only smoke test over synthetic dirs", () => {
+test("inventory() never writes anything -- read-only smoke test over synthetic dirs", { tags: ["integration"] }, () => {
   const root = tmp("inv-top-");
   try {
     const skillsDir = path.join(root, "skills");
@@ -377,7 +377,7 @@ test("inventory() never writes anything -- read-only smoke test over synthetic d
   }
 });
 
-test("emitRows / toSystemsRow match SYSTEMS.md's 9-column order and never fill adoption_date", () => {
+test("emitRows / toSystemsRow match SYSTEMS.md's 9-column order and never fill adoption_date", { tags: ["integration"] }, () => {
   const item = {
     id: "example",
     kind: "skill (Claude Code)",
@@ -403,7 +403,7 @@ test("emitRows / toSystemsRow match SYSTEMS.md's 9-column order and never fill a
 // STANDALONE_SEEDS must not carry a null — the integration-config leak
 // ---------------------------------------------------------------------------
 
-test("no seed is null — a null leaks a garbage row and a Node deprecation", async () => {
+test("no seed is null — a null leaks a garbage row and a Node deprecation", { tags: ["integration"] }, async () => {
   // `INTEGRATIONS.portsFile` is built by `pick(env, key, legacy)`, which returns
   // `legacy && existsSync(legacy) ? legacy : null`. So a legacy default naming a
   // path that no longer exists resolves to NULL rather than to a dead path —
@@ -426,7 +426,7 @@ test("no seed is null — a null leaks a garbage row and a Node deprecation", as
   }
 });
 
-test("no standalone row is reported about a null path", async () => {
+test("no standalone row is reported about a null path", { tags: ["integration"] }, async () => {
   // The observable half of the same defect: even if a null survived into the
   // seeds, the report must never contain a row whose subject is "null". A row
   // that says "file does not exist at null" is noise that reads like a finding.

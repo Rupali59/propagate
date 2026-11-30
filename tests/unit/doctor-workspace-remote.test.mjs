@@ -55,7 +55,7 @@ const ws = (root) => ({
 
 const entryFor = (r) => r.entries.find((e) => e.label === LABEL);
 
-test("state in a repo with NO remote is a FAILURE, and names the count", async () => {
+test("state in a repo with NO remote is a FAILURE, and names the count", { tags: ["integration"] }, async () => {
   // The failing case the coverage ratchet requires. A check nobody has seen fail
   // is not known to work (GOTCHAS G1).
   const root = fixture({ git: true, stateFiles: 2 });
@@ -72,7 +72,7 @@ test("state in a repo with NO remote is a FAILURE, and names the count", async (
   }
 });
 
-test("ANY remote counts, not just `origin`", async () => {
+test("ANY remote counts, not just `origin`", { tags: ["integration"] }, async () => {
   // The first version of this measurement used `git remote get-url origin` and
   // would have called a repo with a differently-named remote unbacked — an
   // instrument narrower than the claim, which is the error this tree keeps
@@ -87,7 +87,7 @@ test("ANY remote counts, not just `origin`", async () => {
   }
 });
 
-test("an EMPTY state directory is not flagged — nothing there to lose", async () => {
+test("an EMPTY state directory is not flagged — nothing there to lose", { tags: ["integration"] }, async () => {
   // This fired on `Khushboo` and `Rishabh` in its first version: doc-only husks
   // carrying an empty propagation/state/. Two false hits out of three would have
   // trained the reader to skip the check, costing the one real hit.
@@ -108,7 +108,7 @@ test("an EMPTY state directory is not flagged — nothing there to lose", async 
   }
 });
 
-test("a non-git directory reports UNKNOWN, never a clean pass", async () => {
+test("a non-git directory reports UNKNOWN, never a clean pass", { tags: ["integration"] }, async () => {
   // rule:discernment-checks §2. "git could not run here" and "this state is
   // backed" must not share an output.
   const root = fixture({ git: false, stateFiles: 1 });

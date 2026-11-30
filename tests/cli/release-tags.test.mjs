@@ -47,7 +47,7 @@ function repoWith(spec) {
 const refs = (dir) => g(dir, "for-each-ref", "refs/tags", "--format=%(refname) %(objecttype) %(objectname)");
 const script = (dir, ...args) => spawnSync(process.execPath, [SCRIPT, "--repo", dir, ...args], { encoding: "utf8" });
 
-test("alias script: a dry run (the default) reports the plan and changes no ref", () => {
+test("alias script: a dry run (the default) reports the plan and changes no ref", { tags: ["integration"] }, () => {
   const { dir } = repoWith([["v0.1.0", 0, false], ["v0.1.1", 1, true], ["v0.2.0", 2, false]]);
   try {
     const before = refs(dir);
@@ -60,7 +60,7 @@ test("alias script: a dry run (the default) reports the plan and changes no ref"
   } finally { rm(dir); }
 });
 
-test("alias script --apply: creates ANNOTATED aliases on the same commits, adds refs only, never moves or deletes one", () => {
+test("alias script --apply: creates ANNOTATED aliases on the same commits, adds refs only, never moves or deletes one", { tags: ["integration"] }, () => {
   const { dir, shas } = repoWith([["v0.1.0", 0, false], ["v0.1.1", 1, true], ["v0.2.0", 2, false]]);
   try {
     const before = refs(dir).split("\n");
@@ -82,7 +82,7 @@ test("alias script --apply: creates ANNOTATED aliases on the same commits, adds 
   } finally { rm(dir); }
 });
 
-test("alias script: an alias already on a DIFFERENT commit is a conflict, left alone, and the exit code says so", () => {
+test("alias script: an alias already on a DIFFERENT commit is a conflict, left alone, and the exit code says so", { tags: ["integration"] }, () => {
   const { dir, shas } = repoWith([["v0.1.0", 0, false], ["propagate-v0.1.0", 2, true]]);
   try {
     const before = refs(dir);
@@ -94,7 +94,7 @@ test("alias script: an alias already on a DIFFERENT commit is a conflict, left a
   } finally { rm(dir); }
 });
 
-test("alias script: a repo with no v* tags is could-not-run (exit 2), never a clean 'nothing to do'", () => {
+test("alias script: a repo with no v* tags is could-not-run (exit 2), never a clean 'nothing to do'", { tags: ["integration"] }, () => {
   const { dir } = repoWith([]);
   try {
     const r = script(dir);
@@ -103,7 +103,7 @@ test("alias script: a repo with no v* tags is could-not-run (exit 2), never a cl
   } finally { rm(dir); }
 });
 
-test("alias script: --print-sidecar derives legacy_tags from git (every v* tag, none typed), and refuses when there are none", () => {
+test("alias script: --print-sidecar derives legacy_tags from git (every v* tag, none typed), and refuses when there are none", { tags: ["integration"] }, () => {
   const { dir } = repoWith([["v0.1.0", 0, false], ["v0.2.0", 2, true]]);
   const empty = repoWith([]);
   try {
@@ -117,14 +117,14 @@ test("alias script: --print-sidecar derives legacy_tags from git (every v* tag, 
   } finally { rm(dir); rm(empty.dir); }
 });
 
-test("alias script: unknown arguments are refused", () => {
+test("alias script: unknown arguments are refused", { tags: ["integration"] }, () => {
   const { dir } = repoWith([["v0.1.0", 0, false]]);
   try { assert.equal(script(dir, "--force").status, 2); } finally { rm(dir); }
 });
 
 // --- the gate --------------------------------------------------------------------------------------------------------
 
-test("release-tag gate: a LIGHTWEIGHT propagate-v* tag on HEAD fails (mutation: accept it and this goes red)", () => {
+test("release-tag gate: a LIGHTWEIGHT propagate-v* tag on HEAD fails (mutation: accept it and this goes red)", { tags: ["integration"] }, () => {
   const { dir } = repoWith([["propagate-v0.3.0", 2, false]]);
   try {
     const r = gateReleaseTag({ skillDir: dir });
@@ -134,7 +134,7 @@ test("release-tag gate: a LIGHTWEIGHT propagate-v* tag on HEAD fails (mutation: 
   } finally { rm(dir); }
 });
 
-test("release-tag gate: a v*-only tag on HEAD with no propagate-v* alias fails", () => {
+test("release-tag gate: a v*-only tag on HEAD with no propagate-v* alias fails", { tags: ["integration"] }, () => {
   const { dir } = repoWith([["v0.3.0", 2, true]]);
   try {
     const r = gateReleaseTag({ skillDir: dir });
@@ -143,7 +143,7 @@ test("release-tag gate: a v*-only tag on HEAD with no propagate-v* alias fails",
   } finally { rm(dir); }
 });
 
-test("release-tag gate: an annotated propagate-v* tag on HEAD passes, and so does a legacy v* tag that has its alias", () => {
+test("release-tag gate: an annotated propagate-v* tag on HEAD passes, and so does a legacy v* tag that has its alias", { tags: ["integration"] }, () => {
   const a = repoWith([["propagate-v0.3.0", 2, true]]);
   const b = repoWith([["v0.3.0", 2, false], ["propagate-v0.3.0", 2, true]]);
   try {
@@ -155,7 +155,7 @@ test("release-tag gate: an annotated propagate-v* tag on HEAD passes, and so doe
   } finally { rm(a.dir); rm(b.dir); }
 });
 
-test("release-tag gate: no version tag on HEAD passes AND says there was nothing to look at; unaliased legacy tags are named", () => {
+test("release-tag gate: no version tag on HEAD passes AND says there was nothing to look at; unaliased legacy tags are named", { tags: ["integration"] }, () => {
   const { dir } = repoWith([["v0.1.0", 0, false], ["v0.2.0", 1, false]]);
   try {
     const r = gateReleaseTag({ skillDir: dir });
@@ -166,7 +166,7 @@ test("release-tag gate: no version tag on HEAD passes AND says there was nothing
   } finally { rm(dir); }
 });
 
-test("release-tag gate: not a git work tree is could-not-run, with the reason", () => {
+test("release-tag gate: not a git work tree is could-not-run, with the reason", { tags: ["integration"] }, () => {
   const d = mkdtempSync(path.join(tmpdir(), "propagate-release-nogit-"));
   try {
     const r = gateReleaseTag({ skillDir: d });
@@ -177,7 +177,7 @@ test("release-tag gate: not a git work tree is could-not-run, with the reason", 
 
 // --- the tag readers the release-kind path depends on ------------------------------------------------------------------
 
-test("lastTag finds BOTH tag forms: after the first propagate-v* release, v* alone would keep answering the old tag", () => {
+test("lastTag finds BOTH tag forms: after the first propagate-v* release, v* alone would keep answering the old tag", { tags: ["integration"] }, () => {
   const { dir } = repoWith([["v0.1.0", 0, false], ["propagate-v0.2.0", 1, true]]);
   try {
     assert.equal(lastTag(dir).tag, "propagate-v0.2.0", "the newer propagate-v* tag, not the stale v0.1.0");

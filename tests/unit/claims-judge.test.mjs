@@ -42,7 +42,7 @@ const JUDGE_SRC = readFileSync(fileURLToPath(new URL("../../lib/claims/judge.mjs
 // which is how a guard gets deleted rather than fixed.
 const CODE_ONLY = JUDGE_SRC.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 
-test("lib/claims/judge.mjs imports no model/SDK client", () => {
+test("lib/claims/judge.mjs imports no model/SDK client", { tags: ["unit"] }, () => {
   for (const forbidden of ["@anthropic-ai", "openai", "anthropic", "langchain"]) {
     assert.equal(
       CODE_ONLY.includes(forbidden),
@@ -52,7 +52,7 @@ test("lib/claims/judge.mjs imports no model/SDK client", () => {
   }
 });
 
-test("lib/claims/judge.mjs makes no network call", () => {
+test("lib/claims/judge.mjs makes no network call", { tags: ["unit"] }, () => {
   for (const forbidden of ["fetch(", "node:http", "node:https", "undici"]) {
     assert.equal(CODE_ONLY.includes(forbidden), false, `judge.mjs must not use ${forbidden}`);
   }
@@ -62,7 +62,7 @@ test("lib/claims/judge.mjs makes no network call", () => {
 
 const DOC = ["# Heading", "", "A prose claim.", "", "- a list claim", "", "```", "code();", "```", ""].join("\n");
 
-test("judgeable blocks with no verdict are unjudged; structure is never pending work", async () => {
+test("judgeable blocks with no verdict are unjudged; structure is never pending work", { tags: ["unit"] }, async () => {
   const s = await judgeStatus("/fake/doc.md", { readFile: () => DOC });
   assert.equal(s.error, null);
   assert.equal(s.unjudged.length, 2, "one prose + one list item");
@@ -73,7 +73,7 @@ test("judgeable blocks with no verdict are unjudged; structure is never pending 
   assert.equal(s.orphaned.length, 0);
 });
 
-test("asQuestions carries the FULL block text and the sha to key a verdict to", async () => {
+test("asQuestions carries the FULL block text and the sha to key a verdict to", { tags: ["unit"] }, async () => {
   const s = await judgeStatus("/fake/doc.md", { readFile: () => DOC });
   const qs = asQuestions(s);
   assert.equal(qs.length, 2);
@@ -84,24 +84,24 @@ test("asQuestions carries the FULL block text and the sha to key a verdict to", 
   }
 });
 
-test("an unreadable file is could-not-run, never 'nothing to judge'", async () => {
+test("an unreadable file is could-not-run, never 'nothing to judge'", { tags: ["unit"] }, async () => {
   const s = await judgeStatus("/fake/missing.md", { readFile: () => { throw new Error("ENOENT"); } });
   assert.match(s.error, /unreadable/);
   assert.deepEqual(s.unjudged, [], "and it must not present as a clean, empty document");
 });
 
-test("a reader returning null is unreadable, not an empty document", async () => {
+test("a reader returning null is unreadable, not an empty document", { tags: ["unit"] }, async () => {
   const s = await judgeStatus("/fake/x.md", { readFile: () => null });
   assert.match(s.error, /unreadable/, "read-failed and read-and-empty are different facts");
 });
 
-test("an empty document is judgeable-with-nothing-in-it, and says so without error", async () => {
+test("an empty document is judgeable-with-nothing-in-it, and says so without error", { tags: ["unit"] }, async () => {
   const s = await judgeStatus("/fake/empty.md", { readFile: () => "" });
   assert.equal(s.error, null, "an empty file read successfully is not an error");
   assert.equal(s.unjudged.length, 0);
 });
 
-test("editing a block re-opens exactly that block — identity needs no bookkeeping", async () => {
+test("editing a block re-opens exactly that block — identity needs no bookkeeping", { tags: ["unit"] }, async () => {
   const before = await judgeStatus("/fake/d.md", { readFile: () => "First claim.\n\nSecond claim.\n" });
   const after = await judgeStatus("/fake/d.md", { readFile: () => "First claim.\n\nSecond claim, amended.\n" });
   const b = before.unjudged.map((x) => x.sha);
@@ -110,7 +110,7 @@ test("editing a block re-opens exactly that block — identity needs no bookkeep
   assert.notEqual(a[1], b[1], "the edited block gets a new identity, so it re-opens");
 });
 
-test("reflowing a block does NOT re-open it", async () => {
+test("reflowing a block does NOT re-open it", { tags: ["unit"] }, async () => {
   const before = await judgeStatus("/fake/d.md", { readFile: () => "One claim that is\nwrapped here.\n" });
   const after = await judgeStatus("/fake/d.md", { readFile: () => "One claim\nthat is wrapped here.\n" });
   assert.equal(
@@ -131,7 +131,7 @@ function withRuns(records) {
   return async ({ file }) => ({ runs: records.filter((r) => r.file === file) });
 }
 
-test("no answering run ever recorded: stays unjudged, runs.count is 0 (THE failing-input case)", async () => {
+test("no answering run ever recorded: stays unjudged, runs.count is 0 (THE failing-input case)", { tags: ["unit"] }, async () => {
   const s = await judgeStatus("/fake/never-answered.md", {
     readFile: () => DOC,
     readRuns: withRuns([]),
@@ -142,7 +142,7 @@ test("no answering run ever recorded: stays unjudged, runs.count is 0 (THE faili
   assert.equal(s.runs.count, 0);
 });
 
-test("a run that started and never ended (crashed) turns unjudged blocks unanswerable", async () => {
+test("a run that started and never ended (crashed) turns unjudged blocks unanswerable", { tags: ["unit"] }, async () => {
   const s = await judgeStatus("/fake/crashed.md", {
     readFile: () => DOC,
     readRuns: withRuns([{ file: "/fake/crashed.md", run_id: "R1", phase: "start", ts: "2026-09-14T00:00:00.000Z" }]),
@@ -169,7 +169,7 @@ for (const outcome of ["no-brain", "error"]) {
   });
 }
 
-test('a completed run reporting "ok" leaves remaining gaps as unjudged, NOT unanswerable', async () => {
+test('a completed run reporting "ok" leaves remaining gaps as unjudged, NOT unanswerable', { tags: ["unit"] }, async () => {
   // A successful run is not a promise that every block was reached — it is a
   // COVERAGE fact, not an ANSWERABILITY fact. Only a failed/crashed latest run
   // should ever turn "no verdict" into "could not be answered".
@@ -187,7 +187,7 @@ test('a completed run reporting "ok" leaves remaining gaps as unjudged, NOT unan
   assert.equal(s.unjudged.length, 2);
 });
 
-test("classifyUnjudged treats a missing run summary as unjudged, not unanswerable", () => {
+test("classifyUnjudged treats a missing run summary as unjudged, not unanswerable", { tags: ["unit"] }, () => {
   // judgeStatus never actually calls classifyUnjudged(null) — summarizeRunsForFile
   // always returns an object — but the function is exported and its own guard
   // clause (`!runSummary`) is a real branch a caller could hit directly.
@@ -195,7 +195,7 @@ test("classifyUnjudged treats a missing run summary as unjudged, not unanswerabl
   assert.equal(classifyUnjudged(undefined), "unjudged");
 });
 
-test("a block that already has a verdict stays judged even when the file's latest run crashed", async () => {
+test("a block that already has a verdict stays judged even when the file's latest run crashed", { tags: ["unit"] }, async () => {
   const file = "/fake/verdict-plus-crashed-run.md";
   const blocks = splitBlocks(DOC).filter((b) => b.judgeable);
   await appendClaim({ file, block_sha: blocks[0].sha, kind: "fact", by_kind: "agent" });
@@ -210,7 +210,7 @@ test("a block that already has a verdict stays judged even when the file's lates
   assert.equal(s.unjudged.length, 0);
 });
 
-test("asQuestions lists unjudged before unanswerable when a status carries both, each keeping its own prior_attempt", () => {
+test("asQuestions lists unjudged before unanswerable when a status carries both, each keeping its own prior_attempt", { tags: ["unit"] }, () => {
   const status = {
     file: "/fake/mixed.md",
     unjudged: [{ sha: "shaA", kind: "prose", startLine: 1, text: "unjudged one" }],
@@ -224,7 +224,7 @@ test("asQuestions lists unjudged before unanswerable when a status carries both,
   assert.equal(qs[1].prior_attempt, true);
 });
 
-test("asQuestions includes unanswerable blocks too, flagged with prior_attempt", async () => {
+test("asQuestions includes unanswerable blocks too, flagged with prior_attempt", { tags: ["unit"] }, async () => {
   const file = "/fake/questions-unanswerable.md";
   const s = await judgeStatus(file, {
     readFile: () => DOC,
@@ -235,7 +235,7 @@ test("asQuestions includes unanswerable blocks too, flagged with prior_attempt",
   assert.ok(qs.every((q) => q.prior_attempt === true));
 });
 
-test("an unreadable file with a run in flight is NOT reported as never-attempted", async () => {
+test("an unreadable file with a run in flight is NOT reported as never-attempted", { tags: ["unit"] }, async () => {
   // THE COLLAPSE THIS PINS. judgeStatus used to read the document first and
   // return early on failure with a hardcoded `runs: {status: "never"}`, so a
   // file deleted WHILE a run was in flight reported byte-identically to a file
@@ -268,7 +268,7 @@ test("an unreadable file with a run in flight is NOT reported as never-attempted
   );
 });
 
-test("a failing run-store read degrades to never, it does not take the document down with it", async () => {
+test("a failing run-store read degrades to never, it does not take the document down with it", { tags: ["unit"] }, async () => {
   // A failed RUN read is not a failed DOCUMENT read. The document must still
   // be judged; only the run state is unknown.
   const s = await judgeStatus("/fake/doc.md", {

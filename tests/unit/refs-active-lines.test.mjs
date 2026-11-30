@@ -51,7 +51,7 @@ foo = "bar"
 \`\`\`
 `;
 
-test("reads [active_lines], tolerating quoted and bare keys alike", async (t) => {
+test("reads [active_lines], tolerating quoted and bare keys alike", { tags: ["unit"] }, async (t) => {
   const root = await workspaceWith(t, BUDGET);
   const r = readActiveLines(root);
   assert.deepEqual(r.lines, {
@@ -64,13 +64,13 @@ test("reads [active_lines], tolerating quoted and bare keys alike", async (t) =>
   assert.equal(r.reason, undefined, "a successful read carries no reason");
 });
 
-test("stops at the next section — [canonical_paths] is not an active line", async (t) => {
+test("stops at the next section — [canonical_paths] is not an active line", { tags: ["unit"] }, async (t) => {
   const root = await workspaceWith(t, BUDGET);
   const r = readActiveLines(root);
   assert.ok(!("foo" in r.lines), `bled into the next section: ${JSON.stringify(r.lines)}`);
 });
 
-test("NO CONFIG is an attributable absence, not an empty result", async (t) => {
+test("NO CONFIG is an attributable absence, not an empty result", { tags: ["unit"] }, async (t) => {
   // Most workspaces have no CONTEXT-BUDGET.md. That is a normal state, and it
   // must be distinguishable from "the file exists and declares nothing" —
   // otherwise every ref silently gets is_active_line: null and nobody can say
@@ -81,14 +81,14 @@ test("NO CONFIG is an attributable absence, not an empty result", async (t) => {
   assert.match(r.reason, /not found|no CONTEXT-BUDGET/i, `must say WHY: ${JSON.stringify(r)}`);
 });
 
-test("a config with no [active_lines] section is a DIFFERENT absence", async (t) => {
+test("a config with no [active_lines] section is a DIFFERENT absence", { tags: ["unit"] }, async (t) => {
   const root = await workspaceWith(t, "# Budget\n\n```toml\n[caps]\nx = 1\n```\n");
   const r = readActiveLines(root);
   assert.deepEqual(r.lines, {});
   assert.match(r.reason, /active_lines/i, "the file was read; the section is what is missing");
 });
 
-test("a malformed config yields a reason, never a throw", async (t) => {
+test("a malformed config yields a reason, never a throw", { tags: ["unit"] }, async (t) => {
   // A throw here would take doctor and migrate-refs down with it.
   const root = await workspaceWith(t, "# Budget\n\nno fenced block at all\n");
   let r;
@@ -97,7 +97,7 @@ test("a malformed config yields a reason, never a throw", async (t) => {
   assert.ok(r.reason, "and it must say what it could not find");
 });
 
-test("the REAL Vipin Kaushik config yields the 7 projects its snapshot flags", () => {
+test("the REAL Vipin Kaushik config yields the 7 projects its snapshot flags", { tags: ["unit"] }, () => {
   // The live case this exists for. If this drifts, the regenerated snapshot
   // silently loses flags and nothing else notices.
   //

@@ -38,7 +38,7 @@ const full = (id, n) => itemFixture({ id, number: n, v: { Status: "Ready", Size:
 const fullClosed = (id, n) => itemFixture({ id, number: n, state: "closed", v: { Status: "Done", Size: "S", Priority: "P2", Goal: "G1", Model: "Sonnet", Minutes: 3, Tokens: 9 } });
 const gappy = (id, n, v = {}) => itemFixture({ id, number: n, v });
 
-test("a dry run writes nothing: the call log has no POST or PATCH, in the gap case", async () => {
+test("a dry run writes nothing: the call log has no POST or PATCH, in the gap case", { tags: ["integration"] }, async () => {
   const stub = makeBoardStub(routes({ reads: [[gappy(1, 11), gappy(2, 12, { Size: "S" })]] }));
   for (const flag of [[], ["--check"]]) {
     const r = await run(stub, base(["--board", "901", ...flag, "--json"]));
@@ -50,7 +50,7 @@ test("a dry run writes nothing: the call log has no POST or PATCH, in the gap ca
   assert.ok(stub.calls().length >= 4, "it did read the board");
 });
 
-test("a dry run over a board with nothing empty writes nothing and exits 0", async () => {
+test("a dry run over a board with nothing empty writes nothing and exits 0", { tags: ["integration"] }, async () => {
   const stub = makeBoardStub(routes({ reads: [[full(1, 11), fullClosed(2, 12)]] }));
   const r = await run(stub, base(["--board", "901", "--json"]));
   assert.equal(r.code, 0);
@@ -59,7 +59,7 @@ test("a dry run over a board with nothing empty writes nothing and exits 0", asy
   assert.match((await run(stub, base(["--board", "901"]))).out, /nothing is empty/);
 });
 
-test("--apply writes only the EMPTY fields: a field with a value gets no PATCH, and a full item none at all", async () => {
+test("--apply writes only the EMPTY fields: a field with a value gets no PATCH, and a full item none at all", { tags: ["integration"] }, async () => {
   // item 1: Status set, everything the rule fills empty except Status. item 2: nothing empty. item 3: closed, all empty.
   const items = [gappy(1, 11, { Status: "Ready", Size: "S" }), full(2, 12), itemFixture({ id: 3, number: 13, state: "closed", v: { Size: "S" } })];
   const stub = makeBoardStub(routes({ reads: [items, [full(1, 11), full(2, 12), fullClosed(3, 13)]] }));
@@ -80,7 +80,7 @@ test("--apply writes only the EMPTY fields: a field with a value gets no PATCH, 
   assert.ok(!openStatus.fields.some((f) => f.id === FIELD_ID.Status));
 });
 
-test("an open item gets Backlog, and --apply re-reads: what is still empty is printed, exit 0 when none", async () => {
+test("an open item gets Backlog, and --apply re-reads: what is still empty is printed, exit 0 when none", { tags: ["integration"] }, async () => {
   const stub = makeBoardStub(routes({ reads: [[gappy(1, 11, { Size: "S", Priority: "P1", Model: "Opus" })], [gappy(1, 11, { Status: "Backlog", Goal: "Parked", Size: "S", Priority: "P1", Model: "Opus" })]] }));
   const r = await run(stub, base(["--board", "901", "--apply", "--json"]));
   const body = JSON.parse(stub.writes()[0].input);
@@ -91,7 +91,7 @@ test("an open item gets Backlog, and --apply re-reads: what is still empty is pr
   assert.equal(gets.length, 2, "one read before the write and one after");
 });
 
-test("--apply: a write that did not land stays in 'still empty' and exits 1", async () => {
+test("--apply: a write that did not land stays in 'still empty' and exits 1", { tags: ["integration"] }, async () => {
   const stuck = gappy(1, 11, { Size: "S", Priority: "P1", Model: "Opus" });
   const stub = makeBoardStub(routes({ reads: [[stuck], [stuck]] }));
   const r = await run(stub, base(["--board", "901", "--apply", "--json"]));
@@ -99,7 +99,7 @@ test("--apply: a write that did not land stays in 'still empty' and exits 1", as
   assert.deepEqual(r.json.boards[0].empty, { Status: 1, Goal: 1 });
 });
 
-test("an unknown option name is REFUSED, naming the board's options, and nothing is written for it", async () => {
+test("an unknown option name is REFUSED, naming the board's options, and nothing is written for it", { tags: ["integration"] }, async () => {
   const fields = fieldsFixture({ statusOptions: ["Ready", "Done"], goalOptions: ["G1"] }); // no Backlog, no Parked
   const stub = makeBoardStub(routes({ fields, reads: [[gappy(1, 11, { Size: "S", Priority: "P1", Model: "Opus" })]] }));
   const r = await run(stub, base(["--board", "901", "--apply", "--json"]));
@@ -112,7 +112,7 @@ test("an unknown option name is REFUSED, naming the board's options, and nothing
   assert.match(text.out, /REFUSED o\/r#11 Status: .*Ready, Done/);
 });
 
-test("a failed board read is exit 2 and the JSON says which board", async () => {
+test("a failed board read is exit 2 and the JSON says which board", { tags: ["integration"] }, async () => {
   const stub = makeBoardStub([
     ...routes({ reads: [[full(1, 11)]] }),
     { match: `^GET /users/${OWNER}/projectsV2/902/fields`, responses: [fail(404, "Not Found")] },
@@ -129,7 +129,7 @@ test("a failed board read is exit 2 and the JSON says which board", async () => 
   assert.match(text.err, /board 902: READ FAILED/);
 });
 
-test("a 502 on a read is retried and the run succeeds; three 502s in a row give a named failure", async () => {
+test("a 502 on a read is retried and the run succeeds; three 502s in a row give a named failure", { tags: ["integration"] }, async () => {
   const waits = [];
   const flaky = makeBoardStub([
     { match: `^GET .*/fields`, responses: [ok(fieldsFixture())] },
@@ -146,7 +146,7 @@ test("a 502 on a read is retried and the run succeeds; three 502s in a row give 
   assert.equal(dead.calls().length, 4);
 });
 
-test("Size and Priority are never written: they are listed as gaps, even on --apply", async () => {
+test("Size and Priority are never written: they are listed as gaps, even on --apply", { tags: ["integration"] }, async () => {
   const stub = makeBoardStub(routes({ reads: [[gappy(1, 11), gappy(2, 12, { Status: "Ready", Goal: "G1", Model: "Opus" })], [gappy(1, 11, { Status: "Backlog", Goal: "Parked" }), gappy(2, 12, { Status: "Ready", Goal: "G1", Model: "Opus" })]] }));
   const r = await run(stub, base(["--board", "901", "--apply", "--json"]));
   for (const w of stub.writes()) {
@@ -160,7 +160,7 @@ test("Size and Priority are never written: they are listed as gaps, even on --ap
   assert.equal(r.json.boards[0].empty.Priority, 2);
 });
 
-test("an unset boardDefaults leaves Model empty with a reason; a set one fills it from the module", async () => {
+test("an unset boardDefaults leaves Model empty with a reason; a set one fills it from the module", { tags: ["integration"] }, async () => {
   const withSize = gappy(1, 11, { Status: "Ready", Goal: "G1", Size: "S", Priority: "P1" });
   const noSize = gappy(2, 12, { Status: "Ready", Goal: "G1", Priority: "P1" });
   const stub = makeBoardStub(routes({ reads: [[withSize, noSize]] }));
@@ -179,14 +179,14 @@ test("an unset boardDefaults leaves Model empty with a reason; a set one fills i
   assert.deepEqual(set.json.boards[0].gaps.Model, { "Size is not set": 1 });
 });
 
-test("a boardDefaults path that cannot be loaded is a stated reason, not a crash and not a guess", async () => {
+test("a boardDefaults path that cannot be loaded is a stated reason, not a crash and not a guess", { tags: ["integration"] }, async () => {
   const stub = makeBoardStub(routes({ reads: [[gappy(1, 11, { Size: "S" })]] }));
   const r = await run(stub, base(["--board", "901", "--json"]), { boardDefaults: "/nonexistent/defaults.mjs" });
   assert.match(r.json.defaults, /boardDefaults could not be loaded/);
   assert.equal(r.code, 1);
 });
 
-test("Minutes and Tokens on closed items are 'unmeasured', counted and never filled or counted as gaps", async () => {
+test("Minutes and Tokens on closed items are 'unmeasured', counted and never filled or counted as gaps", { tags: ["integration"] }, async () => {
   const closed = itemFixture({ id: 1, number: 11, state: "closed", v: { Status: "Done", Size: "S", Priority: "P2", Goal: "G1", Model: "Sonnet" } });
   const stub = makeBoardStub(routes({ reads: [[closed, full(2, 12)]] }));
   const r = await run(stub, base(["--board", "901", "--apply", "--json"]));
@@ -195,7 +195,7 @@ test("Minutes and Tokens on closed items are 'unmeasured', counted and never fil
   assert.equal(r.code, 0, "unmeasured cost is reported, not a field gap");
 });
 
-test("--all lists the owner's open boards over REST and reads each; none listed is exit 2, not a clean run", async () => {
+test("--all lists the owner's open boards over REST and reads each; none listed is exit 2, not a clean run", { tags: ["integration"] }, async () => {
   const stub = makeBoardStub([
     { match: `^GET /users/${OWNER}/projectsV2\\?per_page`, responses: [ok([[{ number: 901, title: "A" }, { number: 902, title: "B", closed_at: "2026-01-01" }]])] },
     ...routes({ reads: [[full(1, 11)]] }),
@@ -210,7 +210,7 @@ test("--all lists the owner's open boards over REST and reads each; none listed 
   assert.match(blind.json.error, /gone blind/);
 });
 
-test("argument errors are exit 2 and call gh not at all", async () => {
+test("argument errors are exit 2 and call gh not at all", { tags: ["integration"] }, async () => {
   const stub = makeBoardStub([]);
   for (const args of [["fill"], ["fill", "--board", "901", "--all"], ["fill", "--board", "x"], ["fill", "--board", "901", "--check", "--apply"], ["fill", "--board", "901", "--bogus"], ["nope"], []]) {
     const r = await run(stub, args);
@@ -219,7 +219,7 @@ test("argument errors are exit 2 and call gh not at all", async () => {
   assert.equal(stub.calls().length, 0);
 });
 
-test("end to end through cli.mjs: a dry run exits 1 on gaps, prints them, and writes nothing", () => {
+test("end to end through cli.mjs: a dry run exits 1 on gaps, prints them, and writes nothing", { tags: ["integration"] }, () => {
   const stub = makeBoardStub(routes({ reads: [[gappy(1, 11, { Size: "S" })]] }));
   const r = spawnSync(process.execPath, [path.join(ROOT, "cli.mjs"), "board", "fill", "--board", "901", "--owner", OWNER], { encoding: "utf8", env: { ...process.env, ...stub.env, PROPAGATE_STATE_DIR: mkdtempSync(path.join(tmpdir(), "bf-state-")), PROPAGATE_BOARD_DEFAULTS: "" } });
   assert.equal(r.status, 1, r.stderr);
@@ -235,7 +235,7 @@ function writeDefaults() {
   return file;
 }
 
-test("--apply reports the RE-READ: `empty` is the board after the writes, `empty_before` the board before (propagate#460)", async () => {
+test("--apply reports the RE-READ: `empty` is the board after the writes, `empty_before` the board before (propagate#460)", { tags: ["integration"] }, async () => {
   // A STATEFUL stub: the items endpoint answers with gappy items until the first PATCH, then with filled ones.
   const before = [gappy(1, 11, { Size: "S", Priority: "P1", Model: "Opus" }), gappy(2, 12, { Size: "S", Priority: "P1", Model: "Opus" })];
   const after = [gappy(1, 11, { Status: "Backlog", Goal: "Parked", Size: "S", Priority: "P1", Model: "Opus" }), gappy(2, 12, { Status: "Backlog", Goal: "Parked", Size: "S", Priority: "P1", Model: "Opus" })];

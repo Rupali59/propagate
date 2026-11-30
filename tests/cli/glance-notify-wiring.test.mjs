@@ -59,7 +59,7 @@ function fixture() {
 
 const ROUTE = /'\/(glance|judge|backlog)(\/[A-Za-z0-9%._~-]+)?(\?edge=[A-Za-z0-9%._~-]+)?'$/;
 
-test("monitor: the first run seeds silently, an addition notifies with a click target, a repeat is silent", () => {
+test("monitor: the first run seeds silently, an addition notifies with a click target, a repeat is silent", { tags: ["integration"] }, () => {
   const f = fixture();
   try {
     const first = f.run(["monitor"]);
@@ -97,7 +97,7 @@ test("monitor: the first run seeds silently, an addition notifies with a click t
   } finally { rmSync(f.dir, { recursive: true, force: true }); }
 });
 
-test("monitor --dry-run sends nothing and writes no notify state", () => {
+test("monitor --dry-run sends nothing and writes no notify state", { tags: ["integration"] }, () => {
   const f = fixture();
   try {
     const r = f.run(["monitor", "--dry-run"]);
@@ -107,7 +107,7 @@ test("monitor --dry-run sends nothing and writes no notify state", () => {
   } finally { rmSync(f.dir, { recursive: true, force: true }); }
 });
 
-test("digest: the notification body is the glance verdict line and the click opens the glance", () => {
+test("digest: the notification body is the glance verdict line and the click opens the glance", { tags: ["integration"] }, () => {
   const f = fixture();
   try {
     const now = new Date().toISOString();

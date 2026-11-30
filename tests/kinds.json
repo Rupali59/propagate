@@ -1,0 +1,17 @@
+{
+  "_note": "The declared test-kind vocabulary (#473). Every tests/**/*.test.mjs carries one of these as a node:test tag. Selection by tag needs Node 26.2 or later; older Node runs tagged files normally and ignores the tags.",
+  "kinds": {
+    "unit": "Pure logic over imported lib modules: no subprocess, no git repo, no real app wiring.",
+    "component": "Exercises one command or module in-process (imports cli.mjs or cli/*), with no subprocess.",
+    "integration": "Drives the real thing: spawns cli.mjs, node or git, or builds a git repo on disk.",
+    "load": "Sensitive to machine load or timing; run alone on a quiet machine, never retried to pass.",
+    "config": "Checks checked-in configuration, docs, manifests or layout against the code that reads them.",
+    "setup": "Exercises installation, migration or first-run setup.",
+    "contract": "Pins a stable interface shared with another component (a format, a schema, a CLI output shape).",
+    "golden": "Compares output against a stored golden or snapshot file.",
+    "slow": "Known multi-second runtime, kept out of the fast profile."
+  },
+  "allowlist": [
+    { "file": "tests/unit/test-kinds.test.mjs", "reason": "its fixture strings contain spawn and child_process text on purpose, to prove the contradiction check; the file itself spawns nothing" }
+  ]
+}

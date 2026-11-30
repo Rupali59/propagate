@@ -76,14 +76,14 @@ function run(fx, extra = {}) {
   return { reporter, res, warns: reporter.entries.filter((e) => e.kind === "warn"), info: reporter.entries.filter((e) => e.kind === "info") };
 }
 
-test("severity is S3 and nothing here can vote", { skip }, () => {
+test("severity is S3 and nothing here can vote", { tags: ["unit"], skip }, () => {
   assert.equal(SEVERITY, "S3");
   const fx = fixture([{ label: "t.daily", schedule: DAILY, logAgeH: 500 }], { launchctl: { "t.daily": "runs = x\nlast exit code = 78\nlast exit reason = OS_REASON_CODESIGNING\n" } });
   const { reporter } = run(fx);
   assert.equal(reporter.problems, 0);
 });
 
-test("a fresh daily job is fine", { skip }, () => {
+test("a fresh daily job is fine", { tags: ["unit"], skip }, () => {
   const { warns, res } = run(fixture([{ label: "t.daily", schedule: DAILY, logAgeH: 3 }]));
   assert.deepEqual(warns, []);
   assert.equal(res.jobs, 1);
@@ -94,7 +94,7 @@ test("a fresh daily job is fine", { skip }, () => {
 const ledgerFile = (obj) => { const d = mkdtempSync(path.join(tmpdir(), "sj-ledger-")); const p = path.join(d, "runs.json"); if (obj) writeFileSync(p, JSON.stringify(obj)); return p; };
 const H = 3600000;
 
-test("a daily job whose launchd run count is unchanged for over 26 h warns; 25 h does not", { skip }, () => {
+test("a daily job whose launchd run count is unchanged for over 26 h warns; 25 h does not", { tags: ["unit"], skip }, () => {
   const old = run(fixture([{ label: "t.daily", schedule: DAILY, logAgeH: 1 }]), { ledgerPath: ledgerFile({ "t.daily": { runs: 7, firstSeen: NOW - 27 * H } }) });
   assert.equal(old.warns.length, 1);
   assert.match(old.warns[0].detail, /has not run for at least 27\.0 h \(launchd run count unchanged\), over 26 h/);
@@ -102,7 +102,7 @@ test("a daily job whose launchd run count is unchanged for over 26 h warns; 25 h
   assert.deepEqual(ok.warns, []);
 });
 
-test("a stale launchd log with a moved run count is fresh (the job logs elsewhere); first sight records a baseline", { skip }, () => {
+test("a stale launchd log with a moved run count is fresh (the job logs elsewhere); first sight records a baseline", { tags: ["unit"], skip }, () => {
   const moved = run(fixture([{ label: "t.daily", schedule: DAILY, logAgeH: 3446 }]), { ledgerPath: ledgerFile({ "t.daily": { runs: 6, firstSeen: NOW - 400 * H } }) });
   assert.deepEqual(moved.warns, [], "a 143-day-old log must not warn when the run count moved");
   assert.match(JSON.stringify(moved.reporter.entries), /ran since the last check \(runs 6 -> 7\)/);
@@ -113,7 +113,7 @@ test("a stale launchd log with a moved run count is fresh (the job logs elsewher
   assert.equal(JSON.parse(readFileSync(p, "utf8"))["t.daily"].runs, 7, "the baseline is written");
 });
 
-test("a non-zero exit warns and names the exit reason", { skip }, () => {
+test("a non-zero exit warns and names the exit reason", { tags: ["unit"], skip }, () => {
   const lc = "state = not running\nruns = 3\nlast exit code = 9\nlast exit reason = OS_REASON_CODESIGNING\n";
   const { warns } = run(fixture([{ label: "t.daily", schedule: DAILY, logAgeH: 1 }], { launchctl: { "t.daily": lc } }));
   assert.equal(warns.length, 1);
@@ -121,7 +121,7 @@ test("a non-zero exit warns and names the exit reason", { skip }, () => {
   assert.match(warns[0].detail, /OS_REASON_CODESIGNING/);
 });
 
-test("a plist that runs nothing under the roots is excluded", { skip }, () => {
+test("a plist that runs nothing under the roots is excluded", { tags: ["unit"], skip }, () => {
   const fx = fixture([
     { label: "t.other", schedule: DAILY, logAgeH: 900, runsUnderRoot: false },
     { label: "t.mine", schedule: DAILY, logAgeH: 1 },
@@ -133,7 +133,7 @@ test("a plist that runs nothing under the roots is excluded", { skip }, () => {
   assert.deepEqual(calls.map((c) => c[2].split("/").pop()), ["t.mine"], "launchctl is never asked about an excluded job");
 });
 
-test("no run count from launchd gives 'not derivable', never fresh", { skip }, () => {
+test("no run count from launchd gives 'not derivable', never fresh", { tags: ["unit"], skip }, () => {
   const fx = fixture([{ label: "t.daily", schedule: DAILY, logAgeH: 1 }], { launchctl: { "t.daily": "state = not running\nlast exit code = 0\n" } });
   const { reporter, warns, res } = run(fx, { ledgerPath: ledgerFile(null) });
   assert.deepEqual(warns, []);
@@ -141,7 +141,7 @@ test("no run count from launchd gives 'not derivable', never fresh", { skip }, (
   assert.match(JSON.stringify(reporter.entries), /not derivable \(launchd gave no run count\)/);
 });
 
-test("zero plists states the floor; a missing LaunchAgents dir is stated", { skip }, () => {
+test("zero plists states the floor; a missing LaunchAgents dir is stated", { tags: ["unit"], skip }, () => {
   const fx = fixture([]);
   const { warns } = run(fx);
   assert.equal(warns.length, 1);
@@ -151,7 +151,7 @@ test("zero plists states the floor; a missing LaunchAgents dir is stated", { ski
   assert.match(r.warns[0].detail, /does not exist/);
 });
 
-test("not macOS prints one skipped line", () => {
+test("not macOS prints one skipped line", { tags: ["unit"] }, () => {
   const reporter = new Reporter();
   checkScheduledJobs({ reporter, roots: ["/x"], platform: "linux" });
   const body = reporter.entries.filter((e) => e.kind !== "header");
@@ -159,7 +159,7 @@ test("not macOS prints one skipped line", () => {
   assert.match(body[0].detail, /skipped: not macOS/);
 });
 
-test("an interval job gets no age verdict (a quiet log is not a stopped job), but a bad exit still warns", { skip }, () => {
+test("an interval job gets no age verdict (a quiet log is not a stopped job), but a bad exit still warns", { tags: ["unit"], skip }, () => {
   // The first real run read the 15-min usage sampler as 547 h stale: it writes samples.jsonl, not its launchd log.
   const quiet = run(fixture([{ label: "t.int", schedule: every(1800), logAgeH: 500 }]), { ledgerPath: ledgerFile(null) });
   assert.deepEqual(quiet.warns, [], "a quiet interval job must not warn on log age");
@@ -167,7 +167,7 @@ test("an interval job gets no age verdict (a quiet log is not a stopped job), bu
   assert.equal(bad.warns.length, 1, "a bad exit still warns on an interval job");
 });
 
-test("an unparseable launchctl reply is stated, and a failed print on a scheduled job warns", { skip }, () => {
+test("an unparseable launchctl reply is stated, and a failed print on a scheduled job warns", { tags: ["unit"], skip }, () => {
   const junk = run(fixture([{ label: "t.daily", schedule: DAILY, logAgeH: 1 }], { launchctl: { "t.daily": "<<not the format you expect>>" } }));
   assert.deepEqual(junk.warns, []);
   assert.match(JSON.stringify(junk.reporter.entries), /launchctl reply not parseable/);
@@ -176,7 +176,7 @@ test("an unparseable launchctl reply is stated, and a failed print on a schedule
   assert.match(gone.warns[0].detail, /not loaded/);
 });
 
-test("parseLaunchctlPrint reads the fields it uses and nulls the rest", () => {
+test("parseLaunchctlPrint reads the fields it uses and nulls the rest", { tags: ["unit"] }, () => {
   assert.deepEqual(parseLaunchctlPrint("\tstate = running\n\truns = 4\n\tlast exit code = (never exited)\n"), {
     state: "running",
     pid: null, // propagate#295: read when present ("pid = N"), null otherwise
@@ -190,7 +190,7 @@ test("parseLaunchctlPrint reads the fields it uses and nulls the rest", () => {
 
 // ── propagate#295: a live pid is not a failure, and each warned job carries a check_id ──────────────────────────
 
-test("a running job (live pid) with a past non-zero exit is not a problem; a stopped one with the same exit warns", { skip }, () => {
+test("a running job (live pid) with a past non-zero exit is not a problem; a stopped one with the same exit warns", { tags: ["unit"], skip }, () => {
   const running = run(fixture([{ label: "t.svc", logAgeH: 1 }], { launchctl: { "t.svc": "gui/501/t.svc = {\n\tstate = running\n\tpid = 4242\n\truns = 3\n\tlast exit code = 1\n}\n" } }));
   assert.deepEqual(running.warns, [], JSON.stringify(running.reporter.entries));
   assert.match(JSON.stringify(running.reporter.entries), /running \(pid 4242\), past exit 1 not a failure/);

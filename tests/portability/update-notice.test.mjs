@@ -45,17 +45,17 @@ function run(mode, { remoteVersion, extraEnv = {} } = {}) {
   }
 }
 
-test("a newer remote version reaches the human running `status`", () => {
+test("a newer remote version reaches the human running `status`", { tags: ["integration"] }, () => {
   const out = run("status", { remoteVersion: "9.9.9" });
   assert.match(out, /9\.9\.9/, `status must surface the available upgrade. Got:\n${out.slice(0, 400)}`);
   assert.match(out, /updateCheck: off/, "and must say how to silence it — a notice you cannot stop is one you route around");
 });
 
-test("`doctor` surfaces it too", () => {
+test("`doctor` surfaces it too", { tags: ["integration"] }, () => {
   assert.match(run("doctor", { remoteVersion: "9.9.9" }), /9\.9\.9/);
 });
 
-test("NEGATIVE CONTROL: an up-to-date remote produces no notice", () => {
+test("NEGATIVE CONTROL: an up-to-date remote produces no notice", { tags: ["integration"] }, () => {
   // Without this, the tests above are satisfied by a banner that always prints — which
   // would be noise on every single invocation and the fastest route to being disabled.
   const current = readFileSync(path.join(REPO, "VERSION"), "utf8").trim();
@@ -63,7 +63,7 @@ test("NEGATIVE CONTROL: an up-to-date remote produces no notice", () => {
   assert.doesNotMatch(out, /available:/, `no notice when current. Got:\n${out.slice(0, 400)}`);
 });
 
-test("a broken check degrades to silence and never takes the CLI down", () => {
+test("a broken check degrades to silence and never takes the CLI down", { tags: ["integration"] }, () => {
   // The hot path. `status` must still work when the update check cannot: unreachable
   // remote, and the check disabled outright. Both are normal states, not errors.
   const unreachable = run("status", { extraEnv: { PROPAGATE_REMOTE_VERSION_URL: "https://127.0.0.1:1/VERSION" } });
@@ -74,7 +74,7 @@ test("a broken check degrades to silence and never takes the CLI down", () => {
   assert.doesNotMatch(off, /available:/, "disabled must be silent even when an upgrade exists");
 });
 
-test("the check script is present and executable — the wiring has something to call", () => {
+test("the check script is present and executable — the wiring has something to call", { tags: ["integration"] }, () => {
   // The failure this whole file exists for: the notice code can be perfect while the
   // script it shells out to is missing, renamed, or not +x, and the only symptom is
   // silence — which is also what "up to date" looks like.

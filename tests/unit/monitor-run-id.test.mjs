@@ -37,7 +37,7 @@ async function withDir(fn) {
   }
 }
 
-test("a notification joins EXACTLY to the run that produced it", async () => {
+test("a notification joins EXACTLY to the run that produced it", { tags: ["unit"] }, async () => {
   await withDir(async (d) => {
     const id = mintRunId();
     const logF = path.join(d, "monitor.log");
@@ -53,7 +53,7 @@ test("a notification joins EXACTLY to the run that produced it", async () => {
   });
 });
 
-test("`run=` goes LAST, so doctor's 80-character display still shows every stat", async () => {
+test("`run=` goes LAST, so doctor's 80-character display still shows every stat", { tags: ["unit"] }, async () => {
   // lib/report/doctor/environment.mjs:218 renders `last.slice(0, 80)`. A 36-character
   // id placed after the timestamp would push rows/actionable/notified/ms out of the
   // window — the field would be added and the line would become less useful. This is
@@ -72,7 +72,7 @@ test("`run=` goes LAST, so doctor's 80-character display still shows every stat"
   });
 });
 
-test("doctor's `/notified=[1-9]/` test on the line is unaffected", async () => {
+test("doctor's `/notified=[1-9]/` test on the line is unaffected", { tags: ["unit"] }, async () => {
   // Three states that must stay distinguishable in environment.mjs: ran-and-notified,
   // ran-and-found-nothing, could-not-look.
   await withDir(async (d) => {
@@ -87,7 +87,7 @@ test("doctor's `/notified=[1-9]/` test on the line is unaffected", async () => {
   });
 });
 
-test("a row WITHOUT a run id stays valid, and readNotified is unaffected either way", async () => {
+test("a row WITHOUT a run id stays valid, and readNotified is unaffected either way", { tags: ["unit"] }, async () => {
   // `notified.jsonl` is append-only and already holds ~2,240 rows written before this
   // field existed. Absent is a fact about the row, never a reason to drop it —
   // `readNotified` reads only `r.key`, and the fail-open direction is "tell them
@@ -104,7 +104,7 @@ test("a row WITHOUT a run id stays valid, and readNotified is unaffected either 
   });
 });
 
-test("the monitor mints ONE id per run and reuses mintRunId rather than a fourth generator", () => {
+test("the monitor mints ONE id per run and reuses mintRunId rather than a fourth generator", { tags: ["unit"] }, () => {
   // N96 is the entry about three components computing the same thing independently and
   // agreeing by coincidence. A fourth `crypto.randomUUID()` call here would be that
   // shape; `lib/core/runs.mjs` already documents why a run id is random rather than

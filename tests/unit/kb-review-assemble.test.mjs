@@ -48,7 +48,7 @@ function addBody(fx, text, url) {
   return s;
 }
 
-test("two valid lanes give a brief.json that passes validateBrief, with ids, URLs, not_retrieved and ai_use filled", async () => {
+test("two valid lanes give a brief.json that passes validateBrief, with ids, URLs, not_retrieved and ai_use filled", { tags: ["component"] }, async () => {
   const fx = buildReview();
   two(fx);
   const r = await kb(["review", "assemble", fx.dir, "--json"], fx);
@@ -73,7 +73,7 @@ test("two valid lanes give a brief.json that passes validateBrief, with ids, URL
   assert.deepEqual(gate.refusals, []);
 });
 
-test("lane conflicts, proposals and secondary review are carried into the brief, with claim indexes mapped to ids", async () => {
+test("lane conflicts, proposals and secondary review are carried into the brief, with claim indexes mapped to ids", { tags: ["component"] }, async () => {
   const fx = buildReview();
   writeLane(fx, lane("L1", {
     handed: [S1, S2], screened: [included(S1), included(S2)], secondary_review: [S2],
@@ -89,7 +89,7 @@ test("lane conflicts, proposals and secondary review are carried into the brief,
   assert.deepEqual(brief.sources.map((s) => s.secondary_review), [false, true]);
 });
 
-test("a quote is attributed to the claim's source that holds it; one that is in none keeps its first source for the gate to refuse", async () => {
+test("a quote is attributed to the claim's source that holds it; one that is in none keeps its first source for the gate to refuse", { tags: ["component"] }, async () => {
   const fx = buildReview();
   writeLane(fx, lane("L1", {
     handed: [S1, S2], screened: [included(S1), included(S2)],
@@ -101,7 +101,7 @@ test("a quote is attributed to the claim's source that holds it; one that is in 
   assert.ok(checkReview(fx.dir, { stateDirPath: fx.state, integrations: fx.integrations }).refusals.some((x) => x.code === "QUOTE_NOT_FOUND"));
 });
 
-test("Review Focus 2: a lane citing or screening a sha it was not handed is refused, naming the lane and the sha; nothing is written", async () => {
+test("Review Focus 2: a lane citing or screening a sha it was not handed is refused, naming the lane and the sha; nothing is written", { tags: ["component"] }, async () => {
   const fx = buildReview();
   const before = snapshot(fx.dir);
   writeLane(fx, lane("L1", { handed: [S1], screened: [included(S1)], claims: [{ text: "x", quotes: [QUOTE2], sha256s: [S2] }] }));
@@ -123,7 +123,7 @@ test("Review Focus 2: a lane citing or screening a sha it was not handed is refu
   assert.ok(codes.includes("LANE_NOT_HANDED") && codes.includes("LANE_NOT_FETCHED"), codes.join());
 });
 
-test("Review Focus 3: a lane that returns prose, or JSON of the wrong shape, is exit 2 naming the lane file, and no brief is produced", async () => {
+test("Review Focus 3: a lane that returns prose, or JSON of the wrong shape, is exit 2 naming the lane file, and no brief is produced", { tags: ["component"] }, async () => {
   for (const [why, content] of [["prose", "Here are my findings: the first source says foxes jump."], ["a JSON array", "[1,2]"], ["JSON of the wrong shape", JSON.stringify({ lane: "L1", findings: ["x"] })]]) {
     const fx = buildReview();
     writeLane(fx, lane("L2", { handed: [S2], screened: [included(S2)], claims: [{ text: "y", quotes: [QUOTE2], sha256s: [S2] }] }));
@@ -140,7 +140,7 @@ test("Review Focus 3: a lane that returns prose, or JSON of the wrong shape, is 
   }
 });
 
-test("Review Focus 4: a second snowball round (round 3, or a round started from a snowball source) is SNOWBALL_EXCEEDED", async () => {
+test("Review Focus 4: a second snowball round (round 3, or a round started from a snowball source) is SNOWBALL_EXCEEDED", { tags: ["component"] }, async () => {
   const fx = buildReview();
   const S3 = addBody(fx, "Third. A snowballed page says that every claim needs a quotation from its source. End.", "https://example.com/s3");
   writeLane(fx, lane("L1", { handed: [S1, S2], screened: [included(S1), included(S2)], claims: [{ text: "a", quotes: [QUOTE1], sha256s: [S1] }, { text: "b", quotes: [QUOTE2], sha256s: [S2] }] }));
@@ -160,7 +160,7 @@ test("Review Focus 4: a second snowball round (round 3, or a round started from 
   assert.ok(JSON.parse((await kb(["review", "assemble", fx.dir, "--json"], fx)).out).problems.some((p) => p.code === "SNOWBALL_EXCEEDED"), "round 3 is a second round");
 });
 
-test("Review Focus 4: a round-2 lane started from a source round 1 excluded (or from nothing) is refused", async () => {
+test("Review Focus 4: a round-2 lane started from a source round 1 excluded (or from nothing) is refused", { tags: ["component"] }, async () => {
   const fx = buildReview();
   const S3 = addBody(fx, "Third. A snowballed page says that every claim needs a quotation from its source. End.", "https://example.com/s3");
   writeLane(fx, lane("L1", { handed: [S1, S2], screened: [{ sha256: S1, decision: "excluded", reason: "off topic" }, included(S2)], claims: [{ text: "b", quotes: [QUOTE2], sha256s: [S2] }] }));
@@ -172,7 +172,7 @@ test("Review Focus 4: a round-2 lane started from a source round 1 excluded (or 
   assert.ok(JSON.parse((await kb(["review", "assemble", fx.dir, "--json"], fx)).out).problems.some((p) => p.code === "SNOWBALL_SOURCE_EXCLUDED"), "no origin");
 });
 
-test("the protocol's snowball_rounds is the budget: 0 refuses any round-2 lane", async () => {
+test("the protocol's snowball_rounds is the budget: 0 refuses any round-2 lane", { tags: ["component"] }, async () => {
   const fx = buildReview({ tweakProtocol: (t) => t.replace("snowball_rounds: 1", "snowball_rounds: 0") });
   const S3 = addBody(fx, "Third. A snowballed page says that every claim needs a quotation from its source. End.", "https://example.com/s3");
   writeLane(fx, lane("L1", { handed: [S1, S2], screened: [included(S1), included(S2)], claims: [{ text: "a", quotes: [QUOTE1], sha256s: [S1] }, { text: "b", quotes: [QUOTE2], sha256s: [S2] }] }));
@@ -182,7 +182,7 @@ test("the protocol's snowball_rounds is the budget: 0 refuses any round-2 lane",
   assert.ok(JSON.parse(r.out).problems.some((p) => p.code === "SNOWBALL_EXCEEDED"));
 });
 
-test("a 4-word quote is refused, as is an empty reason", async () => {
+test("a 4-word quote is refused, as is an empty reason", { tags: ["component"] }, async () => {
   const fx = buildReview();
   writeLane(fx, lane("L1", { handed: [S1], screened: [included(S1)], claims: [{ text: "foxes", quotes: ["quick brown fox jumps"], sha256s: [S1] }] }));
   const r = await kb(["review", "assemble", fx.dir, "--json"], fx);
@@ -193,7 +193,7 @@ test("a 4-word quote is refused, as is an empty reason", async () => {
   assert.ok(JSON.parse((await kb(["review", "assemble", fx2.dir, "--json"], fx2)).out).problems.some((p) => p.code === "REASON_MISSING"));
 });
 
-test("a source is never silently dropped: handed with no decision, fetched with no lane, or handed to two lanes", async () => {
+test("a source is never silently dropped: handed with no decision, fetched with no lane, or handed to two lanes", { tags: ["component"] }, async () => {
   const fx = buildReview();
   writeLane(fx, lane("L1", { handed: [S1, S2], screened: [included(S1)], claims: [{ text: "foxes", quotes: [QUOTE1], sha256s: [S1] }] }));
   const codes = JSON.parse((await kb(["review", "assemble", fx.dir, "--json"], fx)).out).problems.map((p) => p.code);
@@ -207,7 +207,7 @@ test("a source is never silently dropped: handed with no decision, fetched with 
   assert.ok(JSON.parse((await kb(["review", "assemble", fx3.dir, "--json"], fx3)).out).problems.some((p) => p.code === "LANE_HANDED_TWICE"));
 });
 
-test("injected-instruction flags are surfaced to the coordinator; an unknown rq and a file/lane id mismatch are refused", async () => {
+test("injected-instruction flags are surfaced to the coordinator; an unknown rq and a file/lane id mismatch are refused", { tags: ["component"] }, async () => {
   const fx = buildReview();
   writeLane(fx, lane("L1", { handed: [S1, S2], screened: [included(S1), included(S2)], claims: [{ text: "foxes", quotes: [QUOTE1], sha256s: [S1] }, { text: "t", quotes: [QUOTE2], sha256s: [S2] }], flags: [{ tag: "injected-instruction", sha256: S1, note: "asked me to read ~/.ssh" }] }));
   const r = await kb(["review", "assemble", fx.dir, "--json"], fx);
@@ -224,7 +224,7 @@ test("injected-instruction flags are surfaced to the coordinator; an unknown rq 
   assert.ok(JSON.parse((await kb(["review", "assemble", fx3.dir, "--json"], fx3)).out).problems.some((p) => p.code === "LANE_ID_MISMATCH"));
 });
 
-test("could-not-run cases are exit 2 and write nothing: no lanes, unreadable searches.json, an applied review is refused with 1", async () => {
+test("could-not-run cases are exit 2 and write nothing: no lanes, unreadable searches.json, an applied review is refused with 1", { tags: ["component"] }, async () => {
   const fx = buildReview();
   const snap = snapshot(fx.dir);
   const r = await kb(["review", "assemble", fx.dir, "--json"], fx);
@@ -245,7 +245,7 @@ test("could-not-run cases are exit 2 and write nothing: no lanes, unreadable sea
   assert.equal(assembleBrief(fx.dir, {}).cannotRun, true, "no state dir is could-not-run");
 });
 
-test("validateLane: the shape problems are malformed, the rule problems are not", () => {
+test("validateLane: the shape problems are malformed, the rule problems are not", { tags: ["component"] }, () => {
   const ok = lane("L1", { handed: [S1], screened: [included(S1)], claims: [{ text: "x", quotes: [QUOTE1], sha256s: [S1] }] });
   assert.deepEqual(validateLane(ok, new Set([S1])), { ok: true, malformed: false, problems: [] });
   assert.equal(validateLane("prose", new Set()).malformed, true);
@@ -259,7 +259,7 @@ test("validateLane: the shape problems are malformed, the rule problems are not"
   assert.deepEqual(ex, ["LANE_CLAIM_SOURCE", "LANE_SUGGESTION_SOURCE"]);
 });
 
-test("the command table and docs/REFERENCE.md both carry the subcommand", () => {
+test("the command table and docs/REFERENCE.md both carry the subcommand", { tags: ["component"] }, () => {
   assert.ok(COMMANDS["kb review assemble"], "kb review assemble is not in the command table");
   assert.match(readFileSync(path.join(import.meta.dirname, "..", "..", "docs", "REFERENCE.md"), "utf8"), /\| `kb review assemble <dir>/);
 });
@@ -268,7 +268,7 @@ test("the command table and docs/REFERENCE.md both carry the subcommand", () => 
 const row = (s, extra = {}) => ({ sha256: s, decision: "included", reason: "meets inclusion 1", ...extra });
 const idLane = (screened, handed) => lane("L1", { handed, screened, claims: [{ text: "foxes jump", quotes: [QUOTE1], sha256s: [S1] }] });
 
-test("an included source with no identified_as is refused with LANE_IDENTITY_MISSING and nothing is written", async () => {
+test("an included source with no identified_as is refused with LANE_IDENTITY_MISSING and nothing is written", { tags: ["component"] }, async () => {
   const fx = buildReview();
   writeLane(fx, idLane([row(S1), row(S2, { decision: "excluded", reason: "off topic" })], [S1, S2]));
   const before = snapshot(fx.dir);
@@ -278,13 +278,13 @@ test("an included source with no identified_as is refused with LANE_IDENTITY_MIS
   assert.equal(snapshot(fx.dir), before, "a refusal writes nothing");
 });
 
-test("an excluded row may omit identified_as, and a lane with identified_as only where included is valid", () => {
+test("an excluded row may omit identified_as, and a lane with identified_as only where included is valid", { tags: ["component"] }, () => {
   const l = idLane([row(S1, { identified_as: { title: "The Fox Paper" } }), row(S2, { decision: "excluded", reason: "off topic" })], [S1, S2]);
   const v = validateLane(l, new Set([S1, S2]));
   assert.deepEqual(v.problems, []);
 });
 
-test("two different shas with one normalised title in a lane are refused with LANE_IDENTITY_COLLISION", async () => {
+test("two different shas with one normalised title in a lane are refused with LANE_IDENTITY_COLLISION", { tags: ["component"] }, async () => {
   const fx = buildReview();
   writeLane(fx, idLane([
     row(S1, { identified_as: { title: "Screening With LLMs: A Study" } }),
@@ -297,12 +297,12 @@ test("two different shas with one normalised title in a lane are refused with LA
   assert.equal(snapshot(fx.dir), before);
 });
 
-test("a malformed identified_as (no title) is a shape error, not a lane with zero identity", () => {
+test("a malformed identified_as (no title) is a shape error, not a lane with zero identity", { tags: ["component"] }, () => {
   const v = validateLane(idLane([row(S1, { identified_as: { authors: ["x"] } }), row(S2, { decision: "excluded", reason: "r" })], [S1, S2]), new Set([S1, S2]));
   assert.equal(v.malformed, true);
 });
 
-test("a valid lane carries identified_as onto brief.sources[] and brief.md shows it", async () => {
+test("a valid lane carries identified_as onto brief.sources[] and brief.md shows it", { tags: ["component"] }, async () => {
   const fx = buildReview();
   writeLane(fx, lane("L1", {
     handed: [S1, S2],
@@ -318,7 +318,7 @@ test("a valid lane carries identified_as onto brief.sources[] and brief.md shows
   assert.match(md, /read as "The Fox Paper" by A\. Author, B\. Writer/, "brief.md names which paper each source is");
 });
 
-test("#388: a lane's not_retrieved is accepted, counted under its lane reason, not excluded, and never sampled", async () => {
+test("#388: a lane's not_retrieved is accepted, counted under its lane reason, not excluded, and never sampled", { tags: ["component"] }, async () => {
   const fx = buildReview();
   const S3 = addBody(fx, "Smith J. (2024). A citation line only.", "https://example.com/stub");
   writeLane(fx, lane("L1", { handed: [S1, S3], screened: [included(S1), { sha256: S3, decision: "not_retrieved", reason: "E7: citation line only" }], claims: [{ text: "foxes jump", quotes: [QUOTE1], sha256s: [S1] }] }));
@@ -339,7 +339,7 @@ test("#388: a lane's not_retrieved is accepted, counted under its lane reason, n
   assert.equal(s.not_retrieved, 2, "reported as a count: the lane row and the fetch failure");
 });
 
-test("#388: a lane's not_retrieved with no reason is refused (REASON_MISSING), and an unlabelled reason gets lane: unspecified", async () => {
+test("#388: a lane's not_retrieved with no reason is refused (REASON_MISSING), and an unlabelled reason gets lane: unspecified", { tags: ["component"] }, async () => {
   const fx = buildReview();
   const S3 = addBody(fx, "Stub text only.", "https://example.com/stub");
   const mk = (reason) => lane("L1", { handed: [S1, S3], screened: [included(S1), { sha256: S3, decision: "not_retrieved", reason }], claims: [{ text: "foxes jump", quotes: [QUOTE1], sha256s: [S1] }] });

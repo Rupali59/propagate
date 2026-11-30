@@ -60,7 +60,7 @@ function hostileInputs() {
   return { dir: adir, junk, junkText };
 }
 
-test("unread() and isUnread(): every existing shape is recognised, and the lookalikes are not", () => {
+test("unread() and isUnread(): every existing shape is recognised, and the lookalikes are not", { tags: ["integration"] }, () => {
   assert.deepEqual(unread("why"), { unread: true, reason: "why" });
   for (const yes of [
     unread("x"),
@@ -79,12 +79,12 @@ test("unread() and isUnread(): every existing shape is recognised, and the looka
   ]) assert.equal(isUnread(no), false, JSON.stringify(no));
 });
 
-test("floor: the scan found enough tagged readers, or it has gone blind", async () => {
+test("floor: the scan found enough tagged readers, or it has gone blind", { tags: ["integration"] }, async () => {
   const readers = await loadReaders();
   assert.ok(readers.length >= FLOOR, `only ${readers.length} readers found (floor ${FLOOR}) across ${readerFiles.length} READER modules: the scan has gone blind, it has not found nothing`);
 });
 
-test("every tagged reader answers an input it must not recognise with unread or an explicit throw, never a bare 0", async () => {
+test("every tagged reader answers an input it must not recognise with unread or an explicit throw, never a bare 0", { tags: ["integration"] }, async () => {
   const readers = await loadReaders();
   const h = hostileInputs();
   const failures = [];
@@ -274,7 +274,7 @@ function candidates() {
   return out;
 }
 
-test("derivation: every exported parse*/read*/check* function under lib/ is tagged READER or exempt with a reason", async () => {
+test("derivation: every exported parse*/read*/check* function under lib/ is tagged READER or exempt with a reason", { tags: ["integration"] }, async () => {
   const cands = candidates();
   assert.ok(cands.length >= 50, `only ${cands.length} candidates found: the scan has gone blind, it has not found nothing`);
   const tagged = new Set((await loadReaders()).map((r) => r.key));
@@ -315,14 +315,14 @@ function hostileWorkspace() {
   return { root, state };
 }
 
-test("command: settle <file> --check <unreadable proposals> is never exit 0", () => {
+test("command: settle <file> --check <unreadable proposals> is never exit 0", { tags: ["integration"] }, () => {
   const w = hostileWorkspace();
   const r = cli(["settle", "a.md", "--check", "proposals.json"], w, w.root);
   assert.notEqual(r.code, 0, r.out);
   assert.match(r.out, /settle/);
 });
 
-test("command: check --changed on a tree it cannot resolve is never exit 0", () => {
+test("command: check --changed on a tree it cannot resolve is never exit 0", { tags: ["integration"] }, () => {
   const w = hostileWorkspace();
   spawnSync("git", ["init", "-q", "."], { cwd: w.root });
   const r = cli(["check", "--changed"], w, w.root);
@@ -330,7 +330,7 @@ test("command: check --changed on a tree it cannot resolve is never exit 0", () 
   assert.match(r.out, /error|workspace|unread/i);
 });
 
-test("command: goals check on a GOALS.md it cannot read never passes, and names the unread file", async () => {
+test("command: goals check on a GOALS.md it cannot read never passes, and names the unread file", { tags: ["integration"] }, async () => {
   const h = hostileInputs();
   const lines = [];
   const OPT = [{ id: "a", name: "Backlog" }, { id: "b", name: "Ready" }, { id: "c", name: "In progress" }, { id: "d", name: "Done" }];
@@ -350,5 +350,5 @@ test("command: goals check on a GOALS.md it cannot read never passes, and names 
 
 // ── found by the first run, not small enough to fix here (listed in the #408 report) ─────────────────────────────
 
-test.todo("edges/ledger.mjs::readLedger returns [] for a file of non-JSONL junk, with no malformed count on the readLedger path (readLedgerWithStats may carry one): tag it once it reports unread");
-test.todo("core/costs.mjs::summarizeTranscript returns {empty:true, malformed:N} for a transcript that is all junk; isUnread does not recognise `empty`, so decide whether all-malformed is unread");
+test.todo("edges/ledger.mjs::readLedger returns [] for a file of non-JSONL junk, with no malformed count on the readLedger path (readLedgerWithStats may carry one): tag it once it reports unread", { tags: ["integration"] });
+test.todo("core/costs.mjs::summarizeTranscript returns {empty:true, malformed:N} for a transcript that is all junk; isUnread does not recognise `empty`, so decide whether all-malformed is unread", { tags: ["integration"] });

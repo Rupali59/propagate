@@ -62,7 +62,7 @@ function runDrain(args, root) {
   });
 }
 
-test("list mode: groups rows by correlation_id, lists ungrouped rows individually", async () => {
+test("list mode: groups rows by correlation_id, lists ungrouped rows individually", { tags: ["integration"] }, async () => {
   const { root } = await makeWorkspace([
     driftRow("001", { correlation_id: "repo:a.md" }),
     driftRow("002", { correlation_id: "repo:a.md" }),
@@ -85,7 +85,7 @@ test("list mode: groups rows by correlation_id, lists ungrouped rows individuall
   }
 });
 
-test("list mode (non-json) renders without crashing and mentions open row ids", async () => {
+test("list mode (non-json) renders without crashing and mentions open row ids", { tags: ["integration"] }, async () => {
   const { root } = await makeWorkspace([driftRow("001")]);
   try {
     const result = runDrain([], root);
@@ -96,7 +96,7 @@ test("list mode (non-json) renders without crashing and mentions open row ids", 
   }
 });
 
-test("--close with a single id closes it; re-reading shows not-open, closed_by drain", async () => {
+test("--close with a single id closes it; re-reading shows not-open, closed_by drain", { tags: ["integration"] }, async () => {
   const { root, jsonlPath } = await makeWorkspace([driftRow("010")]);
   try {
     const result = runDrain(["--close", "010", "--status", "done", "--json"], root);
@@ -116,7 +116,7 @@ test("--close with a single id closes it; re-reading shows not-open, closed_by d
   }
 });
 
-test("batch --close a,b,c closes all three with a shared reason", async () => {
+test("batch --close a,b,c closes all three with a shared reason", { tags: ["integration"] }, async () => {
   const { root, jsonlPath } = await makeWorkspace([
     driftRow("020"),
     driftRow("021"),
@@ -144,7 +144,7 @@ test("batch --close a,b,c closes all three with a shared reason", async () => {
   }
 });
 
-test("--group closes every row sharing a correlation_id, leaves other groups open", async () => {
+test("--group closes every row sharing a correlation_id, leaves other groups open", { tags: ["integration"] }, async () => {
   const { root, jsonlPath } = await makeWorkspace([
     driftRow("030", { correlation_id: "repo:x.md" }),
     driftRow("031", { correlation_id: "repo:x.md" }),
@@ -166,7 +166,7 @@ test("--group closes every row sharing a correlation_id, leaves other groups ope
   }
 });
 
-test("--status wontfix without --reason exits non-zero with a clear message, not a stack trace", async () => {
+test("--status wontfix without --reason exits non-zero with a clear message, not a stack trace", { tags: ["integration"] }, async () => {
   const { root, jsonlPath } = await makeWorkspace([driftRow("040")]);
   try {
     const result = runDrain(["--close", "040", "--status", "wontfix"], root);
@@ -181,7 +181,7 @@ test("--status wontfix without --reason exits non-zero with a clear message, not
   }
 });
 
-test("--close <nonexistent-id> exits non-zero and says so, not a silent no-op", async () => {
+test("--close <nonexistent-id> exits non-zero and says so, not a silent no-op", { tags: ["integration"] }, async () => {
   const { root } = await makeWorkspace([driftRow("050")]);
   try {
     const result = runDrain(["--close", "999", "--status", "done"], root);
@@ -193,7 +193,7 @@ test("--close <nonexistent-id> exits non-zero and says so, not a silent no-op", 
   }
 });
 
-test("--json on close mode parses and reports what was closed", async () => {
+test("--json on close mode parses and reports what was closed", { tags: ["integration"] }, async () => {
   const { root } = await makeWorkspace([driftRow("060")]);
   try {
     const result = runDrain(
@@ -213,7 +213,7 @@ test("--json on close mode parses and reports what was closed", async () => {
   }
 });
 
-test("--closed-by override is accepted when valid, rejected when not", async () => {
+test("--closed-by override is accepted when valid, rejected when not", { tags: ["integration"] }, async () => {
   const { root: root1, jsonlPath: jsonl1 } = await makeWorkspace([driftRow("070")]);
   const { root: root2 } = await makeWorkspace([driftRow("080")]);
   try {

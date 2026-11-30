@@ -53,7 +53,7 @@ function run(f) {
   return checkRulesAdjudicated({ rulesDir: f.rulesDir, roots: [f.hub], exclude: [], registryFile: f.registryFile });
 }
 
-test("a restatement with a matching registry entry is ACCEPTED: exit 0, reason and since carried", () => {
+test("a restatement with a matching registry entry is ACCEPTED: exit 0, reason and since carried", { tags: ["integration"] }, () => {
   const f = fixture({ registry: REGISTRY_ACCEPTING, claudeMd: RESTATER });
   try {
     const r = run(f);
@@ -70,7 +70,7 @@ test("a restatement with a matching registry entry is ACCEPTED: exit 0, reason a
   }
 });
 
-test("the same restatement with NO entry is failing: exit 1, nothing accepted", () => {
+test("the same restatement with NO entry is failing: exit 1, nothing accepted", { tags: ["integration"] }, () => {
   const f = fixture({ registry: REGISTRY_EMPTY, claudeMd: RESTATER });
   try {
     const r = run(f);
@@ -83,7 +83,7 @@ test("the same restatement with NO entry is failing: exit 1, nothing accepted", 
   }
 });
 
-test("an entry whose finding is gone is STALE: exit 1, and the key is named", () => {
+test("an entry whose finding is gone is STALE: exit 1, and the key is named", { tags: ["integration"] }, () => {
   const f = fixture({ registry: REGISTRY_ACCEPTING, claudeMd: CLEAN });
   try {
     const r = run(f);
@@ -95,7 +95,7 @@ test("an entry whose finding is gone is STALE: exit 1, and the key is named", ()
   }
 });
 
-test("a v3-layout-empty entry is NOT judged stale here (doctor owns it)", () => {
+test("a v3-layout-empty entry is NOT judged stale here (doctor owns it)", { tags: ["integration"] }, () => {
   const f = fixture({
     registry: 'exceptions:\n  "v3-layout-empty:Husk":\n    reason: "doc-only husk"\n    since: 2026-10-15\n',
     claudeMd: CLEAN,
@@ -109,7 +109,7 @@ test("a v3-layout-empty entry is NOT judged stale here (doctor owns it)", () => 
   }
 });
 
-test("a MISSING registry is exit 2 'registry-missing', never 0 and never 1", () => {
+test("a MISSING registry is exit 2 'registry-missing', never 0 and never 1", { tags: ["integration"] }, () => {
   const f = fixture({ registry: null, claudeMd: RESTATER });
   try {
     const r = run(f);
@@ -122,7 +122,7 @@ test("a MISSING registry is exit 2 'registry-missing', never 0 and never 1", () 
   }
 });
 
-test("an UNPARSEABLE registry is exit 2 'registry-broken'", () => {
+test("an UNPARSEABLE registry is exit 2 'registry-broken'", { tags: ["integration"] }, () => {
   const f = fixture({ registry: REGISTRY_BROKEN, claudeMd: RESTATER });
   try {
     const r = run(f);
@@ -133,7 +133,7 @@ test("an UNPARSEABLE registry is exit 2 'registry-broken'", () => {
   }
 });
 
-test("excusedCount reports the referenced-and-restated bucket (#81), so green states its coverage", () => {
+test("excusedCount reports the referenced-and-restated bucket (#81), so green states its coverage", { tags: ["integration"] }, () => {
   const f = fixture({
     registry: REGISTRY_EMPTY,
     claudeMd: "# Fork\n\nSee rule:fixture-rule. Also: the sky is plaid on tuesdays.\n",
@@ -177,7 +177,7 @@ function hookCtx(f) {
   }
 }
 
-test("banner: an accepted-only tree prints NO restatement warning, plus the dim accepted line", () => {
+test("banner: an accepted-only tree prints NO restatement warning, plus the dim accepted line", { tags: ["integration"] }, () => {
   const f = fixture({ registry: REGISTRY_ACCEPTING, claudeMd: RESTATER });
   try {
     const ctx = hookCtx(f);
@@ -188,7 +188,7 @@ test("banner: an accepted-only tree prints NO restatement warning, plus the dim 
   }
 });
 
-test("banner: an UNLISTED restatement still warns", () => {
+test("banner: an UNLISTED restatement still warns", { tags: ["integration"] }, () => {
   const f = fixture({ registry: REGISTRY_EMPTY, claudeMd: RESTATER });
   try {
     const ctx = hookCtx(f);
@@ -199,7 +199,7 @@ test("banner: an UNLISTED restatement still warns", () => {
   }
 });
 
-test("banner: a stale entry is a warning", () => {
+test("banner: a stale entry is a warning", { tags: ["integration"] }, () => {
   const f = fixture({ registry: REGISTRY_ACCEPTING, claudeMd: CLEAN });
   try {
     const ctx = hookCtx(f);
@@ -210,7 +210,7 @@ test("banner: a stale entry is a warning", () => {
   }
 });
 
-test("banner: a missing registry keeps the finding a warning (nothing could be accepted) and does not fail the hook", () => {
+test("banner: a missing registry keeps the finding a warning (nothing could be accepted) and does not fail the hook", { tags: ["integration"] }, () => {
   const f = fixture({ registry: null, claudeMd: RESTATER });
   try {
     const ctx = hookCtx(f);
@@ -220,7 +220,7 @@ test("banner: a missing registry keeps the finding a warning (nothing could be a
   }
 });
 
-test("CLI: `rules check` exits 0 with the accepted reason and the coverage line; --json carries the split", () => {
+test("CLI: `rules check` exits 0 with the accepted reason and the coverage line; --json carries the split", { tags: ["integration"] }, () => {
   const f = fixture({ registry: REGISTRY_ACCEPTING, claudeMd: RESTATER });
   try {
     const env = {
@@ -245,7 +245,7 @@ test("CLI: `rules check` exits 0 with the accepted reason and the coverage line;
   }
 });
 
-test("CLI: `rules check` exits 2 and says 'did not run' when the registry is missing", () => {
+test("CLI: `rules check` exits 2 and says 'did not run' when the registry is missing", { tags: ["integration"] }, () => {
   const f = fixture({ registry: null, claudeMd: RESTATER });
   try {
     const t = spawnSync(process.execPath, [CLI, "rules", "check"], {
@@ -268,7 +268,7 @@ test("CLI: `rules check` exits 2 and says 'did not run' when the registry is mis
   }
 });
 
-test("doctor: an inert gotcha reports at WARN (!), and the exit status is unchanged by it", () => {
+test("doctor: an inert gotcha reports at WARN (!), and the exit status is unchanged by it", { tags: ["integration"] }, () => {
   // A workspace whose GOTCHAS.md uses `### 1.1` headings parses to zero entries -> "unreadable".
   const mk = (withGotchas) => {
     const root = mkdtempSync(path.join(tmpdir(), "doctor-inert-"));

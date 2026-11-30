@@ -125,7 +125,7 @@ const KNOWN_UNCOVERED = [
   "state.json.bak exists",
 ];
 
-test("the coverage scan sees the whole suite, not one subdirectory", () => {
+test("the coverage scan sees the whole suite, not one subdirectory", { tags: ["config"] }, () => {
   // A wrong base directory does not error — it silently shrinks the corpus and every
   // label then reads as uncovered. Assert the corpus size, not just that it is
   // non-empty: `readdirSync` on tests/cli/ returns ~20 files and looks perfectly fine.
@@ -136,7 +136,7 @@ test("the coverage scan sees the whole suite, not one subdirectory", () => {
   );
 });
 
-test("the parser still finds doctor's checks (guards against a silent zero)", () => {
+test("the parser still finds doctor's checks (guards against a silent zero)", { tags: ["config"] }, () => {
   const labels = checkLabels();
   assert.ok(
     labels.length >= 20,
@@ -145,7 +145,7 @@ test("the parser still finds doctor's checks (guards against a silent zero)", ()
   );
 });
 
-test("no NEW doctor check lacks a failing-case test", () => {
+test("no NEW doctor check lacks a failing-case test", { tags: ["config"] }, () => {
   const uncovered = checkLabels().filter((l) => !covered(l));
   const fresh = uncovered.filter((l) => !KNOWN_UNCOVERED.includes(l));
   assert.deepEqual(
@@ -157,7 +157,7 @@ test("no NEW doctor check lacks a failing-case test", () => {
   );
 });
 
-test("the debt list does not silently rot", () => {
+test("the debt list does not silently rot", { tags: ["config"] }, () => {
   // A label that leaves cli.mjs should leave the debt list too, or the list slowly
   // fills with entries for checks that no longer exist and stops meaning anything.
   const labels = checkLabels();
@@ -170,7 +170,7 @@ test("the debt list does not silently rot", () => {
   );
 });
 
-test("debt is shrinking or held, never growing", () => {
+test("debt is shrinking or held, never growing", { tags: ["config"] }, () => {
   const uncovered = checkLabels().filter((l) => !covered(l));
   assert.ok(
     uncovered.length <= KNOWN_UNCOVERED.length,

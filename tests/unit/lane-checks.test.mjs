@@ -24,47 +24,47 @@ function repo(laneChecks, files = {}) {
 const PASS_TEST = `import { test } from "node:test"; test("ok", () => {});`;
 const FAIL_TEST = `import { test } from "node:test"; import assert from "node:assert"; test("no", () => assert.equal(1, 2));`;
 
-test("parser: paths, run: lines, comments and blanks", () => {
+test("parser: paths, run: lines, comments and blanks", { tags: ["component"] }, () => {
   const e = parseLaneChecks("# header\n\n  tests/a.test.mjs  \nrun: node x.mjs --check\n   # indented comment\nrun:\n");
   assert.deepEqual(e.map((x) => x.kind), ["test", "run", "bad"]);
   assert.equal(e[0].path, "tests/a.test.mjs");
   assert.equal(e[1].cmd, "node x.mjs --check");
 });
 
-test("runner: all entries pass gives exit 0 and names each entry", () => {
+test("runner: all entries pass gives exit 0 and names each entry", { tags: ["component"] }, () => {
   const root = repo("tests/a.test.mjs\nrun: true\n", { "tests/a.test.mjs": PASS_TEST });
   const r = runLaneChecks(root);
   assert.equal(r.exit, 0);
   assert.deepEqual(r.entries.map((x) => x.status), ["pass", "pass"]);
 });
 
-test("runner: a missing test path is exit 2, not a pass", () => {
+test("runner: a missing test path is exit 2, not a pass", { tags: ["component"] }, () => {
   const root = repo("tests/nope.test.mjs\n");
   const r = runLaneChecks(root);
   assert.equal(r.exit, 2);
   assert.match(r.entries[0].detail, /does not exist/);
 });
 
-test("runner: a failing run: command is exit 1; a command that cannot start is exit 2", () => {
+test("runner: a failing run: command is exit 1; a command that cannot start is exit 2", { tags: ["component"] }, () => {
   assert.equal(runLaneChecks(repo("run: false\n")).exit, 1);
   const r = runLaneChecks(repo("run: lane-checks-no-such-command-xyz\n"));
   assert.equal(r.exit, 2);
   assert.match(r.entries[0].detail, /could not start/);
 });
 
-test("runner: a failing test file is exit 1, and a missing path outranks it (2)", () => {
+test("runner: a failing test file is exit 1, and a missing path outranks it (2)", { tags: ["component"] }, () => {
   const root = repo("tests/f.test.mjs\ntests/gone.test.mjs\n", { "tests/f.test.mjs": FAIL_TEST });
   assert.equal(runLaneChecks(root).exit, 2);
   assert.equal(runLaneChecks(repo("tests/f.test.mjs\n", { "tests/f.test.mjs": FAIL_TEST })).exit, 1);
 });
 
-test("runner: an empty list and a missing file are exit 2 with a reason", () => {
+test("runner: an empty list and a missing file are exit 2 with a reason", { tags: ["component"] }, () => {
   assert.match(runLaneChecks(repo("# nothing\n\n")).reason, /blind list/);
   assert.equal(runLaneChecks(repo("# nothing\n")).exit, 2);
   assert.equal(runLaneChecks(repo(null)).exit, 2);
 });
 
-test("cli: --repo, exit code and --json", async () => {
+test("cli: --repo, exit code and --json", { tags: ["component"] }, async () => {
   const root = repo("run: true\n");
   const lines = [];
   assert.equal(await laneChecksCmd(["--repo", root, "--json"], { out: (s) => lines.push(s) }), 0);
@@ -77,23 +77,23 @@ test("cli: --repo, exit code and --json", async () => {
 const P = "issue: acme/app#1\nbuild it";
 const input = (cwd, prompt, subagent_type = "general-purpose") => ({ tool_name: "Agent", cwd, tool_input: { subagent_type, model: "sonnet", prompt } });
 
-test("hook: a dispatch without the line is denied, naming both forms", () => {
+test("hook: a dispatch without the line is denied, naming both forms", { tags: ["component"] }, () => {
   const d = decide(input(repo("run: true\n"), P), null).deny;
   assert.match(d, /#453/);
   assert.match(d, /lane-checks:/);
   assert.match(d, /lane_checks_reason:/);
 });
-test("hook: the line, or a reason, is honoured; an empty one is not", () => {
+test("hook: the line, or a reason, is honoured; an empty one is not", { tags: ["component"] }, () => {
   const root = repo("run: true\n");
   assert.equal(decide(input(root, `${P}\nlane-checks: propagate lane-checks`), null).deny, undefined);
   assert.equal(decide(input(root, `${P}\nlane_checks_reason: docs only`), null).deny, undefined);
   assert.match(decide(input(root, `${P}\nlane_checks_reason:   `), null).deny, /#453/);
 });
-test("hook: a nested cwd finds the repo root", () => {
+test("hook: a nested cwd finds the repo root", { tags: ["component"] }, () => {
   const root = repo("run: true\n", { "sub/deep/x.txt": "x" });
   assert.match(decide(input(path.join(root, "sub", "deep"), P), null).deny, /#453/);
 });
-test("hook: a repo without .lane-checks, or no cwd, gets no check", () => {
+test("hook: a repo without .lane-checks, or no cwd, gets no check", { tags: ["component"] }, () => {
   assert.equal(decide(input(repo(null), P), null).deny, undefined);
   assert.equal(decide({ tool_name: "Agent", tool_input: { subagent_type: "general-purpose", model: "sonnet", prompt: P } }, null).deny, undefined);
 });
@@ -103,7 +103,7 @@ for (const t of ["Explore", "Plan", "propagate:adversarial-reviewer"]) {
   });
 }
 
-test("runner: a composite package.json test script is not used for a one-path entry (the first live run ran the whole suite)", () => {
+test("runner: a composite package.json test script is not used for a one-path entry (the first live run ran the whole suite)", { tags: ["component"] }, () => {
   const root = repo("tests/a.test.mjs\n", {
     "tests/a.test.mjs": PASS_TEST,
     "package.json": JSON.stringify({ scripts: { test: "exit 99" } }),

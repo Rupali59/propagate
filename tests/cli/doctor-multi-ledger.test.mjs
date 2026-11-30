@@ -63,7 +63,7 @@ function runDoctor(root, stateDir = root) {
   });
 }
 
-test("doctor FAILS when a workspace has live ledger files at more than one candidate path, naming both", async (t) => {
+test("doctor FAILS when a workspace has live ledger files at more than one candidate path, naming both", { tags: ["integration"] }, async (t) => {
   const root = await mkdtemp(path.join(tmpdir(), "doctor-multi-ledger-"));
   t.after(() => rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }));
 
@@ -104,7 +104,7 @@ test("doctor FAILS when a workspace has live ledger files at more than one candi
   );
 });
 
-test("doctor PASSES the multi-ledger check when only one live ledger file exists", async (t) => {
+test("doctor PASSES the multi-ledger check when only one live ledger file exists", { tags: ["integration"] }, async (t) => {
   const root = await mkdtemp(path.join(tmpdir(), "doctor-multi-ledger-clean-"));
   t.after(() => rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }));
 

@@ -39,12 +39,12 @@ const STUB = (rel) => [
   "",
 ].join("\n");
 
-test("the declared target is read out of the stub text", () => {
+test("the declared target is read out of the stub text", { tags: ["unit"] }, () => {
   assert.equal(stubTarget(STUB("../propagation/state/p/STATE.md")), "../propagation/state/p/STATE.md");
   assert.equal(stubTarget(STUB("../../propagation/state/p/DECISIONS.md")), "../../propagation/state/p/DECISIONS.md");
 });
 
-test("prose with no declared target yields null, never a guess", () => {
+test("prose with no declared target yields null, never a guess", { tags: ["unit"] }, () => {
   // A stub whose wording changed must read as "I could not tell", so the caller
   // falls back to the old behaviour rather than inventing a path.
   assert.equal(stubTarget("# STATE.md — moved\n\nSee the workspace.\n"), null);
@@ -52,7 +52,7 @@ test("prose with no declared target yields null, never a guess", () => {
   assert.equal(stubTarget(null), null);
 });
 
-test("a stub whose target EXISTS resolves — even when it points out of the repo", async () => {
+test("a stub whose target EXISTS resolves — even when it points out of the repo", { tags: ["unit"] }, async () => {
   const ws = await mkdtemp(path.join(tmpdir(), "stub-ws-"));
   try {
     // The real layout: <workspace>/propagation/state/<project>/STATE.md, with
@@ -70,7 +70,7 @@ test("a stub whose target EXISTS resolves — even when it points out of the rep
   }
 });
 
-test("a stub pointing at nothing is STILL dangling — the negative control", async () => {
+test("a stub pointing at nothing is STILL dangling — the negative control", { tags: ["unit"] }, async () => {
   // Without this the fix would call every stub conformant, which would move the
   // defect rather than fix it: a genuinely broken signpost must stay a conflict.
   const ws = await mkdtemp(path.join(tmpdir(), "stub-ws-"));
@@ -84,7 +84,7 @@ test("a stub pointing at nothing is STILL dangling — the negative control", as
   }
 });
 
-test("a stub with no declared target is not claimed to resolve", async () => {
+test("a stub with no declared target is not claimed to resolve", { tags: ["unit"] }, async () => {
   const ws = await mkdtemp(path.join(tmpdir(), "stub-ws-"));
   try {
     await mkdir(path.join(ws, "proj"), { recursive: true });
@@ -126,7 +126,7 @@ async function fixture(markerBody) {
   return { tmp, root };
 }
 
-test("a PROJECT's outward stub still reads as already-migrated — the peer's case, unbroken", async () => {
+test("a PROJECT's outward stub still reads as already-migrated — the peer's case, unbroken", { tags: ["unit"] }, async () => {
   const { tmp, root } = await fixture("sources: {}\n");
   try {
     assert.equal(stubPlacement(path.join(root, "STATE.md"), root), "outside");
@@ -141,7 +141,7 @@ test("a PROJECT's outward stub still reads as already-migrated — the peer's ca
   }
 });
 
-test("the SAME stub in a declared workspace is a conflict — one line in the marker inverts it", async () => {
+test("the SAME stub in a declared workspace is a conflict — one line in the marker inverts it", { tags: ["unit"] }, async () => {
   const { tmp, root } = await fixture("workspace: true\nsources: {}\n");
   try {
     // Placement is unchanged: the file is in the same place as the case above.
@@ -166,7 +166,7 @@ test("the SAME stub in a declared workspace is a conflict — one line in the ma
   }
 });
 
-test("a typo'd marker is NOT a workspace here either — it agrees with discovery", async () => {
+test("a typo'd marker is NOT a workspace here either — it agrees with discovery", { tags: ["unit"] }, async () => {
   // `classifyMarker` refuses to coerce `workspace: "true"`, so migrate must not
   // either. Two components answering this differently is how they drift.
   const { tmp, root } = await fixture('workspace: "true"\nsources: {}\n');
@@ -214,7 +214,7 @@ async function consolidated({ parentDeclares, artifacts = ["STATE.md"] }) {
   return { tmp, root, slot };
 }
 
-test("an outward stub into the PARENT workspace's own slot is a layout, not a conflict", async () => {
+test("an outward stub into the PARENT workspace's own slot is a layout, not a conflict", { tags: ["unit"] }, async () => {
   const { tmp, root } = await consolidated({ parentDeclares: true });
   try {
     const plan = planMigration(root);
@@ -231,7 +231,7 @@ test("an outward stub into the PARENT workspace's own slot is a layout, not a co
   }
 });
 
-test("the parent must ITSELF declare workspace:true — an undeclared parent is still a conflict", async () => {
+test("the parent must ITSELF declare workspace:true — an undeclared parent is still a conflict", { tags: ["unit"] }, async () => {
   // The negative control, and the load-bearing one. If consolidation were
   // inferred from the path shape alone, every outward stub would be excused and
   // the check would detect nothing.
@@ -246,7 +246,7 @@ test("the parent must ITSELF declare workspace:true — an undeclared parent is 
   }
 });
 
-test("a consolidated artifact with NO stub is NOTED, never silently dropped", async () => {
+test("a consolidated artifact with NO stub is NOTED, never silently dropped", { tags: ["unit"] }, async () => {
   // The GOTCHAS.md case: 53 KB in the parent's slot, correct placement, and
   // nothing in this repo points at it. Before this it produced zero rows, which
   // read identically to "no such file" (rule:discernment-checks §2).

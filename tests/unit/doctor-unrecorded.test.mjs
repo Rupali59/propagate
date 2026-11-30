@@ -79,7 +79,7 @@ function run(root, opts = {}) {
 const warns = (e) => e.filter((x) => x.kind === "warn");
 const text = (e) => e.map((x) => `${x.label} | ${x.detail}`).join("\n");
 
-test("a stale uncommitted STATE.md is reported with repo, branch, file and age", () => {
+test("a stale uncommitted STATE.md is reported with repo, branch, file and age", { tags: ["integration"] }, () => {
   const { base, root, remotes } = fixture();
   const repo = mkRepo(root, "alpha");
   withUpstream(repo, remotes);
@@ -93,7 +93,7 @@ test("a stale uncommitted STATE.md is reported with repo, branch, file and age",
   rmSync(base, { recursive: true, force: true });
 });
 
-test("a clean repo passes, and the pass states what it scanned", () => {
+test("a clean repo passes, and the pass states what it scanned", { tags: ["integration"] }, () => {
   const { base, root, remotes } = fixture();
   const repo = mkRepo(root, "clean");
   withUpstream(repo, remotes);
@@ -106,7 +106,7 @@ test("a clean repo passes, and the pass states what it scanned", () => {
   rmSync(base, { recursive: true, force: true });
 });
 
-test("a record edited today is excluded, even with the threshold at 0", () => {
+test("a record edited today is excluded, even with the threshold at 0", { tags: ["integration"] }, () => {
   const { base, root, remotes } = fixture();
   const repo = mkRepo(root, "live");
   withUpstream(repo, remotes);
@@ -118,7 +118,7 @@ test("a record edited today is excluded, even with the threshold at 0", () => {
   rmSync(base, { recursive: true, force: true });
 });
 
-test("the age threshold: just under N days is excluded, N and over is reported", () => {
+test("the age threshold: just under N days is excluded, N and over is reported", { tags: ["integration"] }, () => {
   const { base, root, remotes } = fixture();
   const repo = mkRepo(root, "edge");
   withUpstream(repo, remotes);
@@ -131,7 +131,7 @@ test("the age threshold: just under N days is excluded, N and over is reported",
   rmSync(base, { recursive: true, force: true });
 });
 
-test("a stale non-record file is not reported; modified, staged and untracked records are", () => {
+test("a stale non-record file is not reported; modified, staged and untracked records are", { tags: ["integration"] }, () => {
   const { base, root } = fixture();
   const repo = mkRepo(root, "mix");
   write(repo, "notes.txt", 30);
@@ -155,7 +155,7 @@ test("a stale non-record file is not reported; modified, staged and untracked re
   rmSync(base, { recursive: true, force: true });
 });
 
-test("a record path with a space in its name is parsed whole (NUL-separated status)", () => {
+test("a record path with a space in its name is parsed whole (NUL-separated status)", { tags: ["integration"] }, () => {
   const { base, root } = fixture();
   const repo = mkRepo(root, "spaced");
   write(repo, "My Project/STATE.md", 9);
@@ -164,7 +164,7 @@ test("a record path with a space in its name is parsed whole (NUL-separated stat
   rmSync(base, { recursive: true, force: true });
 });
 
-test("0 repos scanned says the scan is blind, and does not report clean", () => {
+test("0 repos scanned says the scan is blind, and does not report clean", { tags: ["integration"] }, () => {
   const { base, root } = fixture(); // exists, holds no repos
   const { r, entries } = run(root);
   assert.equal(r.scanned, 0);
@@ -173,7 +173,7 @@ test("0 repos scanned says the scan is blind, and does not report clean", () => 
   rmSync(base, { recursive: true, force: true });
 });
 
-test("a branch ahead of its upstream is reported with the count", () => {
+test("a branch ahead of its upstream is reported with the count", { tags: ["integration"] }, () => {
   const { base, root, remotes } = fixture();
   const repo = mkRepo(root, "ahead");
   withUpstream(repo, remotes);
@@ -189,7 +189,7 @@ test("a branch ahead of its upstream is reported with the count", () => {
   rmSync(base, { recursive: true, force: true });
 });
 
-test("a branch with no upstream says 'no upstream', never zero", () => {
+test("a branch with no upstream says 'no upstream', never zero", { tags: ["integration"] }, () => {
   const { base, root } = fixture();
   mkRepo(root, "lonely"); // no remote at all
   const { r, entries } = run(root);
@@ -199,7 +199,7 @@ test("a branch with no upstream says 'no upstream', never zero", () => {
   rmSync(base, { recursive: true, force: true });
 });
 
-test("a branch whose upstream ref is gone is reported as such", () => {
+test("a branch whose upstream ref is gone is reported as such", { tags: ["integration"] }, () => {
   const { base, root, remotes } = fixture();
   const repo = mkRepo(root, "gone");
   withUpstream(repo, remotes);
@@ -214,7 +214,7 @@ test("a branch whose upstream ref is gone is reported as such", () => {
   rmSync(base, { recursive: true, force: true });
 });
 
-test("a no-upstream branch whose commits are all on a remote is counted in the summary, not listed", () => {
+test("a no-upstream branch whose commits are all on a remote is counted in the summary, not listed", { tags: ["integration"] }, () => {
   const { base, root, remotes } = fixture();
   const repo = mkRepo(root, "pushed");
   withUpstream(repo, remotes);
@@ -226,7 +226,7 @@ test("a no-upstream branch whose commits are all on a remote is counted in the s
   rmSync(base, { recursive: true, force: true });
 });
 
-test("worktrees of one repo list their shared branches once", () => {
+test("worktrees of one repo list their shared branches once", { tags: ["integration"] }, () => {
   const { base, root, remotes } = fixture();
   const repo = mkRepo(root, "main-checkout");
   withUpstream(repo, remotes);
@@ -242,7 +242,7 @@ test("worktrees of one repo list their shared branches once", () => {
   rmSync(base, { recursive: true, force: true });
 });
 
-test("a shared branch is listed under the main checkout, not under a worktree that sorts first", () => {
+test("a shared branch is listed under the main checkout, not under a worktree that sorts first", { tags: ["integration"] }, () => {
   const { base, root, remotes } = fixture();
   const repo = mkRepo(root, "z-main");
   withUpstream(repo, remotes);
@@ -259,7 +259,7 @@ test("a shared branch is listed under the main checkout, not under a worktree th
   rmSync(base, { recursive: true, force: true });
 });
 
-test("a repo git cannot read is reported, not skipped", () => {
+test("a repo git cannot read is reported, not skipped", { tags: ["integration"] }, () => {
   const { base, root } = fixture();
   mkdirSync(path.join(root, "broken", ".git"), { recursive: true }); // .git dir with no repo inside
   const { entries } = run(root);
@@ -267,7 +267,7 @@ test("a repo git cannot read is reported, not skipped", () => {
   rmSync(base, { recursive: true, force: true });
 });
 
-test("repos nested under a census repo are scanned too", () => {
+test("repos nested under a census repo are scanned too", { tags: ["integration"] }, () => {
   const { base, root, remotes } = fixture();
   const ws = mkRepo(root, "ws");
   withUpstream(ws, remotes);
@@ -278,7 +278,7 @@ test("repos nested under a census repo are scanned too", () => {
   rmSync(base, { recursive: true, force: true });
 });
 
-test("isRecordPath and parseStatus: the matchers, by literal", () => {
+test("isRecordPath and parseStatus: the matchers, by literal", { tags: ["integration"] }, () => {
   for (const p of ["STATE.md", "a/b/DECISIONS.md", "x/GOTCHAS.md", "HANDOVERS.md", "TODOS.md", "ISSUES.md", ".propagates.yml", "propagation/ledger.jsonl", "docs/plans/2026-01-x.md", "rules/r.md", "rules/sub/r.md"]) {
     assert.ok(isRecordPath(p), p);
   }
@@ -294,6 +294,6 @@ test("isRecordPath and parseStatus: the matchers, by literal", () => {
   ]);
 });
 
-test("the section declares a severity", () => {
+test("the section declares a severity", { tags: ["integration"] }, () => {
   assert.equal(SEVERITY, "S3");
 });

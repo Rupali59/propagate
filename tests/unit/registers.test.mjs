@@ -53,7 +53,7 @@ Body.
 // The per-kind lifecycle
 // ─────────────────────────────────────────────────────────────────────────────
 
-test("issues: a RESOLVED entry is rotatable, an open one is not", () => {
+test("issues: a RESOLVED entry is rotatable, an open one is not", { tags: ["unit"] }, () => {
   const root = fixture("issues");
   put(root, "propagation/state/workspace/ISSUES.md", ISSUES_TWO_OPEN_ONE_DONE);
 
@@ -68,7 +68,7 @@ test("issues: a RESOLVED entry is rotatable, an open one is not", () => {
   assert.equal(row.unread, false);
 });
 
-test("NEGATIVE CONTROL — gotchas never rotate, and say why", () => {
+test("NEGATIVE CONTROL — gotchas never rotate, and say why", { tags: ["unit"] }, () => {
   const root = fixture("gotchas-live");
   const g = put(
     root,
@@ -108,7 +108,7 @@ added. A negative control that cannot fail is the failure it is named for.
   assert.equal(LIFECYCLE.gotchas.rotates, false);
 });
 
-test("a RETIRED gotcha counts as finished but is still NOT rotatable bulk", () => {
+test("a RETIRED gotcha counts as finished but is still NOT rotatable bulk", { tags: ["unit"] }, () => {
   const root = fixture("gotchas-retired");
   const g = put(
     root,
@@ -136,7 +136,7 @@ Kept deliberately: a fixed hazard is still the argument for its fix.
 // Absence must be attributable
 // ─────────────────────────────────────────────────────────────────────────────
 
-test("NEGATIVE CONTROL — a register with an unrecognised shape is `unread`, not zero", () => {
+test("NEGATIVE CONTROL — a register with an unrecognised shape is `unread`, not zero", { tags: ["unit"] }, () => {
   const root = fixture("unread");
   put(
     root,
@@ -156,7 +156,7 @@ test("NEGATIVE CONTROL — a register with an unrecognised shape is `unread`, no
   assert.equal(r.unread[0].file, row.file, "the unread list names the path, so it is actionable");
 });
 
-test("a pointer stub is NOT unread — it is counted at its target", () => {
+test("a pointer stub is NOT unread — it is counted at its target", { tags: ["unit"] }, () => {
   const root = fixture("stub");
   put(
     root,
@@ -177,7 +177,7 @@ test("a pointer stub is NOT unread — it is counted at its target", () => {
 // N51's shape, one module over
 // ─────────────────────────────────────────────────────────────────────────────
 
-test("a heading inside a fenced block is not counted as an entry", () => {
+test("a heading inside a fenced block is not counted as an entry", { tags: ["unit"] }, () => {
   const root = fixture("fence");
   put(
     root,
@@ -210,7 +210,7 @@ Body.
 // Aggregation helpers
 // ─────────────────────────────────────────────────────────────────────────────
 
-test("rotationCandidates ranks by rotatable bulk, largest first", () => {
+test("rotationCandidates ranks by rotatable bulk, largest first", { tags: ["unit"] }, () => {
   const root = fixture("rank");
   put(root, "a/propagation/state/workspace/ISSUES.md", ISSUES_TWO_OPEN_ONE_DONE);
   put(
@@ -230,7 +230,7 @@ test("rotationCandidates ranks by rotatable bulk, largest first", () => {
   assert.equal(ranked[0].rotatable, 3);
 });
 
-test("overCap reports only registers at or past their cap, largest first", () => {
+test("overCap reports only registers at or past their cap, largest first", { tags: ["unit"] }, () => {
   const root = fixture("caps");
   put(root, "propagation/state/workspace/ISSUES.md", `# Issues\n\n${"### N1 · x — OPEN\nbody\n".repeat(40)}`);
 
@@ -243,7 +243,7 @@ test("overCap reports only registers at or past their cap, largest first", () =>
   assert.ok(over[0].lines >= 10);
 });
 
-test("totals separate rotatable bulk from retired gotchas", () => {
+test("totals separate rotatable bulk from retired gotchas", { tags: ["unit"] }, () => {
   const root = fixture("totals");
   put(root, "propagation/state/workspace/ISSUES.md", ISSUES_TWO_OPEN_ONE_DONE);
   const g = put(

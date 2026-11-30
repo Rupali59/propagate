@@ -51,7 +51,7 @@ const SEEDED = { status: "ok", state: { channels: { edges: { seeded_at: new Date
 
 // ── identity (T-M1, T-M4) ────────────────────────────────────────────────────
 
-test("T-M1 a changing edge notifies ONCE, not on every run", () => {
+test("T-M1 a changing edge notifies ONCE, not on every run", { tags: ["component"] }, () => {
   let read = SEEDED;
   const sent = [];
   for (let i = 0; i < 6; i++) {
@@ -63,13 +63,13 @@ test("T-M1 a changing edge notifies ONCE, not on every run", () => {
   assert.deepEqual(sent, [1, 0, 0, 0, 0, 0], "one notification when it became actionable, then silence while it churns");
 });
 
-test("T-M1 the id has no content and no numbers: edge:<edge_id>", () => {
+test("T-M1 the id has no content and no numbers: edge:<edge_id>", { tags: ["component"] }, () => {
   assert.equal(notifyKey(edge("ab12cd", "x", "y")), "edge:ab12cd");
   assert.equal(notifyKey(edge("ab12cd", "other", null)), "edge:ab12cd", "bytes do not change identity");
   assert.equal(notifyKey({ key: "backlog:unparsed:/x/T.md", edge_id: "z" }), "backlog:unparsed:/x/T.md", "a defect keeps its own stable key");
 });
 
-test("T-M4 a doctor item whose label number moves but whose id is unchanged does not notify again", () => {
+test("T-M4 a doctor item whose label number moves but whose id is unchanged does not notify again", { tags: ["component"] }, () => {
   let read = { status: "ok", state: { channels: { glance: { seeded_at: "x", last_run: "x", ids: {} } } } };
   const items = (n) => [{ id: "doctor:ratchets:docs.prose", signal: "doctor", verdict: "broken", flag: null, subject: "doctor", what: `docs.prose <= 27 observed ${n}` }];
   let total = 0;
@@ -84,7 +84,7 @@ test("T-M4 a doctor item whose label number moves but whose id is unchanged does
 
 // ── additions only, the hold, seeding (T-M2, T-M3) ──────────────────────────
 
-test("T-M2 removal never notifies", () => {
+test("T-M2 removal never notifies", { tags: ["component"] }, () => {
   const a = edgeRun(SEEDED, [edge("e1", "s", "d"), edge("e2", "s", "d")], NOW);
   assert.equal(a.toNotify.length, 2);
   const b = edgeRun(a.read, [edge("e1", "s", "d")], NOW + H);
@@ -92,7 +92,7 @@ test("T-M2 removal never notifies", () => {
   assert.equal(b.d.notify.length, 0);
 });
 
-test("T-M3 a re-entry within 24 h is silent; after 24 h it notifies again", () => {
+test("T-M3 a re-entry within 24 h is silent; after 24 h it notifies again", { tags: ["component"] }, () => {
   const a = edgeRun(SEEDED, [edge("e1", "s", "d")], NOW);
   assert.equal(a.toNotify.length, 1);
   const gone = edgeRun(a.read, [edge("e1", "s", "d", "CLEAN")], NOW + H);
@@ -105,7 +105,7 @@ test("T-M3 a re-entry within 24 h is silent; after 24 h it notifies again", () =
   assert.equal(late.toNotify.length, 1, "back after 24 h away: an addition again");
 });
 
-test("the first run after upgrade seeds silently, and the next run notifies only what is new", () => {
+test("the first run after upgrade seeds silently, and the next run notifies only what is new", { tags: ["component"] }, () => {
   const absent = { status: "absent", state: null };
   const first = edgeRun(absent, [edge("e1", "s", "d"), edge("e2", "s", "d")], NOW);
   assert.equal(first.toNotify.length, 0, "the store did not exist: seed, say nothing");
@@ -114,13 +114,13 @@ test("the first run after upgrade seeds silently, and the next run notifies only
   assert.deepEqual(second.toNotify.map((r) => r.edge_id), ["e3"]);
 });
 
-test("a NEW channel in an existing store seeds too (the glance channel after an edges-only store)", () => {
+test("a NEW channel in an existing store seeds too (the glance channel after an edges-only store)", { tags: ["component"] }, () => {
   const d = decideChannel({ read: SEEDED, channel: "glance", ids: ["job:a.b"], now: NOW });
   assert.equal(d.seeded, true);
   assert.deepEqual(d.notify, []);
 });
 
-test("T-M5 a corrupt store notifies once (the tell-again direction) and does not throw", () => {
+test("T-M5 a corrupt store notifies once (the tell-again direction) and does not throw", { tags: ["component"] }, () => {
   const dir = fresh();
   writeFileSync(notifyStatePath(dir), "{ not json");
   const read = readNotifyState(dir);
@@ -132,13 +132,13 @@ test("T-M5 a corrupt store notifies once (the tell-again direction) and does not
   assert.equal(again.toNotify.length, 0, "and quiet on the very next run");
 });
 
-test("the store stays bounded: an id gone longer than the hold is dropped", () => {
+test("the store stays bounded: an id gone longer than the hold is dropped", { tags: ["component"] }, () => {
   const a = edgeRun(SEEDED, [edge("e1", "s", "d")], NOW);
   const b = edgeRun(a.read, [], NOW + HOLD_MS + H);
   assert.deepEqual(Object.keys(b.d.next.ids), []);
 });
 
-test("defects share the channel rule: notified once, quiet while present", () => {
+test("defects share the channel rule: notified once, quiet while present", { tags: ["component"] }, () => {
   const def = [{ kind: "unparsed", file: "/x/T.md", key: "backlog:unparsed:/x/T.md" }];
   const read = { status: "ok", state: { channels: { backlog: { seeded_at: "x", last_run: "x", ids: {} } } } };
   const d1 = decideChannel({ read, channel: "backlog", ids: def.map((x) => x.key), now: NOW });
@@ -150,7 +150,7 @@ test("defects share the channel rule: notified once, quiet while present", () =>
 
 // ── acks ────────────────────────────────────────────────────────────────────
 
-test("an acked item is not notified; a snoozed one is notified when the snooze runs out", () => {
+test("an acked item is not notified; a snoozed one is notified when the snooze runs out", { tags: ["component"] }, () => {
   const dir = fresh();
   setAcks(dir, ["job:one"], { now: NOW - H });
   setAcks(dir, ["job:two"], { until: NOW + 2 * H, now: NOW - H });
@@ -167,13 +167,13 @@ test("an acked item is not notified; a snoozed one is notified when the snooze r
   assert.deepEqual(d2.notify, ["job:two"], "the snooze ran out and job:two was owed; the ack on job:one still holds this episode");
 });
 
-test("an ack holds for the episode: a return after the item cleared is notified", () => {
+test("an ack holds for the episode: a return after the item cleared is notified", { tags: ["component"] }, () => {
   const acks = new Map([["work:w1", { at: new Date(NOW).toISOString(), until: null }]]);
   assert.equal(ackApplies(acks.get("work:w1"), new Date(NOW - H).toISOString(), NOW + H), true, "same episode");
   assert.equal(ackApplies(acks.get("work:w1"), new Date(NOW + 30 * H).toISOString(), NOW + 31 * H), false, "a new episode began after the ack");
 });
 
-test("acks persist under the state dir, refuse non-id input, and fail open on a corrupt file", () => {
+test("acks persist under the state dir, refuse non-id input, and fail open on a corrupt file", { tags: ["component"] }, () => {
   const dir = fresh();
   const r = setAcks(dir, ["doctor:rules:x", "edge:ab12"], { until: NOW + 24 * H, now: NOW });
   assert.equal(r.file, acksPath(dir));
@@ -187,7 +187,7 @@ test("acks persist under the state dir, refuse non-id input, and fail open on a 
   assert.equal(readAcks(dir).size, 0, "a corrupt file is no acks: tell again, never silence");
 });
 
-test("parseUntil takes a date, a date-time or a duration, and names anything else", () => {
+test("parseUntil takes a date, a date-time or a duration, and names anything else", { tags: ["component"] }, () => {
   assert.equal(parseUntil("24h", NOW), NOW + 24 * H);
   assert.equal(parseUntil("3d", NOW), NOW + 72 * H);
   assert.equal(parseUntil("2026-11-20", NOW), Date.parse("2026-11-20T23:59:59Z"));
@@ -195,7 +195,7 @@ test("parseUntil takes a date, a date-time or a duration, and names anything els
   assert.throws(() => parseUntil("tomorrow", NOW), /"tomorrow"/);
 });
 
-test("an acked glance item is SHOWN as acked: glance.json carries ack, the terminal moves it to an ACKED line", () => {
+test("an acked glance item is SHOWN as acked: glance.json carries ack, the terminal moves it to an ACKED line", { tags: ["component"] }, () => {
   const dir = fresh();
   writeFileSync(path.join(dir, "doctor-snapshot.json"), JSON.stringify({
     generatedAt: new Date(NOW - H).toISOString(), problems: 1,
@@ -217,7 +217,7 @@ test("an acked glance item is SHOWN as acked: glance.json carries ack, the termi
 
 // ── click targets (T-M6) ─────────────────────────────────────────────────────
 
-test("T-M6 routes come from a fixed vocabulary; ids are encoded; item text cannot reach the shell", () => {
+test("T-M6 routes come from a fixed vocabulary; ids are encoded; item text cannot reach the shell", { tags: ["component"] }, () => {
   assert.equal(uiRoute("glance"), "/glance");
   assert.equal(uiRoute("glance", "edge:ab12"), "/glance/edge%3Aab12");
   assert.equal(uiRoute("edge", "ab12"), "/judge?edge=ab12");
@@ -230,7 +230,7 @@ test("T-M6 routes come from a fixed vocabulary; ids are encoded; item text canno
   assert.throws(() => clickCommand({ route: "/glance/a b" }), /route vocabulary/);
 });
 
-test("T-M6 the glance notification names the item, carries its fix, and opens its route", () => {
+test("T-M6 the glance notification names the item, carries its fix, and opens its route", { tags: ["component"] }, () => {
   const one = formatGlanceNotification([{ id: "work:w1", signal: "work", verdict: "needs_you", flag: null, subject: "work", what: "sync parked after 2 refusals", fix: { text: "propagate work list", command: "propagate work list --state parked" } }]);
   assert.equal(one.title, "Needs you: work: sync parked after 2 refusals");
   assert.equal(one.body, "propagate work list --state parked");
@@ -245,7 +245,7 @@ test("T-M6 the glance notification names the item, carries its fix, and opens it
   assert.deepEqual(two.route, { kind: "glance", id: null });
 });
 
-test("glanceCandidates: needs-you and broken only, never working, never the edges aggregate", () => {
+test("glanceCandidates: needs-you and broken only, never working, never the edges aggregate", { tags: ["component"] }, () => {
   const ids = glanceCandidates({ items: [
     { id: "a", signal: "jobs", verdict: "broken" }, { id: "b", signal: "work", verdict: "needs_you" },
     { id: "c", signal: "hooks", verdict: "working" }, { id: "edges:broken", signal: "edges", verdict: "broken" },
@@ -256,7 +256,7 @@ test("glanceCandidates: needs-you and broken only, never working, never the edge
 
 // ── the digest body (T-O2) ───────────────────────────────────────────────────
 
-test("T-O2 the digest body is the glance's verdict line, never a timestamp", () => {
+test("T-O2 the digest body is the glance's verdict line, never a timestamp", { tags: ["component"] }, () => {
   const glance = { verdict: "broken", generatedAt: new Date(NOW).toISOString(), signals_checked: 6, items: [
     { id: "job:x.y", signal: "jobs", verdict: "broken", flag: null, subject: "job x.y", what: "last exit code 1", fix: { text: "propagate doctor --full", command: "propagate doctor --full" } },
   ] };
@@ -270,14 +270,14 @@ test("T-O2 the digest body is the glance's verdict line, never a timestamp", () 
   assert.match(digestNotification({ state: "absent" }).body, /not computed yet/);
 });
 
-test("the notify state is written atomically and leaves no temp file", () => {
+test("the notify state is written atomically and leaves no temp file", { tags: ["component"] }, () => {
   const dir = fresh();
   writeNotifyState({ channels: { edges: { seeded_at: "x", last_run: "x", ids: {} } } }, dir);
   assert.ok(existsSync(notifyStatePath(dir)));
   assert.equal(JSON.parse(readFileSync(notifyStatePath(dir), "utf8")).schema_version, 1);
 });
 
-test("propagate glance ack / unack: writes the acks file under the state dir; a bad id or --until is a usage error", async () => {
+test("propagate glance ack / unack: writes the acks file under the state dir; a bad id or --until is a usage error", { tags: ["component"] }, async () => {
   const dir = fresh();
   const out = [];
   const err = [];
@@ -291,7 +291,7 @@ test("propagate glance ack / unack: writes the acks file under the state dir; a 
   assert.deepEqual([...readAcks(dir).keys()], ["work:w1"]);
 });
 
-test("the session line counts acked items instead of listing them, and never calls them all clear", () => {
+test("the session line counts acked items instead of listing them, and never calls them all clear", { tags: ["component"] }, () => {
   const dir = fresh();
   const base = { schema_version: 1, generatedAt: new Date(NOW).toISOString(), stale_after_s: 21600, verdict: "broken", signals_checked: 6, needs_you_ids: [], skipped: [] };
   const it = (id, signal, ack) => ({ id, signal, verdict: "broken", flag: null, what: `${signal} failing`, ...(ack ? { ack: { at: new Date(NOW).toISOString(), until: null } } : {}) });

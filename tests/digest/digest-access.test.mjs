@@ -34,13 +34,13 @@ async function run(script, timeoutMs) {
   }
 }
 
-test("healthy: exit 0 with no findings yields zero lines", async () => {
+test("healthy: exit 0 with no findings yields zero lines", { tags: ["unit"] }, async () => {
   const { snap, lines } = await run(stub("ok.sh", `echo '{"findings":[],"checked":7}'`));
   assert.deepEqual(snap, { findings: [], checked: 7 });
   assert.deepEqual(lines, []);
 });
 
-test("exit 1 with two findings yields two lines naming each check", async () => {
+test("exit 1 with two findings yields two lines naming each check", { tags: ["unit"] }, async () => {
   const body = `echo '{"findings":[{"check":"stale-grant","robot":"bot-a","detail":"no use 90d"},{"check":"unknown-property","property":"G-123"}]}'; exit 1`;
   const { lines } = await run(stub("bad.sh", body));
   assert.equal(lines.length, 2);
@@ -48,30 +48,30 @@ test("exit 1 with two findings yields two lines naming each check", async () => 
   assert.match(lines[1], /^unknown-property\b.*G-123/);
 });
 
-test("exit 2 yields one could-not-run line carrying the first message line", async () => {
+test("exit 2 yields one could-not-run line carrying the first message line", { tags: ["unit"] }, async () => {
   const { lines } = await run(stub("err.sh", `echo "ga credentials expired" >&2; echo more >&2; exit 2`));
   assert.equal(lines.length, 1);
   assert.match(lines[0], /^could not run — ga credentials expired$/);
 });
 
-test("timeout yields could-not-run, not silence", async () => {
+test("timeout yields could-not-run, not silence", { tags: ["unit"] }, async () => {
   const { lines } = await run(stub("slow.sh", `sleep 5`), 300);
   assert.equal(lines.length, 1);
   assert.match(lines[0], /^could not run — timed out/);
 });
 
-test("missing script yields could-not-run", async () => {
+test("missing script yields could-not-run", { tags: ["unit"] }, async () => {
   const { lines } = await run(path.join(dir, "nope.sh"));
   assert.equal(lines.length, 1);
   assert.match(lines[0], /^could not run — access-check\.sh not found at /);
 });
 
-test("unparseable output yields could-not-run", async () => {
+test("unparseable output yields could-not-run", { tags: ["unit"] }, async () => {
   const { lines } = await run(stub("junk.sh", `echo not-json`));
   assert.deepEqual(lines, ["could not run — unreadable output"]);
 });
 
-test("long findings are truncated to 140 chars", () => {
+test("long findings are truncated to 140 chars", { tags: ["unit"] }, () => {
   const [l] = accessLinesForTest({ findings: [{ check: "x", detail: "y".repeat(500) }] });
   assert.equal(l.length, 140);
 });
@@ -90,7 +90,7 @@ function snapshotWith(access) {
   };
 }
 
-test("end to end: snapshot -> computeDiff -> formatDigest prints ACCESS only when non-empty", () => {
+test("end to end: snapshot -> computeDiff -> formatDigest prints ACCESS only when non-empty", { tags: ["unit"] }, () => {
   const sick = formatDigest(computeDiff(snapshotWith({ error: "boom" }), null));
   assert.match(sick, /ACCESS:\n {2}could not run — boom/);
   const healthy = formatDigest(computeDiff(snapshotWith({ findings: [] }), null));

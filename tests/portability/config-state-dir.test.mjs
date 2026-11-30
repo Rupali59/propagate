@@ -67,7 +67,7 @@ function runHelper(env) {
   return JSON.parse(result.stdout.trim().split("\n").pop());
 }
 
-test("defaults unchanged: resolved paths equal today's literals when PROPAGATE_STATE_DIR is unset", async () => {
+test("defaults unchanged: resolved paths equal today's literals when PROPAGATE_STATE_DIR is unset", { tags: ["integration"] }, async () => {
   const searchRoot = await emptySearchRoot();
   try {
     // `undefined`, NOT `delete`. runHelper spreads process.env first, so a key that is
@@ -91,7 +91,7 @@ test("defaults unchanged: resolved paths equal today's literals when PROPAGATE_S
   }
 });
 
-test("PROPAGATE_STATE_DIR relocates state, lock, heartbeat, watcher log AND the plist together", async () => {
+test("PROPAGATE_STATE_DIR relocates state, lock, heartbeat, watcher log AND the plist together", { tags: ["integration"] }, async () => {
   const searchRoot = await emptySearchRoot();
   const stateDir = await mkdtemp(path.join(tmpdir(), "config-state-dir-target-"));
   try {
@@ -121,7 +121,7 @@ test("PROPAGATE_STATE_DIR relocates state, lock, heartbeat, watcher log AND the 
   }
 });
 
-test("PROPAGATE_STATE_DIR relocates into a directory that doesn't exist yet (created on demand)", async () => {
+test("PROPAGATE_STATE_DIR relocates into a directory that doesn't exist yet (created on demand)", { tags: ["integration"] }, async () => {
   const searchRoot = await emptySearchRoot();
   const parent = await mkdtemp(path.join(tmpdir(), "config-state-dir-parent-"));
   const stateDir = path.join(parent, "nested", "state-dir");
@@ -140,7 +140,7 @@ test("PROPAGATE_STATE_DIR relocates into a directory that doesn't exist yet (cre
   }
 });
 
-test("a bad PROPAGATE_STATE_DIR (a file, not a directory) warns and falls back to defaults; config.mjs does not throw", async () => {
+test("a bad PROPAGATE_STATE_DIR (a file, not a directory) warns and falls back to defaults; config.mjs does not throw", { tags: ["integration"] }, async () => {
   const searchRoot = await emptySearchRoot();
   const parent = await mkdtemp(path.join(tmpdir(), "config-state-dir-badfile-"));
   const notADir = path.join(parent, "im-a-file");
@@ -171,7 +171,7 @@ test("a bad PROPAGATE_STATE_DIR (a file, not a directory) warns and falls back t
   }
 });
 
-test("an unwritable PROPAGATE_STATE_DIR parent (nonexistent, uncreatable) warns and falls back, never throws", async () => {
+test("an unwritable PROPAGATE_STATE_DIR parent (nonexistent, uncreatable) warns and falls back, never throws", { tags: ["integration"] }, async () => {
   const searchRoot = await emptySearchRoot();
   // A path under /dev/null cannot be mkdir'd -- reliable cross-platform "uncreatable" case.
   const uncreatable = path.join("/dev/null", "cannot-make-this");

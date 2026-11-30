@@ -31,7 +31,7 @@ import { makeChain, runCli, storeSnapshot, cleanup } from "../helpers/verify-fix
 // The guard
 // ---------------------------------------------------------------------------
 
-test("verify refuses an edge whose source is itself unsettled, and exits 3", async (t) => {
+test("verify refuses an edge whose source is itself unsettled, and exits 3", { tags: ["integration"] }, async (t) => {
   const { env, searchRoot, stateDir, edgeAB, edgeBC } = await makeChain();
   t.after(() => cleanup(searchRoot, stateDir));
 
@@ -51,7 +51,7 @@ test("verify refuses an edge whose source is itself unsettled, and exits 3", asy
   assert.equal(storeSnapshot(stateDir), snap, "a refused verify must write nothing");
 });
 
-test("--out-of-order overrides the guard", async (t) => {
+test("--out-of-order overrides the guard", { tags: ["integration"] }, async (t) => {
   const { env, searchRoot, stateDir, edgeBC } = await makeChain();
   t.after(() => cleanup(searchRoot, stateDir));
 
@@ -62,7 +62,7 @@ test("--out-of-order overrides the guard", async (t) => {
   assert.equal(r.status, 0, `expected the override to proceed: ${r.stderr}`);
 });
 
-test("a root edge is never blocked", async (t) => {
+test("a root edge is never blocked", { tags: ["integration"] }, async (t) => {
   const { env, searchRoot, stateDir, edgeAB } = await makeChain();
   t.after(() => cleanup(searchRoot, stateDir));
 
@@ -71,7 +71,7 @@ test("a root edge is never blocked", async (t) => {
   assert.equal(r.status, 0, `a root edge must verify freely: ${r.stderr}`);
 });
 
-test("deferred bypasses the guard; wontfix and baselined do not", async (t) => {
+test("deferred bypasses the guard; wontfix and baselined do not", { tags: ["integration"] }, async (t) => {
   const { env, searchRoot, stateDir, edgeBC } = await makeChain();
   t.after(() => cleanup(searchRoot, stateDir));
 
@@ -87,7 +87,7 @@ test("deferred bypasses the guard; wontfix and baselined do not", async (t) => {
   }
 });
 
-test("the guard reports one upstream block per source, not once per selected edge", async (t) => {
+test("the guard reports one upstream block per source, not once per selected edge", { tags: ["integration"] }, async (t) => {
   const { env, searchRoot, stateDir, edgeBC } = await makeChain();
   t.after(() => cleanup(searchRoot, stateDir));
 
@@ -96,7 +96,7 @@ test("the guard reports one upstream block per source, not once per selected edg
   assert.equal(occurrences, 1, "one source, one block — repetition buries the signal");
 });
 
-test("--json emits a machine-readable out-of-order envelope and still exits 3", async (t) => {
+test("--json emits a machine-readable out-of-order envelope and still exits 3", { tags: ["integration"] }, async (t) => {
   const { env, searchRoot, stateDir, edgeBC } = await makeChain();
   t.after(() => cleanup(searchRoot, stateDir));
 
@@ -113,7 +113,7 @@ test("--json emits a machine-readable out-of-order envelope and still exits 3", 
 // The dry run — the incident this whole file exists because of
 // ---------------------------------------------------------------------------
 
-test("verify WITHOUT --apply writes nothing, for every disposition", async (t) => {
+test("verify WITHOUT --apply writes nothing, for every disposition", { tags: ["integration"] }, async (t) => {
   const { env, searchRoot, stateDir, edgeAB } = await makeChain();
   t.after(() => cleanup(searchRoot, stateDir));
 
@@ -133,7 +133,7 @@ test("verify WITHOUT --apply writes nothing, for every disposition", async (t) =
   }
 });
 
-test("the dry run predicts a refusal instead of promising a write", async (t) => {
+test("the dry run predicts a refusal instead of promising a write", { tags: ["integration"] }, async (t) => {
   const { env, searchRoot, stateDir, edgeAB } = await makeChain();
   t.after(() => cleanup(searchRoot, stateDir));
 
@@ -149,7 +149,7 @@ test("the dry run predicts a refusal instead of promising a write", async (t) =>
   assert.match(r.stdout, /requires field "reason"/, "and must give events.mjs's own reason verbatim");
 });
 
-test("--apply is what actually writes", async (t) => {
+test("--apply is what actually writes", { tags: ["integration"] }, async (t) => {
   const { env, searchRoot, stateDir, edgeAB } = await makeChain();
   t.after(() => cleanup(searchRoot, stateDir));
 

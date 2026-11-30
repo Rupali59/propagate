@@ -87,7 +87,7 @@ async function makeFixture() {
   return { searchRoot, stateDir, ws, env: { searchRoot, stateDir, cwd: ws } };
 }
 
-test("drain --cross lists the cross-repo rows", async (t) => {
+test("drain --cross lists the cross-repo rows", { tags: ["integration"] }, async (t) => {
   const { searchRoot, stateDir, env } = await makeFixture();
   t.after(() => Promise.all([rm(searchRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }),
                              rm(stateDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 })]));
@@ -99,7 +99,7 @@ test("drain --cross lists the cross-repo rows", async (t) => {
   }
 });
 
-test("a cross row listed by --cross is closable through --cross", async (t) => {
+test("a cross row listed by --cross is closable through --cross", { tags: ["integration"] }, async (t) => {
   const { searchRoot, stateDir, env } = await makeFixture();
   t.after(() => Promise.all([rm(searchRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }),
                              rm(stateDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 })]));
@@ -117,7 +117,7 @@ test("a cross row listed by --cross is closable through --cross", async (t) => {
   );
 });
 
-test("closing several cross rows at once works, which is the real workload", async (t) => {
+test("closing several cross rows at once works, which is the real workload", { tags: ["integration"] }, async (t) => {
   const { searchRoot, stateDir, env } = await makeFixture();
   t.after(() => Promise.all([rm(searchRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }),
                              rm(stateDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 })]));
@@ -131,7 +131,7 @@ test("closing several cross rows at once works, which is the real workload", asy
   assert.deepEqual(await openCrossIds(searchRoot), [], "all three close together");
 });
 
-test("without --cross the cross ledger stays out of scope", async (t) => {
+test("without --cross the cross ledger stays out of scope", { tags: ["integration"] }, async (t) => {
   const { searchRoot, stateDir, env } = await makeFixture();
   t.after(() => Promise.all([rm(searchRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }),
                              rm(stateDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 })]));

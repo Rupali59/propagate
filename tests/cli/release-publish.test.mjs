@@ -106,7 +106,7 @@ function runStub(bin, args, o = {}) {
   return { status: r.status ?? 1, stdout: r.stdout ?? "", stderr: r.stderr ?? "" };
 }
 
-test("extractChangelogSection: the body is the section's text; a missing or empty section is null, never an empty body", () => {
+test("extractChangelogSection: the body is the section's text; a missing or empty section is null, never an empty body", { tags: ["integration"] }, () => {
   assert.equal(extractChangelogSection(CHANGELOG, "0.18.0"), "### Added\n\n- thing (#1)");
   assert.equal(extractChangelogSection(CHANGELOG, "0.17.0"), "### Fixed\n\n- older thing");
   assert.equal(extractChangelogSection(CHANGELOG, "9.9.9"), null);
@@ -114,7 +114,7 @@ test("extractChangelogSection: the body is the section's text; a missing or empt
   assert.equal(extractChangelogSection(CHANGELOG, "0.1"), null, "a prefix of a heading is not that heading");
 });
 
-test("previousRelease: the highest FULL release below the version; drafts and pre-releases are not 'previous'", () => {
+test("previousRelease: the highest FULL release below the version; drafts and pre-releases are not 'previous'", { tags: ["integration"] }, () => {
   const rel = [
     { tag_name: "v0.16.1", draft: false, prerelease: false },
     { tag_name: "propagate-v0.17.0", draft: false, prerelease: false },
@@ -126,7 +126,7 @@ test("previousRelease: the highest FULL release below the version; drafts and pr
   assert.equal(previousRelease(rel, "0.16.1"), null);
 });
 
-test("dry run (the default): reads, prints every write, and sends none (the stub's state and call log gain no write)", () => {
+test("dry run (the default): reads, prints every write, and sends none (the stub's state and call log gain no write)", { tags: ["integration"] }, () => {
   const f = fixture();
   try {
     const before = f.snapshot();
@@ -143,7 +143,7 @@ test("dry run (the default): reads, prints every write, and sends none (the stub
   } finally { rm(f.root); }
 });
 
-test("--apply runs the whole lifecycle: draft, pre-release, release (Latest), and the previous release gains 'Replaced by' at the top", () => {
+test("--apply runs the whole lifecycle: draft, pre-release, release (Latest), and the previous release gains 'Replaced by' at the top", { tags: ["integration"] }, () => {
   const f = fixture();
   try {
     const r = f.run({ apply: true });
@@ -160,7 +160,7 @@ test("--apply runs the whole lifecycle: draft, pre-release, release (Latest), an
   } finally { rm(f.root); }
 });
 
-test("--apply survives GitHub read-after-write lag: each step uses the release its own write returned, not a re-read list (propagate-v0.18.0 first run)", () => {
+test("--apply survives GitHub read-after-write lag: each step uses the release its own write returned, not a re-read list (propagate-v0.18.0 first run)", { tags: ["integration"] }, () => {
   // Measured 2026-11-10 on the real repo: POST created the draft (id 439984813), the immediate list re-read did not show
   // it, and the run refused "no release ... run the draft step first". The stub's lag mode hides the last write from
   // the next list read.
@@ -178,7 +178,7 @@ test("--apply survives GitHub read-after-write lag: each step uses the release i
   } finally { rm(f.root); }
 });
 
-test("idempotent: a second --apply sends NO write, and a run that stopped after the draft continues from there", () => {
+test("idempotent: a second --apply sends NO write, and a run that stopped after the draft continues from there", { tags: ["integration"] }, () => {
   const f = fixture();
   try {
     assert.equal(f.run({ apply: true, only: "draft" }).exitCode, 0);
@@ -196,7 +196,7 @@ test("idempotent: a second --apply sends NO write, and a run that stopped after 
   } finally { rm(f.root); }
 });
 
-test("the order is enforced: the release step on a draft refuses and writes nothing", () => {
+test("the order is enforced: the release step on a draft refuses and writes nothing", { tags: ["integration"] }, () => {
   const f = fixture();
   try {
     f.run({ apply: true, only: "draft" });
@@ -208,7 +208,7 @@ test("the order is enforced: the release step on a draft refuses and writes noth
   } finally { rm(f.root); }
 });
 
-test("--no-latest promotes without marking Latest; an expected asset that is missing blocks the promotion to a release", () => {
+test("--no-latest promotes without marking Latest; an expected asset that is missing blocks the promotion to a release", { tags: ["integration"] }, () => {
   const f = fixture();
   try {
     f.run({ apply: true, only: "draft" });
@@ -222,7 +222,7 @@ test("--no-latest promotes without marking Latest; an expected asset that is mis
   } finally { rm(f.root); }
 });
 
-test("preconditions: --apply REFUSES a lightweight tag, a tag missing from the remote, or a tag whose VERSION differs, and sends nothing", () => {
+test("preconditions: --apply REFUSES a lightweight tag, a tag missing from the remote, or a tag whose VERSION differs, and sends nothing", { tags: ["integration"] }, () => {
   for (const [label, opts, pat] of [
     ["lightweight", { annotated: false }, /is lightweight; the release tag must be annotated/],
     ["unpushed", { pushed: false }, /is not on remote origin/],
@@ -243,7 +243,7 @@ test("preconditions: --apply REFUSES a lightweight tag, a tag missing from the r
   }
 });
 
-test("a version with no CHANGELOG section refuses before any gh call", () => {
+test("a version with no CHANGELOG section refuses before any gh call", { tags: ["integration"] }, () => {
   const f = fixture();
   try {
     const r = f.run({ version: "0.19.0", tag: "propagate-v0.19.0", apply: true });
@@ -253,7 +253,7 @@ test("a version with no CHANGELOG section refuses before any gh call", () => {
   } finally { rm(f.root); }
 });
 
-test("gh returning something that is not a list is refused, not read as 'no releases'", () => {
+test("gh returning something that is not a list is refused, not read as 'no releases'", { tags: ["integration"] }, () => {
   const f = fixture();
   try {
     const r = f.run({ gh: () => ({ status: 0, stdout: '{"message":"Bad credentials"}', stderr: "" }) });

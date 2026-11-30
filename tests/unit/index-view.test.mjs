@@ -19,7 +19,7 @@ import { indexView } from "../../lib/report/index-view.mjs";
 
 const reg = (o) => ({ kind: "issues", file: "/w/A/ISSUES.md", entries: 0, live: 0, finished: 0, lines: 0, ...o });
 
-test("groups registers by workspace, derived from the path", () => {
+test("groups registers by workspace, derived from the path", { tags: ["unit"] }, () => {
   const v = indexView({
     registers: [
       reg({ file: "/hub/A/ISSUES.md", live: 3 }),
@@ -33,7 +33,7 @@ test("groups registers by workspace, derived from the path", () => {
   assert.equal(v.byWorkspace.B.live, 7);
 });
 
-test("a register that could NOT be read is UNKNOWN, never zero", () => {
+test("a register that could NOT be read is UNKNOWN, never zero", { tags: ["unit"] }, () => {
   // rule:discernment-checks §2 and §6. 3 of this tree's 105 register files parse
   // to an unknown shape today; folding them in as 0 is the reader inventing an
   // answer about work it never saw.
@@ -50,14 +50,14 @@ test("a register that could NOT be read is UNKNOWN, never zero", () => {
   assert.match(v.unreadable[0].reason, /format not recognised/);
 });
 
-test("the report states its own corpus — how many files, how many unreadable", () => {
+test("the report states its own corpus — how many files, how many unreadable", { tags: ["unit"] }, () => {
   const v = indexView({ registers: [reg({}), reg({ file: "/hub/A/x.md", unread: true, reason: "nope" })], roots: ["/hub"] });
   assert.equal(v.corpus.files, 2);
   assert.equal(v.corpus.unreadable, 1);
   assert.equal(v.corpus.read, 1);
 });
 
-test("an EMPTY corpus is a refusal, not a clean bill of health", () => {
+test("an EMPTY corpus is a refusal, not a clean bill of health", { tags: ["unit"] }, () => {
   // The G68 lesson applied to this reader before it can repeat it: zero files and
   // zero findings must not render alike.
   const v = indexView({ registers: [], roots: ["/hub"] });
@@ -66,7 +66,7 @@ test("an EMPTY corpus is a refusal, not a clean bill of health", () => {
   assert.deepEqual(v.byWorkspace, {});
 });
 
-test("by kind, so 'which registers exist at all' needs no new reader", () => {
+test("by kind, so 'which registers exist at all' needs no new reader", { tags: ["unit"] }, () => {
   const v = indexView({
     registers: [reg({ kind: "issues" }), reg({ kind: "gotchas" }), reg({ kind: "gotchas" })],
     roots: ["/hub"],
@@ -75,12 +75,12 @@ test("by kind, so 'which registers exist at all' needs no new reader", () => {
   assert.equal(v.byKind.issues.files, 1);
 });
 
-test("it holds no state — calling twice on the same input gives the same answer", () => {
+test("it holds no state — calling twice on the same input gives the same answer", { tags: ["unit"] }, () => {
   const input = { registers: [reg({ live: 2 })], roots: ["/hub"] };
   assert.deepEqual(indexView(input), indexView(input));
 });
 
-test("T2 TRIPWIRE: this module imports NOTHING — no fs, no cache, no state", async () => {
+test("T2 TRIPWIRE: this module imports NOTHING — no fs, no cache, no state", { tags: ["unit"] }, async () => {
   // The measurement contract's decisive tripwire, made mechanical instead of a
   // promise. T2 says: if the index acquires a cache, a state file or a staleness
   // check, the derive-on-demand premise failed and a database was the right answer

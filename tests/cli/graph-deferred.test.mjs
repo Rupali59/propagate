@@ -64,7 +64,7 @@ const json = (env, argv) => {
 const rowFor = (env, name) =>
   json(env, ["reconcile", "--all", "--json"]).rows.find((r) => r.source.path.endsWith(`/${name}.md`));
 
-test("a deferred edge whose source changes afterwards: status, graph and blockedBy agree (#118)", async (t) => {
+test("a deferred edge whose source changes afterwards: status, graph and blockedBy agree (#118)", { tags: ["integration"] }, async (t) => {
   const w = await makeWorkspace();
   t.after(() => cleanup(w));
   const ab = rowFor(w.env, "A");
@@ -82,7 +82,7 @@ test("a deferred edge whose source changes afterwards: status, graph and blocked
   assert.equal(cov.never_judged, 1, "only B -> C is never judged");
 });
 
-test("control: a real pin followed by a source change stays DRIFTED in status, graph and reconcile, and blocks", async (t) => {
+test("control: a real pin followed by a source change stays DRIFTED in status, graph and reconcile, and blocks", { tags: ["integration"] }, async (t) => {
   const w = await makeWorkspace();
   t.after(() => cleanup(w));
   const ab = rowFor(w.env, "A");
@@ -101,7 +101,7 @@ test("control: a real pin followed by a source change stays DRIFTED in status, g
   assert.deepEqual(gBC.blockedBy.map((b) => b.edge_id), [ab.edge_id], "an unsettled edge still blocks B -> C");
 });
 
-test("a deferral AFTER a real pin keeps the pinned state and stays visible on the row", async (t) => {
+test("a deferral AFTER a real pin keeps the pinned state and stays visible on the row", { tags: ["integration"] }, async (t) => {
   const w = await makeWorkspace();
   t.after(() => cleanup(w));
   const ab = rowFor(w.env, "A");

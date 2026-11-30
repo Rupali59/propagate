@@ -104,7 +104,7 @@ function preFixResolve(wsRoot) {
   return { ledgerJsonl, ledgerHadNoPriorFile, ledgerDir };
 }
 
-test("PHANTOM-LEDGER HAZARD, reproduced: a raw move to propagation/ orphans the real ledger under the PRE-FIX cascade", async (t) => {
+test("PHANTOM-LEDGER HAZARD, reproduced: a raw move to propagation/ orphans the real ledger under the PRE-FIX cascade", { tags: ["integration"] }, async (t) => {
   const root = await makeRepo();
   const { jsonl } = await makeDocsWorkspace(root);
   t.after(async () => {});
@@ -139,7 +139,7 @@ test("PHANTOM-LEDGER HAZARD, reproduced: a raw move to propagation/ orphans the 
   assert.equal(workspaces[0].ledgerJsonl, path.join(propagationDir, "ledger.jsonl"));
 });
 
-test("relocate-ledger REFUSES to run when the workspace is already in a phantom (multi-ledger) state", async (t) => {
+test("relocate-ledger REFUSES to run when the workspace is already in a phantom (multi-ledger) state", { tags: ["integration"] }, async (t) => {
   const root = await makeRepo();
   await makeDocsWorkspace(root);
   await writeFile(path.join(root, ".propagates.yml"), "workspace: true\nsources: {}\n", "utf8");
@@ -188,7 +188,7 @@ async function snapshotTree(root) {
   return out;
 }
 
-test("relocate-ledger dry-run writes nothing — snapshot equality before/after", async (t) => {
+test("relocate-ledger dry-run writes nothing — snapshot equality before/after", { tags: ["integration"] }, async (t) => {
   const root = await makeRepo();
   await makeDocsWorkspace(root);
 
@@ -201,7 +201,7 @@ test("relocate-ledger dry-run writes nothing — snapshot equality before/after"
   assert.equal(after.size, before.size, "dry-run must not create or delete any file");
 });
 
-test("relocate-ledger dry-run reports the intended move without performing it", async (t) => {
+test("relocate-ledger dry-run reports the intended move without performing it", { tags: ["integration"] }, async (t) => {
   const root = await makeRepo();
   const { jsonl, md } = await makeDocsWorkspace(root);
 
@@ -219,7 +219,7 @@ test("relocate-ledger dry-run reports the intended move without performing it", 
 // --apply: the real move, history, ids/state, and re-discovery.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("relocate-ledger --apply moves both files via git mv, history follows, ids/state unchanged, and re-discovery pins propagation/", async (t) => {
+test("relocate-ledger --apply moves both files via git mv, history follows, ids/state unchanged, and re-discovery pins propagation/", { tags: ["integration"] }, async (t) => {
   const root = await makeRepo();
   const { jsonl, md } = await makeDocsWorkspace(root);
   const rowsBefore = await readLedger(jsonl);
@@ -257,7 +257,7 @@ test("relocate-ledger --apply moves both files via git mv, history follows, ids/
   assert.equal(workspaces[0].ledgerJsonl, newJsonl);
 });
 
-test("relocate-ledger refuses a workspace already on the propagation/ layout", async (t) => {
+test("relocate-ledger refuses a workspace already on the propagation/ layout", { tags: ["integration"] }, async (t) => {
   const root = await makeRepo();
   await makeDocsWorkspace(root);
   await relocateLedger({ workspace: root, apply: true });
@@ -268,7 +268,7 @@ test("relocate-ledger refuses a workspace already on the propagation/ layout", a
   );
 });
 
-test("relocate-ledger refuses a non-workspace directory", async (t) => {
+test("relocate-ledger refuses a non-workspace directory", { tags: ["integration"] }, async (t) => {
   const root = await mkdtemp(path.join(tmpdir(), "relocate-nonws-"));
   await assert.rejects(
     () => relocateLedger({ workspace: root, apply: false }),

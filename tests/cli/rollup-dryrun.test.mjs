@@ -177,7 +177,7 @@ for (const state of ["absent", "current", "stale", "hand-edited"]) {
   });
 }
 
-test("absent fixture specifically: a zero-byte file is a DIFFERENT value from ABSENT and must not appear", async () => {
+test("absent fixture specifically: a zero-byte file is a DIFFERENT value from ABSENT and must not appear", { tags: ["integration"] }, async () => {
   // Belt-and-suspenders on the "absent" case above: assert directly that no
   // file — zero-byte or otherwise — exists at the artifact path after every
   // combination, not merely that snap() before/after matched (which an
@@ -208,12 +208,12 @@ test("absent fixture specifically: a zero-byte file is a DIFFERENT value from AB
 
 const ROLLUP_CMD_SRC = readFileSync(ROLLUP_MJS_PATH, "utf8");
 
-test("cli/rollup.mjs contains exactly one writeFileSync call", () => {
+test("cli/rollup.mjs contains exactly one writeFileSync call", { tags: ["integration"] }, () => {
   const matches = ROLLUP_CMD_SRC.match(/\bwriteFileSync\s*\(/g) || [];
   assert.equal(matches.length, 1, `expected exactly one writeFileSync call, found ${matches.length}`);
 });
 
-test("the one writeFileSync call is reached only inside `if (!dryRun)`", () => {
+test("the one writeFileSync call is reached only inside `if (!dryRun)`", { tags: ["integration"] }, () => {
   // Anchor on the marked call site (the file comments it explicitly) and
   // walk backwards to the nearest guarding `if`, asserting it is the dryRun
   // negation and nothing else sits between the guard and the call that
@@ -224,7 +224,7 @@ test("the one writeFileSync call is reached only inside `if (!dryRun)`", () => {
   assert.match(before, /if\s*\(\s*!\s*dryRun\s*\)/, "the write call site must be preceded by `if (!dryRun)` within the surrounding block");
 });
 
-test("`dryRun` is threaded from argv through rollupCmd -> runGenerate, not re-derived", () => {
+test("`dryRun` is threaded from argv through rollupCmd -> runGenerate, not re-derived", { tags: ["integration"] }, () => {
   // Three links, each asserted separately so a failure names which one
   // broke (same shape as digest-dryrun.test.mjs's four-link chain test).
   assert.match(ROLLUP_CMD_SRC, /const\s+dryRun\s*=\s*argv\.includes\(\s*["']--dry-run["']\s*\)/, "rollupCmd must parse --dry-run from argv into a `dryRun` const");
@@ -244,7 +244,7 @@ test("`dryRun` is threaded from argv through rollupCmd -> runGenerate, not re-de
 // mutation TEXT CHANGED before trusting the run that follows it.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("mutating the dry-run guard makes the safety tests fail, for the stated reason", async () => {
+test("mutating the dry-run guard makes the safety tests fail, for the stated reason", { tags: ["integration"] }, async () => {
   const mutated = ROLLUP_CMD_SRC.replace("if (!dryRun) {", "if (true) {");
   assert.notEqual(
     mutated,

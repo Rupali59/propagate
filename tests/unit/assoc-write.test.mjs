@@ -24,7 +24,7 @@ const log = (dir) => {
 const lines = (dir) => log(dir).split("\n").filter(Boolean).map((l) => JSON.parse(l));
 const T = (s) => new Date(`2026-11-28T10:00:${s}Z`);
 
-test("no association: a write happens, with source, signal and rowKey session:<id>", () => {
+test("no association: a write happens, with source, signal and rowKey session:<id>", { tags: ["unit"] }, () => {
   const dir = fresh();
   const r = associateSession("s1", { item: "o/r#5", goal: null, source: "derived", signal: "gh issue close", goal_source: "not in today's snapshot" }, dir, T("00"));
   assert.equal(r.written, true);
@@ -38,7 +38,7 @@ test("no association: a write happens, with source, signal and rowKey session:<i
   assert.equal(ev.row.sessionId, "s1");
 });
 
-test("the same item is a no-op: not one byte appended", () => {
+test("the same item is a no-op: not one byte appended", { tags: ["unit"] }, () => {
   const dir = fresh();
   associateSession("s1", { item: "o/r#5", source: "derived" }, dir, T("00"));
   const before = log(dir);
@@ -48,7 +48,7 @@ test("the same item is a no-op: not one byte appended", () => {
   assert.equal(log(dir), before);
 });
 
-test("a different item is a write, and the history keeps both", () => {
+test("a different item is a write, and the history keeps both", { tags: ["unit"] }, () => {
   const dir = fresh();
   associateSession("s1", { item: "o/r#5", source: "derived" }, dir, T("00"));
   const r = associateSession("s1", { item: "o/r#9", source: "derived" }, dir, T("01"));
@@ -59,14 +59,14 @@ test("a different item is a write, and the history keeps both", () => {
   assert.deepEqual(entry.history.map((e) => e.item), ["o/r#5", "o/r#9"]);
 });
 
-test("an unreadable log refuses to write", () => {
+test("an unreadable log refuses to write", { tags: ["unit"] }, () => {
   const dir = fresh();
   mkdirSync(path.join(dir, "sessions", "assoc.jsonl"), { recursive: true }); // a directory where the log should be: EISDIR
   assert.throws(() => associateSession("s1", { item: "o/r#5" }, dir, T("00")));
   assert.equal(associateSession("", { item: "o/r#5" }, dir).written, false, "no session id: no write");
 });
 
-test("goalFromSnapshot reads today's snapshot only, and a missing item is null", () => {
+test("goalFromSnapshot reads today's snapshot only, and a missing item is null", { tags: ["unit"] }, () => {
   const dir = fresh();
   mkdirSync(path.join(dir, "day"), { recursive: true });
   const now = new Date(2026, 10, 28, 12, 0, 0);
@@ -77,7 +77,7 @@ test("goalFromSnapshot reads today's snapshot only, and a missing item is null",
   assert.equal(goalFromSnapshot("o/r#5", fresh(), now), null, "no snapshot");
 });
 
-test("buildView: a later derived event beats an earlier dispatch one, joined by session id (#285 part 1)", () => {
+test("buildView: a later derived event beats an earlier dispatch one, joined by session id (#285 part 1)", { tags: ["unit"] }, () => {
   const dir = fresh();
   associateSession("sess-v", { item: "o/r#290", goal: "G3", source: "dispatch", signal: "dispatch" }, dir, T("00"));
   associateSession("sess-v", { item: "o/r#442", source: "derived", signal: "gh issue comment" }, dir, T("30"));

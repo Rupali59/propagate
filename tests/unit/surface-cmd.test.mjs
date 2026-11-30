@@ -23,19 +23,19 @@ import { changedLine, surfaceCmd } from "../../cli/surface.mjs";
 // changedLine — the null-vs-zero distinction is the load-bearing part
 // ---------------------------------------------------------------------------
 
-test("changedLine: a real count prints the number, not just the tone mark", () => {
+test("changedLine: a real count prints the number, not just the tone mark", { tags: ["component"] }, () => {
   const line = changedLine({ value: 3, label: "changed", tone: "none" });
   assert.match(line, /\b3\b/);
   assert.match(line, /changed/);
 });
 
-test("changedLine: zero changed is a CLEAN result and prints as 0, not blank", () => {
+test("changedLine: zero changed is a CLEAN result and prints as 0, not blank", { tags: ["component"] }, () => {
   const line = changedLine({ value: 0, label: "changed", tone: "ok" });
   assert.match(line, /\b0\b/, "a real zero must be visible, not rendered as an empty string");
   assert.match(line, /✓/, "tone ok uses the ok mark");
 });
 
-test("changedLine: a null value (no stream) never prints as 0 or blank — it says it could not derive", () => {
+test("changedLine: a null value (no stream) never prints as 0 or blank — it says it could not derive", { tags: ["component"] }, () => {
   const line = changedLine({ value: null, label: "no stream", tone: "unknown" });
   assert.ok(line, "must produce a line, never a silent omission");
   assert.doesNotMatch(line, /\b0\b/, "a null must not be confusable with a real zero");
@@ -43,7 +43,7 @@ test("changedLine: a null value (no stream) never prints as 0 or blank — it sa
   assert.match(line, /no stream/);
 });
 
-test("changedLine: 'since you looked' only for a marked cursor; the 7-day default says so", () => {
+test("changedLine: 'since you looked' only for a marked cursor; the 7-day default says so", { tags: ["component"] }, () => {
   // Literals, not buildChangedSummary output, so a cursor status the builder
   // would never emit still reaches the renderer's fallthrough.
   const since = "2026-10-21T00:00:00.000Z";
@@ -55,13 +55,13 @@ test("changedLine: 'since you looked' only for a marked cursor; the 7-day defaul
   assert.match(changedLine({ value: 3, label: "changed", tone: "none", since, sinceSource: "given" }), /3 changed since 2026-10-21/);
 });
 
-test("changedLine: a null value (stream error) is distinguishable from the 'no stream' case", () => {
+test("changedLine: a null value (stream error) is distinguishable from the 'no stream' case", { tags: ["component"] }, () => {
   const noStream = changedLine({ value: null, label: "no stream", tone: "unknown" });
   const streamError = changedLine({ value: null, label: "stream error", tone: "unknown" });
   assert.notEqual(noStream, streamError, "two different reasons for 'could not derive' must read differently");
 });
 
-test("changedLine: FAILING INPUT — a naive renderer that used `value ?? 0` would collapse null into zero", () => {
+test("changedLine: FAILING INPUT — a naive renderer that used `value ?? 0` would collapse null into zero", { tags: ["component"] }, () => {
   // Demonstrate the exact defect this function exists to prevent, so the
   // assertions above are not accidental: `value ?? 0` is a real implementation
   // someone could plausibly write, and it destroys the distinction.
@@ -72,7 +72,7 @@ test("changedLine: FAILING INPUT — a naive renderer that used `value ?? 0` wou
   assert.notEqual(real, naive);
 });
 
-test("changedLine: an absent changed field renders nothing rather than throwing", () => {
+test("changedLine: an absent changed field renders nothing rather than throwing", { tags: ["component"] }, () => {
   assert.equal(changedLine(null), null);
   assert.equal(changedLine(undefined), null);
 });
@@ -88,7 +88,7 @@ function fakeIo() {
   return { log: (s) => lines.push(String(s)), lines };
 }
 
-test("surfaceCmd: --json mode is untouched by this change — one JSON line, changed inside it", async () => {
+test("surfaceCmd: --json mode is untouched by this change — one JSON line, changed inside it", { tags: ["component"] }, async () => {
   const io = fakeIo();
   const rc = await surfaceCmd(["--json"], io);
   assert.ok(rc === 0 || rc === 2, `unexpected exit code ${rc}`);
@@ -103,14 +103,14 @@ test("surfaceCmd: --json mode is untouched by this change — one JSON line, cha
 
 import { widgetLines } from "../../cli/surface.mjs";
 
-test("widgetLines: parked and broken counts are rendered when the payload carries them", () => {
+test("widgetLines: parked and broken counts are rendered when the payload carries them", { tags: ["component"] }, () => {
   const text = widgetLines({
     worklist: { toJudge: 1, total: 4, parked: 10, broken: 2, byState: { DRIFTED: 2, REVERSED: 0, DIVERGED: 2, UNMATCHED: 0 }, calendar: [], never: 0 },
   }).join("\n");
   assert.match(text, /parked 10 · broken 2/);
 });
 
-test("widgetLines: every absent section says WHY, and none prints a bare zero for 'not measured'", () => {
+test("widgetLines: every absent section says WHY, and none prints a bare zero for 'not measured'", { tags: ["component"] }, () => {
   const lines = widgetLines({
     worklist: { toJudge: 1, total: 4, byState: { DRIFTED: 2, REVERSED: 0, DIVERGED: 2, UNMATCHED: 0 }, calendar: [], never: 0 },
     leverage: { blocked: 0, needAllRoots: 0, roots: [], bottleneck: null, bottleneckReason: "nothing is blocked" },

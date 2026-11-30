@@ -12,7 +12,7 @@ import assert from "node:assert/strict";
 
 import { parseTodoLikeFile } from "../../lib/report/backlog.mjs";
 
-test("a short delegated register with a '### Moved to GitHub' heading is delegated", () => {
+test("a short delegated register with a '### Moved to GitHub' heading is delegated", { tags: ["unit"] }, () => {
   const text = [
     "# TODOS", "",
     "**Open work lives in [GitHub issues](https://github.com/o/r/issues?q=label:project:p) — not in this file.**",
@@ -25,7 +25,7 @@ test("a short delegated register with a '### Moved to GitHub' heading is delegat
   assert.equal(p.delegatedTo, "https://github.com/o/r/issues?q=label:project:p");
 });
 
-test("a genuine pointer stub is still a pointer stub", () => {
+test("a genuine pointer stub is still a pointer stub", { tags: ["unit"] }, () => {
   const p = parseTodoLikeFile("# DECISIONS — moved\n\nThis file now lives at ../elsewhere/DECISIONS.md\n", "/x/DECISIONS.md");
   assert.equal(p.format, "pointer-stub");
 });

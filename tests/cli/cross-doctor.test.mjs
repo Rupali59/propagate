@@ -9,7 +9,7 @@ import { legacyCrossEntries } from "../../lib/edges/cross-repo.mjs";
 // entry and nothing fires from it. These tests keep the N68 corpus guarantees that
 // the old `checkCrossRepo` tests held, now over `legacyCrossEntries`.
 
-test("legacyCrossEntries lists each push and pull entry with its file", async () => {
+test("legacyCrossEntries lists each push and pull entry with its file", { tags: ["unit"] }, async () => {
   const parent = await mkdtemp(path.join(tmpdir(), "xdoc-"));
   const ws = path.join(parent, "clientQ"); await mkdir(ws, { recursive: true });
   await writeFile(path.join(ws, ".propagates-cross.yml"), `
@@ -29,7 +29,7 @@ platform_contracts:
   assert.deepEqual(res.entries.map((e) => e.kind), ["pull", "pull"]);
 });
 
-test("legacyCrossEntries reaches a sidecar nested under another (N68)", async () => {
+test("legacyCrossEntries reaches a sidecar nested under another (N68)", { tags: ["unit"] }, async () => {
   const parent = await mkdtemp(path.join(tmpdir(), "xdoc-nest-"));
   const ws = path.join(parent, "Workspace"); await mkdir(ws, { recursive: true });
   await writeFile(path.join(ws, ".propagates-cross.yml"), `
@@ -53,7 +53,7 @@ platform_contracts:
   assert.equal(res.unreadable.length, 0);
 });
 
-test("an unparseable legacy file is reported as unreadable, never as clean (N68)", async () => {
+test("an unparseable legacy file is reported as unreadable, never as clean (N68)", { tags: ["unit"] }, async () => {
   const parent = await mkdtemp(path.join(tmpdir(), "xdoc-bad-"));
   const ws = path.join(parent, "Workspace"); await mkdir(ws, { recursive: true });
   await writeFile(path.join(ws, ".propagates-cross.yml"), "platform_contracts: [ : : not yaml\n");

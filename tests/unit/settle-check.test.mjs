@@ -28,7 +28,7 @@ const git = {
 };
 const prop = (edge_id, extra = {}) => ({ edge_id, disposition: "no-change-needed", reason: "down.md:12 still holds", shas: [GOOD], ...extra });
 
-test("all edges proposed, allowed, with real evidence: PASS with dry-run and apply commands", () => {
+test("all edges proposed, allowed, with real evidence: PASS with dry-run and apply commands", { tags: ["component"] }, () => {
   const r = checkProposals(worklist, [prop("e1"), prop("e2")], git);
   assert.equal(r.ok, true);
   assert.equal(r.accepted.length, 2);
@@ -37,39 +37,39 @@ test("all edges proposed, allowed, with real evidence: PASS with dry-run and app
   assert.match(r.accepted[0].apply, /--apply$/);
 });
 
-test("coverage: an edge on the worklist that was not proposed is MISSING and fails", () => {
+test("coverage: an edge on the worklist that was not proposed is MISSING and fails", { tags: ["component"] }, () => {
   const r = checkProposals(worklist, [prop("e1")], git);
   assert.equal(r.ok, false);
   assert.deepEqual(r.missing, ["e2"]);
 });
 
-test("coverage: an id not on this file's worklist is EXTRA and fails (the position-binding error)", () => {
+test("coverage: an id not on this file's worklist is EXTRA and fails (the position-binding error)", { tags: ["component"] }, () => {
   const r = checkProposals(worklist, [prop("e1"), prop("e2"), prop("e9")], git);
   assert.equal(r.ok, false);
   assert.deepEqual(r.extra, ["e9"]);
 });
 
-test("coverage: a duplicated id fails", () => {
+test("coverage: a duplicated id fails", { tags: ["component"] }, () => {
   const r = checkProposals(worklist, [prop("e1"), prop("e1"), prop("e2")], git);
   assert.equal(r.ok, false);
   assert.deepEqual(r.duplicate, ["e1"]);
 });
 
-test("predicate: propagated on a DIVERGED edge is refused (allowed list excludes it)", () => {
+test("predicate: propagated on a DIVERGED edge is refused (allowed list excludes it)", { tags: ["component"] }, () => {
   const w = { items: [item("e1", { state: "DIVERGED", allowed: ["both-reconciled", "deferred"] })] };
   const r = checkProposals(w, [prop("e1", { disposition: "propagated" })], git);
   assert.equal(r.ok, false);
   assert.match(r.rejected[0].reasons.join(), /not allowed on this DIVERGED edge/);
 });
 
-test("predicate: a disposition reachable only via --out-of-order is refused; the override is the parent's", () => {
+test("predicate: a disposition reachable only via --out-of-order is refused; the override is the parent's", { tags: ["component"] }, () => {
   const w = { items: [item("e1", { allowed: ["deferred"], viaOutOfOrder: ["propagated"], blockedBy: [{ edge_id: "up1" }] })] };
   const r = checkProposals(w, [prop("e1", { disposition: "propagated" })], git);
   assert.equal(r.ok, false);
   assert.match(r.rejected[0].reasons.join(), /needs --out-of-order \(blocked by up1\)/);
 });
 
-test("reason: empty or the placeholder is refused", () => {
+test("reason: empty or the placeholder is refused", { tags: ["component"] }, () => {
   for (const reason of ["", "   ", REASON_PLACEHOLDER]) {
     const r = checkProposals({ items: [item("e1")] }, [prop("e1", { reason })], git);
     assert.equal(r.ok, false, `reason ${JSON.stringify(reason)} must fail`);
@@ -77,7 +77,7 @@ test("reason: empty or the placeholder is refused", () => {
   }
 });
 
-test("evidence: no SHA, a non-SHA, an unknown SHA, and a SHA that touched neither side are each refused", () => {
+test("evidence: no SHA, a non-SHA, an unknown SHA, and a SHA that touched neither side are each refused", { tags: ["component"] }, () => {
   const cases = [
     [[], /no evidence SHA/],
     [["working tree"], /not a commit SHA/],
@@ -91,12 +91,12 @@ test("evidence: no SHA, a non-SHA, an unknown SHA, and a SHA that touched neithe
   }
 });
 
-test("shape: a non-array is an error, not an empty pass; {proposals: [...]} is accepted", () => {
+test("shape: a non-array is an error, not an empty pass; {proposals: [...]} is accepted", { tags: ["component"] }, () => {
   assert.match(checkProposals(worklist, { nope: 1 }, git).error, /not an array/);
   assert.equal(checkProposals(worklist, { proposals: [prop("e1"), prop("e2")] }, git).ok, true);
 });
 
-test("floor: an empty proposal list never passes, even for an empty worklist", () => {
+test("floor: an empty proposal list never passes, even for an empty worklist", { tags: ["component"] }, () => {
   assert.equal(checkProposals({ items: [] }, [], git).ok, false);
 });
 
@@ -106,7 +106,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { settleCheck } from "../../cli/settle.mjs";
 
-test("settle --check: a verify dry-run refusal fails the check even when checkProposals accepted everything", async () => {
+test("settle --check: a verify dry-run refusal fails the check even when checkProposals accepted everything", { tags: ["component"] }, async () => {
   const dir = mkdtempSync(join(tmpdir(), "settle-check-"));
   const f = join(dir, "p.json");
   writeFileSync(f, JSON.stringify([prop("e1"), prop("e2")]));
@@ -123,7 +123,7 @@ test("settle --check: a verify dry-run refusal fails the check even when checkPr
   assert.equal(await settleCheck(w, join(dir, "absent.json"), { io, asJson: false, deps: { git } }), 2);
 });
 
-test("evidence: a SHA that touched the file but predates the last verify is refused (the b5bd5b7 case)", () => {
+test("evidence: a SHA that touched the file but predates the last verify is refused (the b5bd5b7 case)", { tags: ["component"] }, () => {
   const r = checkProposals({ items: [item("e1")] }, [prop("e1", { shas: ["0dd1234"] })], git);
   assert.equal(r.ok, false);
   assert.match(r.rejected[0].reasons.join(), /not after the last verify \(base000\)/);

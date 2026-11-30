@@ -25,7 +25,7 @@ async function makeWorkspace(prefix) {
   return { name: path.basename(root), root, ledgerJsonl, ledgerMd, scanDirs: ["."] };
 }
 
-test("check — changed declared code file reports its upstream doc (reverse edge)", async () => {
+test("check — changed declared code file reports its upstream doc (reverse edge)", { tags: ["integration"] }, async () => {
   const ws = await makeWorkspace("chk-reverse-");
   await mkdir(path.join(ws.root, "lib"), { recursive: true });
   await writeFile(path.join(ws.root, "SPEC.md"), "spec v1");
@@ -48,7 +48,7 @@ sources:
   assert.deepEqual(couplings[0].coupled, ["SPEC.md"]);
 });
 
-test("check — changed prose source reports its downstreams (forward edge)", async () => {
+test("check — changed prose source reports its downstreams (forward edge)", { tags: ["integration"] }, async () => {
   const ws = await makeWorkspace("chk-forward-");
   await mkdir(path.join(ws.root, "lib"), { recursive: true });
   await writeFile(path.join(ws.root, "SPEC.md"), "spec v1");
@@ -71,7 +71,7 @@ sources:
   assert.deepEqual(couplings[0].coupled, ["lib/engine.ts"]);
 });
 
-test("check — unrelated changed file: no coupling reported", async () => {
+test("check — unrelated changed file: no coupling reported", { tags: ["integration"] }, async () => {
   const ws = await makeWorkspace("chk-unrelated-");
   await mkdir(path.join(ws.root, "lib"), { recursive: true });
   await writeFile(path.join(ws.root, "SPEC.md"), "spec v1");
@@ -93,7 +93,7 @@ sources:
   assert.equal(couplings.length, 0);
 });
 
-test("check --strict: exits 1 when a coupling exists, 0 when none", async () => {
+test("check --strict: exits 1 when a coupling exists, 0 when none", { tags: ["integration"] }, async () => {
   const ws = await makeWorkspace("chk-strict-");
   await mkdir(path.join(ws.root, "lib"), { recursive: true });
   await writeFile(path.join(ws.root, "SPEC.md"), "spec v1");
@@ -124,7 +124,7 @@ sources:
   assert.equal(withoutCoupling.exitCode, 0);
 });
 
-test("check: default (non-strict) exits 0 even when a coupling exists", async () => {
+test("check: default (non-strict) exits 0 even when a coupling exists", { tags: ["integration"] }, async () => {
   const ws = await makeWorkspace("chk-nonstrict-");
   await mkdir(path.join(ws.root, "lib"), { recursive: true });
   await writeFile(path.join(ws.root, "SPEC.md"), "spec v1");
@@ -190,7 +190,7 @@ async function captureLog(fn) {
   }
 }
 
-test("check: a DRIFTED coupled edge is annotated (judge), a CLEAN one is not", async () => {
+test("check: a DRIFTED coupled edge is annotated (judge), a CLEAN one is not", { tags: ["integration"] }, async () => {
   const ws = await specWorkspace("chk-state-");
   for (const [state, annotation] of [["DRIFTED", "lib/engine.ts (judge)"], ["CLEAN", "lib/engine.ts"]]) {
     const { out, result } = await captureLog(() =>
@@ -205,7 +205,7 @@ test("check: a DRIFTED coupled edge is annotated (judge), a CLEAN one is not", a
   }
 });
 
-test("check: every state reads in the action vocabulary, and a path with no row stays unannotated", async () => {
+test("check: every state reads in the action vocabulary, and a path with no row stays unannotated", { tags: ["integration"] }, async () => {
   const ws = await specWorkspace("chk-vocab-");
   const cases = [
     ["DIVERGED", "(pick-a-side)"],
@@ -229,7 +229,7 @@ test("check: every state reads in the action vocabulary, and a path with no row 
   assert.ok(out.includes("SPEC.md → verify: lib/engine.ts"), out);
 });
 
-test("check: a glob downstream takes the worst state among the files it expanded to", async () => {
+test("check: a glob downstream takes the worst state among the files it expanded to", { tags: ["integration"] }, async () => {
   const ws = await specWorkspace(
     "chk-glob-",
     `
@@ -251,7 +251,7 @@ sources:
   assert.ok(out.includes("lib/*.ts (pick-a-side)"), out);
 });
 
-test("check: the real reconcile path annotates an edge nobody has verified", async () => {
+test("check: the real reconcile path annotates an edge nobody has verified", { tags: ["integration"] }, async () => {
   const ws = await specWorkspace("chk-real-");
   // reconcile resolves content through git; outside a repo both sides read UNRESOLVABLE.
   execFileSync("git", ["init", "-q"], { cwd: ws.root });
@@ -260,7 +260,7 @@ test("check: the real reconcile path annotates an edge nobody has verified", asy
   assert.ok(out.includes("lib/engine.ts (never-judged)"), out);
 });
 
-test("check: when reconcile cannot run, it says so — never an empty advisory — and the exit code is unchanged", async () => {
+test("check: when reconcile cannot run, it says so — never an empty advisory — and the exit code is unchanged", { tags: ["integration"] }, async () => {
   const ws = await specWorkspace("chk-unknown-");
   const boom = async () => {
     throw new Error("sidecar exploded");
@@ -281,7 +281,7 @@ test("check: when reconcile cannot run, it says so — never an empty advisory �
   assert.ok(out.includes("edge states unknown — reconcile failed: sidecar exploded"), out);
 });
 
-test("check: an open row in the frozen v1 ledger no longer changes the output", async () => {
+test("check: an open row in the frozen v1 ledger no longer changes the output", { tags: ["integration"] }, async () => {
   const ws = await specWorkspace("chk-v1-");
   const states = { rows: [row(ws, "SPEC.md", "lib/engine.ts", "CLEAN")], error: null };
   const before = await captureLog(() => runCheck({ changedFiles: ["SPEC.md"], repoRoot: ws.root, edgeStates: states }, [ws]));
@@ -311,7 +311,7 @@ test("check: an open row in the frozen v1 ledger no longer changes the output", 
   assert.deepEqual(await computeCouplings(["orphan.md"], ws.root, [ws]), []);
 });
 
-test("resolveChangedFile: nearest-ancestor wins for nested workspaces (F4)", async () => {
+test("resolveChangedFile: nearest-ancestor wins for nested workspaces (F4)", { tags: ["integration"] }, async () => {
   const outer = await makeWorkspace("chk-outer-");
   const innerRoot = path.join(outer.root, "nested-repo");
   await mkdir(innerRoot, { recursive: true });
@@ -324,7 +324,7 @@ test("resolveChangedFile: nearest-ancestor wins for nested workspaces (F4)", asy
   assert.equal(resolved.rel, "SPEC.md");
 });
 
-test("resolveChangedFile: path outside every workspace returns null", () => {
+test("resolveChangedFile: path outside every workspace returns null", { tags: ["integration"] }, () => {
   const resolved = resolveChangedFile("/no/such/workspace/file.md", []);
   assert.equal(resolved, null);
 });
@@ -344,7 +344,7 @@ test("resolveChangedFile: path outside every workspace returns null", () => {
  * root is not the symlink — the FILE is reachable only through one. See docs/ISSUES.md N32,
  * which records both failed attempts.
  */
-test("N32 — a coupling under a symlinked dir is found when repoRoot is the REAL path", async () => {
+test("N32 — a coupling under a symlinked dir is found when repoRoot is the REAL path", { tags: ["integration"] }, async () => {
   const ws = await makeWorkspace("chk-symlink-");
 
   // The real repo lives outside the workspace; only a symlink puts it inside.
@@ -372,7 +372,7 @@ test("N32 — a coupling under a symlinked dir is found when repoRoot is the REA
   assert.deepEqual(couplings[0].coupled, [path.join("linked-repo", "SPEC.md")]);
 });
 
-test("N32 negative control — without the symlink there is nothing to find", async () => {
+test("N32 negative control — without the symlink there is nothing to find", { tags: ["integration"] }, async () => {
   // Proves the fix, not the platform. If this also passed, the test above would be
   // passing for some reason other than symlink resolution.
   const ws = await makeWorkspace("chk-nolink-");

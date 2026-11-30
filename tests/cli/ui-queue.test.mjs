@@ -27,42 +27,42 @@ const item = (over = {}) => ({
 
 // ── the request guard ──────────────────────────────────────────────────────
 
-test("a non-loopback Host is refused even with a valid token", () => {
+test("a non-loopback Host is refused even with a valid token", { tags: ["component"] }, () => {
   const req = { headers: { host: "evil.example.com" }, url: "/api/queue?token=T" };
   assert.match(guardRequest(req, "T", 4599), /non-loopback/);
 });
 
-test("a cross-origin request is refused — loopback alone is not a boundary", () => {
+test("a cross-origin request is refused — loopback alone is not a boundary", { tags: ["component"] }, () => {
   // The hazard scripts/claude-queue-ui.py recorded as its C4: a page on any site
   // can issue requests to a plain loopback server from the user's browser.
   const req = { headers: { host: "127.0.0.1:4599", origin: "https://evil.example.com" }, url: "/api/queue?token=T" };
   assert.match(guardRequest(req, "T", 4599), /cross-origin/);
 });
 
-test("a missing or wrong token is refused", () => {
+test("a missing or wrong token is refused", { tags: ["component"] }, () => {
   const base = { headers: { host: "127.0.0.1:4599" } };
   assert.match(guardRequest({ ...base, url: "/api/queue" }, "T", 4599), /token/);
   assert.match(guardRequest({ ...base, url: "/api/queue?token=nope" }, "T", 4599), /token/);
 });
 
-test("a same-origin loopback request with the token is allowed", () => {
+test("a same-origin loopback request with the token is allowed", { tags: ["component"] }, () => {
   const req = { headers: { host: "127.0.0.1:4599", origin: "http://127.0.0.1:4599" }, url: "/api/queue?token=T" };
   assert.equal(guardRequest(req, "T", 4599), null);
 });
 
 // ── the write gate ─────────────────────────────────────────────────────────
 
-test("a disposition with no reason is REFUSED, and the refusal says why the bar is higher here", () => {
+test("a disposition with no reason is REFUSED, and the refusal says why the bar is higher here", { tags: ["component"] }, () => {
   const err = validateWrite({ edge_id: "abc12345", disposition: "no-change-needed", reason: "" }, item());
   assert.match(err, /reason/);
   assert.match(err, /stricter than the CLI/, "the refusal must explain itself, not just say invalid");
 });
 
-test("a token reason is refused — 'ok' is not an audit trail", () => {
+test("a token reason is refused — 'ok' is not an audit trail", { tags: ["component"] }, () => {
   assert.match(validateWrite({ edge_id: "abc12345", disposition: "deferred", reason: "ok" }, item()), /12 characters/);
 });
 
-test("a DIVERGED edge refuses everything except both-reconciled", () => {
+test("a DIVERGED edge refuses everything except both-reconciled", { tags: ["component"] }, () => {
   const d = item({ state: "DIVERGED", allowed: ["both-reconciled"] });
   const err = validateWrite({ edge_id: "abc12345", disposition: "no-change-needed", reason: "a perfectly good reason" }, d);
   assert.match(err, /DIVERGED/);
@@ -70,7 +70,7 @@ test("a DIVERGED edge refuses everything except both-reconciled", () => {
   assert.equal(validateWrite({ edge_id: "abc12345", disposition: "both-reconciled", reason: "read both sides, they agree" }, d), null);
 });
 
-test("an edge that is no longer actionable is refused, and the message says to reload", () => {
+test("an edge that is no longer actionable is refused, and the message says to reload", { tags: ["component"] }, () => {
   // Two windows open, one disposes first. The second must not write against a
   // stale render — "not found" would read as a bug rather than a race.
   const err = validateWrite({ edge_id: "gone", disposition: "deferred", reason: "long enough reason" }, undefined);
@@ -79,20 +79,20 @@ test("an edge that is no longer actionable is refused, and the message says to r
 
 // ── the queue model ────────────────────────────────────────────────────────
 
-test("never-judged is null, never 0 — the two are different facts", () => {
+test("never-judged is null, never 0 — the two are different facts", { tags: ["component"] }, () => {
   const rows = [{ edge_id: "e1", state: "DRIFTED", source: { path: "/r/a/b.md" }, downstream: { path: "/r/c/d.md" } }];
   const [it] = buildQueue(rows, new Map(), { root: "/r/" });
   assert.equal(it.noiseRatio, null, "a 0 would assert 'judged, always a no-op'");
   assert.equal(it.judgedCount, 0);
 });
 
-test("a DIVERGED row offers only both-reconciled — the UI must not render a control the write path refuses", () => {
+test("a DIVERGED row offers only both-reconciled — the UI must not render a control the write path refuses", { tags: ["component"] }, () => {
   const rows = [{ edge_id: "e2", state: "DIVERGED", source: { path: "/r/a.md" }, downstream: { path: "/r/b.md" } }];
   const [it] = buildQueue(rows, new Map(), { root: "/r/" });
   assert.deepEqual(it.allowed, ["both-reconciled"]);
 });
 
-test("noisy rows sort LAST — the queue leads with what deserves attention", () => {
+test("noisy rows sort LAST — the queue leads with what deserves attention", { tags: ["component"] }, () => {
   const rows = [
     { edge_id: "noisy", state: "DRIFTED", source: { path: "/r/a.md" }, downstream: { path: "/r/b.md" } },
     { edge_id: "fresh", state: "DRIFTED", source: { path: "/r/c.md" }, downstream: { path: "/r/d.md" } },
@@ -103,7 +103,7 @@ test("noisy rows sort LAST — the queue leads with what deserves attention", ()
   assert.equal(items[items.length - 1].edge_id, "noisy", "judged 9× and always 'no' goes last");
 });
 
-test("the summary reports never-judged and mostly-no-op separately from the total", () => {
+test("the summary reports never-judged and mostly-no-op separately from the total", { tags: ["component"] }, () => {
   const rows = [
     { edge_id: "a", state: "DRIFTED", source: { path: "/r/a.md" }, downstream: { path: "/r/b.md" } },
     { edge_id: "b", state: "DIVERGED", source: { path: "/r/c.md" }, downstream: { path: "/r/d.md" } },
@@ -116,7 +116,7 @@ test("the summary reports never-judged and mostly-no-op separately from the tota
   assert.deepEqual(s.byState, { DRIFTED: 1, DIVERGED: 1 });
 });
 
-test("shortPath keeps the workspace AND the parent — 53 files here are named CLAUDE.md", () => {
+test("shortPath keeps the workspace AND the parent — 53 files here are named CLAUDE.md", { tags: ["component"] }, () => {
   const a = shortPath("/r/Vipin Kaushik/VipinKaushik/CLAUDE.md", "/r/");
   const b = shortPath("/r/Vipin Kaushik/astroacharya/CLAUDE.md", "/r/");
   assert.notEqual(a, b);

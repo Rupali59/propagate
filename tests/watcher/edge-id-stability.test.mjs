@@ -35,7 +35,7 @@ const FROZEN = [
   { args: ["lib/graph.mjs", "SKILL.md", "worklist semantics"], id: "39cf8b39" },
 ];
 
-test("edgeId derivation is unchanged by the NUL escape (N33)", () => {
+test("edgeId derivation is unchanged by the NUL escape (N33)", { tags: ["unit"] }, () => {
   for (const { args, id } of FROZEN) {
     assert.equal(
       edgeId(...args),
@@ -46,7 +46,7 @@ test("edgeId derivation is unchanged by the NUL escape (N33)", () => {
   }
 });
 
-test("the separator still separates — adjacent fields cannot collide", () => {
+test("the separator still separates — adjacent fields cannot collide", { tags: ["unit"] }, () => {
   // The reason the NUL is there at all. Without a separator that cannot occur in a
   // path, these two distinct edges hash identically, and the duplicate-pair index
   // and edge-id store both silently merge them.

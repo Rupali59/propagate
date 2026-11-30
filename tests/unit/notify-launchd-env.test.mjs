@@ -33,16 +33,16 @@ function resolveUnder(env) {
   return JSON.parse(r.stdout.trim().split("\n").pop());
 }
 
-test("under env -i with launchd's PATH, terminal-notifier is resolved from the Homebrew prefixes", { skip: installed ? false : "terminal-notifier is not installed in /opt/homebrew/bin or /usr/local/bin on this machine" }, () => {
+test("under env -i with launchd's PATH, terminal-notifier is resolved from the Homebrew prefixes", { tags: ["integration"], skip: installed ? false : "terminal-notifier is not installed in /opt/homebrew/bin or /usr/local/bin on this machine" }, () => {
   const got = resolveUnder([`HOME=${HOME}`, "PATH=/usr/bin:/bin:/usr/sbin:/sbin"]);
   assert.equal(got, installed, `resolved to ${got}, expected ${installed}`);
 });
 
-test("under env -i with launchd's PATH and no prefix holding it, the answer is null, never a literal path", { skip: installed ? "terminal-notifier is installed here, so the absent case cannot be constructed" : false }, () => {
+test("under env -i with launchd's PATH and no prefix holding it, the answer is null, never a literal path", { tags: ["integration"], skip: installed ? "terminal-notifier is installed here, so the absent case cannot be constructed" : false }, () => {
   assert.equal(resolveUnder([`HOME=${HOME}`, "PATH=/usr/bin:/bin"]), null);
 });
 
-test("the monitor plist declares PATH (Homebrew first), LANG and LC_ALL", () => {
+test("the monitor plist declares PATH (Homebrew first), LANG and LC_ALL", { tags: ["integration"] }, () => {
   const xml = renderMonitorPlist({ stateDir: "/tmp/x" });
   assert.equal(LAUNCHD_PATH, "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin");
   for (const [k, v] of [["PATH", LAUNCHD_PATH], ["LANG", "en_US.UTF-8"], ["LC_ALL", "en_US.UTF-8"], ["PROPAGATE_ORIGIN", "monitor"]]) {

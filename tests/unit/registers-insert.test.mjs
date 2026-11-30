@@ -62,7 +62,7 @@ function lineNo(text, needle) {
 // A1 — content: no embedded newline
 // ---------------------------------------------------------------------------
 
-test("A1: refuses an insertText containing a newline, and the file is untouched", async () => {
+test("A1: refuses an insertText containing a newline, and the file is untouched", { tags: ["unit"] }, async () => {
   await withFile(BASIC, async (file) => {
     const anchorLine = lineNo(BASIC, ""); // the first blank line, a legal boundary
     const before = readFileSync(file, "utf8");
@@ -79,7 +79,7 @@ test("A1: refuses an insertText containing a newline, and the file is untouched"
   });
 });
 
-test("A1 positive: a single-line insertText with no newline is accepted by the A1 gate", () => {
+test("A1 positive: a single-line insertText with no newline is accepted by the A1 gate", { tags: ["unit"] }, () => {
   assert.doesNotMatch("### PR-099 · fine, one line", /\n/);
 });
 
@@ -88,7 +88,7 @@ test("A1 positive: a single-line insertText with no newline is accepted by the A
 // never inside a closed section.
 // ---------------------------------------------------------------------------
 
-test("A2 negative: anchor is a non-blank body line inside an existing entry -- illegal, file untouched", async () => {
+test("A2 negative: anchor is a non-blank body line inside an existing entry -- illegal, file untouched", { tags: ["unit"] }, async () => {
   const text = ["### PR-002 · an existing open item", "first body line", "second body line", ""].join("\n");
   await withFile(text, async (file) => {
     const anchorLine = lineNo(text, "first body line");
@@ -101,7 +101,7 @@ test("A2 negative: anchor is a non-blank body line inside an existing entry -- i
   });
 });
 
-test("A2 negative: anchor is a line under a closed section (## Finished) -- illegal, file untouched", async () => {
+test("A2 negative: anchor is a line under a closed section (## Finished) -- illegal, file untouched", { tags: ["unit"] }, async () => {
   await withFile(BASIC, async (file) => {
     const anchorLine = lineNo(BASIC, "done 2026-01-01");
     const before = readFileSync(file, "utf8");
@@ -113,20 +113,20 @@ test("A2 negative: anchor is a line under a closed section (## Finished) -- ille
   });
 });
 
-test("isLegalBoundary: blank line is always legal", () => {
+test("isLegalBoundary: blank line is always legal", { tags: ["unit"] }, () => {
   const lines = ["a", "", "b"];
   const r = isLegalBoundary({ lines, anchorLine: 2, insertText: "### PR-x · y", closedLines: new Set() });
   assert.equal(r.ok, true);
 });
 
-test("isLegalBoundary: immediately before a heading at or above the new entry's level is legal", () => {
+test("isLegalBoundary: immediately before a heading at or above the new entry's level is legal", { tags: ["unit"] }, () => {
   const lines = ["### PR-002 · item", "some prose", "## Next section"];
   // anchor on "some prose" (non-blank); next line is "## Next section" (level 2 <= 3)
   const r = isLegalBoundary({ lines, anchorLine: 2, insertText: "### PR-099 · new", closedLines: new Set() });
   assert.equal(r.ok, true);
 });
 
-test("isLegalBoundary: immediately before a DEEPER heading than the new entry is illegal", () => {
+test("isLegalBoundary: immediately before a DEEPER heading than the new entry is illegal", { tags: ["unit"] }, () => {
   const lines = ["## Section", "some prose", "#### deep subheading"];
   // insertText is level 2 (##); next heading is level 4, which is NOT <= 2.
   const r = isLegalBoundary({ lines, anchorLine: 2, insertText: "## PR-099 new section", closedLines: new Set() });
@@ -138,7 +138,7 @@ test("isLegalBoundary: immediately before a DEEPER heading than the new entry is
 // exactly as expected.
 // ---------------------------------------------------------------------------
 
-test("A2/A3 positive: a legal insert on a blank line lands the new line and leaves everything else untouched", async () => {
+test("A2/A3 positive: a legal insert on a blank line lands the new line and leaves everything else untouched", { tags: ["unit"] }, async () => {
   await withFile(BASIC, async (file) => {
     const anchor = "";
     // The blank line right before "## Finished" -- inserting the new entry
@@ -171,7 +171,7 @@ test("A2/A3 positive: a legal insert on a blank line lands the new line and leav
 // planning.
 // ---------------------------------------------------------------------------
 
-test("race check: a stale anchorExpected refuses rather than guessing, file untouched", async () => {
+test("race check: a stale anchorExpected refuses rather than guessing, file untouched", { tags: ["unit"] }, async () => {
   await withFile(BASIC, async (file) => {
     const anchorLine = lineNo(BASIC, "");
     const before = readFileSync(file, "utf8");
@@ -188,7 +188,7 @@ test("race check: a stale anchorExpected refuses rather than guessing, file unto
 // checkParseInvariant, and end-to-end via applyInsert.
 // ---------------------------------------------------------------------------
 
-test("A3 negative: inserting a checkbox line into an id-keyed file flips the format election", async () => {
+test("A3 negative: inserting a checkbox line into an id-keyed file flips the format election", { tags: ["unit"] }, async () => {
   await withFile(BASIC, async (file) => {
     const anchorLine = lineNo(BASIC, "");
     const before = readFileSync(file, "utf8");
@@ -202,7 +202,7 @@ test("A3 negative: inserting a checkbox line into an id-keyed file flips the for
   });
 });
 
-test("A3 negative: insert text lands inside CLOSED_MARKERS_RE's lookahead of the PRECEDING entry and silently closes it", async () => {
+test("A3 negative: insert text lands inside CLOSED_MARKERS_RE's lookahead of the PRECEDING entry and silently closes it", { tags: ["unit"] }, async () => {
   // PR-900's heading is immediately followed by the staging heading and one
   // blank line -- tight enough that anything inserted right there falls
   // inside backlog.mjs's 3-line lookahead for PR-900. The inserted text must
@@ -235,7 +235,7 @@ test("A3 negative: insert text lands inside CLOSED_MARKERS_RE's lookahead of the
   });
 });
 
-test("A3 positive control: a legal insert leaves format and every pre-existing {id, closed} unchanged (checkParseInvariant directly)", () => {
+test("A3 positive control: a legal insert leaves format and every pre-existing {id, closed} unchanged (checkParseInvariant directly)", { tags: ["unit"] }, () => {
   const before = BASIC;
   const lines = before.split("\n");
   const anchorLine = lines.findIndex((l) => l === "## Finished"); // 1-based line of the blank line right before it
@@ -244,7 +244,7 @@ test("A3 positive control: a legal insert leaves format and every pre-existing {
   assert.equal(result.ok, true, result.error);
 });
 
-test("checkParseInvariant is not vacuous: it actually distinguishes the bad case from the good one", () => {
+test("checkParseInvariant is not vacuous: it actually distinguishes the bad case from the good one", { tags: ["unit"] }, () => {
   const good = checkParseInvariant({
     beforeText: BASIC,
     afterText: simulateInsert(BASIC.split("\n"), BASIC.split("\n").findIndex((l) => l === "## Finished"), "### PR-005 · fine"),
@@ -264,13 +264,13 @@ test("checkParseInvariant is not vacuous: it actually distinguishes the bad case
 // Bad args
 // ---------------------------------------------------------------------------
 
-test("refuses missing file/anchorLine with a clear reason, never throws", async () => {
+test("refuses missing file/anchorLine with a clear reason, never throws", { tags: ["unit"] }, async () => {
   const r = await applyInsert({ anchorLine: 1, anchorExpected: "", insertText: "x" });
   assert.equal(r.ok, false);
   assert.equal(r.code, "bad-args");
 });
 
-test("refuses an anchorLine past the end of the file", async () => {
+test("refuses an anchorLine past the end of the file", { tags: ["unit"] }, async () => {
   await withFile(BASIC, async (file) => {
     const r = await applyInsert({ file, anchorLine: 9999, anchorExpected: "", insertText: "### PR-099 · new" });
     assert.equal(r.ok, false);
@@ -298,7 +298,7 @@ const DELEGATED = [
   "",
 ].join("\n");
 
-test("A0: a delegated register is refused with delegated-register naming the tracker, and the file is byte-identical", async () => {
+test("A0: a delegated register is refused with delegated-register naming the tracker, and the file is byte-identical", { tags: ["unit"] }, async () => {
   await withFile(DELEGATED, async (file) => {
     assert.equal(parseTodoLikeFile(DELEGATED, file).format, "delegated", "fixture must elect delegated");
     const r = await applyInsert({ file, anchorLine: lineNo(DELEGATED, ""), anchorExpected: "", insertText: "### PR-001 · x" });
@@ -310,7 +310,7 @@ test("A0: a delegated register is refused with delegated-register naming the tra
   });
 });
 
-test("A0: a pointer-stub register is refused with pointer-stub-register, file byte-identical", async () => {
+test("A0: a pointer-stub register is refused with pointer-stub-register, file byte-identical", { tags: ["unit"] }, async () => {
   const STUB = "# TODOS — moved\n\nThis is a pointer stub, not the register. It lives at `propagation/state/workspace/TODOS.md`.\n\n## From Reminders (unreviewed)\n\n";
   await withFile(STUB, async (file) => {
     assert.equal(parseTodoLikeFile(STUB, file).format, "pointer-stub", "fixture must elect pointer-stub");

@@ -41,7 +41,7 @@ async function close(stub, args, over = {}) {
   return { code, dir, text: lines.join("\n") };
 }
 
-test("gaps on open items become a row with per-board and per-field counts; closed items are not counted", async () => {
+test("gaps on open items become a row with per-board and per-field counts; closed items are not counted", { tags: ["component"] }, async () => {
   const stub = stubFor({
     901: [gappy(1, 11), gappy(2, 12, { Size: "S" }), gappy(3, 13, {}, "closed"), full(4, 14)],
     902: [full(5, 15)],
@@ -68,7 +68,7 @@ test("gaps on open items become a row with per-board and per-field counts; close
   assert.ok(renderWaiting({ ...w, errors }).join("\n").includes("[board-fields]"));
 });
 
-test("no gaps: no row, and the section says so with the number of boards read", async () => {
+test("no gaps: no row, and the section says so with the number of boards read", { tags: ["component"] }, async () => {
   const stub = stubFor({ 901: [full(1, 11), gappy(2, 12, {}, "closed")], 902: [full(3, 13)] });
   const sum = await read(stub);
   assert.equal(boardFieldsRow(sum), null);
@@ -78,7 +78,7 @@ test("no gaps: no row, and the section says so with the number of boards read", 
   assert.ok(!w.rows.some((x) => x.kind === "board-fields"), "a clean close clears the row");
 });
 
-test("a board that could not be read is NAMED and is never a clean 0", async () => {
+test("a board that could not be read is NAMED and is never a clean 0", { tags: ["component"] }, async () => {
   const stub = stubFor({ 901: [full(1, 11)], 902: [full(2, 12)] }, [{ match: `^GET /users/${OWNER}/projectsV2/902/fields`, responses: [fail(404, "Not Found")] }]);
   const sum = await read(stub);
   assert.equal(sum.ok, false);
@@ -93,7 +93,7 @@ test("a board that could not be read is NAMED and is never a clean 0", async () 
   assert.doesNotMatch(r.text, /no open-item gaps/);
 });
 
-test("a listing that failed is named too, not read as no boards", async () => {
+test("a listing that failed is named too, not read as no boards", { tags: ["component"] }, async () => {
   const stub = makeBoardStub([{ match: `^GET /users/${OWNER}/projectsV2\\?per_page`, responses: [ok([[]])] }]);
   const sum = await read(stub);
   assert.equal(sum.ok, false);
@@ -101,7 +101,7 @@ test("a listing that failed is named too, not read as no boards", async () => {
   assert.ok(boardFieldsRow(sum));
 });
 
-test("day close --apply makes NO field write: the stub's call log has no non-GET call", async () => {
+test("day close --apply makes NO field write: the stub's call log has no non-GET call", { tags: ["component"] }, async () => {
   const stub = stubFor({ 901: [gappy(1, 11), gappy(2, 12, { Size: "S" })] });
   for (const args of [["close"], ["close", "--apply"]]) {
     const r = await close(stub, args);
@@ -111,7 +111,7 @@ test("day close --apply makes NO field write: the stub's call log has no non-GET
   assert.deepEqual(stub.writes(), [], "no PATCH or POST, with or without --apply");
 });
 
-test("summariseBoardFields counts nothing from a board with no open_empty, and a failed one is not counted as read", () => {
+test("summariseBoardFields counts nothing from a board with no open_empty, and a failed one is not counted as read", { tags: ["component"] }, () => {
   const s = summariseBoardFields({ boards: [{ board: 1, ok: true }, { board: 2, ok: false, error: "boom" }] });
   assert.equal(s.boardsRead, 1);
   assert.equal(s.ok, false);

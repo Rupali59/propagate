@@ -80,7 +80,7 @@ function machineIsolation(root) {
   return { PROPAGATE_HUB_STATE: "absent", PROPAGATE_RULES_DIR: path.join(root, ".no-rules-here") };
 }
 
-test("doctor fails when a ledger contains an unknown row type, and names the type (N1)", async () => {
+test("doctor fails when a ledger contains an unknown row type, and names the type (N1)", { tags: ["integration"] }, async () => {
   const { root, jsonlPath } = await makeWorkspace([
     driftLine("001"),
     JSON.stringify({ type: "not-a-real-type", id: "002", timestamp: new Date().toISOString(), status: "open" }),
@@ -97,7 +97,7 @@ test("doctor fails when a ledger contains an unknown row type, and names the typ
   }
 });
 
-test("doctor fails on malformed JSONL lines and names the ledger's workspace", async () => {
+test("doctor fails on malformed JSONL lines and names the ledger's workspace", { tags: ["integration"] }, async () => {
   const { root } = await makeWorkspace([driftLine("001"), '{"type":"drift","id":"002",']);
   try {
     const result = runDoctor(root);
@@ -112,7 +112,7 @@ test("doctor fails on malformed JSONL lines and names the ledger's workspace", a
   }
 });
 
-test("doctor fails when zero workspaces are discovered, not silently pass (N7)", async () => {
+test("doctor fails when zero workspaces are discovered, not silently pass (N7)", { tags: ["integration"] }, async () => {
   const empty = await mkdtemp(path.join(tmpdir(), "doctor-empty-"));
   try {
     const result = runDoctor(empty);
@@ -130,7 +130,7 @@ test("doctor fails when zero workspaces are discovered, not silently pass (N7)",
   }
 });
 
-test("doctor's new checks pass cleanly on a healthy ledger (no spurious failure)", async () => {
+test("doctor's new checks pass cleanly on a healthy ledger (no spurious failure)", { tags: ["integration"] }, async () => {
   const { root } = await makeWorkspace([driftLine("001"), driftLine("002")]);
   try {
     const result = runDoctor(root);
@@ -154,7 +154,7 @@ test("doctor's new checks pass cleanly on a healthy ledger (no spurious failure)
   }
 });
 
-test("doctor reports the retired watcher as informational only, never a failure, and asserts the v2 replacement's health instead", async () => {
+test("doctor reports the retired watcher as informational only, never a failure, and asserts the v2 replacement's health instead", { tags: ["integration"] }, async () => {
   const { root } = await makeWorkspace([driftLine("001")]);
   try {
     const result = runDoctor(root);
@@ -220,7 +220,7 @@ function countMatches(text, re) {
   return (text.match(re) || []).length;
 }
 
-test("G20: an unknown ledger row type produces exactly ONE ✗ line, not two", async () => {
+test("G20: an unknown ledger row type produces exactly ONE ✗ line, not two", { tags: ["integration"] }, async () => {
   const { root, jsonlPath } = await makeWorkspace([
     driftLine("001"),
     JSON.stringify({ type: "not-a-real-type", id: "002", timestamp: new Date().toISOString(), status: "open" }),
@@ -268,7 +268,7 @@ test("G20: an unknown ledger row type produces exactly ONE ✗ line, not two", a
   }
 });
 
-test("G20: zero discovered workspaces produces exactly ONE ✗ line, not two", async () => {
+test("G20: zero discovered workspaces produces exactly ONE ✗ line, not two", { tags: ["integration"] }, async () => {
   const empty = await mkdtemp(path.join(tmpdir(), "doctor-empty-"));
   try {
     const result = runDoctor(empty);
@@ -297,7 +297,7 @@ test("G20: zero discovered workspaces produces exactly ONE ✗ line, not two", a
   }
 });
 
-test("G20: a healthy fixture produces zero ✗ lines for any of the four sole-source subjects", async () => {
+test("G20: a healthy fixture produces zero ✗ lines for any of the four sole-source subjects", { tags: ["integration"] }, async () => {
   const { root } = await makeWorkspace([driftLine("001"), driftLine("002")]);
   try {
     const result = runDoctor(root);
@@ -315,7 +315,7 @@ test("G20: a healthy fixture produces zero ✗ lines for any of the four sole-so
   }
 });
 
-test("a missing plist is informational, not a failure (the watcher was retired on purpose)", async () => {
+test("a missing plist is informational, not a failure (the watcher was retired on purpose)", { tags: ["integration"] }, async () => {
   // Changed 2026-08-14. This used to assert a ✗ here, because "no plist" was a
   // fault. The watcher was retired and its plist deleted deliberately, so absence
   // is now the expected state and a ✗ would be a permanent red check for a
@@ -336,7 +336,7 @@ test("a missing plist is informational, not a failure (the watcher was retired o
   }
 });
 
-test("G20: plist.watchpaths stays a single inline assertion — not duplicated into EXPECTATIONS", async () => {
+test("G20: plist.watchpaths stays a single inline assertion — not duplicated into EXPECTATIONS", { tags: ["integration"] }, async () => {
   // Trigger the failure the way it can still legitimately happen: a plist that
   // EXISTS but whose WatchPaths disagree with discovery. Using a *missing* plist
   // (the old trigger) no longer fires, and a check that cannot be made to fail is
@@ -370,7 +370,7 @@ test("G20: plist.watchpaths stays a single inline assertion — not duplicated i
   }
 });
 
-test("decisionsAttributionReport: every entry zero tokens on a non-empty file is allZero (N12)", () => {
+test("decisionsAttributionReport: every entry zero tokens on a non-empty file is allZero (N12)", { tags: ["integration"] }, () => {
   const text = [
     "## 2026-08-01: first decision",
     "",
@@ -387,7 +387,7 @@ test("decisionsAttributionReport: every entry zero tokens on a non-empty file is
   assert.equal(allZero, true);
 });
 
-test("decisionsAttributionReport: some zero, some not — reports the zero subset by date/title, not allZero", () => {
+test("decisionsAttributionReport: some zero, some not — reports the zero subset by date/title, not allZero", { tags: ["integration"] }, () => {
   const text = [
     "## 2026-08-01: has tokens",
     "",
@@ -406,7 +406,7 @@ test("decisionsAttributionReport: some zero, some not — reports the zero subse
   assert.equal(allZero, false);
 });
 
-test("decisionsAttributionReport: healthy file (all entries have tokens) reports zero-length zero[], allZero false", () => {
+test("decisionsAttributionReport: healthy file (all entries have tokens) reports zero-length zero[], allZero false", { tags: ["integration"] }, () => {
   const text = [
     "## 2026-08-01: first",
     "",
@@ -423,7 +423,7 @@ test("decisionsAttributionReport: healthy file (all entries have tokens) reports
   assert.equal(allZero, false);
 });
 
-test("decisionsAttributionReport: empty file is not allZero (no entries, not a bug state)", () => {
+test("decisionsAttributionReport: empty file is not allZero (no entries, not a bug state)", { tags: ["integration"] }, () => {
   const { entries, zero, allZero } = decisionsAttributionReport("");
   assert.equal(entries.length, 0);
   assert.equal(zero.length, 0);
@@ -484,7 +484,7 @@ async function armMonitor(stateDir) {
   await writeFile(path.join(stateDir, `${MONITOR_LABEL_FOR_TEST}.plist`), "<plist/>\n", "utf8");
 }
 
-test("doctor FAILS when an ARMED monitor has gone quiet, and names how long", async () => {
+test("doctor FAILS when an ARMED monitor has gone quiet, and names how long", { tags: ["integration"] }, async () => {
   const { root } = await makeWorkspace([driftLine("001")]);
   try {
     await armMonitor(root);
@@ -512,7 +512,7 @@ test("doctor FAILS when an ARMED monitor has gone quiet, and names how long", as
   }
 });
 
-test("doctor PASSES an armed monitor whose whole quiet stretch was spent asleep", async () => {
+test("doctor PASSES an armed monitor whose whole quiet stretch was spent asleep", { tags: ["integration"] }, async () => {
   // The other half of the check above, and the reason it exists: launchd does
   // not fire a StartInterval through sleep, so the SAME 6h gap is a dead agent
   // when the machine was awake and nothing at all when it was not. Before
@@ -538,7 +538,7 @@ test("doctor PASSES an armed monitor whose whole quiet stretch was spent asleep"
   }
 });
 
-test("doctor PASSES the monitor check when an armed monitor ran recently", async () => {
+test("doctor PASSES the monitor check when an armed monitor ran recently", { tags: ["integration"] }, async () => {
   const { root } = await makeWorkspace([driftLine("001")]);
   try {
     await armMonitor(root);
@@ -555,7 +555,7 @@ test("doctor PASSES the monitor check when an armed monitor ran recently", async
   }
 });
 
-test("doctor names a CRASHING monitor — stderr newer than the log is the only tell", async () => {
+test("doctor names a CRASHING monitor — stderr newer than the log is the only tell", { tags: ["integration"] }, async () => {
   // monitor.log records only SUCCESSFUL runs; a crash goes to
   // monitor.stderr.log, which nothing read. That one mtime comparison is
   // what would have surfaced N43 in seconds instead of hours.
@@ -577,7 +577,7 @@ test("doctor names a CRASHING monitor — stderr newer than the log is the only 
   }
 });
 
-test("doctor does NOT fail a stale log when the monitor is not armed — disarmed is not broken", async () => {
+test("doctor does NOT fail a stale log when the monitor is not armed — disarmed is not broken", { tags: ["integration"] }, async () => {
   const { root } = await makeWorkspace([driftLine("001")]);
   try {
     await seedMonitorLog(root, 6 * 60 * 60 * 1000); // stale, but no plist
@@ -593,7 +593,7 @@ test("doctor does NOT fail a stale log when the monitor is not armed — disarme
   }
 });
 
-test("doctor treats a never-run monitor as informational, so a fresh install stays green", async () => {
+test("doctor treats a never-run monitor as informational, so a fresh install stays green", { tags: ["integration"] }, async () => {
   const { root } = await makeWorkspace([driftLine("001")]);
   try {
     const result = runDoctor(root); // no log, no plist
@@ -618,7 +618,7 @@ test("doctor treats a never-run monitor as informational, so a fresh install sta
 // matters and it is asserted first.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("doctor FAILS on a HALF-migrated workspace, and names what is missing", async () => {
+test("doctor FAILS on a HALF-migrated workspace, and names what is missing", { tags: ["integration"] }, async () => {
   const { root } = await makeWorkspace([driftLine("001")]);
   try {
     // Half-migrated: state/ present, everything else absent. This is the state
@@ -637,7 +637,7 @@ test("doctor FAILS on a HALF-migrated workspace, and names what is missing", asy
   }
 });
 
-test("doctor does NOT fail a workspace nobody has begun migrating — it reports it as not begun", async () => {
+test("doctor does NOT fail a workspace nobody has begun migrating — it reports it as not begun", { tags: ["integration"] }, async () => {
   // The negative control, and the one that matters most: requiring the full v3
   // tree unconditionally makes every fresh install fail by definition until the
   // migration completes. tests/cli/stranger-install.test.mjs caught exactly that
@@ -656,7 +656,7 @@ test("doctor does NOT fail a workspace nobody has begun migrating — it reports
   }
 });
 
-test("doctor PASSES the v3 check on a fully conforming workspace", async () => {
+test("doctor PASSES the v3 check on a fully conforming workspace", { tags: ["integration"] }, async () => {
   const { root } = await makeWorkspace([driftLine("001")]);
   try {
     const prop = path.join(root, "propagation");
@@ -716,7 +716,7 @@ function withoutRulesOverride(env) {
   return rest;
 }
 
-test("doctor FAILS when a CLAUDE.md restates a canonical rule, and names the file", async () => {
+test("doctor FAILS when a CLAUDE.md restates a canonical rule, and names the file", { tags: ["integration"] }, async () => {
   const { root } = await makeWorkspace([driftLine("001")]);
   const home = await mkdtemp(path.join(tmpdir(), "doctor-rules-home-"));
   try {
@@ -740,7 +740,7 @@ async function fillRoot(root, n = 110) {
   for (let i = 0; i < n; i++) await writeFile(path.join(root, "filler", `f${i}.txt`), "x");
 }
 
-test("doctor FAILS when a path-scoped rule's glob matches nothing, and names rule + glob", async () => {
+test("doctor FAILS when a path-scoped rule's glob matches nothing, and names rule + glob", { tags: ["integration"] }, async () => {
   // path-scoped rules can still load (paths: globs) -- a typo'd glob means the rule
   // silently never loads. Scoped companion has NO id/fingerprint on purpose.
   const { root } = await makeWorkspace([driftLine("001")]);
@@ -758,7 +758,7 @@ test("doctor FAILS when a path-scoped rule's glob matches nothing, and names rul
   }
 });
 
-test("doctor PASSES a path-scoped rule whose glob matches a file, and does not fail a machine with no scoped rules", async () => {
+test("doctor PASSES a path-scoped rule whose glob matches a file, and does not fail a machine with no scoped rules", { tags: ["integration"] }, async () => {
   const { root } = await makeWorkspace([driftLine("001")]);
   const home = await mkdtemp(path.join(tmpdir(), "doctor-pathsguard-ok-home-"));
   try {
@@ -779,7 +779,7 @@ test("doctor PASSES a path-scoped rule whose glob matches a file, and does not f
   }
 });
 
-test("doctor does NOT fail the rules check on a machine with no rules layer", async () => {
+test("doctor does NOT fail the rules check on a machine with no rules layer", { tags: ["integration"] }, async () => {
   // The stranger-install property again: a machine that never installed the
   // rules layer must reach doctor-clean, not fail for the absence of an
   // optional component.
@@ -796,7 +796,7 @@ test("doctor does NOT fail the rules check on a machine with no rules layer", as
 });
 
 // #107 output-shape test: the default render is the full render, folded.
-test("doctor's default view is shorter than --full, names every failure, and exits the same", async () => {
+test("doctor's default view is shorter than --full, names every failure, and exits the same", { tags: ["integration"] }, async () => {
   const { root } = await makeWorkspace([
     driftLine("001"),
     JSON.stringify({ type: "not-a-real-type", id: "002", timestamp: new Date().toISOString(), status: "open" }),

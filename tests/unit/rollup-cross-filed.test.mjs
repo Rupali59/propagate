@@ -39,7 +39,7 @@ function itemsFrom(spec) {
   return spec.map((s, i) => ({ id: `i${i}`, file: s.file, text: s.text, sources: s.sources ?? [] }));
 }
 
-test("an item filed elsewhere that names a workspace by PATH is attributed to it", () => {
+test("an item filed elsewhere that names a workspace by PATH is attributed to it", { tags: ["unit"] }, () => {
   const ranked = itemsFrom([
     { file: "/hub/propagate/propagation/state/workspace/ISSUES.md", text: "N53 · the size-cap check reads the pre-move path" },
   ]);
@@ -51,7 +51,7 @@ test("an item filed elsewhere that names a workspace by PATH is attributed to it
   assert.equal(out.get("propagate").length, 0, "the register's own owner files it HERE, not elsewhere");
 });
 
-test("a bare word mention does NOT count — only a path-shaped reference", () => {
+test("a bare word mention does NOT count — only a path-shaped reference", { tags: ["unit"] }, () => {
   const ranked = itemsFrom([
     { file: "/hub/propagate/propagation/state/workspace/ISSUES.md", text: "some entry" },
   ]);
@@ -65,14 +65,14 @@ test("a bare word mention does NOT count — only a path-shaped reference", () =
   );
 });
 
-test("a path-shaped reference to that same name DOES count", () => {
+test("a path-shaped reference to that same name DOES count", { tags: ["unit"] }, () => {
   const ranked = itemsFrom([{ file: "/hub/propagate/x/ISSUES.md", text: "e" }]);
   const readFile = () => "e\nbroken: Rupali/Obsidian/Scripts/config.json is gitignored\n";
   const out = crossFiledByOwner({ ranked }, OWNERS, readFile);
   assert.equal(out.get("Rupali").length, 1, "a real path must still be found");
 });
 
-test("an item living in the owner's own tree is never 'elsewhere', even if its body names it", () => {
+test("an item living in the owner's own tree is never 'elsewhere', even if its body names it", { tags: ["unit"] }, () => {
   const ranked = itemsFrom([
     { file: "/hub/Vipin Kaushik/propagation/state/workspace/ISSUES.md", text: "own entry" },
   ]);
@@ -81,7 +81,7 @@ test("an item living in the owner's own tree is never 'elsewhere', even if its b
   assert.equal(out.get("Vipin Kaushik").length, 0, "filed HERE — already in that workspace's own Open items");
 });
 
-test("a body read that throws degrades to path matching, never to a crash", () => {
+test("a body read that throws degrades to path matching, never to a crash", { tags: ["unit"] }, () => {
   const ranked = itemsFrom([{ file: "/hub/propagate/x/ISSUES.md", text: "t" }]);
   const readFile = () => { throw new Error("EACCES"); };
   const out = crossFiledByOwner({ ranked }, OWNERS, readFile);
@@ -89,7 +89,7 @@ test("a body read that throws degrades to path matching, never to a crash", () =
   assert.equal(out.get("Vipin Kaushik").length, 0);
 });
 
-test("empty inputs return a fully-populated map, never a bare empty one", () => {
+test("empty inputs return a fully-populated map, never a bare empty one", { tags: ["unit"] }, () => {
   const out = crossFiledByOwner({ ranked: [] }, OWNERS, () => "");
   assert.deepEqual([...out.keys()].sort(), ["Rupali", "Vipin Kaushik", "propagate"]);
   // Every owner present with an empty list: "we looked and found none" must be
@@ -121,7 +121,7 @@ const RESOLVED_TEXT = [
 const K = [{ key: "Keerti", name: "Keerti" }];
 const NOW = new Date("2026-09-01T00:00:00Z");
 
-test("a recently resolved entry elsewhere reaches the workspace it names", () => {
+test("a recently resolved entry elsewhere reaches the workspace it names", { tags: ["unit"] }, () => {
   const out = resolvedElsewhereByOwner(
     { issueFiles: [{ file: RESOLVED_FILE }] }, K, NOW, () => RESOLVED_TEXT,
   );
@@ -130,7 +130,7 @@ test("a recently resolved entry elsewhere reaches the workspace it names", () =>
   assert.equal(got.dated[0].resolvedISO, "2026-08-28");
 });
 
-test("an OPEN entry is never reported as resolved", () => {
+test("an OPEN entry is never reported as resolved", { tags: ["unit"] }, () => {
   const out = resolvedElsewhereByOwner(
     { issueFiles: [{ file: RESOLVED_FILE }] }, K, NOW, () => RESOLVED_TEXT,
   );
@@ -138,7 +138,7 @@ test("an OPEN entry is never reported as resolved", () => {
   assert.equal(all.some((e) => /still open/.test(e.heading)), false);
 });
 
-test("out-of-window and UNDATED are different outcomes, and neither is silently dropped", () => {
+test("out-of-window and UNDATED are different outcomes, and neither is silently dropped", { tags: ["unit"] }, () => {
   const out = resolvedElsewhereByOwner(
     { issueFiles: [{ file: RESOLVED_FILE }] }, K, NOW, () => RESOLVED_TEXT,
   );
@@ -151,7 +151,7 @@ test("out-of-window and UNDATED are different outcomes, and neither is silently 
   assert.match(got.undated[0].heading, /undated closure/);
 });
 
-test("the window is injectable, so the test does not drift as the wall clock moves", () => {
+test("the window is injectable, so the test does not drift as the wall clock moves", { tags: ["unit"] }, () => {
   const farFuture = new Date("2030-01-01T00:00:00Z");
   const out = resolvedElsewhereByOwner(
     { issueFiles: [{ file: RESOLVED_FILE }] }, K, farFuture, () => RESOLVED_TEXT,
@@ -160,7 +160,7 @@ test("the window is injectable, so the test does not drift as the wall clock mov
   assert.equal(typeof RESOLVED_WINDOW_DAYS, "number");
 });
 
-test("a **MOVED** heading is a finished entry here too: one vocabulary with registers.mjs (R1)", () => {
+test("a **MOVED** heading is a finished entry here too: one vocabulary with registers.mjs (R1)", { tags: ["unit"] }, () => {
   const text = "### N90 · went to the tracker — **MOVED 2026-08-29** → #7\n\nAlso touched Keerti/moved.md.\n";
   const out = resolvedElsewhereByOwner({ issueFiles: [{ file: RESOLVED_FILE }] }, K, NOW, () => text);
   assert.equal(out.get("Keerti").dated.length, 1);

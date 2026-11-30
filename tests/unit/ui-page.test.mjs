@@ -39,7 +39,7 @@ const vmContext = () => { const c = createContext({ console }); c.globalThis = c
 const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
 const script = scripts[scripts.length - 1];
 
-test("the page emits its six inline scripts, and EVERY one parses", () => {
+test("the page emits its six inline scripts, and EVERY one parses", { tags: ["component"] }, () => {
   assert.ok(script, "no inline script found — this check has gone blind");
   // Pinned: three vendored globals plus the client. A missing vendor file
   // leaves the client referencing an undefined `preact` and the page renders
@@ -55,7 +55,7 @@ test("the page emits its six inline scripts, and EVERY one parses", () => {
   });
 });
 
-test("the script the page emits is the client FILE, unmodified", () => {
+test("the script the page emits is the client FILE, unmodified", { tags: ["component"] }, () => {
   // REPLACES a quote-balance heuristic that lived here. That check was a crude
   // proxy for "a string is spanning a newline", which was the symptom of code
   // living inside a template literal. The client is a plain file now, so
@@ -69,14 +69,14 @@ test("the script the page emits is the client FILE, unmodified", () => {
   assert.ok(script.length > 5000, "and the whole of it, not a fragment");
 });
 
-test("the template literal is never closed early", () => {
+test("the template literal is never closed early", { tags: ["component"] }, () => {
   // A backtick inside page()'s own body truncates the page. The last thing the
   // template emits is the closing body tag, so its presence proves the literal
   // survived to the end.
   assert.match(html, /<\/body><\/html>\s*$/, "the page is TRUNCATED — a backtick closed the literal early");
 });
 
-test("every view the page routes is reachable from both fragment spellings", () => {
+test("every view the page routes is reachable from both fragment spellings", { tags: ["component"] }, () => {
   // open-ui.sh hands over a ROUTE ("/todos"); a tab click writes a bare name
   // ("todos"). Both must land on the same view, or a widget click silently
   // shows the wrong page — no error, just the wrong content.
@@ -117,7 +117,7 @@ test("every view the page routes is reachable from both fragment spellings", () 
   }
 });
 
-test("the emitted page has no HTML-entity text in any rendered string (#70.2, plan test 7)", () => {
+test("the emitted page has no HTML-entity text in any rendered string (#70.2, plan test 7)", { tags: ["component"] }, () => {
   // The old list drew its caret as the literal six characters ampersand-hash-9656,
   // because htm text is not HTML: nothing decodes an entity, so the page printed the
   // entity's SOURCE. Asserted on the EMITTED script, the thing the browser runs.
@@ -129,7 +129,7 @@ test("the emitted page has no HTML-entity text in any rendered string (#70.2, pl
   assert.match("a &rarr; b", entity);
 });
 
-test("the page carries the id of the build it was read from (F5)", () => {
+test("the page carries the id of the build it was read from (F5)", { tags: ["component"] }, () => {
   assert.match(page("tok", "0123456789abcdef"), /data-build="0123456789abcdef"/);
   assert.match(html, /data-token="deadbeef"/);
 });
@@ -144,7 +144,7 @@ test("the page carries the id of the build it was read from (F5)", () => {
    "everything since you looked") have no surface left to protect. /api/stream and
    /api/seen remain on the server for the CLI and the widget. */
 
-test("the vendored d3 and Plot actually define their globals, d3 first, both before the client (Overview, 2026-10-16)", () => {
+test("the vendored d3 and Plot actually define their globals, d3 first, both before the client (Overview, 2026-10-16)", { tags: ["component"] }, () => {
   // Parsing is not loading. Plot's UMD build reads the d3 global when it RUNS, so a copy that
   // parses but was truncated, or that is loaded in the wrong order, leaves `Plot` undefined and
   // the Overview showing "chart unavailable" with HTTP 200 and a quiet console. Run the real

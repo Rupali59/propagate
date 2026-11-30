@@ -44,7 +44,7 @@ function row(from, to, state = "CLEAN", extra = {}) {
 // 1 — layering is longest-path-from-root, not out-depth
 // ---------------------------------------------------------------------------
 
-test("layer is longest path FROM A ROOT, so a node sits below its deepest source", () => {
+test("layer is longest path FROM A ROOT, so a node sits below its deepest source", { tags: ["unit"] }, () => {
   // A -> B, A -> C, C -> B.  B has two inbound paths: A->B (length 1) and
   // A->C->B (length 2). B must sit below BOTH, so layer(B) = 2.
   //
@@ -58,7 +58,7 @@ test("layer is longest path FROM A ROOT, so a node sits below its deepest source
   assert.equal(g.stats.maxDepth, 2);
 });
 
-test("topological order never places a node before one of its sources", () => {
+test("topological order never places a node before one of its sources", { tags: ["unit"] }, () => {
   const g = buildGraph([row("/A", "/B"), row("/A", "/C"), row("/C", "/B"), row("/B", "/D")]);
   const pos = new Map(g.topoOrder.map((n, i) => [n, i]));
   for (const e of g.edges) {
@@ -73,7 +73,7 @@ test("topological order never places a node before one of its sources", () => {
 // 2 — a cycle must not hang, and must not vanish
 // ---------------------------------------------------------------------------
 
-test("a cycle is condensed, reported, and does not break layering or topo order", () => {
+test("a cycle is condensed, reported, and does not break layering or topo order", { tags: ["unit"] }, () => {
   // W -> X, X <-> Y, Y -> Z. The tree has exactly this shape today, between
   // two SSJK-mb plan specs that declare each other.
   //
@@ -99,7 +99,7 @@ test("a cycle is condensed, reported, and does not break layering or topo order"
   assert.equal(g.layers.get("/Z"), 2);
 });
 
-test("a long chain does not blow the stack (iterative Tarjan)", () => {
+test("a long chain does not blow the stack (iterative Tarjan)", { tags: ["unit"] }, () => {
   // FAILING INPUT: a recursive Tarjan overflows well before 10k here.
   const rows = [];
   for (let i = 0; i < 10000; i++) rows.push(row(`/n${i}`, `/n${i + 1}`));
@@ -113,7 +113,7 @@ test("a long chain does not blow the stack (iterative Tarjan)", () => {
 // 3 / 4 — blockedBy
 // ---------------------------------------------------------------------------
 
-test("blockedBy is transitive — a two-hop dirty ancestor still blocks", () => {
+test("blockedBy is transitive — a two-hop dirty ancestor still blocks", { tags: ["unit"] }, () => {
   // A -> B -> C -> D, every edge DRIFTED. Verifying C->D must report BOTH
   // upstream edges, because B may still move after A is fixed.
   //
@@ -127,7 +127,7 @@ test("blockedBy is transitive — a two-hop dirty ancestor still blocks", () => 
   assert.deepEqual(blockers, ["ab", "bc"]);
 });
 
-test("blockedBy terminates when a cycle sits in the ancestor chain", () => {
+test("blockedBy terminates when a cycle sits in the ancestor chain", { tags: ["unit"] }, () => {
   // FAILING INPUT: without the visited set this loops forever and the test
   // times out rather than failing cleanly.
   const g = buildGraph([
@@ -139,7 +139,7 @@ test("blockedBy terminates when a cycle sits in the ancestor chain", () => {
   assert.deepEqual(blockers, ["xy", "yx"]);
 });
 
-test("a CLEAN ancestor does not block", () => {
+test("a CLEAN ancestor does not block", { tags: ["unit"] }, () => {
   // FAILING INPUT: an implementation keying on "has any ancestor" rather than
   // "has any UNSETTLED ancestor" returns 1 here. Verified red.
   const g = buildGraph([
@@ -149,12 +149,12 @@ test("a CLEAN ancestor does not block", () => {
   assert.deepEqual(blockedBy(g, "bc"), []);
 });
 
-test("a root edge is never blocked", () => {
+test("a root edge is never blocked", { tags: ["unit"] }, () => {
   const g = buildGraph([row("/A", "/B", "DRIFTED", { edge_id: "ab" })]);
   assert.deepEqual(blockedBy(g, "ab"), []);
 });
 
-test("NEVER_VERIFIED counts as unsettled for blocking", () => {
+test("NEVER_VERIFIED counts as unsettled for blocking", { tags: ["unit"] }, () => {
   // An unverified source is not a correct source — pinning against it asserts
   // a consistency nobody has ever checked.
   const g = buildGraph([
@@ -165,7 +165,7 @@ test("NEVER_VERIFIED counts as unsettled for blocking", () => {
   assert.deepEqual(blockedBy(g, "bc").map((b) => b.edge_id), ["ab"]);
 });
 
-test("blockedBy on an unknown edge id returns empty rather than throwing", () => {
+test("blockedBy on an unknown edge id returns empty rather than throwing", { tags: ["unit"] }, () => {
   const g = buildGraph([row("/A", "/B")]);
   assert.deepEqual(blockedBy(g, "nope"), []);
 });
@@ -174,7 +174,7 @@ test("blockedBy on an unknown edge id returns empty rather than throwing", () =>
 // 5 — fixOrder
 // ---------------------------------------------------------------------------
 
-test("fixOrder is root-to-leaf and annotates what blocks each item", () => {
+test("fixOrder is root-to-leaf and annotates what blocks each item", { tags: ["unit"] }, () => {
   const g = buildGraph([
     row("/A", "/B", "DRIFTED", { edge_id: "ab" }),
     row("/B", "/C", "DRIFTED", { edge_id: "bc" }),
@@ -185,7 +185,7 @@ test("fixOrder is root-to-leaf and annotates what blocks each item", () => {
   assert.deepEqual(items[1].blockedBy.map((b) => b.edge_id), ["ab"]);
 });
 
-test("fixOrder excludes NEVER_VERIFIED by default and REPORTS the count", () => {
+test("fixOrder excludes NEVER_VERIFIED by default and REPORTS the count", { tags: ["unit"] }, () => {
   // 88 NEVER_VERIFIED edges would drown the ~23 that actually moved. Excluding
   // them is right; excluding them SILENTLY is the G2 failure.
   //
@@ -206,7 +206,7 @@ test("fixOrder excludes NEVER_VERIFIED by default and REPORTS the count", () => 
   assert.equal(all.excludedUnverified, 0);
 });
 
-test("fixOrder is stable across runs", () => {
+test("fixOrder is stable across runs", { tags: ["unit"] }, () => {
   const rows = [
     row("/A", "/B", "DRIFTED"),
     row("/A", "/C", "DRIFTED"),
@@ -217,7 +217,7 @@ test("fixOrder is stable across runs", () => {
   assert.deepEqual(a, b);
 });
 
-test("CLEAN edges never appear on the worklist", () => {
+test("CLEAN edges never appear on the worklist", { tags: ["unit"] }, () => {
   const g = buildGraph([row("/A", "/B", "CLEAN"), row("/C", "/D", "DRIFTED")]);
   const { items } = fixOrder(g);
   assert.equal(items.length, 1);
@@ -228,7 +228,7 @@ test("CLEAN edges never appear on the worklist", () => {
 // Edges with no second endpoint, and self-edges
 // ---------------------------------------------------------------------------
 
-test("an UNMATCHED glob is kept and surfaced, never silently dropped", () => {
+test("an UNMATCHED glob is kept and surfaced, never silently dropped", { tags: ["unit"] }, () => {
   // A glob matching zero files is a finding — the declared coupling reaches
   // nothing. FAILING INPUT: `if (!to) continue;` with no `unmatched` array
   // makes the whole declaration disappear from every count.
@@ -243,7 +243,7 @@ test("an UNMATCHED glob is kept and surfaced, never silently dropped", () => {
   assert.equal(items[0].to, null);
 });
 
-test("a self-edge is recorded, not turned into a one-node cycle", () => {
+test("a self-edge is recorded, not turned into a one-node cycle", { tags: ["unit"] }, () => {
   // FAILING INPUT: keeping it in adjacency makes /A its own SCC of size 1 with
   // a self-loop, and cycles would read as 0 while layering silently breaks.
   const g = buildGraph([row("/A", "/A", "DRIFTED")]);
@@ -257,7 +257,7 @@ test("a self-edge is recorded, not turned into a one-node cycle", () => {
 // Duplicate declarations — found on the real tree the day this landed
 // ---------------------------------------------------------------------------
 
-test("the same (from,to) declared twice is reported, never merged", () => {
+test("the same (from,to) declared twice is reported, never merged", { tags: ["unit"] }, () => {
   // Real case 2026-08-17: brand-system.md -> components/README.md declared
   // twice with different `why`, so 711 edge records over 710 distinct pairs.
   // Closing one leaves the other open forever.
@@ -278,7 +278,7 @@ test("the same (from,to) declared twice is reported, never merged", () => {
 // Structure counts and workspace attribution
 // ---------------------------------------------------------------------------
 
-test("roots, leaves and interior partition the node set", () => {
+test("roots, leaves and interior partition the node set", { tags: ["unit"] }, () => {
   const g = buildGraph([row("/A", "/B"), row("/B", "/C")]);
   assert.deepEqual(g.roots, ["/A"]);
   assert.deepEqual(g.leaves, ["/C"]);
@@ -286,7 +286,7 @@ test("roots, leaves and interior partition the node set", () => {
   assert.equal(g.stats.roots + g.stats.leaves + g.stats.interior, g.stats.nodes);
 });
 
-test("workspace attribution prefers the NEAREST enclosing root", () => {
+test("workspace attribution prefers the NEAREST enclosing root", { tags: ["unit"] }, () => {
   // Keerti-portfolio sits inside the hub; a file in it belongs to the closest
   // workspace, not the outermost. Same nearest-ancestor rule
   // findAllSidecarsRecursive already applies to sidecars.
@@ -300,7 +300,7 @@ test("workspace attribution prefers the NEAREST enclosing root", () => {
   assert.equal(g.nodes.get("/repo/outer.md").workspace, "repo");
 });
 
-test("an unattributable path is labelled, not left blank", () => {
+test("an unattributable path is labelled, not left blank", { tags: ["unit"] }, () => {
   const g = buildGraph([row("/somewhere/a.md", "/somewhere/b.md")], {
     workspaceRoots: ["/elsewhere"],
   });
@@ -308,7 +308,7 @@ test("an unattributable path is labelled, not left blank", () => {
   assert.ok(w && w.length, "a blank label reads as a real group");
 });
 
-test("an empty row set yields an empty graph rather than throwing", () => {
+test("an empty row set yields an empty graph rather than throwing", { tags: ["unit"] }, () => {
   const g = buildGraph([]);
   assert.equal(g.stats.nodes, 0);
   assert.equal(g.stats.edges, 0);
@@ -320,7 +320,7 @@ test("an empty row set yields an empty graph rather than throwing", () => {
 // neighbourhood
 // ---------------------------------------------------------------------------
 
-test("neighbourhood walks both directions transitively and terminates on a cycle", () => {
+test("neighbourhood walks both directions transitively and terminates on a cycle", { tags: ["unit"] }, () => {
   const g = buildGraph([
     row("/A", "/B"),
     row("/B", "/C"),

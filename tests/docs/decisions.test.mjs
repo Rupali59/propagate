@@ -22,7 +22,7 @@ const DECISIONS_PATH = [
   path.join(REPO, "docs", "DECISIONS.md"),
 ].find((c) => c && existsSync(c) && !isPointerStubText(readFileSync(c, "utf8")));
 
-test("parses BOTH heading forms (colon + em-dash) — G1", () => {
+test("parses BOTH heading forms (colon + em-dash) — G1", { tags: ["config"] }, () => {
   const text = `
 ## 2026-06-14 — GA4 IaC owned by Motherboard; ...
 Affects: workspace, VipinKaushik, VipinKaushik-mb, Motherboard, Campaigner
@@ -40,20 +40,20 @@ Affects: workspace, Motherboard, Tathya
   assert.ok(e[1].tokens.includes("tathya"));
 });
 
-test("normalizeAffectsToken strips parenthetical/note suffixes and placeholders — G2", () => {
+test("normalizeAffectsToken strips parenthetical/note suffixes and placeholders — G2", { tags: ["config"] }, () => {
   assert.equal(normalizeAffectsToken(" VipinKaushik (consumer)"), "vipinkaushik");
   assert.equal(normalizeAffectsToken("Astroclarity (shared IA — Knowledge Hub)"), "astroclarity");
   assert.equal(normalizeAffectsToken("<project list>"), "");
   assert.equal(normalizeAffectsToken("Motherboard"), "motherboard");
 });
 
-test("identity key is date + affects-hash, title-independent (G4)", () => {
+test("identity key is date + affects-hash, title-independent (G4)", { tags: ["config"] }, () => {
   const a = parseDecisions("## 2026-06-14: Title A\nAffects: Motherboard\n");
   const b = parseDecisions("## 2026-06-14 — Totally Different Title\nAffects: Motherboard\n");
   assert.equal(a[0].key, b[0].key, "same date+affects → same key regardless of title/heading form");
 });
 
-test("collision guard: identical date+affects entries both fire with distinct keys", () => {
+test("collision guard: identical date+affects entries both fire with distinct keys", { tags: ["config"] }, () => {
   const text = `
 ## 2026-06-14: First
 Affects: Motherboard
@@ -71,7 +71,7 @@ Affects: Motherboard
 // synthetic fixtures above all use the bare form and could not have caught this —
 // this test reads the actual live file. Before the fix in lib/decisions.mjs (bare-only
 // regex), every entry here had tokens.length === 0 despite 8 non-empty Affects: lines.
-test("parses the REAL docs/DECISIONS.md — every entry has non-empty tokens (N12)", { skip: DECISIONS_PATH ? false : hubAbsentReason("propagation/state/propagate/DECISIONS.md") }, () => {
+test("parses the REAL docs/DECISIONS.md — every entry has non-empty tokens (N12)", { tags: ["config"], skip: DECISIONS_PATH ? false : hubAbsentReason("propagation/state/propagate/DECISIONS.md") }, () => {
   const text = readFileSync(DECISIONS_PATH, "utf8");
   const entries = parseDecisions(text);
   assert.ok(entries.length > 0, "DECISIONS.md must yield at least one entry");
@@ -83,7 +83,7 @@ test("parses the REAL docs/DECISIONS.md — every entry has non-empty tokens (N1
   }
 });
 
-test("bold Affects form captures the value without a trailing ** — N12", () => {
+test("bold Affects form captures the value without a trailing ** — N12", { tags: ["config"] }, () => {
   const text = `## 2026-08-13: Bold form\n**Affects:** propagate, Motherboard\n`;
   const e = parseDecisions(text);
   assert.equal(e.length, 1);
@@ -92,14 +92,14 @@ test("bold Affects form captures the value without a trailing ** — N12", () =>
   assert.deepEqual(e[0].tokens, ["propagate", "motherboard"]);
 });
 
-test("bare and bold Affects forms produce identical tokens for the same content — N12", () => {
+test("bare and bold Affects forms produce identical tokens for the same content — N12", { tags: ["config"] }, () => {
   const bare = parseDecisions("## 2026-08-13: Bare\nAffects: propagate, Motherboard\n");
   const bold = parseDecisions("## 2026-08-13: Bold\n**Affects:** propagate, Motherboard\n");
   assert.deepEqual(bare[0].tokens, bold[0].tokens);
   assert.equal(bare[0].affectsRaw, bold[0].affectsRaw);
 });
 
-test("zeroTokenEntries flags entries with an empty or unparseable Affects field", () => {
+test("zeroTokenEntries flags entries with an empty or unparseable Affects field", { tags: ["config"] }, () => {
   const text = `
 ## 2026-08-13: Has affects
 **Affects:** propagate
@@ -118,7 +118,7 @@ Some body with no Affects field.
   assert.ok(!zero.some((e) => e.title === "Has affects"));
 });
 
-test("emphasis on the VALUE normalizes away, not just on the label — N12 follow-up", () => {
+test("emphasis on the VALUE normalizes away, not just on the label — N12 follow-up", { tags: ["config"] }, () => {
   // N12 fixed `**Affects:**` vs `Affects:`. This is the same miss one level
   // down: if a target is emphasized, `**propagate**` never matches `propagate`
   // and the entry silently affects nothing while the gate still passes.

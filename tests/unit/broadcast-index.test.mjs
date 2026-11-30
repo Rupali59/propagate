@@ -23,7 +23,7 @@ const fetcherOf = (data) => {
   return f;
 };
 
-test("one stubbed GraphQL search over two hubs gives both parents, with ONE call and open children only", async () => {
+test("one stubbed GraphQL search over two hubs gives both parents, with ONE call and open children only", { tags: ["component"] }, async () => {
   const f = fetcherOf(search([
     parent("acme/hub-a", 7, "Retro", [sub("acme/alpha", 11), sub("acme/beta", 12), sub("acme/gamma", 13, "CLOSED")]),
     parent("acme/hub-b", 3, "Audit", [sub("acme/delta", 21)]),
@@ -38,14 +38,14 @@ test("one stubbed GraphQL search over two hubs gives both parents, with ONE call
   assert.equal(r.index.readStartedAt, "2026-11-15T10:00:00.000Z");
 });
 
-test("more than 100 sub-issues, or a search past 50 results, sets truncated: true", async () => {
+test("more than 100 sub-issues, or a search past 50 results, sets truncated: true", { tags: ["component"] }, async () => {
   const big = await refreshIndex({ fetcher: fetcherOf(search([parent("acme/hub-a", 7, "Retro", [sub("acme/alpha", 1)], 101)])), owner: "acme", now: NOW });
   assert.equal(big.index.truncated, true);
   const wide = await refreshIndex({ fetcher: fetcherOf(search([parent("acme/hub-a", 7, "Retro", [sub("acme/alpha", 1)])], 51)), owner: "acme", now: NOW });
   assert.equal(wide.index.truncated, true);
 });
 
-test("a failed or unrecognised search is ok:false and writes nothing, so the old index stays", async () => {
+test("a failed or unrecognised search is ok:false and writes nothing, so the old index stays", { tags: ["component"] }, async () => {
   const dir = tmp();
   const old = { generatedAt: "2026-11-14T00:00:00.000Z", readStartedAt: "2026-11-14T00:00:00.000Z", truncated: false, parents: { "acme/hub-a#7": { title: "Retro", children: [{ repo: "acme/alpha", number: 11, title: "c", state: "open" }] } } };
   writeIndex(old, dir);
@@ -59,11 +59,11 @@ test("a failed or unrecognised search is ok:false and writes nothing, so the old
   assert.deepEqual(readdirSync(path.dirname(indexPath(dir))), ["index.json"], "no temp file is left behind");
 });
 
-test("an owner that is not a GitHub login is refused before it is spliced into the query", () => {
+test("an owner that is not a GitHub login is refused before it is spliced into the query", { tags: ["component"] }, () => {
   assert.throws(() => searchQuery('acme" OR user:other'), /not a GitHub owner/);
 });
 
-test("a narrower status <n> merges its parent and never shrinks the index", async () => {
+test("a narrower status <n> merges its parent and never shrinks the index", { tags: ["component"] }, async () => {
   const dir = tmp();
   const full = (await refreshIndex({ fetcher: fetcherOf(search([parent("acme/hub-a", 7, "Retro", [sub("acme/alpha", 11), sub("acme/beta", 12)]), parent("acme/hub-b", 3, "Audit", [sub("acme/delta", 21)])])), owner: "acme", now: NOW })).index;
   writeIndex(full, dir);
@@ -77,7 +77,7 @@ test("a narrower status <n> merges its parent and never shrinks the index", asyn
   assert.deepEqual(Object.keys(gone.parents), ["acme/hub-b#3"]);
 });
 
-test("the CLI: status <n> and new --apply merge into the index; status with no number replaces it from ONE search", async () => {
+test("the CLI: status <n> and new --apply merge into the index; status with no number replaces it from ONE search", { tags: ["component"] }, async () => {
   const dir = tmp();
   const full = (await refreshIndex({ fetcher: fetcherOf(search([parent("acme/hub-b", 3, "Audit", [sub("acme/delta", 21)])])), owner: "acme", now: NOW })).index;
   writeIndex(full, dir);
@@ -100,7 +100,7 @@ test("the CLI: status <n> and new --apply merge into the index; status with no n
   assert.deepEqual(Object.keys(readIndex(dir).parents), ["acme/hub-c#9"], "only the full search replaces");
 });
 
-test("pruning: a shown month with no open child left in the index is removed when a FULL read writes it", () => {
+test("pruning: a shown month with no open child left in the index is removed when a FULL read writes it", { tags: ["component"] }, () => {
   const dir = tmp();
   const row = (ts, child) => ({ ts, session_id: "s1", source: "startup", repo: child.split("#")[0], child, listed: true, attended: true, entrypoint: "cli" });
   appendShown(dir, [row("2026-09-30T10:00:00.000Z", "acme/old#1")]);
@@ -111,7 +111,7 @@ test("pruning: a shown month with no open child left in the index is removed whe
   assert.deepEqual(readdirSync(path.dirname(indexPath(dir))).sort(), ["index.json", "shown-2026-10.jsonl"]);
 });
 
-test("foldShown: startup then compact is 2 showings in 1 context; clear with a new id is 2 contexts; nothing shown is 0", () => {
+test("foldShown: startup then compact is 2 showings in 1 context; clear with a new id is 2 contexts; nothing shown is 0", { tags: ["component"] }, () => {
   const dir = tmp();
   const row = (sid, source, attended = true, ts = "2026-11-15T10:00:00.000Z") => ({ ts, session_id: sid, source, repo: "acme/alpha", child: "acme/alpha#11", listed: true, attended, entrypoint: "cli" });
   appendShown(dir, [row("s1", "startup")]);
@@ -124,7 +124,7 @@ test("foldShown: startup then compact is 2 showings in 1 context; clear with a n
   assert.equal(foldShown(tmp()).byChild.size, 0, "nothing shown gives 0 rows");
 });
 
-test("foldShown reads EVERY month, and skips a line it cannot parse", () => {
+test("foldShown reads EVERY month, and skips a line it cannot parse", { tags: ["component"] }, () => {
   const dir = tmp();
   const row = (ts, sid) => ({ ts, session_id: sid, source: "startup", repo: "acme/alpha", child: "acme/alpha#11", listed: true, attended: true, entrypoint: "cli" });
   appendShown(dir, [row("2026-10-31T23:59:00.000Z", "s1")]);
@@ -136,7 +136,7 @@ test("foldShown reads EVERY month, and skips a line it cannot parse", () => {
   assert.equal(r.malformed, 1);
 });
 
-test("appendShown writes all rows in one append and names the file from the row's UTC month", () => {
+test("appendShown writes all rows in one append and names the file from the row's UTC month", { tags: ["component"] }, () => {
   const dir = tmp();
   const f = appendShown(dir, [{ ts: "2026-12-01T00:00:00.000Z", child: "a/b#1" }, { ts: "2026-12-01T00:00:00.000Z", child: "a/b#2" }]);
   assert.equal(path.basename(f), "shown-2026-12.jsonl");
@@ -146,7 +146,7 @@ test("appendShown writes all rows in one append and names the file from the row'
   mkdirSync(path.join(dir, "x"), { recursive: true });
 });
 
-test("mixed-case keys are one parent: acme/hub#7 then Acme/Hub#7 merges, never duplicates", () => {
+test("mixed-case keys are one parent: acme/hub#7 then Acme/Hub#7 merges, never duplicates", { tags: ["component"] }, () => {
   const c = (n) => ({ repo: "acme/alpha", number: n, title: "c", state: "open" });
   const a = mergeParent(null, "acme/hub#7", { title: "R", children: [c(1)] }, NOW);
   const b = mergeParent(a, "Acme/Hub#7", { title: "R", children: [c(1), c(2)] }, NOW);
@@ -154,7 +154,7 @@ test("mixed-case keys are one parent: acme/hub#7 then Acme/Hub#7 merges, never d
   assert.deepEqual(b.parents["acme/hub#7"].children.map((x) => x.number), [1, 2]);
 });
 
-test("goal rides the SAME single search: the board's Goal per child, null when none, kept across a merge that does not know it", async () => {
+test("goal rides the SAME single search: the board's Goal per child, null when none, kept across a merge that does not know it", { tags: ["component"] }, async () => {
   const withGoal = (n, name) => ({ ...sub("acme/alpha", n), projectItems: { nodes: name ? [{ fieldValueByName: { name } }, { fieldValueByName: null }] : [{ fieldValueByName: null }] } });
   const f = fetcherOf(search([parent("acme/hub-a", 7, "Retro", [withGoal(11, "G3"), withGoal(12, null)])]));
   const r = await refreshIndex({ fetcher: f, owner: "acme", now: NOW });
@@ -166,7 +166,7 @@ test("goal rides the SAME single search: the board's Goal per child, null when n
   assert.deepEqual(merged.parents["acme/hub-a#7"].children.map((c) => c.goal), ["G3", null]);
 });
 
-test("status <n> merges only an open issue labelled broadcast; otherwise it says why and leaves the index alone", async () => {
+test("status <n> merges only an open issue labelled broadcast; otherwise it says why and leaves the index alone", { tags: ["component"] }, async () => {
   for (const [issue, why] of [[{ state: "closed", labels: [{ name: "broadcast" }] }, /not open/], [{ state: "open", labels: [{ name: "bug" }] }, /no "broadcast" label/]]) {
     const dir = tmp();
     const io = { out: [], err: [], log() {}, error(m) { this.err.push(m); } };
