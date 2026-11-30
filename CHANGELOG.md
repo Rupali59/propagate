@@ -18,6 +18,7 @@ Releases v0.15.50 to v0.15.59 were backfilled once, from their tags' ranges (`gi
 
 ### Fixed
 
+- hooks: `public-text-guard` checks a `--body-file` that a heredoc earlier in the same command writes (`cat > f <<EOF`, `cat <<EOF > f`, `tee f <<EOF`) by reading the heredoc text from the command, denies a body file that is missing and written by no heredoc ("write the body file in an earlier call, then post") instead of warning and allowing, and no longer reads `--body-file` words after an unquoted shell comment as a flag (#500).
 - tests: the digest-notify test no longer posts a real macOS notification on every run; `osascriptNotify` honours `PROPAGATE_OSASCRIPT_BIN` (default `/usr/bin/osascript`, the variable the attention queue already reads), and the test points it at a recorder and asserts the title and body it received (#494).
 - tests: public-text-guard reads the state dir from lib/core/paths.mjs instead of building it by hand (main was red on path-registry-literals since #484), and propagate's .lane-checks now runs path-registry-literals (#489).
 - hooks: `create-guard` handled one create per command: PostToolUse boarded only the first issue URL, and PreToolUse read flags across the whole command, so `gh api ... -F x=y` before a create was taken for `--body-file` and a second create's missing `size:` went unchecked. It now boards every created issue (one failure warns, the rest proceed) and checks each `gh issue create` segment on its own, denying and naming the one that lacks the lines (#482).

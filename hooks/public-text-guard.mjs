@@ -14,8 +14,11 @@
  *
  * ON A HIT: deny, naming the field and the term. The term is in the deny text, which goes only to the session, never to GitHub.
  * ESCAPE: a `# public-ok: <why>` comment, reason non-empty.
- * FAILS OPEN, OUT LOUD: no identity map, an unreadable map, a failed visibility read, `--body-file -` (stdin) or an unreadable
- * body file allow with an additionalContext WARNING. A private repo allows silently. A bug here exits 0 with no output.
+ * SAME-COMMAND BODY FILE (#500): PreToolUse runs before the command, so a `--body-file f` that a heredoc earlier in the same
+ * command writes (`cat > f <<EOF`, `cat <<EOF > f`, `tee f <<EOF`) does not exist yet. Its text is read from the command and scanned
+ * as the file would be. A body file that is missing and written by no heredoc is DENIED ("write the body file in an earlier call").
+ * FAILS OPEN, OUT LOUD: no identity map, an unreadable map, a failed visibility read, `--body-file -` (stdin) or a body file that
+ * exists but cannot be read allow with an additionalContext WARNING. A private repo allows silently. A bug here exits 0 with no output.
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -48,12 +51,15 @@ function segments(text) {
   return out.map((s) => s.trim()).filter(Boolean);
 }
 
-/** Quote-aware tokens; a quoted token loses its quotes. */
+/** Quote-aware tokens; a quoted token loses its quotes. An unquoted `#` token starts a shell comment and ends the list (#500). */
 function tokens(seg) {
   const out = [];
   const re = /"((?:\\.|[^"\\])*)"|'([^']*)'|(\S+)/gs;
   let m;
-  while ((m = re.exec(seg))) out.push(m[1] ?? m[2] ?? m[3]);
+  while ((m = re.exec(seg))) {
+    if (m[1] === undefined && m[2] === undefined && m[3].startsWith("#")) break;
+    out.push(m[1] ?? m[2] ?? m[3]);
+  }
   return out;
 }
 
@@ -69,6 +75,29 @@ export function heredocBodies(command) {
       out.push(body.join("\n"));
       i = j;
     }
+  }
+  return out;
+}
+
+/**
+ * Files a heredoc in the command writes: Map of the path as written -> {text, append}. Recognised on the heredoc's own line:
+ * `cat > f <<EOF`, `cat <<EOF > f`, `cat >> f <<EOF`, `tee [-a] f <<EOF`. (#500)
+ */
+export function heredocWrites(command) {
+  const lines = String(command).split("\n");
+  const out = new Map();
+  for (let i = 0; i < lines.length; i++) {
+    const hd = /<<-?\s*(?:'"'"'|['"])?([A-Za-z_][A-Za-z0-9_]*)(?:'"'"'|['"])?/.exec(lines[i]);
+    if (!hd) continue;
+    let j = i + 1;
+    const body = [];
+    while (j < lines.length && lines[j].trim() !== hd[1]) body.push(lines[j++]);
+    const line = lines[i];
+    const redir = /(?<![<>&\d])(>>?)\s*(["']?)([^\s"'|;&<>]+)\2/.exec(line);
+    const tee = /\btee\s+((?:-\w+\s+)*)(["']?)([^\s"'|;&<>-][^\s"'|;&<>]*)\2/.exec(line);
+    if (tee) out.set(tee[3], { text: body.join("\n"), append: /-\w*a/.test(tee[1]) });
+    else if (redir) out.set(redir[3], { text: body.join("\n"), append: redir[1] === ">>" });
+    i = j;
   }
   return out;
 }
@@ -184,8 +213,12 @@ export function decide(input, { isPrivate, repoOfCwd, readFile = (p) => readFile
   const cwdRepo = repoOfCwd ?? ((cwd) => repoFromCwd(cwd, env));
   const m = map ?? loadMap(env);
   const bodies = heredocBodies(command);
+  const writes = heredocWrites(command);
+  const cwd = input.cwd || ".";
+  const written = new Map([...writes].map(([f, w]) => [path.resolve(cwd, f), w]));
 
   const denials = [];
+  const refusals = [];
   const warns = [];
   for (const t of found) {
     let repo;
@@ -204,11 +237,22 @@ export function decide(input, { isPrivate, repoOfCwd, readFile = (p) => readFile
     if (t.seg.includes("<<")) bodies.forEach((b, i) => fields.push({ field: `heredoc ${i + 1}`, text: b }));
     for (const f of flagValues(t.tokens, ["--body-file", "-F"])) {
       if (f === "-") { warns.push("--body-file - reads stdin, which this hook cannot see; that text was NOT checked"); continue; }
-      try { fields.push({ field: `body-file ${f}`, text: readFile(path.resolve(input.cwd || ".", f)) }); }
-      catch (e) { warns.push(`--body-file ${f} could not be read (${String(e?.message ?? e).split("\n")[0]}); it was NOT checked`); }
+      const abs = path.resolve(cwd, f);
+      const w = written.get(abs);
+      if (w) {
+        fields.push({ field: `body-file ${f}`, text: w.text });
+        if (!w.append) continue;
+      }
+      try { fields.push({ field: `body-file ${f}`, text: readFile(abs) }); }
+      catch (e) {
+        if (w) continue; // appended to a file that does not exist yet: the heredoc text is all of it
+        if (e?.code === "ENOENT") refusals.push(`--body-file ${f} does not exist yet and no heredoc in this command writes it, so it cannot be checked: write the body file in an earlier call, then post, so it can be checked`);
+        else warns.push(`--body-file ${f} could not be read (${String(e?.message ?? e).split("\n")[0]}); it was NOT checked`);
+      }
     }
     for (const h of scan(fields, m.terms)) denials.push(`${repo} is public and its ${h.field} contains "${h.term}"`);
   }
+  if (refusals.length && !denials.length) return { deny: true, reason: [...new Set(refusals)].join(" | ") };
   if (denials.length) return { deny: true, reason: `${[...new Set(denials)].join(" | ")}. Reword it without the name, or add a \`# public-ok: <why>\` comment (global gotcha G-AR)` };
   if (warns.length) return { deny: false, warn: warns.join(" | ") };
   return { deny: false };
