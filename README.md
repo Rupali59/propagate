@@ -243,6 +243,11 @@ Regenerate it with `npm run readme:commands`.
 - `propagate reminders` — reminders read path
 - `propagate reminders sync` — sync reminders (dry-run unless --apply)
 
+**Other**
+
+- `propagate machine export`
+- `propagate machine import`
+
 <!-- commands:end -->
 
 ## Design notes
