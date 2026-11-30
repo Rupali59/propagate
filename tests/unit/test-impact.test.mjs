@@ -19,7 +19,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFil
 import os from "node:os";
 import path from "node:path";
 import { MAP_MEMBERSHIP_TEST } from "../../lib/core/release.mjs";
-import { REPO, listTestFiles, readSize } from "../../scripts/test-impact/lib.mjs";
+import { REPO, listTestFiles, readSize, membershipDrift, afterMergeRefusal } from "../../scripts/test-impact/lib.mjs";
 import { closure } from "../../scripts/test-impact/static.mjs";
 import { selectTests } from "../../scripts/test-impact/affected.mjs";
 import { readRecordings } from "../../scripts/test-impact/map.mjs";
@@ -46,20 +46,31 @@ const fixtureMap = () => ({
 
 // ---- the committed map -----------------------------------------------------------
 
+// A branch that adds or removes a test file does not re-record the map; main does after each merge (#452).
+// So on a feature branch (and only there) that one kind of drift is a printed warning, not a failure. The
+// strict behaviour stays on main and whenever the branch cannot be determined.
+const drift = membershipDrift(listTestFiles(), Object.keys(map.tests));
+const goneOnBranch = new Set(drift.tolerated ? drift.removed : []);
+
 test(MAP_MEMBERSHIP_TEST, { tags: ["integration"] }, (t) => {
-  const onDisk = listTestFiles();
-  const inMap = Object.keys(map.tests);
+  if (drift.tolerated) {
+    const note = `impact map is stale on branch ${drift.branch}: ${drift.added.length} test file(s) not in the map [${drift.added.join(", ")}], ${drift.removed.length} gone [${drift.removed.join(", ")}] — warning only; main re-records the map after the merge`;
+    t.diagnostic(note);
+    console.warn(`# WARNING ${note}`);
+    return;
+  }
   assert.deepEqual(
-    onDisk.filter((f) => !map.tests[f]),
+    drift.added,
     [],
     "test file(s) missing from tests/impact-map.json — run `npm run test:record`. An unmapped test is one `test:affected` can never select.",
   );
-  assert.deepEqual(inMap.filter((f) => !existsSync(path.join(REPO, f))), [], "map names test file(s) that no longer exist");
+  assert.deepEqual(drift.removed, [], "map names test file(s) that no longer exist");
 });
 
 test("map entries are well formed and their sizes match the files' @size headers", { tags: ["integration"] }, () => {
   const bad = [];
   for (const [t, e] of Object.entries(map.tests)) {
+    if (goneOnBranch.has(t)) continue; // removed on this branch: reported by the membership test as a warning
     if (!Array.isArray(e.deps) || !e.deps.includes(t)) bad.push(`${t}: deps must list the test itself`);
     if (!["small", "medium", "large"].includes(e.size)) bad.push(`${t}: size ${e.size}`);
     if (readSize(t) !== e.size) bad.push(`${t}: map says ${e.size}, header says ${readSize(t)} — re-run \`npm run test:record\``);
@@ -75,6 +86,7 @@ test("committed map: every key and every dep names a path that exists (floor: th
   for (const [k, e] of Object.entries(map.tests)) {
     for (const d of [k, ...e.deps]) {
       checked++;
+      if (goneOnBranch.has(d)) continue; // a test file removed on this branch (the membership test warns)
       // "a/b/**" is a recursive-listing row, "a/" a one-directory listing and "**" the repo root: all name
       // a directory that has to exist; a glob that is not one of those is a probe that found nothing.
       const p = d === "**" || d === "./" ? "." : d.replace(/\/?\*\*$/, "").replace(/\/$/, "");
@@ -210,10 +222,86 @@ test("affected: a changed file the map does not know falls back, naming the file
   assert.match(s.reason, /lib\/brand-new\.mjs is unknown to the map/);
 });
 
-test("affected: a changed test file that is not in the map falls back", { tags: ["integration"] }, () => {
-  const s = selectTests({ map: fixtureMap(), changed: ["tests/unit/test-impact.test.mjs"] });
-  assert.equal(s.mode, "full");
-  assert.match(s.reason, /not in the map/);
+test("affected: a new test file the map does not know is always selected, without forcing the full suite (#452)", { tags: ["integration"] }, () => {
+  // changed, and exists on disk (this very file is not in the fixture map)
+  const s = selectTests({ map: fixtureMap(), changed: ["tests/unit/test-impact.test.mjs", "lib/d.mjs"] });
+  assert.equal(s.mode, "subset");
+  const names = s.selected.map((x) => x.test);
+  assert.ok(names.includes("tests/unit/test-impact.test.mjs"), "the new test file was not selected");
+  assert.match(s.selected.find((x) => x.test === "tests/unit/test-impact.test.mjs").why, /new test file, not in the map/);
+  assert.ok(names.includes("tests/unit/d.test.mjs"), "the map's own selection still applies");
+  // committed earlier on the branch: not in the changed set at all, only in `unmapped` (what main() derives from disk)
+  const u = selectTests({ map: fixtureMap(), changed: ["lib/d.mjs"], unmapped: ["tests/unit/earlier-commit.test.mjs", "tests/unit/d.test.mjs"] });
+  assert.ok(u.selected.some((x) => x.test === "tests/unit/earlier-commit.test.mjs"), "an unmapped test with no changed file was not selected");
+  assert.equal(u.selected.filter((x) => x.test === "tests/unit/d.test.mjs").length, 1, "a mapped test must not be listed twice");
+  // a deleted test file in the changed set is not a risk and not selected
+  const d = selectTests({ map: fixtureMap(), changed: ["tests/unit/gone-now.test.mjs", "lib/d.mjs"] });
+  assert.ok(!d.selected.some((x) => x.test === "tests/unit/gone-now.test.mjs"));
+});
+
+// ---- branch detection and --after-merge, in throwaway git repos (never the real repo's branches) ----
+
+function tempRepo(branch) {
+  const repo = mkdtempSync(path.join(os.tmpdir(), "testimpact-git-"));
+  const g = (...a) => spawnSync("git", ["-C", repo, ...a], { encoding: "utf8" });
+  g("init", "-q", "-b", "main");
+  g("config", "user.email", "t@example.invalid");
+  g("config", "user.name", "t");
+  writeFileSync(path.join(repo, "f.txt"), "x");
+  g("add", "f.txt");
+  g("commit", "-q", "-m", "init");
+  if (branch === "detached") g("checkout", "-q", "--detach");
+  else if (branch !== "main") g("checkout", "-q", "-b", branch);
+  return { repo, g };
+}
+
+const ON_DISK = ["tests/a.test.mjs", "tests/new.test.mjs"];
+const IN_MAP = ["tests/a.test.mjs", "tests/old.test.mjs"];
+
+test("membership: on a feature branch, added and removed test files are tolerated (a warning), and named", { tags: ["integration"] }, () => {
+  const { repo } = tempRepo("fix/452-x");
+  const d = membershipDrift(ON_DISK, IN_MAP, repo);
+  assert.equal(d.tolerated, true);
+  assert.equal(d.branch, "fix/452-x");
+  assert.deepEqual(d.added, ["tests/new.test.mjs"]);
+  assert.deepEqual(d.removed, ["tests/old.test.mjs"]);
+  assert.equal(membershipDrift(ON_DISK, ON_DISK, repo).tolerated, false, "no drift is nothing to tolerate");
+});
+
+test("membership: on main the same drift stays a failure", { tags: ["integration"] }, () => {
+  const { repo } = tempRepo("main");
+  const d = membershipDrift(ON_DISK, IN_MAP, repo);
+  assert.equal(d.tolerated, false);
+  assert.equal(d.branch, "main");
+  assert.equal(d.added.length + d.removed.length, 2);
+});
+
+test("membership: when the branch cannot be determined the drift stays a failure (detached HEAD, not a repo)", { tags: ["integration"] }, () => {
+  const { repo } = tempRepo("detached");
+  const det = membershipDrift(ON_DISK, IN_MAP, repo);
+  assert.equal(det.branch, null);
+  assert.equal(det.tolerated, false);
+  const notRepo = mkdtempSync(path.join(os.tmpdir(), "testimpact-norepo-"));
+  const nr = membershipDrift(ON_DISK, IN_MAP, notRepo);
+  assert.equal(nr.branch, null);
+  assert.equal(nr.tolerated, false);
+});
+
+test("after-merge: refuses off main, on a detached HEAD and on a dirty tree; allows a clean main", { tags: ["integration"] }, () => {
+  assert.match(afterMergeRefusal(tempRepo("fix/452-x").repo), /not main/);
+  assert.match(afterMergeRefusal(tempRepo("detached").repo), /detached|unknown/);
+  const dirty = tempRepo("main");
+  writeFileSync(path.join(dirty.repo, "f.txt"), "changed");
+  assert.match(afterMergeRefusal(dirty.repo), /not clean/);
+  assert.equal(afterMergeRefusal(tempRepo("main").repo), null);
+});
+
+test("after-merge CLI: refuses before running the suite when HEAD is not on main (the checkout's own branch, read-only)", { tags: ["integration"] }, (t) => {
+  const b = spawnSync("git", ["-C", REPO, "symbolic-ref", "--short", "-q", "HEAD"], { encoding: "utf8" }).stdout.trim();
+  if (b === "main" || b === "master" || b === "") return t.skip("run on a feature branch only: on main the command would run the suite");
+  const r = spawnSync(process.execPath, [path.join(REPO, "scripts", "test-impact", "map.mjs"), "--after-merge"], { cwd: REPO, encoding: "utf8", timeout: 60000 });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /--after-merge refused: HEAD is on/);
 });
 
 test("affected: a known file selects exactly its dependents, each with the dep that pulled it in", { tags: ["integration"] }, () => {

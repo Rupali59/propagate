@@ -29,6 +29,10 @@ Releases v0.15.50 to v0.15.59 were backfilled once, from their tags' ranges (`gi
 - board: `board fill --apply` reported `empty` and `gaps` from before its writes; it now re-reads the board and reports the re-read's counts, keeping the earlier ones as `empty_before` (#460).
 - hooks: `create-guard` denied `gh issue create --body-file` when the path held an unexpanded `$VAR` or backtick, since the hook reads the command before the shell expands it. Such a path now warns that the lines are not checked and allows, the same as `--body-file -` (#487).
 
+### Changed
+
+- tests: a feature branch no longer re-records `tests/impact-map.json`; the map's membership test passes with a printed warning when the only staleness is test files added or removed on a non-main branch (it stays a failure on main and when the branch cannot be read), `test:affected` always selects test files the map does not know instead of falling back to the full suite, and `scripts/test-impact/map.mjs --after-merge` is the coordinator's step on main (refuses off main or on a dirty tree, records, prints the commit command, never commits) (#452).
+
 ## [0.21.0] — 2026-11-29
 
 ### Added

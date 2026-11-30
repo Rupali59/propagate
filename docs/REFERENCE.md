@@ -72,6 +72,8 @@ suite, and says why, when the map is missing, was recorded on a non-ancestor com
 know. After adding or moving a test, run `npm run test:record` (a full recorded run) to rebuild the map. What it
 can still miss: GOTCHAS G79. Always run `npm test` or `npm run test:propagate`, never a bare `node --test` (G56).
 
+Branches never re-record the map (#452): on a non-main branch a test file added or removed is a warning in the membership test and `test:affected` always runs the new file; main re-records after each merge with `node scripts/test-impact/map.mjs --after-merge` (refuses off main or on a dirty tree, prints the commit command, never commits).
+
 ## Watcher cadence (post-2026-06-08) — historical, watcher RETIRED 2026-08-14
 
 This section describes v1 behaviour that no longer runs in production. Kept
