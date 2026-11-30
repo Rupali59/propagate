@@ -44,12 +44,28 @@ test("a notifier that never exits leaves notify() resolved in under 1 s, and the
   process.kill(pid, "SIGKILL");
 });
 
-test("a notifier that cannot be spawned still resolves (falls to osascript path, never throws)", { tags: ["unit"] }, async () => {
-  const f = path.join(tmp(), "not-executable");
+test("a notifier that cannot be spawned still resolves, and the osascript fallback is called with the title and body", { tags: ["unit"] }, async () => {
+  // The osascript fallback runs PROPAGATE_OSASCRIPT_BIN, so no test posts a real notification (#494).
+  const d = tmp();
+  const rec = path.join(d, "argv.txt");
+  const recorder = path.join(d, "osascript-recorder.sh");
+  writeFileSync(recorder, `#!/bin/sh\nprintf '%s\\n' "$@" > ${JSON.stringify(rec)}\n`);
+  chmodSync(recorder, 0o755);
+  const f = path.join(d, "not-executable");
   writeFileSync(f, "x"); // exists but mode 0644: spawn fails with EACCES
-  const t0 = Date.now();
-  await notify("t", "b", { notifier: f });
-  assert.ok(Date.now() - t0 < 15000);
+  const prev = process.env.PROPAGATE_OSASCRIPT_BIN;
+  process.env.PROPAGATE_OSASCRIPT_BIN = recorder;
+  try {
+    const t0 = Date.now();
+    await notify("t", "b", { notifier: f });
+    assert.ok(Date.now() - t0 < 15000);
+    assert.ok(existsSync(rec), "the osascript fallback was never called");
+    const argv = readFileSync(rec, "utf8");
+    assert.match(argv, /display notification "b" with title "t"/);
+  } finally {
+    if (prev === undefined) delete process.env.PROPAGATE_OSASCRIPT_BIN;
+    else process.env.PROPAGATE_OSASCRIPT_BIN = prev;
+  }
 });
 
 const runFile = (rec) => { const d = tmp(); if (rec !== undefined) writeFileSync(path.join(d, "digest-run.json"), typeof rec === "string" ? rec : JSON.stringify(rec)); return d; };
