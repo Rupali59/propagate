@@ -87,7 +87,7 @@ test("kb fetch on an approved but uncommitted protocol exits 1, leaves the revie
 test("kb fetch on an approved and committed protocol proceeds to the network", { tags: ["integration"] }, () => proceeds("fetch"));
 test("kb fetch exits 2 when the protocol cannot be read (missing, or not parseable)", { tags: ["integration"] }, () => unreadable("fetch"));
 
-test("the gate's git status never takes optional locks, so a refusal writes nothing, not even .git/index (#507)", { tags: ["unit"] }, async () => {
+test("the gate's git status never takes optional locks, so a refusal writes nothing, not even .git/index (#507)", { tags: ["integration"] }, async () => {
   const { uncommittedRefusal } = await import("../../lib/kb/review/check.mjs");
   const calls = [];
   const run = (args) => { calls.push(args); return { status: 0, stdout: "", stderr: "" }; };
