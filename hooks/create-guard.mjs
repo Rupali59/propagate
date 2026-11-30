@@ -35,9 +35,6 @@ export const PRIORITIES = Object.freeze(["P0", "P1", "P2", "P3"]);
 
 const stripQuotes = (s) => s.replace(/'[^']*'|"(?:\\.|[^"\\])*"/g, " ");
 const escaped = (command) => /#\s*fields-ok:\s*\S/.test(command);
-const SIZE_RE = /(?:^|[\s"'`])size:\s*(XS|S|M|L|XL)\b/im;
-const PRIORITY_RE = /(?:^|[\s"'`])priority:\s*(P[0-3])\b/im;
-const GOAL_RE = /(?:^|[\s"'`])goal:[ \t]*([^\n"'`]+)/im;
 const ISSUE_URL = /https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/issues\/(\d+)/;
 const ISSUE_URLS = new RegExp(ISSUE_URL.source, "g");
 
@@ -86,10 +83,50 @@ export function segments(command) {
   return out;
 }
 
+/**
+ * The bodies of command substitutions that sit outside quotes: `$( ... )` and backticks (propagate#495). Heredoc bodies are dropped
+ * before scanning, so text inside one never opens a quote. A substitution inside double quotes is body text, not a command, and is skipped.
+ */
+function substitutions(seg) {
+  const src = dropHeredocs(seg);
+  const out = [];
+  let q = null;
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i];
+    if (q) {
+      if (c === "\\" && q === '"') i++;
+      else if (c === q) q = null;
+    } else if (c === "'" || c === '"') q = c;
+    else if (c === "$" && src[i + 1] === "(") {
+      let depth = 1, j = i + 2, iq = null;
+      for (; j < src.length && depth; j++) {
+        const d = src[j];
+        if (iq) { if (d === "\\" && iq === '"') j++; else if (d === iq) iq = null; }
+        else if (d === "'" || d === '"') iq = d;
+        else if (d === "(") depth++;
+        else if (d === ")") depth--;
+      }
+      out.push(src.slice(i + 2, depth ? j : j - 1));
+      i = j - 1;
+    } else if (c === "`") {
+      const k = src.indexOf("`", i + 1);
+      if (k < 0) break;
+      out.push(src.slice(i + 1, k));
+      i = k;
+    }
+  }
+  return out;
+}
+
+/** `segments`, plus the segments of every command substitution inside them, recursively. The outer segment stays: `--body-file $(pwd)/b.md` is still one create. */
+function expandedSegments(command) {
+  return segments(command).flatMap((seg) => [seg, ...substitutions(seg).flatMap(expandedSegments)]);
+}
+
 /** The create targets: [{kind:"issue-create", args, text} | {kind:"item-add", args, text}]. `text` is the segment as written, quotes and heredoc kept. */
 export function targets(command) {
   const out = [];
-  for (const seg of segments(command)) {
+  for (const seg of expandedSegments(command)) {
     const s = stripQuotes(dropHeredocs(seg)).trim().replace(/^(?:[A-Za-z_][A-Za-z0-9_]*=\S*\s+)*/, "");
     let m = /^gh\s+issue\s+create\b(.*)$/.exec(s);
     if (m) out.push({ kind: "issue-create", args: m[1], text: seg });
@@ -99,12 +136,19 @@ export function targets(command) {
   return out;
 }
 
-/** The size/priority/goal a text carries. Pure. */
+/**
+ * The size/priority/goal a text carries. A field is a whole line (`size: S`), or the first line of a `--body "` argument; the LAST such line
+ * wins, because the real lines end the body and an example quoted earlier must not set the field (propagate#495). Fenced blocks and `>` quotes are
+ * examples and are never read. Pure.
+ */
 export function linesOf(text) {
+  const t = String(text).replace(/```[\s\S]*?```/g, "\n").replace(/^[ \t]*>.*$/gm, "");
+  const line = (key, val) => new RegExp(`(?:^|(?:--body|-b)[=\\s]+["'])[ \\t]*${key}:[ \\t]*(${val})[ \\t]*(?:["']|\\r?$)`, "gim");
+  const last = (re) => [...t.matchAll(re)].at(-1)?.[1] ?? null;
   return {
-    size: SIZE_RE.exec(text)?.[1]?.toUpperCase() ?? null,
-    priority: PRIORITY_RE.exec(text)?.[1]?.toUpperCase() ?? null,
-    goal: GOAL_RE.exec(text)?.[1]?.trim() || null,
+    size: last(line("size", "XS|S|M|L|XL"))?.toUpperCase() ?? null,
+    priority: last(line("priority", "P[0-3]"))?.toUpperCase() ?? null,
+    goal: last(line("goal", "[^\\n\"'`]+?"))?.trim() || null,
   };
 }
 
@@ -263,7 +307,9 @@ export async function settle(input, o = {}) {
             return;
           }
           // the create segment that printed this URL, when the counts line up; the whole command only for a lone create
-          const seg = creates.length === urls.length ? creates[idx].text : (urls.length === 1 ? command : "");
+          // else the one create naming this URL's repo (-R), so a failed create among several cannot shift the match (#495)
+          const byRepo = creates.filter((c) => repoFlag(c.args) === repo);
+          const seg = creates.length === urls.length ? creates[idx].text : (byRepo.length === 1 ? byRepo[0].text : (urls.length === 1 ? command : ""));
           const body = `${issue?.body ?? ""}\n${seg}`;
           const l = linesOf(body);
           for (const b of linked.boards) {
