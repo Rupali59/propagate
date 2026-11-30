@@ -8,7 +8,7 @@
  *                            last_commit_iso, worktrees, is_active_line.
  *
  * `hygiene/branch-registry.sh` matches it field for field. `buildSnapshot` did not:
- * it describes ONE repo (2 refs of 36 on Vipin Kaushik) and models a worktree as a
+ * it describes ONE repo (2 refs of 36 on astro-platform) and models a worktree as a
  * peer row rather than an attribute of a ref. These tests pin the spec, so the
  * implementation cannot drift from it again without going red.
  *

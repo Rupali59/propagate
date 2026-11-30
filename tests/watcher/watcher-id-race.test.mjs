@@ -3,7 +3,7 @@
 // check-then-act gap. Concurrent watcher invocations (WatchPaths fire +
 // StartInterval timer fire, per docs/ISSUES.md N2) could both read the same
 // max and mint the same id — this produced the real duplicate id 256 in the
-// Vipin Kaushik ledger. The fix switches both drift paths to
+// astro-platform ledger. The fix switches both drift paths to
 // appendRowWithId, which computes max+1 INSIDE the lock. This test proves
 // the atomic path is race-free under real concurrency, and (best-effort)
 // demonstrates the old two-step pattern actually collides.

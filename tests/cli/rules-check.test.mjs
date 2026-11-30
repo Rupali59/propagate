@@ -355,7 +355,7 @@ test("a file that only references a rule is NOT counted — the tally must mean 
  * each line separately. Those are different questions, and N76's widening made
  * the gap reachable: the point of a structural fingerprint is that it fires on
  * prose rather than on a copied line, and prose wraps. The first real restatement
- * the widened detectors caught — rule:delegation-criteria in ManavDaehi/CLAUDE.md
+ * the widened detectors caught — rule:delegation-criteria in film-media/CLAUDE.md
  * — matched the file and no single line, so the report rendered
  * `.../CLAUDE.md:` with nothing after the colon: a file:line reference pointing
  * nowhere, on the one finding anybody would want to go read.

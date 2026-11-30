@@ -117,8 +117,8 @@ test("the summary reports never-judged and mostly-no-op separately from the tota
 });
 
 test("shortPath keeps the workspace AND the parent — 53 files here are named CLAUDE.md", { tags: ["component"] }, () => {
-  const a = shortPath("/r/Vipin Kaushik/VipinKaushik/CLAUDE.md", "/r/");
-  const b = shortPath("/r/Vipin Kaushik/astroacharya/CLAUDE.md", "/r/");
+  const a = shortPath("/r/astro-platform/astro-platform/CLAUDE.md", "/r/");
+  const b = shortPath("/r/astro-platform/astro-compute/CLAUDE.md", "/r/");
   assert.notEqual(a, b);
-  assert.match(a, /VipinKaushik/);
+  assert.match(a, /astro-platform/);
 });

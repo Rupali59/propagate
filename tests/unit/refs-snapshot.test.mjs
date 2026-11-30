@@ -21,6 +21,7 @@
  *    than trusting the return value.
  */
 
+import { realWorkspace } from "../helpers/real-workspace.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtemp, rm, writeFile, mkdir } from "node:fs/promises";
@@ -328,7 +329,7 @@ test("every event this module writes declares `schema: 2`", { tags: ["integratio
 });
 
 test("readLifecycle separates CURRENT from frozen v1 history, and refuses the undeclared", { tags: ["integration"] }, async (t) => {
-  // Vipin Kaushik's log holds 21 events in the shell shape
+  // astro-platform's log holds 21 events in the shell shape
   // ({type:"branch_lifecycle", event:"created"}). That file is APPEND-ONLY, so
   // it cannot be rewritten — the only honest move is a reader that says which
   // era each line belongs to.
@@ -343,8 +344,8 @@ test("readLifecycle separates CURRENT from frozen v1 history, and refuses the un
   await writeFile(
     path.join(refs, "lifecycle.jsonl"),
     [
-      JSON.stringify({ type: "branch_lifecycle", event: "baseline", project: "Astroclarity", ref_count: 3 }),
-      JSON.stringify({ type: "branch_lifecycle", event: "created", project: "Astroclarity", ref: "main" }),
+      JSON.stringify({ type: "branch_lifecycle", event: "baseline", project: "astro-instrument", ref_count: 3 }),
+      JSON.stringify({ type: "branch_lifecycle", event: "created", project: "astro-instrument", ref: "main" }),
       JSON.stringify({ schema: 2, type: "created", ref: "feat", kind: "branch", project: "p" }),
       JSON.stringify({ some: "shape", nobody: "declared" }),
       "{ not json at all",
@@ -361,7 +362,7 @@ test("readLifecycle separates CURRENT from frozen v1 history, and refuses the un
   assert.equal(r.total, 5, "every line is accounted for — none silently dropped");
 });
 
-test("the real Vipin Kaushik log stays fully classified, and its v1 history never grows", { tags: ["integration"] }, () => {
+test("the real astro-platform log stays fully classified, and its v1 history never grows", { tags: ["integration"] }, (t) => {
   // UPDATED 2026-09-27, and the reason is this test's own original comment:
   // "if this ever reports current > 0 WITHOUT a migration having run, two
   // producers are writing again." A migration now runs — N55 wired the refresh
@@ -374,8 +375,10 @@ test("the real Vipin Kaushik log stays fully classified, and its v1 history neve
   // `collect.sh`'s branch-registry wrote the v1 shape and was unregistered on
   // 2026-08-24, so the v1 count is FROZEN HISTORY: if it ever grows, two
   // producers are writing again and that is the thing to catch.
-  const vk = "/Users/rupali.b/Documents/GitHub/Vipin Kaushik";
-  if (!existsSync(path.join(vk, "propagation", "refs", "lifecycle.jsonl"))) return; // not this machine
+  const real = realWorkspace("astro-platform");
+  if (real.skip) return t.skip(real.skip); // not this machine
+  const vk = real.root;
+  if (!existsSync(path.join(vk, "propagation", "refs", "lifecycle.jsonl"))) return t.skip("the real workspace has no refs lifecycle log");
   const r = readLifecycle(vk);
 
   assert.equal(r.refused.length, 0,

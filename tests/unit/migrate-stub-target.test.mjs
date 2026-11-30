@@ -34,7 +34,7 @@ import { stubTarget, stubTargetResolves, stubPlacement, planMigration } from "..
 const STUB = (rel) => [
   "# STATE.md — moved",
   "",
-  `This file now lives at \`${rel}\` in the \`Vipin Kaushik\` workspace repo,`,
+  `This file now lives at \`${rel}\` in the \`astro-platform\` workspace repo,`,
   "with `.sidecar.yml` beside it.",
   "",
 ].join("\n");
@@ -186,7 +186,7 @@ test("a typo'd marker is NOT a workspace here either — it agrees with discover
  * upward consolidation is the intended end state.
  *
  * Which makes the conflict above correct in shape and wrong in this instance.
- * `Vipin Kaushik` consolidated deliberately — `rule:state-and-decisions` records
+ * `astro-platform` consolidated deliberately — `rule:state-and-decisions` records
  * the reason and the cost — so reporting it as a fault would make `migrate`
  * permanently red on a correct tree, the failure `doctor` already warns about at
  * `workspaces.mjs:340-343`.

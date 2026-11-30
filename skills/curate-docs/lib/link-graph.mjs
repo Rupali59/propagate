@@ -100,7 +100,7 @@ function resolveCitation(cite, fromDir, root, index, byBasename, externalBases) 
  * Entry points: opened directly, never cited. Zero in-degree is their normal state.
  *
  * They are BOTH orphan-exempt AND BFS seeds. Phase 1 made them exempt but not seeds, which
- * is why SSJK-mb (hub CLAUDE.md, no root README) and propagate (hub SKILL.md) would have
+ * is why astro-practice-mb (hub CLAUDE.md, no root README) and propagate (hub SKILL.md) would have
  * read as almost entirely detached. Measured across 7 repos, the hardcoded STATE.md hub was
  * correct in exactly one.
  */

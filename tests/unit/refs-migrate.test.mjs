@@ -7,7 +7,7 @@
  *
  * Never build -> write -> diff. The previous snapshot is the ONLY record of the
  * prior state, so overwriting it before diffing loses every change since the
- * last capture. On Vipin Kaushik that is currently 12 real prunes.
+ * last capture. On astro-platform that is currently 12 real prunes.
  *
  * Dry-run by default, mirroring `relocateLedger` and `migrate` rather than
  * inventing a third preview mechanism.
@@ -90,7 +90,7 @@ test("dry run writes NOTHING — asserted on the tree, not on the return value",
 });
 
 test("the dry run SHOWS the prunes, before anything is written", { tags: ["integration"] }, async (t) => {
-  // The 12 real prunes on Vipin Kaushik are the reason this order exists. They
+  // The 12 real prunes on astro-platform are the reason this order exists. They
   // must be visible for a person to read BEFORE the write, not discoverable
   // afterwards in a log.
   const root = await fixture(t);

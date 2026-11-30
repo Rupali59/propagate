@@ -23,15 +23,15 @@ For "what do I do right now," go back to `SKILL.md`.
   conventions elsewhere (`lib/edges/reconcile.mjs`).
 - launchd plists (confirmed via `launchctl list` 2026-08-14, **after** the
   watcher's unload). Exactly one is installed now:
-  `~/Library/LaunchAgents/com.tathya.propagate.digest.plist` — the digest is
+  `~/Library/LaunchAgents/com.the-consultancy.propagate.digest.plist` — the digest is
   not retired, only the watcher is. The watcher's plist was booted out and
   deleted 2026-08-14; the archived copy lives at
-  `propagation/docs/propagate/archive/com.tathya.propagate.watcher.plist.retired-2026-08-14`
+  `propagation/docs/propagate/archive/com.the-consultancy.propagate.watcher.plist.retired-2026-08-14`
   in the private hub (this repo's `docs/archive/` is a pointer stub) and is
   deliberately **not** written as a `~/Library/LaunchAgents/…` path, because a
   path in that form reads as installed and is one copy-paste from being so.
   The retired label is still owned by `lib/core/plist.mjs:25`:
-  `export const LABEL = process.env.PROPAGATE_LABEL || "com.tathya.propagate.watcher"` —
+  `export const LABEL = process.env.PROPAGATE_LABEL || "com.the-consultancy.propagate.watcher"` —
   override with `PROPAGATE_LABEL` if you ever rename it again, and update this
   file and `doctor`'s checks in the same change. `lib/core/plist.mjs` only ever
   generated the watcher's plist — see the `reload` entry in "Complete CLI
@@ -40,7 +40,7 @@ For "what do I do right now," go back to `SKILL.md`.
   `lib/core/discovery.mjs` `makeWorkspaceRecord`** —
   `<workspace-root>/docs/PROPAGATION_LEDGER.jsonl` when `<root>/docs/` exists,
   otherwise `<workspace-root>/.propagation/ledger.jsonl`. There is NOT one
-  global ledger. Examples: `Vipin Kaushik/docs/PROPAGATION_LEDGER.jsonl` (has
+  global ledger. Examples: `astro-platform/docs/PROPAGATION_LEDGER.jsonl` (has
   `docs/`), but the **GitHub hub** workspace (`~/Documents/GitHub`, which any
   sub-project without its own registered workspace resolves to via
   `currentWorkspace()`) has no `docs/`, so its ledger is
@@ -97,14 +97,14 @@ still what `status`/`drain` read and group by — it is unaffected by the
 retirement, because it describes data already on disk, not the watcher's
 runtime. What retired is the **mechanism that produced new rows this way**:
 
-- Sidecar paths stay canonical (e.g. `../VipinKaushik/lib/pricing.ts`). The
+- Sidecar paths stay canonical (e.g. `../astro-platform/lib/pricing.ts`). The
   (retired) watcher expanded these at runtime via
   `git worktree list --porcelain` per canonical repo; no live writer does
   this today.
 - Historical rows from edits in non-canonical worktrees carry
   `source_worktree: {branch, commit}`.
 - All rows pointing at the same logical file across worktrees share a
-  `correlation_id` (e.g. `VipinKaushik:lib/pricing.ts`) — `drain --group`
+  `correlation_id` (e.g. `astro-platform:lib/pricing.ts`) — `drain --group`
   still groups on this for existing open rows.
 - First-observation of a sibling-worktree file used to silently seed
   `state.json` without firing drift (bootstrap behaviour) — moot now that
@@ -154,7 +154,7 @@ The workspace's own state lives at `state/workspace/`.
 
 **`state/` conforms only when at least one project directory HOLDS something.** An empty
 `state/<project>/` is scaffolding, not state, and until 2026-09-26 it satisfied the check:
-`Khushboo` and `Rishabh` each held all four other required items plus a 0-entry
+`voice-ai` and `social-app` each held all four other required items plus a 0-entry
 `state/workspace/` and were reported fully migrated (ISSUES N82, S1). The report now
 distinguishes the two cases in the words it uses — a path that is **missing** and a path that
 is **present but empty** are different facts, and telling someone `state/` is missing sends
@@ -427,13 +427,13 @@ there yet. Phase 0 (clone the hub, install the plugin, `propagate setup --hub`) 
 by hand; from phase 2 the command describes the rest itself.
 
 **Toolchain comes from the LOCKFILE, never `package.json.packageManager`.**
-Measured 2026-08-26 across `Vipin Kaushik`'s seven units, the lockfile resolves 6
-and the field resolves 1 — and the field's absence is *not* npm. `Astroclarity`
+Measured 2026-08-26 across `astro-platform`'s seven units, the lockfile resolves 6
+and the field resolves 1 — and the field's absence is *not* npm. `astro-instrument`
 and `marketing-intel` carry a `package.json` with no field, and rendering those as
 npm reproduces the failure that workspace's `CLAUDE.md` records ("`npm install` in
 a pnpm project breaks CI silently"). Unknown stays `none`.
 
-**The unit, not the project, is the row.** `VipinKaushik-mb` has no root
+**The unit, not the project, is the row.** `astro-platform-mb` has no root
 `package.json`; it is `server` (3152) and `ui` (3153). The three registries
 (`ports.yml`, `deploy.yml`, `mongo.yml`) key on `<Workspace>/<unit-path>`, which
 is the same identity, so they join without new storage.
@@ -472,9 +472,9 @@ Locations only, never values; read leniently (no schema):
 
 ```yaml
 credentials:
-  deployed: {see: deploy.yml#"Vipin Kaushik/VipinKaushik"}
-  database: {see: mongo.yml#"Vipin Kaushik/VipinKaushik"}
-  analytics: {see: access.yml#properties.vipinkaushik}
+  deployed: {see: deploy.yml#"astro-platform/astro-platform"}
+  database: {see: mongo.yml#"astro-platform/astro-platform"}
+  analytics: {see: access.yml#properties.astro-platform}
   local: [{store: .env.local, authoritative: false}]   # relative to the project root
   out_of_tree: [{store: "~/.pgpass", host: "localhost:5436"}]
 ```
@@ -1482,8 +1482,8 @@ event store, keyed by the edge, not by "who should hear about this." Working
 in the downstream repo, nothing told you an upstream file had changed
 underneath you; the two directions of a bidirectional cross-repo coupling
 even split across two separate ledgers, so neither side ever held the whole
-picture (measured: `Keerti`'s ledger held 0 rows for `content.ts` while
-`Keerti-portfolio`'s held 7 — same coupling, invisible from either repo
+picture (measured: `design-studio`'s ledger held 0 rows for `content.ts` while
+`design-studio-portfolio`'s held 7 — same coupling, invisible from either repo
 alone).
 
 The inbound view answers one question: *"has anything upstream drifted into
@@ -1611,7 +1611,7 @@ now in that file's repo, and prints one line per repo and branch pair under "nee
 whose branch moved, never the reader: run from the hub, the edges are often in another repo on another branch.
 
 ```
-10 of 104 in Keerti/retail-restock-fiori were last verified on issue-57-verification-gate; that repo is now on issue-61-shared-standards. Settling them there now would pin issue-61-shared-standards's content (GOTCHAS G87).
+10 of 104 in design-studio/retail-restock-fiori were last verified on issue-57-verification-gate; that repo is now on issue-61-shared-standards. Settling them there now would pin issue-61-shared-standards's content (GOTCHAS G87).
 ```
 
 The edges the line does not cover are ordinary drift. `status --json` carries the same data as an additive top-level
@@ -1845,7 +1845,7 @@ cd ${CLAUDE_PLUGIN_ROOT} && npm install
 # 2. Load launchd plist — HISTORICAL, and no longer runnable as written. The
 #    watcher was booted out and its plist deleted from ~/Library/LaunchAgents
 #    on 2026-08-14. A copy is archived at
-#    propagation/docs/propagate/archive/com.tathya.propagate.watcher.plist.retired-2026-08-14
+#    propagation/docs/propagate/archive/com.the-consultancy.propagate.watcher.plist.retired-2026-08-14
 #    in the private hub, so the
 #    retirement is reversible — but restoring it re-arms a component retired
 #    for cause (docs/DECISIONS.md 2026-08-14). The commands are deliberately
@@ -1862,13 +1862,13 @@ node ${CLAUDE_PLUGIN_ROOT}/watcher.mjs
 # 4. Verify by touching a watched file — HISTORICAL; nothing listens for
 #    this anymore. Use `node cli.mjs reconcile` to check drift on demand
 #    instead.
-touch "$HOME/Documents/GitHub/Vipin Kaushik/docs/the constitution doc"
+touch "$HOME/Documents/GitHub/astro-platform/docs/the constitution doc"
 # Within ~10s, a notification should appear and a new row added to
-# Vipin Kaushik/docs/PROPAGATION_LEDGER.jsonl
+# astro-platform/docs/PROPAGATION_LEDGER.jsonl
 ```
 
 The digest agent installs independently, against
-`com.tathya.propagate.digest.plist` — **still current**, the digest is not
+`com.the-consultancy.propagate.digest.plist` — **still current**, the digest is not
 retired, only the watcher is. (The "installs the same way" framing this line
 used to carry was already slightly loose before this change: `reload`/
 `lib/core/plist.mjs` never generated the digest's plist even when the watcher was
@@ -1881,7 +1881,7 @@ and the unload was completed 2026-08-14 (`launchctl bootout`, plist removed,
 archived under `docs/archive/`). Only the digest remains disableable:
 
 ```bash
-launchctl bootout gui/$(id -u) ~/Library/LaunchAgents/com.tathya.propagate.digest.plist
+launchctl bootout gui/$(id -u) ~/Library/LaunchAgents/com.the-consultancy.propagate.digest.plist
 ```
 
 Re-enable with the matching `bootstrap`. Note the digest is now the **only**
@@ -1963,6 +1963,19 @@ Lists the registry: one line per entry (`live` or `expired`, `heavy` or `light`,
 
 Not in this repo: the APFS clone of `node_modules` at lane creation is the hub's `scripts/worktree-new.sh` (#463 item 3). Tests: `tests/unit/lane-guards.test.mjs`.
 
+## No real names in tracked files (propagate#486)
+
+propagate is a public repository, so no tracked file may name a real client, person or workspace. The names live only in the operator-local identity map (`$PROPAGATE_STATE_DIR/identity-map.json`, default `~/.propagate`), never in the repo.
+
+```
+node scripts/scrub-identity.mjs <paths...> [--apply]
+```
+
+Replaces each name with its map pseudonym, case-preserving and word-bounded. A dry run by default; it prints per-file counts, never a name, and exits 2 with no map or an empty one.
+
+`tests/unit/no-identity-names.test.mjs` matches every `git ls-files` path and content against the map's names by case-insensitive substring and names each offending file with a count. With no map it skips, stating the reason; with a map that holds no names it fails as "could not check", never as a pass. `PROPAGATE_IDENTITY_MAP` overrides the map path. `tests/**` is excluded until the test files are rewritten after #473.
+
+Values that must match a real machine are operator-local: the marketplace name (launchd label domain, promoted-skills plugin, `<plugin>@<name>` key) is `PROPAGATE_MARKETPLACE`, else `config.yml` `marketplace:`. Its built-in default is a stand-in, so set it on every machine with the launchd jobs installed.
 ## Test kinds (propagate#473)
 
 Every `tests/**/*.test.mjs` declares its kind with a `node:test` tag, through the `tags` option on each top-level `test`: `test("name", { tags: ["unit"] }, () => { ... })`. The vocabulary is `tests/kinds.json` (the only file the check reads): unit, component, integration, load, config, setup, contract, golden, slow, each with a one-line definition and an `allowlist` of deliberate exceptions, each entry with a reason.
@@ -2033,8 +2046,8 @@ implies.
 <!-- propagate:docs-reference:inputs v1
 alg: sha256-12
 body: 4a87c8f24267
-generator: propagate docs --reference v0.19.0
+generator: propagate docs --reference v0.21.0
 walk: n/a — single-source render, no tree walk
 inputs:
-  lib/report/doc-kind.mjs :: 1ab6002bb761
+  lib/report/doc-kind.mjs :: a1f2d91abff0
 -->

@@ -71,11 +71,11 @@ test("a tag declared in a PROJECT sidecar routes to that project's directory", {
 
 test("a tag declared in a WORKSPACE sidecar routes to the workspace ROOT, not to state/workspace", { tags: ["unit"] }, () => {
   withTree((root) => {
-    sidecar(root, "Vipin Kaushik", "workspace", decl("workspace", ["vipinkaushik"]));
+    sidecar(root, "astro-platform", "workspace", decl("workspace", ["astro-platform"]));
     const { table } = discoverTagTable({ githubRoot: root });
-    assert.equal(table.vipinkaushik.path, path.join(root, "Vipin Kaushik"),
+    assert.equal(table["astro-platform"].path, path.join(root, "astro-platform"),
       "state/workspace/ describes the workspace itself — the route must not include the state path");
-    assert.equal(table.vipinkaushik.project, "Vipin Kaushik");
+    assert.equal(table["astro-platform"].project, "astro-platform");
   });
 });
 
@@ -127,7 +127,7 @@ test("ROUND TRIP: a tag's route resolves back to the register beside its own sid
   withTree((root) => {
     for (const [ws, name, tag] of [
       ["Rupali", "claude-usage-widget", "ccusage"],
-      ["Vipin Kaushik", "workspace", "vipinkaushik"],
+      ["astro-platform", "workspace", "astro-platform"],
     ]) {
       const declaredIn = sidecar(root, ws, name, decl(name, [tag]));
       const { table } = discoverTagTable({ githubRoot: root });
@@ -221,8 +221,8 @@ test("routeForSidecarDir covers all three shapes", { tags: ["unit"] }, () => {
   const R = "/tmp/root";
   assert.deepEqual(routeForSidecarDir("Rupali", "claude-usage-widget", R),
     { project: "Rupali/claude-usage-widget", path: "/tmp/root/Rupali/claude-usage-widget" });
-  assert.deepEqual(routeForSidecarDir("Vipin Kaushik", "workspace", R),
-    { project: "Vipin Kaushik", path: "/tmp/root/Vipin Kaushik" });
+  assert.deepEqual(routeForSidecarDir("astro-platform", "workspace", R),
+    { project: "astro-platform", path: "/tmp/root/astro-platform" });
   assert.deepEqual(routeForSidecarDir("", "workspace", R),
     { project: "hub", path: R });
   assert.deepEqual(routeForSidecarDir("", "scripts", R),

@@ -30,7 +30,7 @@ services:
     status: deep
     page: rules/conventions/services/vercel.md
     accounts:
-      - { name: tathya-59, kind: team, owner: Rupali }
+      - { name: the-consultancy-59, kind: team, owner: Rupali }
     limits:
       - { name: crons, value: 100, unit: per-project, source_url: "https://example.com/a", verified: 2026-01-01 }
       - { name: builds, value: 6000, unit: per-month, source_url: "https://example.com/b", verified: unverified }

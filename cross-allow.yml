@@ -35,6 +35,6 @@ partner_aliases:
   # NOTE: aliases are matched as substrings (paths need it), so keep them long enough
   # to avoid false positives. Bare "mb" was dropped — it matches inside words like
   # "number". Every alias here is >=6 chars / distinctive.
-  Motherboard: [motherboard, "vipinkaushik-mb", "vipin kaushik"]
-  Tathya: [tathya, "tathya-mb"]
-  SSJK: ["ssjk-mb", "shree shyam", "pandit pawan"]
+  Motherboard: [motherboard, "astro-platform-mb", "astro-platform"]
+  the-consultancy: [the-consultancy, "the-consultancy-mb"]
+  astro-practice: ["astro-practice-mb", "shree shyam", "pandit pawan"]

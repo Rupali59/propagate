@@ -21,6 +21,7 @@ import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { LABEL, MONITOR_LABEL } from "../../lib/core/plist.mjs";
 
 import { decisionsAttributionReport } from "../../cli.mjs";
 
@@ -343,7 +344,7 @@ test("G20: plist.watchpaths stays a single inline assertion — not duplicated i
   // worthless as a guard (G1) — so this plants a bad one instead of deleting the test.
   const { root } = await makeWorkspace([driftLine("001")]);
   try {
-    const label = process.env.PROPAGATE_LABEL || "com.tathya.propagate.watcher";
+    const label = process.env.PROPAGATE_LABEL || LABEL;
     await writeFile(
       path.join(root, `${label}.plist`),
       `<?xml version="1.0" encoding="UTF-8"?>
@@ -447,7 +448,7 @@ test("decisionsAttributionReport: empty file is not allZero (no entries, not a b
 // failure.
 // ─────────────────────────────────────────────────────────────────────────
 
-const MONITOR_LABEL_FOR_TEST = "com.tathya.propagate.monitor";
+const MONITOR_LABEL_FOR_TEST = MONITOR_LABEL;
 
 /** Seed a monitor.log whose last line is `ageMs` old, in the scoped state dir. */
 async function seedMonitorLog(stateDir, ageMs) {

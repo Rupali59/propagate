@@ -122,7 +122,7 @@ test("the SYSTEMS.md liveness probe exits NON-ZERO against a well-formed plist w
 <plist version="1.0">
 <dict>
   <key>Label</key>
-  <string>com.tathya.propagate.digest</string>
+  <string>com.the-consultancy.propagate.digest</string>
   <key>StartCalendarInterval</key>
   <dict>
     <key>Hour</key>

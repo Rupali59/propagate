@@ -84,7 +84,7 @@ import { buildGraph, blockedBy } from "../lib/graph/graph.mjs";
  * absence of known problems. The defect this replaces was `✓ no open drift
  * events`, which a tree nobody had ever verified printed just as readily as a
  * fully-checked one. Full coverage is achievable rather than aspirational
- * (PanditPawanKaushik drove CLEAN 380 -> 516 in one pass), and a missing tick
+ * (astro-practice drove CLEAN 380 -> 516 in one pass), and a missing tick
  * costs nothing: `status` has no red state and exits 0 either way.
  */
 
@@ -281,7 +281,7 @@ function relToWs(ws, abs) {
  */
 // `repoOf(absPath)` names the repo an edge lives in, so the text can say WHOSE branch moved. The hub reports edges
 // from every workspace, and "you are on X" printed to someone on the hub's `main` named another repo's branch
-// (measured 2026-11-07: Keerti/retail-restock-fiori on issue-61-shared-standards). Optional: it defaults to the
+// (measured 2026-11-07: design-studio/retail-restock-fiori on issue-61-shared-standards). Optional: it defaults to the
 // production branch function's own `repoOf`, else null.
 export function branchAttribution(rows, currentBranchOf, repoOf = currentBranchOf?.repoOf) {
   const otherBranch = [];

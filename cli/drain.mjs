@@ -71,7 +71,7 @@ function groupOpenRows(rows) {
  * workspace — it lives at SEARCH_ROOTS[0], outside any of them — so returning
  * WORKSPACES alone made cross rows openable but never closable.
  *
- * That was not theoretical. PanditPawanKaushik/docs/DECISIONS.md 2026-08-15
+ * That was not theoretical. astro-practice/docs/DECISIONS.md 2026-08-15
  * records three cross rows whose relays were verified done by reading the
  * partner repo, and which `drain --close` and `drain --all --close` both
  * refused with "row id(s) not found (or not open) in scope". The rows stayed

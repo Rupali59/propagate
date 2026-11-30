@@ -25,24 +25,24 @@ const DECISIONS_PATH = [
 test("parses BOTH heading forms (colon + em-dash) — G1", { tags: ["config"] }, () => {
   const text = `
 ## 2026-06-14 — GA4 IaC owned by Motherboard; ...
-Affects: workspace, VipinKaushik, VipinKaushik-mb, Motherboard, Campaigner
+Affects: workspace, astro-platform, astro-platform-mb, Motherboard, Campaigner
 
 Some body.
 
 ## 2026-07-13: Cross-repo propagation
-Affects: workspace, Motherboard, Tathya
+Affects: workspace, Motherboard, the-consultancy
 `;
   const e = parseDecisions(text);
   assert.equal(e.length, 2);
   assert.equal(e[0].date, "2026-06-14");
   assert.ok(e[0].tokens.includes("motherboard"), "em-dash entry's Affects parsed");
   assert.equal(e[1].date, "2026-07-13");
-  assert.ok(e[1].tokens.includes("tathya"));
+  assert.ok(e[1].tokens.includes("the-consultancy"));
 });
 
 test("normalizeAffectsToken strips parenthetical/note suffixes and placeholders — G2", { tags: ["config"] }, () => {
-  assert.equal(normalizeAffectsToken(" VipinKaushik (consumer)"), "vipinkaushik");
-  assert.equal(normalizeAffectsToken("Astroclarity (shared IA — Knowledge Hub)"), "astroclarity");
+  assert.equal(normalizeAffectsToken(" astro-platform (consumer)"), "astro-platform");
+  assert.equal(normalizeAffectsToken("astro-instrument (shared IA — Knowledge Hub)"), "astro-instrument");
   assert.equal(normalizeAffectsToken("<project list>"), "");
   assert.equal(normalizeAffectsToken("Motherboard"), "motherboard");
 });

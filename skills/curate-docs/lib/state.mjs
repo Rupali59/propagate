@@ -12,7 +12,7 @@
  *
  * `active` IS THE DEFAULT AND CARRIES NO KEY. Measured: 3,750 .md in this tree, 17 with any
  * `status:` at all. Writing `status: active` into every doc would be 3,750 one-line diffs to
- * say nothing; only non-default states are recorded, which in Vipin Kaushik is ~28 files.
+ * say nothing; only non-default states are recorded, which in astro-platform is ~28 files.
  *
  * PRECEDENCE mirrors propagate/lib/doc-kind.mjs, which is proven and deliberate:
  * frontmatter > filename suffix > directory. Inference is a default for docs nobody has
@@ -32,7 +32,7 @@ export const REASONS = ["shipped", "dropped", "superseded", "merged-forward"];
  * The live convention this tree already uses, encoded in FILENAMES and applied by `git mv`.
  * Real examples from `git log --diff-filter=R`:
  *   2026-06-14-pr-drafts-shipped-2026-06-15.md
- *   2026-04-XX-astroclarity-unified-spec-superseded-2026-05-05.md
+ *   2026-04-XX-astro-instrument-unified-spec-superseded-2026-05-05.md
  *   INFORMATION_ARCHITECTURE_stale-2026-06-28-endpoints.md
  * propagate's doc-kind.mjs already strips these, so reading them is not a new mechanism.
  */

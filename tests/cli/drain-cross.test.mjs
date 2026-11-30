@@ -2,8 +2,8 @@
  * `drain` can reach the cross-repo ledger.
  *
  * The gap this closes was filed by hand, not by a test:
- * PanditPawanKaushik/docs/DECISIONS.md 2026-08-15 records three cross rows
- * (#006-008) whose relays were VERIFIED DONE by reading SSJK-mb directly — and
+ * astro-practice/docs/DECISIONS.md 2026-08-15 records three cross rows
+ * (#006-008) whose relays were VERIFIED DONE by reading astro-practice-mb directly — and
  * which could not be closed. `drain --close 006,007,008` and `drain --all
  * --close …` both failed with "row id(s) not found (or not open) in scope",
  * because `drainScope()` returns WORKSPACES and the cross ledger is not a
@@ -81,7 +81,7 @@ async function makeFixture() {
   // so the root path is where the real code will look.
   await writeFile(
     path.join(searchRoot, "PROPAGATION_CROSS_LEDGER.jsonl"),
-    [crossRow("006", "SSJK"), crossRow("007", "SSJK"), crossRow("008", "Motherboard")].join("\n") + "\n",
+    [crossRow("006", "astro-practice"), crossRow("007", "astro-practice"), crossRow("008", "Motherboard")].join("\n") + "\n",
   );
 
   return { searchRoot, stateDir, ws, env: { searchRoot, stateDir, cwd: ws } };
@@ -139,7 +139,7 @@ test("without --cross the cross ledger stays out of scope", { tags: ["integratio
   const r = runCli(["drain"], env);
   assert.equal(r.status, 0, `exited ${r.status}: ${r.stderr}`);
   assert.doesNotMatch(
-    r.stdout, /SSJK/,
+    r.stdout, /astro-practice/,
     "plain `drain` is the workspace queue; widening it silently would be its own surprise",
   );
   assert.deepEqual(await openCrossIds(searchRoot), ["006", "007", "008"], "and nothing was closed");

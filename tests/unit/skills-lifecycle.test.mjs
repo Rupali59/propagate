@@ -11,6 +11,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync, readFileSync, utimesSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { MARKETPLACE_NAME } from "../../lib/core/marketplace.mjs";
 
 import {
   scanTier,
@@ -30,7 +31,7 @@ const DAY_MS = 86_400_000;
 function market() {
   const root = mkdtempSync(path.join(tmpdir(), "market-"));
   mkdirSync(path.join(root, "quarantine", "skills"), { recursive: true });
-  mkdirSync(path.join(root, "tathya", "skills"), { recursive: true });
+  mkdirSync(path.join(root, MARKETPLACE_NAME, "skills"), { recursive: true });
   return root;
 }
 
@@ -132,7 +133,7 @@ test("the kill switch stops promote, demote and reap --apply", { tags: ["unit"] 
   const root = market();
   try {
     const off = path.join(root, "OFF");
-    writeFileSync(off, "");
+    writeFileSync(off, MARKETPLACE_NAME);
     assert.equal(isDisarmed(off), true);
 
     const dir = addSkill(root, "quarantine", "alpha");
@@ -162,16 +163,16 @@ test("promote moves the directory between plugins and logs the rename", { tags: 
     const res = await promote("alpha", { marketplaceDir: root, logPath, disarmFile: path.join(root, "nope") });
     assert.equal(res.ok, true);
     assert.equal(res.from, "quarantine:alpha");
-    assert.equal(res.to, "tathya:alpha");
+    assert.equal(res.to, `${MARKETPLACE_NAME}:alpha`);
     assert.ok(!existsSync(path.join(root, "quarantine", "skills", "alpha")));
-    assert.ok(existsSync(path.join(root, "tathya", "skills", "alpha", "SKILL.md")));
+    assert.ok(existsSync(path.join(root, MARKETPLACE_NAME, "skills", "alpha", "SKILL.md")));
 
     const ev = JSON.parse(readFileSync(logPath, "utf8").trim().split("\n").pop());
     assert.equal(ev.type, "promoted");
     // The invocation name changes, so the usage counter resets. Lineage has to
     // live in the log or it is lost.
     assert.equal(ev.from, "quarantine:alpha");
-    assert.equal(ev.to, "tathya:alpha");
+    assert.equal(ev.to, `${MARKETPLACE_NAME}:alpha`);
   } finally {
     rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
   }
@@ -183,11 +184,11 @@ test("promote refuses to overwrite an already-promoted skill of the same name", 
   const root = market();
   try {
     addSkill(root, "quarantine", "alpha", "the new one");
-    addSkill(root, "tathya", "alpha", "the established one");
+    addSkill(root, MARKETPLACE_NAME, "alpha", "the established one");
     const res = await promote("alpha", { marketplaceDir: root, logPath: path.join(root, "log.jsonl"), disarmFile: path.join(root, "nope") });
     assert.equal(res.ok, false);
     assert.match(res.reason, /already promoted/);
-    const kept = readFileSync(path.join(root, "tathya", "skills", "alpha", "SKILL.md"), "utf8");
+    const kept = readFileSync(path.join(root, MARKETPLACE_NAME, "skills", "alpha", "SKILL.md"), "utf8");
     assert.match(kept, /the established one/, "the promoted skill must survive untouched");
   } finally {
     rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
@@ -203,7 +204,7 @@ test("demote is the inverse of promote", { tags: ["unit"] }, async () => {
     const res = await demote("alpha", opts);
     assert.equal(res.ok, true);
     assert.ok(existsSync(path.join(root, "quarantine", "skills", "alpha", "SKILL.md")));
-    assert.ok(!existsSync(path.join(root, "tathya", "skills", "alpha")));
+    assert.ok(!existsSync(path.join(root, MARKETPLACE_NAME, "skills", "alpha")));
   } finally {
     rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
   }
@@ -224,14 +225,14 @@ test("scanLifecycle reads both tiers and ages them from the same clock", { tags:
   const root = market();
   try {
     const qdir = addSkill(root, "quarantine", "young");
-    addSkill(root, "tathya", "established");
+    addSkill(root, MARKETPLACE_NAME, "established");
     // Backdate the quarantined skill by 20 days.
     const past = (Date.now() - 20 * DAY_MS) / 1000;
     utimesSync(qdir, past, past);
 
     const { quarantined, promoted } = scanLifecycle({ marketplaceDir: root, usage: {}, transcripts: {} });
     assert.deepEqual(quarantined.map((s) => s.id), ["quarantine:young"]);
-    assert.deepEqual(promoted.map((s) => s.id), ["tathya:established"]);
+    assert.deepEqual(promoted.map((s) => s.id), [`${MARKETPLACE_NAME}:established`]);
     // birthtime does not move with utimes on macOS, so age comes from creation;
     // the assertion that matters is that it is a number and never negative.
     assert.ok(quarantined[0].ageDays >= 0);

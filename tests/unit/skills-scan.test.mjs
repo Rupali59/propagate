@@ -19,6 +19,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, symlinkSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { MARKETPLACE_NAME } from "../../lib/core/marketplace.mjs";
 
 import {
   INSTALLER,
@@ -340,15 +341,15 @@ function completenessFixture() {
   mkdirSync(skills, { recursive: true });
   mkdirSync(searchRoot, { recursive: true });
   mkdirSync(path.join(marketplace, "quarantine", "skills"), { recursive: true });
-  mkdirSync(path.join(marketplace, "tathya", "skills"), { recursive: true });
+  mkdirSync(path.join(marketplace, MARKETPLACE_NAME, "skills"), { recursive: true });
   mkdirSync(path.join(marketplace, ".claude-plugin"), { recursive: true });
   writeFileSync(
     path.join(marketplace, ".claude-plugin", "marketplace.json"),
     JSON.stringify({
-      name: "tathya",
+      name: MARKETPLACE_NAME,
       plugins: [
         { name: "quarantine", source: "./quarantine" },
-        { name: "tathya", source: "./tathya" },
+        { name: MARKETPLACE_NAME, source: `./${MARKETPLACE_NAME}` },
         { name: "url-plugin", source: { source: "url", url: "https://example.com/url-plugin.git" } },
       ],
     }),
@@ -358,9 +359,9 @@ function completenessFixture() {
     settingsPath,
     JSON.stringify({
       enabledPlugins: {
-        "tathya@tathya": true,
-        "quarantine@tathya": false,
-        "url-plugin@tathya": true,
+        [`${MARKETPLACE_NAME}@${MARKETPLACE_NAME}`]: true,
+        [`quarantine@${MARKETPLACE_NAME}`]: false,
+        [`url-plugin@${MARKETPLACE_NAME}`]: true,
       },
     }),
   );
@@ -390,7 +391,7 @@ test("completeness: a fully-shipped, fully-enabled, reachable skill is all-true"
       `---\nname: good\ndescription: Use when testing completeness end to end.\n---\n\nbody\n`,
     );
     writeFileSync(path.join(f.skills, "good", ".propagates.yml"), "edges: []\n");
-    mkdirSync(path.join(f.marketplace, "tathya", "skills", "good"));
+    mkdirSync(path.join(f.marketplace, MARKETPLACE_NAME, "skills", "good"));
     // Reachable ONLY via a marked symlink from the search root -- this is the
     // real shape (~/.claude/skills/<x> reached via a ~/Documents/GitHub link),
     // not a coincidence of directory nesting.
@@ -464,9 +465,9 @@ test("completeness: a YAML block-scalar description is still read, not literal '
         "  Multi-line intro that does not itself say when.",
         "  Use when the plan calls for exactly this shape.",
         "---",
-        "",
+        MARKETPLACE_NAME,
         "body",
-        "",
+        MARKETPLACE_NAME,
       ].join("\n"),
     );
     const fields = readFrontmatterFields(path.join(f.skills, "block-desc", "SKILL.md"));
@@ -499,7 +500,7 @@ test("completeness: shipped via marketplace.json plugins[] (Tier A), not just a 
     writeSkill(path.join(f.skills, "url-plugin"), "url-plugin");
     const c = scanCompleteness(f)["url-plugin"];
     assert.equal(c.shipped, true, "matched via marketplace.json's plugins[].name, not a skills/ dir listing");
-    assert.equal(c.enabled, true, "url-plugin@tathya is true in the fixture settings.json");
+    assert.equal(c.enabled, true, "url-plugin@<marketplace> is true in the fixture settings.json");
   } finally {
     rmSync(f.root, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
   }
@@ -516,7 +517,7 @@ test("completeness: shipped but disabled reads false, never n/a", { tags: ["unit
     mkdirSync(path.join(f.marketplace, "quarantine", "skills", "quarantined"));
     const c = scanCompleteness(f).quarantined;
     assert.equal(c.shipped, true);
-    assert.equal(c.enabled, false, "quarantine@tathya is false in the fixture settings.json");
+    assert.equal(c.enabled, false, "quarantine@<marketplace> is false in the fixture settings.json");
   } finally {
     rmSync(f.root, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
   }

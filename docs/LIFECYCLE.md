@@ -189,7 +189,7 @@ backlog assignable:
 
 | Kind | Question | Examples |
 |---|---|---|
-| **Instance** | resolve *this* edge or *this* hazard | the current worklist; the SSJK-mb cycle; the duplicate declaration |
+| **Instance** | resolve *this* edge or *this* hazard | the current worklist; the astro-practice-mb cycle; the duplicate declaration |
 | **Mechanism** | build the thing that resolves instances | the coverage ratchet; `propagate gotcha`; retrofitting triggers |
 | **Machine** | fix the machine itself | N29; `doc-authority`'s dead delivery channel |
 
@@ -236,7 +236,7 @@ by a count, because a count in a doc rots faster than anything else in it
 | Item | Lane |
 |---|---|
 | ~~N29~~ · **RESOLVED 2026-08-17** — the skill's own `.propagates.yml` exists and `reconcile --all` resolves 9 edges under it. Verified 2026-08-17; this row was the stale copy, the issue was already closed | — |
-| **N31** · `renderMarkdown` has no live caller and would regress the tree if called — decide: fix its three false lines and wire it into `drain`, or retire it and adopt ManavDaehi's frozen-banner pattern. **2026-08-22:** its sole caller `watcher.mjs` was deleted, so it is now provably dead rather than merely uncalled; decide with the `cli.mjs` split | Code · ELIMINATE or DELIVER |
+| **N31** · `renderMarkdown` has no live caller and would regress the tree if called — decide: fix its three false lines and wire it into `drain`, or retire it and adopt film-media's frozen-banner pattern. **2026-08-22:** its sole caller `watcher.mjs` was deleted, so it is now provably dead rather than merely uncalled; decide with the `cli.mjs` split | Code · ELIMINATE or DELIVER |
 | **N30** · `ledger.unknown_types` — needs a disambiguation strategy for duplicate id `256` **and** a test pinning which row wins, not just folding the `manual` type | Code · DETECT · human call |
 | `doc-authority`'s `note:` path reaches nobody (stderr on exit 0) | Code · ELIMINATE |
 | `edge_id` churn — a rename or a `why` rewrite mints a new edge id. **Narrowed again 2026-10-29:** `propagate rekey` carries the history across a `why` rewrite or file rename by appending one `rekeyed` event. **Narrowed 2026-08-22 (N40):** relocating a checkout no longer churns ids — the downstream half is repo-relative and all nine derivation sites share `edgeIdFor()`. What remains is a checkout *renamed* on disk (`node_id` still embeds `basename(repoRoot)`), and older rewrites that cannot be chained because each later id already has history | Code · design first, disposition unclear for the remaining cases |
@@ -255,7 +255,7 @@ by a count, because a count in a doc rots faster than anything else in it
 | The 16 undeclared `rules/` files | Docs · PROMOTE |
 
 **Instance** — `propagate graph --all` for the worklist in dependency order; the
-SSJK-mb cycle and the duplicate declaration are named by `propagate doctor`.
+astro-practice-mb cycle and the duplicate declaration are named by `propagate doctor`.
 The `NEVER_VERIFIED` baseline gap is a `bootstrap --baseline-from-git` pass.
 
 **Unclassified, still real:** `DATA_MODEL.md` describing v1 only; the skills-probe
@@ -263,8 +263,8 @@ findings (a dangling `SKILL.md` symlink, 47 `skillUsage` keys with no directory,
 unexplained 169 → 92 → 61 trajectory).
 
 **The `unparsed TODOS.md` entry that stood here is closed (2026-08-26).** It named
-*four* files — SSJK-mb, Tathya, thesis-frontend, VipinKaushik — and was already wrong
-when read: VipinKaushik's had become a migration pointer stub, leaving three. All three
+*four* files — astro-practice-mb, the-consultancy, thesis-frontend, astro-platform — and was already wrong
+when read: astro-platform's had become a migration pointer stub, leaving three. All three
 are now ID-keyed and parse. **Do not restate the count here again** — a count in a doc
 rots faster than anything else in it (`rule:state-and-decisions`). Derive it:
 

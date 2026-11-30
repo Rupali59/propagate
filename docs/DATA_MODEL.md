@@ -298,7 +298,7 @@ authority ever saw any of it, because there was no code path for schema
 authority to sit in front of.
 
 The forensic count in §9 is the evidence for this story, not just an
-illustration of it: in the Vipin Kaushik ledger, 578 of 664 rows (87%) are
+illustration of it: in the astro-platform ledger, 578 of 664 rows (87%) are
 hand-authored by the `JSON.stringify`-spacing tell, and **100% of the 556
 `wontfix_reason` rows fall inside that hand-authored set.** The vocabulary
 that has no writer in this codebase is, without exception, coming from
@@ -308,7 +308,7 @@ symptoms.
 
 ### 6.1 A fourth pattern: administrative actions written as drift Events
 
-Measured 2026-08-13 in the Vipin Kaushik ledger: **39 Event rows carry a
+Measured 2026-08-13 in the astro-platform ledger: **39 Event rows carry a
 terminal status (`done` or `wontfix`) with no Transition anywhere in the file.**
 All 39 are hand-authored by the spacing tell. They were written closed.
 
@@ -408,19 +408,19 @@ per `.propagates.yml` marker with `workspace: true`, per `SPEC.md` §7):
 
 ```
 354   /Users/rupali.b/Documents/GitHub/.propagation/ledger.jsonl               (hub)
- 16   /Users/rupali.b/Documents/GitHub/Keerti/Keerti-portfolio/docs/PROPAGATION_LEDGER.jsonl
- 10   /Users/rupali.b/Documents/GitHub/ManavDaehi/Manav-portfolio/docs/PROPAGATION_LEDGER.jsonl
-  2   /Users/rupali.b/Documents/GitHub/ManavDaehi/docs/PROPAGATION_LEDGER.jsonl
-  7   /Users/rupali.b/Documents/GitHub/PanditPawanKaushik/SSJK-mb/docs/PROPAGATION_LEDGER.jsonl
-401   /Users/rupali.b/Documents/GitHub/PanditPawanKaushik/docs/PROPAGATION_LEDGER.jsonl
-664   /Users/rupali.b/Documents/GitHub/Vipin Kaushik/docs/PROPAGATION_LEDGER.jsonl
+ 16   /Users/rupali.b/Documents/GitHub/design-studio/design-studio-portfolio/docs/PROPAGATION_LEDGER.jsonl
+ 10   /Users/rupali.b/Documents/GitHub/film-media/film-media-portfolio/docs/PROPAGATION_LEDGER.jsonl
+  2   /Users/rupali.b/Documents/GitHub/film-media/docs/PROPAGATION_LEDGER.jsonl
+  7   /Users/rupali.b/Documents/GitHub/astro-practice/astro-practice-mb/docs/PROPAGATION_LEDGER.jsonl
+401   /Users/rupali.b/Documents/GitHub/astro-practice/docs/PROPAGATION_LEDGER.jsonl
+664   /Users/rupali.b/Documents/GitHub/astro-platform/docs/PROPAGATION_LEDGER.jsonl
 ──── = 1454 rows across the 7 workspace-root ledgers
 ```
 
 The 8th is a **secondary git worktree**, not a workspace root:
-`/Users/rupali.b/Documents/GitHub/PanditPawanKaushik/.claude/worktrees/client-answers-propagation/docs/PROPAGATION_LEDGER.jsonl`
+`/Users/rupali.b/Documents/GitHub/astro-practice/.claude/worktrees/client-answers-propagation/docs/PROPAGATION_LEDGER.jsonl`
 (79 rows) — confirmed via `git worktree list` inside
-`PanditPawanKaushik/` to be a live, checked-out worktree on branch
+`astro-practice/` to be a live, checked-out worktree on branch
 `worktree-client-answers-propagation`, not stale or orphaned. It is a real,
 independent ledger (secondary worktrees get their own `docs/` copy) but it is
 outside the 7-workspace-root scope this document's counts describe. Including
@@ -493,12 +493,12 @@ path, why, kind          1911   100.0%
 glob_matched, sample        37     1.9%
 ```
 
-### Forensic provenance — Vipin Kaushik's 664-row ledger
+### Forensic provenance — astro-platform's 664-row ledger
 
 `JSON.stringify` emits `{"type":"drift"` — no space after the colon.
 Hand-authored JSON commonly has `{"type": "drift"` — with a space. Counting
 each pattern as a literal substring match against
-`Vipin Kaushik/docs/PROPAGATION_LEDGER.jsonl`:
+`astro-platform/docs/PROPAGATION_LEDGER.jsonl`:
 
 ```
 grep -c '{"type":"'  → 86   (machine-written)
@@ -662,9 +662,9 @@ touched, not per file read**:
 
 | repo | files it contributes | git cost |
 |---|---:|---:|
-| `Astroclarity` | 2 | 1,036ms |
-| `Manav-portfolio` | 46 | 681ms |
-| `PanditPawanKaushik` | 938 | 51ms |
+| `astro-instrument` | 2 | 1,036ms |
+| `film-media-portfolio` | 46 | 681ms |
+| `astro-practice` | 938 | 51ms |
 
 A cost uncorrelated with the work is the tell. Three repos were 67% of it.
 

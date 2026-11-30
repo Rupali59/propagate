@@ -7,8 +7,8 @@
  * `lib/core/config.mjs`'s `currentWorkspace`) and a FOURTH, wrong, one was
  * found in the wild while scoping this work: `groupForBrief`'s `workspaceOf`
  * used `String(f).split("/")[0]` — a bare string-prefix split that would
- * attribute `/hub/Keerti/Keerti-portfolio/x.md` to `Keerti`, silently
- * dropping the nested `Keerti-portfolio` workspace. That is the exact bug
+ * attribute `/hub/design-studio/design-studio-portfolio/x.md` to `design-studio`, silently
+ * dropping the nested `design-studio-portfolio` workspace. That is the exact bug
  * this test suite exists to keep from recurring.
  */
 
@@ -23,15 +23,15 @@ import { nearestOwner } from "../../lib/core/discovery.mjs";
 // ---------------------------------------------------------------------------
 // 1. Nested workspaces: the deepest containing root wins, not the hub. This
 //    is F7's bug made concrete — String(f).split("/")[0] would return
-//    "Keerti", not the portfolio.
+//    "design-studio", not the portfolio.
 // ---------------------------------------------------------------------------
 
 test("nearestOwner: a path under nested workspaces is owned by the deepest one, not the hub", { tags: ["unit"] }, () => {
   const hub = { root: "/hub" };
-  const keerti = { root: "/hub/Keerti" };
-  const portfolio = { root: "/hub/Keerti/Keerti-portfolio" };
+  const dsWs = { root: "/hub/design-studio" };
+  const portfolio = { root: "/hub/design-studio/design-studio-portfolio" };
 
-  const owner = nearestOwner("/hub/Keerti/Keerti-portfolio/x.md", [hub, keerti, portfolio]);
+  const owner = nearestOwner("/hub/design-studio/design-studio-portfolio/x.md", [hub, dsWs, portfolio]);
 
   assert.equal(owner.root, portfolio.root, "must resolve to the portfolio, not the hub or the intermediate workspace");
 });
@@ -41,8 +41,8 @@ test("nearestOwner: a path under nested workspaces is owned by the deepest one, 
 // ---------------------------------------------------------------------------
 
 test("nearestOwner: a path exactly equal to a workspace root returns that workspace", { tags: ["unit"] }, () => {
-  const ws = { root: "/hub/Keerti" };
-  const owner = nearestOwner("/hub/Keerti", [ws]);
+  const ws = { root: "/hub/design-studio" };
+  const owner = nearestOwner("/hub/design-studio", [ws]);
   assert.equal(owner.root, ws.root);
 });
 
@@ -51,7 +51,7 @@ test("nearestOwner: a path exactly equal to a workspace root returns that worksp
 // ---------------------------------------------------------------------------
 
 test("nearestOwner: a path outside every workspace root returns null", { tags: ["unit"] }, () => {
-  const ws = { root: "/hub/Keerti" };
+  const ws = { root: "/hub/design-studio" };
   const owner = nearestOwner("/hub/Elsewhere/x.md", [ws]);
   assert.equal(owner, null);
 });
@@ -61,7 +61,7 @@ test("nearestOwner: a path outside every workspace root returns null", { tags: [
 // ---------------------------------------------------------------------------
 
 test("nearestOwner: an empty workspaces array returns null", { tags: ["unit"] }, () => {
-  assert.equal(nearestOwner("/hub/Keerti/x.md", []), null);
+  assert.equal(nearestOwner("/hub/design-studio/x.md", []), null);
 });
 
 test("nearestOwner: an absent path or absent workspaces list never throws", { tags: ["unit"] }, () => {
@@ -71,14 +71,14 @@ test("nearestOwner: an absent path or absent workspaces list never throws", { ta
 
 // ---------------------------------------------------------------------------
 // 5. Prefix-string-but-not-path-component must NOT match. This is the exact
-//    hazard path.sep containment prevents: "/hub/Keerti" is a STRING prefix
-//    of "/hub/Keerti-other/x.md" but not a path-component ancestor of it.
+//    hazard path.sep containment prevents: "/hub/design-studio" is a STRING prefix
+//    of "/hub/design-studio-other/x.md" but not a path-component ancestor of it.
 // ---------------------------------------------------------------------------
 
 test("nearestOwner: a string-prefix that is not a path-component match is not an owner", { tags: ["unit"] }, () => {
-  const keerti = { root: "/hub/Keerti" };
-  const owner = nearestOwner("/hub/Keerti-other/x.md", [keerti]);
-  assert.equal(owner, null, "'/hub/Keerti' must not be treated as an ancestor of '/hub/Keerti-other'");
+  const dsWs = { root: "/hub/design-studio" };
+  const owner = nearestOwner("/hub/design-studio-other/x.md", [dsWs]);
+  assert.equal(owner, null, "'/hub/design-studio' must not be treated as an ancestor of '/hub/design-studio-other'");
 });
 
 // ---------------------------------------------------------------------------
@@ -91,17 +91,17 @@ test("nearestOwner: a string-prefix that is not a path-component match is not an
 
 test("nearestOwner: coverage invariant — every path is assigned to exactly one workspace, none double-counted", { tags: ["unit"] }, () => {
   const hub = { root: "/hub" };
-  const keerti = { root: "/hub/Keerti" };
-  const portfolio = { root: "/hub/Keerti/Keerti-portfolio" };
-  const vipin = { root: "/hub/Vipin Kaushik" };
-  const workspaces = [hub, keerti, portfolio, vipin];
+  const dsWs = { root: "/hub/design-studio" };
+  const portfolio = { root: "/hub/design-studio/design-studio-portfolio" };
+  const apWs = { root: "/hub/astro-platform" };
+  const workspaces = [hub, dsWs, portfolio, apWs];
 
   const paths = [
     "/hub/CLAUDE.md",
-    "/hub/Keerti/CLAUDE.md",
-    "/hub/Keerti/Keerti-portfolio/x.md",
-    "/hub/Keerti/Keerti-portfolio/deeper/y.md",
-    "/hub/Vipin Kaushik/z.md",
+    "/hub/design-studio/CLAUDE.md",
+    "/hub/design-studio/design-studio-portfolio/x.md",
+    "/hub/design-studio/design-studio-portfolio/deeper/y.md",
+    "/hub/astro-platform/z.md",
     "/other-tree/w.md", // outside every workspace root entirely — must map to null, not swallowed
   ];
 
@@ -130,12 +130,12 @@ test("nearestOwner: coverage invariant — every path is assigned to exactly one
 
   // Deepest-wins, spelled out per path.
   assert.deepEqual(assignedByWsRoot.get(portfolio.root), [
-    "/hub/Keerti/Keerti-portfolio/x.md",
-    "/hub/Keerti/Keerti-portfolio/deeper/y.md",
+    "/hub/design-studio/design-studio-portfolio/x.md",
+    "/hub/design-studio/design-studio-portfolio/deeper/y.md",
   ]);
-  assert.deepEqual(assignedByWsRoot.get(keerti.root), ["/hub/Keerti/CLAUDE.md"]);
+  assert.deepEqual(assignedByWsRoot.get(dsWs.root), ["/hub/design-studio/CLAUDE.md"]);
   assert.deepEqual(assignedByWsRoot.get(hub.root), ["/hub/CLAUDE.md"]);
-  assert.deepEqual(assignedByWsRoot.get(vipin.root), ["/hub/Vipin Kaushik/z.md"]);
+  assert.deepEqual(assignedByWsRoot.get(apWs.root), ["/hub/astro-platform/z.md"]);
   assert.equal(nullCount, 1);
 });
 

@@ -29,25 +29,25 @@ function hubWith(registryText) {
 
 const REGISTRY = `
 exceptions:
-  "v3-layout-empty:Khushboo":
+  "v3-layout-empty:voice-ai":
     reason: "doc-only husk"
     since: 2026-10-15
-  "rules-restated:skill-routing@Divyansh/AuroraV3/CLAUDE.md":
+  "rules-restated:skill-routing@trading-system/AuroraV3/CLAUDE.md":
     reason: "fork, not ours to edit"
     since: 2026-09-25
 `;
 
-const khushboo = { subject: "Khushboo", label: "Khushboo's state/ holds no state" };
+const emptyRow = { subject: "voice-ai", label: "voice-ai's state/ holds no state" };
 const grid = { subject: "Grid", label: "Grid's state/ holds no state" };
 
 test("an accepted finding is not failing, is counted, and does not raise problems", { tags: ["unit"] }, () => {
   const { file } = hubWith(REGISTRY);
   const r = new Reporter();
   const gate = createExceptionGate({ reporter: r, registryFile: file });
-  const failing = gate.apply("v3-layout-empty", [khushboo]);
-  gate.apply("rules-restated", [{ subject: "skill-routing@Divyansh/AuroraV3/CLAUDE.md", label: "x" }]);
+  const failing = gate.apply("v3-layout-empty", [emptyRow]);
+  gate.apply("rules-restated", [{ subject: "skill-routing@trading-system/AuroraV3/CLAUDE.md", label: "x" }]);
   const fin = gate.finish();
-  assert.deepEqual(failing, [], "Khushboo is listed, so it must not be returned as failing");
+  assert.deepEqual(failing, [], "voice-ai is listed, so it must not be returned as failing");
   assert.equal(fin.accepted, 2);
   assert.equal(r.problems, 0, "accepted findings must never vote");
   const acc = r.entries.filter((e) => e.label.startsWith("accepted: "));
@@ -59,7 +59,7 @@ test("an unlisted failing finding stays a failure", { tags: ["unit"] }, () => {
   const { file } = hubWith(REGISTRY);
   const r = new Reporter();
   const gate = createExceptionGate({ reporter: r, registryFile: file });
-  const failing = gate.apply("v3-layout-empty", [khushboo, grid]);
+  const failing = gate.apply("v3-layout-empty", [emptyRow, grid]);
   assert.deepEqual(failing.map((f) => f.subject), ["Grid"]);
 });
 
@@ -67,13 +67,13 @@ test("a stale exception (its finding no longer fails) is a failure", { tags: ["u
   const { file } = hubWith(REGISTRY);
   const r = new Reporter();
   const gate = createExceptionGate({ reporter: r, registryFile: file });
-  gate.apply("v3-layout-empty", []); // Khushboo no longer fails
-  gate.apply("rules-restated", [{ subject: "skill-routing@Divyansh/AuroraV3/CLAUDE.md", label: "x" }]);
+  gate.apply("v3-layout-empty", []); // voice-ai no longer fails
+  gate.apply("rules-restated", [{ subject: "skill-routing@trading-system/AuroraV3/CLAUDE.md", label: "x" }]);
   gate.finish();
   const fails = r.entries.filter((e) => e.kind === "fail");
   assert.equal(fails.length, 1);
   assert.equal(fails[0].label, "health exceptions are all still needed");
-  assert.match(fails[0].detail, /v3-layout-empty:Khushboo/);
+  assert.match(fails[0].detail, /v3-layout-empty:voice-ai/);
   assert.match(fails[0].detail, /STALE/);
   assert.equal(r.problems, 1);
 });
@@ -91,7 +91,7 @@ test("a missing registry is an attributable failure when something failed", { ta
   const { file } = hubWith(null);
   const r = new Reporter();
   const gate = createExceptionGate({ reporter: r, registryFile: file });
-  const failing = gate.apply("v3-layout-empty", [khushboo]);
+  const failing = gate.apply("v3-layout-empty", [emptyRow]);
   gate.finish();
   assert.equal(failing.length, 1, "with no registry nothing is accepted");
   const f = r.entries.find((e) => e.kind === "fail");
@@ -116,7 +116,7 @@ test("an unparseable registry is an attributable failure, even with nothing fail
   const { file } = hubWith("exceptions: [unclosed\n  - : :");
   const r = new Reporter();
   const gate = createExceptionGate({ reporter: r, registryFile: file });
-  const failing = gate.apply("v3-layout-empty", [khushboo]);
+  const failing = gate.apply("v3-layout-empty", [emptyRow]);
   gate.finish();
   assert.equal(failing.length, 1, "a broken registry must not accept anything");
   const f = r.entries.find((e) => e.kind === "fail" && e.label === "health-exceptions registry parses");
@@ -137,7 +137,7 @@ test("the doctor snapshot carries `accepted` per section and in totals", { tags:
   const r = new Reporter();
   r.header("# Discovery integrity");
   const gate = createExceptionGate({ reporter: r, registryFile: file });
-  gate.apply("v3-layout-empty", [khushboo]);
+  gate.apply("v3-layout-empty", [emptyRow]);
   r.info("a plain tally", "x");
   // Render the way cli.mjs renderDoctorEntries renders `info`, which is all #accepted rides on.
   const lines = r.drain().map((e) => (e.kind === "header" ? e.label : `  · ${e.label}  ${e.detail}`));

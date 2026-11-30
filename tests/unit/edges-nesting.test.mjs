@@ -8,8 +8,8 @@ import { findAllSidecarsRecursive } from "../../lib/edges/edges.mjs";
 /**
  * Direct coverage for findAllSidecarsRecursive's nested-workspace stop-set
  * (lib/edges.mjs:70 in the pre-fix review). The real nested pairs on disk
- * today are `PanditPawanKaushik` > `PanditPawanKaushik/SSJK-mb` and
- * `ManavDaehi` > `ManavDaehi/Manav-portfolio` — production always calls
+ * today are `astro-practice` > `astro-practice/astro-practice-mb` and
+ * `film-media` > `film-media/film-media-portfolio` — production always calls
  * findAllSidecarsRecursive(root) with the real WORKSPACES default, so these
  * tests pass an explicit `workspaceRoots` second argument (a test-only seam
  * added alongside this file) to exercise the scoping logic against

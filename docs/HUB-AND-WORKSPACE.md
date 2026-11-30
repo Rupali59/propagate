@@ -113,7 +113,7 @@ backlog row with a now-stale count of 16.
 
 ## The pattern that works, when you need a model
 
-`Vipin Kaushik`'s three `DECISIONS.md` files carry **no** format grammar. They point at
+`astro-platform`'s three `DECISIONS.md` files carry **no** format grammar. They point at
 `rules/conventions/STATE_MANAGEMENT.md`, where the contract sits beside the
 `decisions-check.sh` that enforces it. `propagate`'s own `DECISIONS.md` restates the same
 grammar inline instead, and is therefore an N81 instance.
@@ -130,7 +130,7 @@ the file. That is what found the largest miss.
 
 **It found one thing the diagnosis missed entirely: N86.** The `DECISIONS.md` format gate
 exists as **two divergent forks**, both inside client workspaces, with enforcement cutoffs
-**five weeks apart** (`Vipin Kaushik` 2026-06-09 / `PanditPawanKaushik` 2026-07-16),
+**five weeks apart** (`astro-platform` 2026-06-09 / `astro-practice` 2026-07-16),
 depended on by 54 files across 6 workspaces — including `propagate` itself, whose own
 `DECISIONS.md` header names the shorter fork. A contract living in two instances. It is the
 purest example of this file's thesis and the file-by-file pass could not see it, because

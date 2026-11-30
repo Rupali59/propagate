@@ -274,35 +274,35 @@ test("the defect notification NAMES files — a count sends nobody anywhere", { 
 test("two edges that differ only by workspace must render differently", { tags: ["unit"] }, () => {
   const opts = { root: "/Users/x/GitHub/" };
   const a = row("DRIFTED", { from: "/Users/x/GitHub/Motherboard/CLAUDE.md", to: "/Users/x/GitHub/CLAUDE.md" });
-  const b = row("DRIFTED", { from: "/Users/x/GitHub/Vipin Kaushik/VipinKaushik/CLAUDE.md", to: "/Users/x/GitHub/CLAUDE.md" });
+  const b = row("DRIFTED", { from: "/Users/x/GitHub/astro-platform/astro-platform/CLAUDE.md", to: "/Users/x/GitHub/CLAUDE.md" });
 
   const bodyA = formatNotification([a], opts).body;
   const bodyB = formatNotification([b], opts).body;
 
   assert.notEqual(bodyA, bodyB, "same basenames, different edges — the lines must differ");
   assert.match(bodyA, /Motherboard/, "the workspace is the discriminator and must survive");
-  assert.match(bodyB, /Vipin Kaushik/);
+  assert.match(bodyB, /astro-platform/);
 });
 
 test("two edges INSIDE one workspace must still render differently", { tags: ["unit"] }, () => {
   // The case the first fix missed, caught by rendering the real actionable set:
-  // eliding to `workspace/…/file` made `VipinKaushik/CLAUDE.md` and
-  // `astroacharya/CLAUDE.md` identical, because both ends of an edge often sit in
+  // eliding to `workspace/…/file` made `astro-platform/CLAUDE.md` and
+  // `astro-compute/CLAUDE.md` identical, because both ends of an edge often sit in
   // the SAME workspace and the workspace segment separates nothing there.
   const opts = { root: "/r/" };
-  const a = row("DRIFTED", { from: "/r/W/CLAUDE.md", to: "/r/W/VipinKaushik/CLAUDE.md" });
-  const b = row("DRIFTED", { from: "/r/W/CLAUDE.md", to: "/r/W/astroacharya/CLAUDE.md" });
+  const a = row("DRIFTED", { from: "/r/W/CLAUDE.md", to: "/r/W/astro-platform/CLAUDE.md" });
+  const b = row("DRIFTED", { from: "/r/W/CLAUDE.md", to: "/r/W/astro-compute/CLAUDE.md" });
   assert.notEqual(formatNotification([a], opts).body, formatNotification([b], opts).body);
-  assert.match(formatNotification([a], opts).body, /VipinKaushik/);
-  assert.match(formatNotification([b], opts).body, /astroacharya/);
+  assert.match(formatNotification([a], opts).body, /astro-platform/);
+  assert.match(formatNotification([b], opts).body, /astro-compute/);
 });
 
 test("a deep path is elided in the middle, never at the workspace or the filename", { tags: ["unit"] }, () => {
   const { body } = formatNotification(
-    [row("DIVERGED", { from: "/r/Vipin Kaushik/propagation/state/sanskrit-texts/GOTCHAS.md", to: "/r/x.md" })],
+    [row("DIVERGED", { from: "/r/astro-platform/propagation/state/sanskrit-texts/GOTCHAS.md", to: "/r/x.md" })],
     { root: "/r/" },
   );
-  assert.match(body, /Vipin Kaushik/, "workspace kept");
+  assert.match(body, /astro-platform/, "workspace kept");
   assert.match(body, /GOTCHAS\.md/, "filename kept");
   assert.doesNotMatch(body, /propagation\/state/, "the middle is what gets elided");
 });

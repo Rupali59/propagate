@@ -6,7 +6,7 @@
  * self-maintaining watchlist"). Deriving the watchlist from *discovered
  * workspaces* was tried first and is wrong: it only catches directories that
  * carry a `.propagates.yml` marker, which misses real client names that leak
- * into docs with no marker of their own (Tathya, Khushboo, Tushar in the
+ * into docs with no marker of their own (the-consultancy, voice-ai, publishing in the
  * production tree). Depth-1 directory names under SEARCH_ROOTS catch all of
  * them, so that is the watchlist source under test here — not workspace
  * discovery.
@@ -113,8 +113,8 @@ test("make-public --check passes when the unmapped directory is added to names i
 
 test("backward compatibility: a flat {name: alias} map is treated as names with an empty allow", { tags: ["integration"] }, () => {
   // No "names"/"allow" keys at all -- the shape every existing identity-map.json uses today.
-  const h = harness(["Vipin Kaushik"], {
-    "Vipin Kaushik": "workspace-a",
+  const h = harness(["astro-platform"], {
+    "astro-platform": "workspace-a",
   });
   try {
     const r = runCheck({ stateDir: h.stateDir, searchRoots: h.root });
@@ -129,8 +129,8 @@ test("backward compatibility: a flat {name: alias} map is treated as names with 
 });
 
 test("backward compatibility: a flat legacy map still refuses on a directory it does not cover", { tags: ["integration"] }, () => {
-  const h = harness(["Vipin Kaushik", "Unmapped Client"], {
-    "Vipin Kaushik": "workspace-a",
+  const h = harness(["astro-platform", "Unmapped Client"], {
+    "astro-platform": "workspace-a",
   });
   try {
     const r = runCheck({ stateDir: h.stateDir, searchRoots: h.root });

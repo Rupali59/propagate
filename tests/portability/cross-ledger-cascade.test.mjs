@@ -113,10 +113,10 @@ test("END TO END: status --cross reports real rows at the root path, not '0 open
     status: "open",
     timestamp: "2026-08-13T10:55:05.645Z",
     origin_repo: "TestWorkspace",
-    partner: "SSJK",
+    partner: "astro-practice",
     direction: "outbound",
     source: "docs/DECISIONS.md",
-    downstream: [{ path: "SSJK", why: "relay", kind: "prose" }],
+    downstream: [{ path: "astro-practice", why: "relay", kind: "prose" }],
   });
   // Root path — no propagation/ dir at all, matching the inert default.
   await writeFile(path.join(searchRoot, "PROPAGATION_CROSS_LEDGER.jsonl"), row + "\n", "utf8");

@@ -78,7 +78,7 @@ function realRegisterFingerprint() {
 /**
  * A temp hub carrying the two tag shapes the real tree has:
  *   #ccusage      -> a canonical register WITH the staging heading  => insertable
- *   #vipinkaushik -> no canonical register, a legacy one at the root => ambiguous
+ *   #astro-platform -> no canonical register, a legacy one at the root => ambiguous
  */
 async function makeHub() {
   const hubDir = await mkdtemp(path.join(tmpdir(), "reminders-sync-hub-"));
@@ -99,11 +99,11 @@ async function makeHub() {
     "",
   ].join("\n"));
 
-  const vk = path.join(hubDir, "Vipin Kaushik", "propagation", "state", "workspace");
+  const vk = path.join(hubDir, "astro-platform", "propagation", "state", "workspace");
   await mkdir(vk, { recursive: true });
-  await writeFile(path.join(vk, ".sidecar.yml"), "project: workspace\nreminder_tags:\n  - vipinkaushik\n");
+  await writeFile(path.join(vk, ".sidecar.yml"), "project: workspace\nreminder_tags:\n  - astro-platform\n");
   // A legacy repo-root register and no canonical one => held-ambiguous-register.
-  await writeFile(path.join(hubDir, "Vipin Kaushik", "TODOS.md"), "# TODOS\n\n## Some Other Shape\n");
+  await writeFile(path.join(hubDir, "astro-platform", "TODOS.md"), "# TODOS\n\n## Some Other Shape\n");
 
   return hubDir;
 }
@@ -130,12 +130,12 @@ async function writeFixture(dir, name, content) {
 // (no TODOS.md anywhere under Rupali/claude-usage-widget or its canonical
 // state dir) and one that measured held-ambiguous-register (no canonical
 // propagation/state/workspace/TODOS.md, only a differently-shaped
-// Vipin Kaushik/TODOS.md at the repo root) -- see
+// astro-platform/TODOS.md at the repo root) -- see
 // propagation/state/workspace/STATE.md's 2026-09-25 entries for the
 // measurement.
 const RECORDS = [
   { id: "id-1", name: "a ccusage item", body: "#ccusage", completed: false, completionDate: null, modificationDate: null },
-  { id: "id-2", name: "a vipinkaushik item", body: "#vipinkaushik", completed: false, completionDate: null, modificationDate: null },
+  { id: "id-2", name: "a astro-platform item", body: "#astro-platform", completed: false, completionDate: null, modificationDate: null },
   { id: "id-3", name: "no tag at all", body: "", completed: false, completionDate: null, modificationDate: null },
   { id: "id-4", name: "unresolvable tag", body: "#nosuchtag", completed: false, completionDate: null, modificationDate: null },
 ];
@@ -178,7 +178,7 @@ test("reminders sync --json (no --apply): writes nothing, and reports the real m
   assert.equal(payload.applied, false);
 
   const ccusage = payload.rows.find((row) => row.reminderId === "id-1");
-  const vipinkaushik = payload.rows.find((row) => row.reminderId === "id-2");
+  const heldRow = payload.rows.find((row) => row.reminderId === "id-2");
   // These describe the TEMP HUB `makeHub()` built, not this machine's tree.
   // They used to describe the real tree, and that is exactly what broke: the
   // expectation was `held-no-register` because no register existed under
@@ -191,9 +191,9 @@ test("reminders sync --json (no --apply): writes nothing, and reports the real m
   assert.match(ccusage.wouldInsert ?? "", /^### PR-\d+ · a ccusage item$/,
     `the planned line must carry the reminder's real title: ${JSON.stringify(ccusage.wouldInsert)}`);
   assert.equal(
-    vipinkaushik.disposition,
+    heldRow.disposition,
     "held-ambiguous-register",
-    `expected held-ambiguous-register for #vipinkaushik; got ${vipinkaushik.disposition} (${vipinkaushik.reason ?? "no reason"})`,
+    `expected held-ambiguous-register for #astro-platform; got ${heldRow.disposition} (${heldRow.reason ?? "no reason"})`,
   );
   assert.equal(payload.rows.find((row) => row.reminderId === "id-3").disposition, "held-untagged");
   assert.equal(payload.rows.find((row) => row.reminderId === "id-4").disposition, "held-unknown-tag");
