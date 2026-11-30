@@ -45,7 +45,7 @@ async function makeTempRepo(prefix = "provenance-") {
 // resolveObservedRef — the three outcomes must never collapse into one.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("resolveObservedRef: an explicit ref on the side is returned as-is, no git call, no error", () => {
+test("resolveObservedRef: an explicit ref on the side is returned as-is, no git call, no error", { tags: ["integration"] }, () => {
   const { observed_on_ref, observed_on_ref_error } = resolveObservedRef({
     path: "/does/not/exist/at/all.txt",
     ref: "release/2026-08",
@@ -54,7 +54,7 @@ test("resolveObservedRef: an explicit ref on the side is returned as-is, no git 
   assert.equal(observed_on_ref_error, null);
 });
 
-test("resolveObservedRef: a genuine working-tree read (clean temp repo, committed file) resolves to 'working-tree'", async () => {
+test("resolveObservedRef: a genuine working-tree read (clean temp repo, committed file) resolves to 'working-tree'", { tags: ["integration"] }, async () => {
   const repo = await makeTempRepo();
   const filePath = path.join(repo, "file.txt");
   await writeFile(filePath, "hello\n");
@@ -73,7 +73,7 @@ test("resolveObservedRef: a genuine working-tree read (clean temp repo, committe
 // same failure tests/unit/git-context-stamp.test.mjs already proves
 // getGitContext surfaces as {context: null, error: <non-empty>} rather than
 // throwing.
-test("resolveObservedRef: a genuinely FAILED resolution produces null + a non-empty error, NOT 'working-tree'", async () => {
+test("resolveObservedRef: a genuinely FAILED resolution produces null + a non-empty error, NOT 'working-tree'", { tags: ["integration"] }, async () => {
   const repo = await makeTempRepo();
   const filePath = path.join(repo, "untracked.txt");
   await writeFile(filePath, "no commits yet\n");
@@ -89,7 +89,7 @@ test("resolveObservedRef: a genuinely FAILED resolution produces null + a non-em
   );
 });
 
-test("resolveObservedRef: a path genuinely outside any repo is a working-tree read, not a failure", async () => {
+test("resolveObservedRef: a path genuinely outside any repo is a working-tree read, not a failure", { tags: ["integration"] }, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "provenance-no-repo-"));
   const filePath = path.join(dir, "orphan.txt");
   await writeFile(filePath, "not in any repo\n");
@@ -99,7 +99,7 @@ test("resolveObservedRef: a path genuinely outside any repo is a working-tree re
   assert.equal(observed_on_ref_error, null);
 });
 
-test("resolveObservedRef: no path at all still never invents a ref, and is not treated as a failure", () => {
+test("resolveObservedRef: no path at all still never invents a ref, and is not treated as a failure", { tags: ["integration"] }, () => {
   const { observed_on_ref, observed_on_ref_error } = resolveObservedRef({ path: undefined, ref: null });
   assert.equal(observed_on_ref, "working-tree");
   assert.equal(observed_on_ref_error, null);
@@ -109,7 +109,7 @@ test("resolveObservedRef: no path at all still never invents a ref, and is not t
 // resolveObservedPosition — commit/branch/dirty, and dirty-tree honesty.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("resolveObservedPosition: a clean committed repo reports the real HEAD sha, branch, and dirty:false", async () => {
+test("resolveObservedPosition: a clean committed repo reports the real HEAD sha, branch, and dirty:false", { tags: ["integration"] }, async () => {
   const repo = await makeTempRepo();
   const filePath = path.join(repo, "file.txt");
   await writeFile(filePath, "hello\n");
@@ -126,7 +126,7 @@ test("resolveObservedPosition: a clean committed repo reports the real HEAD sha,
 
 // RED test #3 (brief §"RED first" item 3): observing against a DIRTY tree
 // must set observed_dirty: true.
-test("resolveObservedPosition: an uncommitted change makes observed_dirty true", async () => {
+test("resolveObservedPosition: an uncommitted change makes observed_dirty true", { tags: ["integration"] }, async () => {
   const repo = await makeTempRepo();
   const filePath = path.join(repo, "file.txt");
   await writeFile(filePath, "hello\n");
@@ -145,7 +145,7 @@ test("resolveObservedPosition: an uncommitted change makes observed_dirty true",
   assert.equal(pos.observed_at_commit, realSha);
 });
 
-test("resolveObservedPosition: an untracked new file also makes observed_dirty true", async () => {
+test("resolveObservedPosition: an untracked new file also makes observed_dirty true", { tags: ["integration"] }, async () => {
   const repo = await makeTempRepo();
   const filePath = path.join(repo, "file.txt");
   await writeFile(filePath, "hello\n");
@@ -158,7 +158,7 @@ test("resolveObservedPosition: an untracked new file also makes observed_dirty t
   assert.equal(pos.observed_dirty, true);
 });
 
-test("resolveObservedPosition: a repo with no commits yet degrades to all-null plus a position error, never throws", async () => {
+test("resolveObservedPosition: a repo with no commits yet degrades to all-null plus a position error, never throws", { tags: ["integration"] }, async () => {
   const repo = await makeTempRepo();
   const filePath = path.join(repo, "untracked.txt");
   await writeFile(filePath, "no commits yet\n");
@@ -171,7 +171,7 @@ test("resolveObservedPosition: a repo with no commits yet degrades to all-null p
   assert.ok(pos.observed_position_error && pos.observed_position_error.length > 0);
 });
 
-test("resolveObservedPosition: no path is all-null with no error (nothing to resolve, not a failure)", () => {
+test("resolveObservedPosition: no path is all-null with no error (nothing to resolve, not a failure)", { tags: ["integration"] }, () => {
   const pos = resolveObservedPosition(undefined);
   assert.deepEqual(pos, {
     observed_at_commit: null,
@@ -185,13 +185,13 @@ test("resolveObservedPosition: no path is all-null with no error (nothing to res
 // resolveByKind
 // ─────────────────────────────────────────────────────────────────────────
 
-test("resolveByKind: falls back to the caller's default when PROPAGATE_BY_KIND is unset", () => {
+test("resolveByKind: falls back to the caller's default when PROPAGATE_BY_KIND is unset", { tags: ["integration"] }, () => {
   delete process.env.PROPAGATE_BY_KIND;
   assert.equal(resolveByKind("human"), "human");
   assert.equal(resolveByKind("bootstrap"), "bootstrap");
 });
 
-test("resolveByKind: PROPAGATE_BY_KIND overrides the default when it's one of the valid kinds", () => {
+test("resolveByKind: PROPAGATE_BY_KIND overrides the default when it's one of the valid kinds", { tags: ["integration"] }, () => {
   const prior = process.env.PROPAGATE_BY_KIND;
   try {
     process.env.PROPAGATE_BY_KIND = "hook";
@@ -202,7 +202,7 @@ test("resolveByKind: PROPAGATE_BY_KIND overrides the default when it's one of th
   }
 });
 
-test("resolveByKind: an invalid PROPAGATE_BY_KIND value is ignored, falling back to the default", () => {
+test("resolveByKind: an invalid PROPAGATE_BY_KIND value is ignored, falling back to the default", { tags: ["integration"] }, () => {
   const prior = process.env.PROPAGATE_BY_KIND;
   try {
     process.env.PROPAGATE_BY_KIND = "not-a-real-kind";
@@ -213,7 +213,7 @@ test("resolveByKind: an invalid PROPAGATE_BY_KIND value is ignored, falling back
   }
 });
 
-test("BY_KINDS names exactly the five kinds the plan specifies", () => {
+test("BY_KINDS names exactly the five kinds the plan specifies", { tags: ["integration"] }, () => {
   assert.deepEqual([...BY_KINDS].sort(), ["agent", "bootstrap", "digest", "hook", "human"]);
 });
 
@@ -222,7 +222,7 @@ test("BY_KINDS names exactly the five kinds the plan specifies", () => {
 // an event payload.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("resolveProvenance: a clean row produces all six fields, no error keys present", async () => {
+test("resolveProvenance: a clean row produces all six fields, no error keys present", { tags: ["integration"] }, async () => {
   const repo = await makeTempRepo();
   const filePath = path.join(repo, "src.txt");
   await writeFile(filePath, "hello\n");
@@ -242,7 +242,7 @@ test("resolveProvenance: a clean row produces all six fields, no error keys pres
   assert.ok(!("observed_position_error" in out), "no error key on a clean resolution");
 });
 
-test("resolveProvenance: an explicit ref bypasses ref resolution but position is still resolved from the real repo", async () => {
+test("resolveProvenance: an explicit ref bypasses ref resolution but position is still resolved from the real repo", { tags: ["integration"] }, async () => {
   const repo = await makeTempRepo();
   const filePath = path.join(repo, "src.txt");
   await writeFile(filePath, "hello\n");
@@ -272,7 +272,7 @@ test("resolveProvenance: an explicit ref bypasses ref resolution but position is
 // scalar copied twice.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("resolveProvenance: the two sides resolve INDEPENDENTLY — different repos, different branches", async () => {
+test("resolveProvenance: the two sides resolve INDEPENDENTLY — different repos, different branches", { tags: ["integration"] }, async () => {
   const srcRepo = await makeTempRepo("provenance-src-");
   const srcPath = path.join(srcRepo, "src.txt");
   await writeFile(srcPath, "source\n");
@@ -309,7 +309,7 @@ test("resolveProvenance: the two sides resolve INDEPENDENTLY — different repos
   assert.equal(out.downstream_dirty, false);
 });
 
-test("resolveProvenance: an explicit downstream ref is returned as-is, independent of the source ref", async () => {
+test("resolveProvenance: an explicit downstream ref is returned as-is, independent of the source ref", { tags: ["integration"] }, async () => {
   const repo = await makeTempRepo();
   const filePath = path.join(repo, "src.txt");
   await writeFile(filePath, "hello\n");
@@ -326,7 +326,7 @@ test("resolveProvenance: an explicit downstream ref is returned as-is, independe
   assert.equal(out.downstream_on_ref, "production");
 });
 
-test("resolveProvenance: a failed downstream lookup is null plus an error, and does NOT damage the source side", async () => {
+test("resolveProvenance: a failed downstream lookup is null plus an error, and does NOT damage the source side", { tags: ["integration"] }, async () => {
   const goodRepo = await makeTempRepo("provenance-good-");
   const goodPath = path.join(goodRepo, "src.txt");
   await writeFile(goodPath, "hello\n");
@@ -355,7 +355,7 @@ test("resolveProvenance: a failed downstream lookup is null plus an error, and d
   assert.equal(out.observed_on_branch, "main");
 });
 
-test("resolveProvenance: a clean row carries no downstream error keys", async () => {
+test("resolveProvenance: a clean row carries no downstream error keys", { tags: ["integration"] }, async () => {
   const repo = await makeTempRepo();
   const srcPath = path.join(repo, "src.txt");
   const dsPath = path.join(repo, "doc.md");
@@ -372,7 +372,7 @@ test("resolveProvenance: a clean row carries no downstream error keys", async ()
   assert.ok(!("downstream_position_error" in out), "no error key on a clean resolution");
 });
 
-test("resolveProvenance: a row with no downstream at all still emits the field, never omits it", () => {
+test("resolveProvenance: a row with no downstream at all still emits the field, never omits it", { tags: ["integration"] }, () => {
   // UNMATCHED-glob rows have `downstream.path === null`. The field must
   // still be present: an absent key means "this event predates the pair",
   // which is a different fact from "there was nothing to resolve".

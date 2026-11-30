@@ -38,7 +38,7 @@ const rec = (iso, metrics) => ({ ts: iso, run_id: iso, metrics });
 
 // ── parseSince ──────────────────────────────────────────────────────────────
 
-test("parseSince accepts spans and dates", () => {
+test("parseSince accepts spans and dates", { tags: ["integration"] }, () => {
   assert.equal(parseSince("7d", NOW).at, NOW - 7 * 86_400_000);
   assert.equal(parseSince("24h", NOW).at, NOW - 24 * 3_600_000);
   assert.equal(parseSince("30m", NOW).at, NOW - 30 * 60_000);
@@ -46,7 +46,7 @@ test("parseSince accepts spans and dates", () => {
   assert.equal(parseSince("2026-09-01", NOW).at, Date.parse("2026-09-01"));
 });
 
-test("parseSince REFUSES rather than widening — a tolerated bad spec becomes a silent wide window", () => {
+test("parseSince REFUSES rather than widening — a tolerated bad spec becomes a silent wide window", { tags: ["integration"] }, () => {
   // The load-bearing test. Defaulting on a bad spec turns "no records" into
   // "nothing wrong", which is the whole failure this command exists to avoid.
   for (const bad of ["banana", "", "   ", "7", "d", "7x", "-3d", undefined, null, 7]) {
@@ -54,7 +54,7 @@ test("parseSince REFUSES rather than widening — a tolerated bad spec becomes a
   }
 });
 
-test("parseSince names the accepted forms in its refusal, not just 'invalid'", () => {
+test("parseSince names the accepted forms in its refusal, not just 'invalid'", { tags: ["integration"] }, () => {
   // rule:discernment-checks §2 — a refusal that does not say what would work sends
   // the reader guessing, and the guess is usually a wider window.
   assert.throws(() => parseSince("banana", NOW), (e) => {
@@ -65,14 +65,14 @@ test("parseSince names the accepted forms in its refusal, not just 'invalid'", (
   });
 });
 
-test("parseSince refuses a FUTURE date and a zero-width window", () => {
+test("parseSince refuses a FUTURE date and a zero-width window", { tags: ["integration"] }, () => {
   assert.throws(() => parseSince("2099-01-01", NOW), /future/);
   assert.throws(() => parseSince("0d", NOW), /zero-width/);
 });
 
 // ── summariseSince ──────────────────────────────────────────────────────────
 
-test("an empty window is ATTRIBUTABLE, and distinguishes 'no runs' from 'no records at all'", () => {
+test("an empty window is ATTRIBUTABLE, and distinguishes 'no runs' from 'no records at all'", { tags: ["integration"] }, () => {
   // Two different facts. "metrics.jsonl is empty" is a broken collector; "records
   // exist but all older" is a quiet week. Folding them loses the one that matters.
   const none = summariseSince([], NOW - 86_400_000, { label: "the last 1d" });
@@ -86,7 +86,7 @@ test("an empty window is ATTRIBUTABLE, and distinguishes 'no runs' from 'no reco
   assert.notEqual(older.reason, none.reason, "the two causes must not render identically");
 });
 
-test("a populated window reports first, last, delta, min and max — and reason is null", () => {
+test("a populated window reports first, last, delta, min and max — and reason is null", { tags: ["integration"] }, () => {
   const recs = [
     rec("2026-09-29T00:00:00.000Z", { "doctor.problems": 8, "rows.open": 3 }),
     rec("2026-09-29T12:00:00.000Z", { "doctor.problems": 12, "rows.open": 3 }),
@@ -105,7 +105,7 @@ test("a populated window reports first, last, delta, min and max — and reason 
   assert.ok(p.max > p.first && p.max > p.last, "min/max exist because endpoints hide spikes");
 });
 
-test("a key that STOPPED being recorded is not a key that went to zero", () => {
+test("a key that STOPPED being recorded is not a key that went to zero", { tags: ["integration"] }, () => {
   // detectVanishedKeys exists for the adjacent-run case; the same distinction has
   // to hold across a window, or a broken collector reads as a healthy zero.
   const recs = [
@@ -121,7 +121,7 @@ test("a key that STOPPED being recorded is not a key that went to zero", () => {
   assert.equal(s.metrics.find((m) => m.key === "kept").vanished, false);
 });
 
-test("records with an unparseable ts are excluded rather than crashing the summary", () => {
+test("records with an unparseable ts are excluded rather than crashing the summary", { tags: ["integration"] }, () => {
   const s = summariseSince(
     [rec("not-a-date", { a: 1 }), rec("2026-09-30T00:00:00.000Z", { a: 2 })],
     Date.parse("2026-09-01T00:00:00.000Z"),
@@ -130,7 +130,7 @@ test("records with an unparseable ts are excluded rather than crashing the summa
   assert.equal(s.runs, 1, "the junk record must not be counted as in-window");
 });
 
-test("UNCALIBRATED is an array of OBJECTS, so a key lookup cannot use includes()", () => {
+test("UNCALIBRATED is an array of OBJECTS, so a key lookup cannot use includes()", { tags: ["integration"] }, () => {
   // Pinning the shape, because the first version of the renderer did
   // `UNCALIBRATED?.includes?.(key)` — a string compared against objects — and
   // optional chaining turned the type mismatch into a silent false rather than a
@@ -162,7 +162,7 @@ function withMetrics(records) {
   return dir;
 }
 
-test("the CLI exits 2 on a bad --since, and says what would work", () => {
+test("the CLI exits 2 on a bad --since, and says what would work", { tags: ["integration"] }, () => {
   const dir = withMetrics([]);
   try {
     const { out, code } = runSince("banana", dir);
@@ -173,7 +173,7 @@ test("the CLI exits 2 on a bad --since, and says what would work", () => {
   }
 });
 
-test("the CLI says it RAN NO CHECKS — on both the populated and the empty path", () => {
+test("the CLI says it RAN NO CHECKS — on both the populated and the empty path", { tags: ["integration"] }, () => {
   // The command is spelled `doctor`. Without this line a metrics summary reads as
   // "doctor ran and is happy", which is N87's defect in a new place.
   const dir = withMetrics([rec(new Date().toISOString(), { "doctor.problems": 1 })]);
@@ -185,7 +185,7 @@ test("the CLI says it RAN NO CHECKS — on both the populated and the empty path
   }
 });
 
-test("the CLI renders an empty window as 'no data' with a reason, never as a clean run", () => {
+test("the CLI renders an empty window as 'no data' with a reason, never as a clean run", { tags: ["integration"] }, () => {
   const dir = withMetrics([rec("2026-01-01T00:00:00.000Z", { a: 1 })]);
   try {
     const { out } = runSince("1m", dir);
@@ -197,7 +197,7 @@ test("the CLI renders an empty window as 'no data' with a reason, never as a cle
   }
 });
 
-test("the CLI never runs the checks — proven by it completing far faster than a doctor run", () => {
+test("the CLI never runs the checks — proven by it completing far faster than a doctor run", { tags: ["integration"] }, () => {
   // Behavioural rather than a source assertion: doctor takes minutes in this tree
   // (N91 records spikes past 18 minutes). A query over one file cannot.
   const dir = withMetrics([rec(new Date().toISOString(), { a: 1 })]);

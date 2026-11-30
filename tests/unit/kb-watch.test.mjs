@@ -58,7 +58,7 @@ function snapshot(dir) {
 }
 const storePath = (inj, name) => path.join(inj.stateDirPath, "kb", "watch", `${name}.json`);
 
-test("add, then check, mark --all-new, check again: N new, then 0 new", async () => {
+test("add, then check, mark --all-new, check again: N new, then 0 new", { tags: ["component"] }, async () => {
   const inj = base({ fetch: stub(SKILLS) });
   assert.equal((await watch(["add", "t", "--query", "widget", "--sources", "skills"], inj)).code, 0);
   // only the skills.sh route exists in the stub; keep the watch to that one engine
@@ -84,7 +84,7 @@ test("add, then check, mark --all-new, check again: N new, then 0 new", async ()
   assert.equal(jb.counts.new, 0);
 });
 
-test("mark <key> marks exactly that key, and leaves the cursor alone", async () => {
+test("mark <key> marks exactly that key, and leaves the cursor alone", { tags: ["component"] }, async () => {
   const inj = base({ fetch: stub(SKILLS) });
   await watch(["add", "t", "--query", "widget", "--sources", "skills"], inj);
   const store = JSON.parse(readFileSync(storePath(inj, "t"), "utf8"));
@@ -99,7 +99,7 @@ test("mark <key> marks exactly that key, and leaves the cursor alone", async () 
   assert.equal(c.watches[0].counts.new, 2);
 });
 
-test("check is PURE: every byte under the state dir is identical before and after, for every watch kind", async () => {
+test("check is PURE: every byte under the state dir is identical before and after, for every watch kind", { tags: ["component"] }, async () => {
   const ghSeen = [];
   const inj = base({
     fetch: stub({ "skills.sh": SKILLS["skills.sh"], "pypi.org": { body: fx("watch", "pypi-releases.xml") }, "example.test": { body: fx("watch", "feed-atom.xml") } }),
@@ -124,7 +124,7 @@ test("check is PURE: every byte under the state dir is identical before and afte
   assert.ok(ghSeen.length >= 1, "the github path really ran");
 });
 
-test("the purity test goes red when check writes: the mutation is real", async () => {
+test("the purity test goes red when check writes: the mutation is real", { tags: ["component"] }, async () => {
   // A check that advanced the cursor would change the store's bytes; prove snapshot() sees such a write.
   const inj = base({ fetch: stub(SKILLS) });
   await watch(["add", "q", "--query", "widget", "--sources", "skills"], inj);
@@ -135,7 +135,7 @@ test("the purity test goes red when check writes: the mutation is real", async (
   assert.notDeepEqual(snapshot(inj.stateDirPath), before);
 });
 
-test("a corrupt store exits 2, names the file, and is left byte-for-byte untouched by every subcommand", async () => {
+test("a corrupt store exits 2, names the file, and is left byte-for-byte untouched by every subcommand", { tags: ["component"] }, async () => {
   const inj = base({ fetch: stub(SKILLS) });
   const file = storePath(inj, "bad");
   mkdirSync(path.dirname(file), { recursive: true });
@@ -155,7 +155,7 @@ test("a corrupt store exits 2, names the file, and is left byte-for-byte untouch
   assert.equal(readFileSync(file, "utf8"), '{"seen": []}');
 });
 
-test("rm of a missing watch is refused (exit 2) and removes nothing; rm of a real one removes it", async () => {
+test("rm of a missing watch is refused (exit 2) and removes nothing; rm of a real one removes it", { tags: ["component"] }, async () => {
   const inj = base();
   await watch(["add", "keep", "--pypi", "widget-kit"], inj);
   const before = snapshot(inj.stateDirPath);
@@ -167,7 +167,7 @@ test("rm of a missing watch is refused (exit 2) and removes nothing; rm of a rea
   assert.deepEqual(snapshot(inj.stateDirPath), {});
 });
 
-test("add never overwrites an existing watch; a name cannot escape the watch folder", async () => {
+test("add never overwrites an existing watch; a name cannot escape the watch folder", { tags: ["component"] }, async () => {
   const inj = base();
   assert.equal((await watch(["add", "w", "--pypi", "widget-kit"], inj)).code, 0);
   const before = snapshot(inj.stateDirPath);
@@ -179,7 +179,7 @@ test("add never overwrites an existing watch; a name cannot escape the watch fol
   assert.deepEqual(snapshot(inj.stateDirPath), before);
 });
 
-test("add usage: needs a source of change, rejects bad values", async () => {
+test("add usage: needs a source of change, rejects bad values", { tags: ["component"] }, async () => {
   for (const args of [["add", "w"], ["add", "w", "--sources", "skills"], ["add", "w", "--query", "x", "--sources", "nope"], ["add", "w", "--repo", "notarepo"], ["add", "w", "--feed", "ftp://x/y"], ["add", "w", "--pypi", "bad name"], ["bogus"], []]) {
     const inj = base();
     const r = await watch(args, inj);
@@ -188,7 +188,7 @@ test("add usage: needs a source of change, rejects bad values", async () => {
   }
 });
 
-test("list shows each watch and its seen count", async () => {
+test("list shows each watch and its seen count", { tags: ["component"] }, async () => {
   const inj = base();
   await watch(["add", "a", "--query", "widget", "--sources", "code"], inj);
   await watch(["add", "b", "--repo", "example-org/widget-kit"], inj);
@@ -201,7 +201,7 @@ test("list shows each watch and its seen count", async () => {
 
 // ---------------------------------------------------------------- native since
 
-test("the native since: the MCP registry gets updated_since, GitHub gets pushed:>=, plugins are filtered by lastUpdated", async () => {
+test("the native since: the MCP registry gets updated_since, GitHub gets pushed:>=, plugins are filtered by lastUpdated", { tags: ["component"] }, async () => {
   const urls = [];
   const gh = [];
   const inj = base({
@@ -223,7 +223,7 @@ test("the native since: the MCP registry gets updated_since, GitHub gets pushed:
   assert.ok(!items.find((i) => i.key === "gh:sample-user/gizmo")?.engines.includes("plugins"), "the plugin updated 2026-11-10 is before the cursor");
 });
 
-test("mark --all-new advances a cursor only for a source that answered in full", async () => {
+test("mark --all-new advances a cursor only for a source that answered in full", { tags: ["component"] }, async () => {
   const inj = base({ fetch: stub({ "registry.modelcontextprotocol.io": { body: fx("discover", "mcp.json") }, "skills.sh": SKILLS["skills.sh"] }) });
   await watch(["add", "s", "--query", "widget", "--sources", "skills"], inj);
   const s = JSON.parse(readFileSync(storePath(inj, "s"), "utf8"));
@@ -236,7 +236,7 @@ test("mark --all-new advances a cursor only for a source that answered in full",
   assert.equal("skills" in after.cursor, false, "skills.sh gives no date, so there is nothing to advance to");
 });
 
-test("mark --all-new does not advance a cursor past a truncated answer", async () => {
+test("mark --all-new does not advance a cursor past a truncated answer", { tags: ["component"] }, async () => {
   const many = JSON.stringify({ servers: Array.from({ length: 100 }, (_, i) => ({ server: { name: `example.test/s${i}`, description: "d", version: "1" }, _meta: { "io.modelcontextprotocol.registry/official": { updatedAt: "2026-11-06T00:00:00Z" } } })) });
   const inj = base({ fetch: stub({ "registry.modelcontextprotocol.io": { body: many } }) });
   await watch(["add", "s", "--query", "widget", "--sources", "skills"], inj);
@@ -252,7 +252,7 @@ test("mark --all-new does not advance a cursor past a truncated answer", async (
 
 // ---------------------------------------------------------------- failures are not "0 new"
 
-test("a failing source exits 2, is named, and the other source's items are still returned", async () => {
+test("a failing source exits 2, is named, and the other source's items are still returned", { tags: ["component"] }, async () => {
   const inj = base({ fetch: stub({ "skills.sh": SKILLS["skills.sh"], "registry.modelcontextprotocol.io": { status: 500, body: "" } }) });
   await watch(["add", "s", "--query", "widget", "--sources", "skills"], inj);
   const s = JSON.parse(readFileSync(storePath(inj, "s"), "utf8"));
@@ -271,7 +271,7 @@ test("a failing source exits 2, is named, and the other source's items are still
 
 // ---------------------------------------------------------------- the three release watchers
 
-test("--repo: GitHub releases through gh, drafts dropped, key per tag", async () => {
+test("--repo: GitHub releases through gh, drafts dropped, key per tag", { tags: ["component"] }, async () => {
   const gh = [];
   const inj = base({ gh: ghStub(fx("watch", "gh-releases.json"), gh) });
   await watch(["add", "r", "--repo", "Example-Org/Widget-Kit"], inj);
@@ -285,7 +285,7 @@ test("--repo: GitHub releases through gh, drafts dropped, key per tag", async ()
   assert.equal(JSON.parse((await watch(["check", "r", "--json"], fresh(inj))).out).watches[0].counts.new, 0);
 });
 
-test("--pypi: the release RSS, key per version", async () => {
+test("--pypi: the release RSS, key per version", { tags: ["component"] }, async () => {
   const urls = [];
   const inj = base({ fetch: stub({ "pypi.org": { body: fx("watch", "pypi-releases.xml") } }, urls) });
   await watch(["add", "p", "--pypi", "widget-kit"], inj);
@@ -295,7 +295,7 @@ test("--pypi: the release RSS, key per version", async () => {
   assert.equal(j.watches[0].new[0].updated, "2026-11-24");
 });
 
-test("--feed: an Atom feed, keyed by feed URL and entry id; CDATA and entities are decoded", async () => {
+test("--feed: an Atom feed, keyed by feed URL and entry id; CDATA and entities are decoded", { tags: ["component"] }, async () => {
   const inj = base({ fetch: stub({ "example.test": { body: fx("watch", "feed-atom.xml") } }) });
   await watch(["add", "f", "--feed", "https://example.test/feed.atom"], inj);
   const j = JSON.parse((await watch(["check", "f", "--json"], fresh(inj))).out);
@@ -305,7 +305,7 @@ test("--feed: an Atom feed, keyed by feed URL and entry id; CDATA and entities a
   assert.equal(j.watches[0].new[0].url, "https://example.test/posts/5");
 });
 
-test("each release watcher refuses a malformed body, by name, instead of reading it as 0 new", async () => {
+test("each release watcher refuses a malformed body, by name, instead of reading it as 0 new", { tags: ["component"] }, async () => {
   const cases = [
     ["--pypi", "widget-kit", { "pypi.org": { body: "<html><body>Not a feed</body></html>" } }, undefined],
     ["--feed", "https://example.test/f", { "example.test": { body: '{"not":"xml"}' } }, undefined],
@@ -323,7 +323,7 @@ test("each release watcher refuses a malformed body, by name, instead of reading
   }
 });
 
-test("adapters directly: a release with no tag, a feed entry with nothing in it, and an HTTP failure", async () => {
+test("adapters directly: a release with no tag, a feed entry with nothing in it, and an HTTP failure", { tags: ["component"] }, async () => {
   assert.throws(() => githubReleases("o/r").parse('[{"name":"x"}]'), Malformed);
   assert.throws(() => pypiReleases("p").parse('<rss><channel><item><link>l</link></item></channel></rss>'), Malformed);
   assert.throws(() => genericFeed("https://e.test/f").parse("<feed><entry><id>1</id></entry></feed>"), Malformed);
@@ -335,7 +335,7 @@ test("adapters directly: a release with no tag, a feed entry with nothing in it,
   assert.equal(JSON.parse(r.out).watches[0].sources_failed[0].code, "DISCOVER_HTTP");
 });
 
-test("check with no name checks every watch; with none, says nothing was checked", async () => {
+test("check with no name checks every watch; with none, says nothing was checked", { tags: ["component"] }, async () => {
   const inj = base({ fetch: stub({ "pypi.org": { body: fx("watch", "pypi-releases.xml") }, "example.test": { body: fx("watch", "feed-atom.xml") } }) });
   const empty = await watch(["check"], fresh(inj));
   assert.equal(empty.code, 0);

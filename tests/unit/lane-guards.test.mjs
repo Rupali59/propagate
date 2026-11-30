@@ -33,7 +33,7 @@ const none = { live: [], expired: [], unreadable: [] };
 
 // ── the disk guard ───────────────────────────────────────────────────────────────────────────────────────────────
 
-test("disk: 25 GiB refuses naming the free space and the fix", () => {
+test("disk: 25 GiB refuses naming the free space and the fix", { tags: ["integration"] }, () => {
   const d = decide(dispatch(), null, new Date(), guards(25, none));
   assert.match(d.deny, /only 25\.0 GiB free/);
   assert.match(d.deny, /\/clean/);
@@ -41,7 +41,7 @@ test("disk: 25 GiB refuses naming the free space and the fix", () => {
   assert.match(d.deny, /disk_reason/);
 });
 
-test("disk: 35 GiB warns and allows; 50 GiB passes silently", () => {
+test("disk: 35 GiB warns and allows; 50 GiB passes silently", { tags: ["integration"] }, () => {
   const warn = decide(dispatch(), null, new Date(), guards(35, none));
   assert.equal(warn.deny, undefined);
   assert.ok(warn.notes.some((n) => /WARNING: 35\.0 GiB free/.test(n)), warn.notes.join("|"));
@@ -50,14 +50,14 @@ test("disk: 35 GiB warns and allows; 50 GiB passes silently", () => {
   assert.deepEqual(ok.notes, []);
 });
 
-test("disk: the disk_reason escape allows below the floor and says so", () => {
+test("disk: the disk_reason escape allows below the floor and says so", { tags: ["integration"] }, () => {
   const d = decide(dispatch("go\ndisk_reason: the lane is a one-line doc fix"), null, new Date(), guards(25, none));
   assert.equal(d.deny, undefined);
   assert.ok(d.notes.some((n) => /overridden.*one-line doc fix/.test(n)));
   assert.match(decide(dispatch("disk_reason:   "), null, new Date(), guards(25, none)).deny, /only 25/, "an empty reason is not an escape");
 });
 
-test("disk: a read-only agent type is exempt, even at 5 GiB with 3 heavy lanes live", () => {
+test("disk: a read-only agent type is exempt, even at 5 GiB with 3 heavy lanes live", { tags: ["integration"] }, () => {
   const full = { live: [lane("a1", "general-purpose", 5), lane("a2", "general-purpose", 6), lane("a3", "general-purpose", 7)], expired: [], unreadable: [] };
   for (const t of ["Explore", "Plan", "propagate:edge-settler"]) {
     const d = decide(dispatch("x", t), null, new Date(), guards(5, full));
@@ -66,7 +66,7 @@ test("disk: a read-only agent type is exempt, even at 5 GiB with 3 heavy lanes l
   }
 });
 
-test("disk: a failed statfs warns and allows, never reads as plenty of space", () => {
+test("disk: a failed statfs warns and allows, never reads as plenty of space", { tags: ["integration"] }, () => {
   const d = decide(dispatch(), null, new Date(), guards("fail", none));
   assert.equal(d.deny, undefined);
   assert.ok(d.notes.some((n) => /disk not checked: statfs failed \(EIO\)/.test(n)), d.notes.join("|"));
@@ -75,7 +75,7 @@ test("disk: a failed statfs warns and allows, never reads as plenty of space", (
   assert.match(g.note, /statfs failed/);
 });
 
-test("limits: defaults 40/30/3, config overrides, env beats config, junk falls back", () => {
+test("limits: defaults 40/30/3, config overrides, env beats config, junk falls back", { tags: ["integration"] }, () => {
   assert.deepEqual(laneLimits({ env: {}, config: {} }), LIMITS);
   assert.deepEqual(laneLimits({ env: {}, config: { lanes: { disk: { warnGiB: 50, refuseGiB: 20 }, maxHeavy: 5 } } }), { warnGiB: 50, refuseGiB: 20, maxHeavy: 5 });
   assert.equal(laneLimits({ env: { PROPAGATE_LANE_REFUSE_GIB: "10", PROPAGATE_LANE_WARN_GIB: "15" }, config: { lanes: { disk: { refuseGiB: 20 } } } }).refuseGiB, 10);
@@ -86,14 +86,14 @@ test("limits: defaults 40/30/3, config overrides, env beats config, junk falls b
 
 const three = { live: [lane("aaaaaaaa11", "general-purpose", 90), lane("bbbbbbbb22", "propagate:tester", 30), lane("cccccccc33", "general-purpose", 5)], expired: [], unreadable: [] };
 
-test("cap: 3 live heavy lanes and a 4th dispatch is denied, naming all 3", () => {
+test("cap: 3 live heavy lanes and a 4th dispatch is denied, naming all 3", { tags: ["integration"] }, () => {
   const d = decide(dispatch(), null, new Date(), guards(50, three));
   assert.match(d.deny, /3 heavy lanes are already running \(cap 3/);
   for (const id of ["aaaaaaaa", "bbbbbbbb", "cccccccc"]) assert.match(d.deny, new RegExp(id));
   assert.match(d.deny, /lane_cap_reason/);
 });
 
-test("cap: 2 live allows; expired entries are not counted; light lanes are not counted", () => {
+test("cap: 2 live allows; expired entries are not counted; light lanes are not counted", { tags: ["integration"] }, () => {
   const two = { ...three, live: three.live.slice(0, 2) };
   assert.equal(decide(dispatch(), null, new Date(), guards(50, two)).deny, undefined);
   const withExpired = { ...two, expired: [lane("dddddddd44", "general-purpose", 600)] };
@@ -102,14 +102,14 @@ test("cap: 2 live allows; expired entries are not counted; light lanes are not c
   assert.equal(decide(dispatch(), null, new Date(), guards(50, light)).deny, undefined, "Explore and Plan are not heavy");
 });
 
-test("cap: a read-only dispatch with 3 live allows; the escape allows a code lane and says so", () => {
+test("cap: a read-only dispatch with 3 live allows; the escape allows a code lane and says so", { tags: ["integration"] }, () => {
   assert.equal(decide(dispatch("x", "Explore"), null, new Date(), guards(50, three)).deny, undefined);
   const d = decide(dispatch("lane_cap_reason: reviewer needs a fourth"), null, new Date(), guards(50, three));
   assert.equal(d.deny, undefined);
   assert.ok(d.notes.some((n) => /lane cap overridden.*reviewer needs a fourth/.test(n)));
 });
 
-test("cap: a registry error allows with a warning naming it, and unreadable files are mentioned", () => {
+test("cap: a registry error allows with a warning naming it, and unreadable files are mentioned", { tags: ["integration"] }, () => {
   const d = decide(dispatch(), null, new Date(), guards(50, { error: "registry directory missing (x)" }));
   assert.equal(d.deny, undefined);
   assert.ok(d.notes.some((n) => /lane cap not checked: registry directory missing/.test(n)));
@@ -117,7 +117,7 @@ test("cap: a registry error allows with a warning naming it, and unreadable file
   assert.match(u.note, /1 unreadable/);
 });
 
-test("guards are opt-in: decide without them is the pre-#463 behaviour", () => {
+test("guards are opt-in: decide without them is the pre-#463 behaviour", { tags: ["integration"] }, () => {
   const d = decide(dispatch(), null, new Date());
   assert.equal(d.deny, undefined);
   assert.deepEqual(d.notes, []);
@@ -128,7 +128,7 @@ test("guards are opt-in: decide without them is the pre-#463 behaviour", () => {
 const runHook = (state, payload, raw) => spawnSync(process.execPath, [HOOK], { input: raw ?? JSON.stringify(payload), encoding: "utf8", env: { ...process.env, PROPAGATE_STATE_DIR: state } });
 const start = (id, type = "general-purpose") => ({ hook_event_name: "SubagentStart", session_id: "sess-0001", agent_id: id, agent_type: type });
 
-test("registry: SubagentStart writes the entry, SubagentStop deletes it, leaving the directory empty", () => {
+test("registry: SubagentStart writes the entry, SubagentStop deletes it, leaving the directory empty", { tags: ["integration"] }, () => {
   const state = tmp();
   const r = runHook(state, start("lane-abc123", "propagate:tester"));
   assert.equal(r.status, 0);
@@ -142,7 +142,7 @@ test("registry: SubagentStart writes the entry, SubagentStop deletes it, leaving
   assert.deepEqual(readdirSync(liveDir(state)), []);
 });
 
-test("registry: garbage stdin, an unknown event and a hostile agent_id exit 0 and write nothing", () => {
+test("registry: garbage stdin, an unknown event and a hostile agent_id exit 0 and write nothing", { tags: ["integration"] }, () => {
   const state = tmp();
   for (const raw of ["not json", "", "[]", JSON.stringify({ hook_event_name: "Stop" })]) {
     const r = runHook(state, null, raw);
@@ -156,7 +156,7 @@ test("registry: garbage stdin, an unknown event and a hostile agent_id exit 0 an
   assert.match(readFileSync(path.join(state, "lanes", "errors.log"), "utf8"), /no usable agent_id/, "the refusal is attributable");
 });
 
-test("registry: an entry past the TTL is expired, not live, and is not deleted; a fresh one is live", () => {
+test("registry: an entry past the TTL is expired, not live, and is not deleted; a fresh one is live", { tags: ["integration"] }, () => {
   const dir = tmp();
   registerLane(dir, { agent_id: "old1", agent_type: "general-purpose" }, new Date(NOW - 5 * 3600000));
   registerLane(dir, { agent_id: "new1", agent_type: "general-purpose" }, new Date(NOW - 10 * 60000));
@@ -167,7 +167,7 @@ test("registry: an entry past the TTL is expired, not live, and is not deleted; 
   assert.equal(liveLanes(liveDir(dir), { now: NOW, ttlHours: 6 }).expired.length, 0);
 });
 
-test("registry: a missing or unreadable directory is {error}, a corrupt file is listed unreadable and counted nowhere", () => {
+test("registry: a missing or unreadable directory is {error}, a corrupt file is listed unreadable and counted nowhere", { tags: ["integration"] }, () => {
   const dir = tmp();
   assert.match(liveLanes(path.join(dir, "nope")).error, /registry directory missing/);
   const live = liveDir(dir);
@@ -181,7 +181,7 @@ test("registry: a missing or unreadable directory is {error}, a corrupt file is 
 
 // ── propagate lanes live ─────────────────────────────────────────────────────────────────────────────────────────
 
-test("lanes live: lists live and expired with heavy/light, --json is structured, a missing registry is exit 2", async () => {
+test("lanes live: lists live and expired with heavy/light, --json is structured, a missing registry is exit 2", { tags: ["integration"] }, async () => {
   const state = tmp();
   registerLane(state, { agent_id: "heavy1", agent_type: "general-purpose" }, new Date(NOW - 20 * 60000));
   registerLane(state, { agent_id: "light1", agent_type: "Explore" }, new Date(NOW - 5 * 60000));

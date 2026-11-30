@@ -75,7 +75,7 @@ for (const [name, cmd] of Object.entries(HONEST)) {
   });
 }
 
-test("failurePath ignores a separator inside quotes", () => {
+test("failurePath ignores a separator inside quotes", { tags: ["component"] }, () => {
   assert.equal(failurePath("check.sh --pattern 'a; echo b'").ok, true);
 });
 
@@ -91,7 +91,7 @@ const write = (cmd) => {
   return p;
 };
 
-test("goals allow refuses a flagged command, writes nothing, and says why", () => {
+test("goals allow refuses a flagged command, writes nothing, and says why", { tags: ["component"] }, () => {
   const p = write("exit 3; echo done");
   const r = quiet(() => allowCmd([p, "1"]));
   assert.equal(r.code, 3);
@@ -100,7 +100,7 @@ test("goals allow refuses a flagged command, writes nothing, and says why", () =
   assert.deepEqual(readTrust(path.join(dir, "state", "goals", "trusted.json")).entries, []);
 });
 
-test("goals allow --force --reason overrides and records the override", () => {
+test("goals allow --force --reason overrides and records the override", { tags: ["component"] }, () => {
   const p = write("exit 3; echo done");
   assert.equal(quiet(() => allowCmd([p, "1", "--force"])).code, 2, "--force alone needs a reason");
   const r = quiet(() => allowCmd([p, "1", "--force", "--reason", "echo is the report, exit 3 is the gate"]));
@@ -110,13 +110,13 @@ test("goals allow --force --reason overrides and records the override", () => {
   assert.match(e.override.lint, /echo/);
 });
 
-test("goals allow approves an honest command with no override recorded", () => {
+test("goals allow approves an honest command with no override recorded", { tags: ["component"] }, () => {
   const p = write("exit 3");
   assert.equal(quiet(() => allowCmd([p, "1"])).code, 0);
   assert.equal(readTrust(path.join(dir, "state", "goals", "trusted.json")).entries[0].override, undefined);
 });
 
-test("goals check lists a flagged Derived-by command as a violation naming file, goal and reason", () => {
+test("goals check lists a flagged Derived-by command as a violation naming file, goal and reason", { tags: ["component"] }, () => {
   const p = write("check.sh | tail -1");
   const res = checkGoals({
     files: [parseGoalsFile(p)],
@@ -131,7 +131,7 @@ test("goals check lists a flagged Derived-by command as a violation naming file,
   assert.equal(res.ok, false);
 });
 
-test("goals check does not list an honest command, or a closed goal's", () => {
+test("goals check does not list an honest command, or a closed goal's", { tags: ["component"] }, () => {
   const p = write("exit 3");
   const ok = checkGoals({ files: [parseGoalsFile(p)], boards: [{ number: 1, title: "b", hasGoalField: false, items: [] }], approvals: [] });
   assert.equal(ok.violations.filter((x) => x.clause === "derived-by-cannot-fail").length, 0);
@@ -140,7 +140,7 @@ test("goals check does not list an honest command, or a closed goal's", () => {
   assert.equal(closed.violations.filter((x) => x.clause === "derived-by-cannot-fail").length, 0);
 });
 
-test("check-done: a met row carries output_tail (last 3 lines) and the text shows them", () => {
+test("check-done: a met row carries output_tail (last 3 lines) and the text shows them", { tags: ["component"] }, () => {
   const p = write("printf 'a\\nb\\nc\\nd\\n'");
   assert.equal(quiet(() => allowCmd([p, "1"], {})).code, 0, "printf alone is not flagged");
   const opts = { files: [p], root: () => dir, now: new Date("2026-11-26T10:00:00Z") };

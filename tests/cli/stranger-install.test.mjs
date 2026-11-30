@@ -96,7 +96,7 @@ function strangerMachine() {
   };
 }
 
-test("RED regression: a fresh workspace's ledger pair does not pre-exist before setup+bootstrap", () => {
+test("RED regression: a fresh workspace's ledger pair does not pre-exist before setup+bootstrap", { tags: ["integration"] }, () => {
   const m = strangerMachine();
   try {
     // Nothing has run `setup` yet — this just proves the fixture itself carries no
@@ -110,7 +110,7 @@ test("RED regression: a fresh workspace's ledger pair does not pre-exist before 
   }
 });
 
-test("stranger sequence (setup -> bootstrap --apply -> doctor) reaches doctor-clean", () => {
+test("stranger sequence (setup -> bootstrap --apply -> doctor) reaches doctor-clean", { tags: ["integration"] }, () => {
   const m = strangerMachine();
   try {
     const setup = run(["setup", "--roots", m.codeRoot], m.env);

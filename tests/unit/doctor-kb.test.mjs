@@ -49,13 +49,13 @@ async function run(fx) {
 const find = (r, kind, re) => r.entries.find((e) => e.kind === kind && re.test(`${e.label} ${e.detail}`));
 const adopt = (units = "[u0]") => `project: p0\nstandards:\n  adopted:\n    - {standard: acme-tool, units: ${units}, since: "2026-11-01", by: someone}\n`;
 
-test("the section declares one SEVERITY and each finding its own", () => {
+test("the section declares one SEVERITY and each finding its own", { tags: ["unit"] }, () => {
   assert.equal(SEVERITY, "S2");
   assert.equal(FINDING_SEVERITY["RE-VERIFY"], "S3");
   assert.equal(FINDING_SEVERITY["STANDARDS-UNREADABLE"], "S2");
 });
 
-test("unconfigured: one info, no inconclusive, no problem", async () => {
+test("unconfigured: one info, no inconclusive, no problem", { tags: ["unit"] }, async () => {
   const r = await run({ integrations: {}, workspaces: [], stateDir: os_tmp(), units: [] });
   assert.equal(r.entriesOfKind("info").filter((e) => /not configured/.test(e.detail)).length, 1);
   assert.equal(r.entriesOfKind("inconclusive").length, 0);
@@ -63,24 +63,24 @@ test("unconfigured: one info, no inconclusive, no problem", async () => {
 });
 const os_tmp = () => mkdtempSync(path.join(os.tmpdir(), "doc-std-s-"));
 
-test("STANDARDS-UNREADABLE: a registry with the wrong schema is inconclusive", async () => {
+test("STANDARDS-UNREADABLE: a registry with the wrong schema is inconclusive", { tags: ["unit"] }, async () => {
   const r = await run(fixture({ schema: 9 }));
   assert.ok(find(r, "inconclusive", /STANDARDS-UNREADABLE.*schema_version/));
   assert.ok(r.problems >= 1);
 });
 
-test("STANDARDS-UNREADABLE: a page with a duplicate row id is inconclusive", async () => {
+test("STANDARDS-UNREADABLE: a page with a duplicate row id is inconclusive", { tags: ["unit"] }, async () => {
   const r = await run(fixture({ rows: ROWS.ok(1) + ROWS.ok(1) }));
   assert.ok(find(r, "inconclusive", /STANDARDS-UNREADABLE.*duplicate row id/));
 });
 
-test("STANDARDS-UNREADABLE: a blind scan (too few units) is inconclusive, not a clean pass", async () => {
+test("STANDARDS-UNREADABLE: a blind scan (too few units) is inconclusive, not a clean pass", { tags: ["unit"] }, async () => {
   const r = await run(fixture({ n: 3, withAcme: 3 }));
   assert.ok(find(r, "inconclusive", /STANDARDS-UNREADABLE.*gone blind/));
   assert.equal(r.entriesOfKind("pass").length, 0);
 });
 
-test("RE-VERIFY: warns once per standard, folded, with the versions", async () => {
+test("RE-VERIFY: warns once per standard, folded, with the versions", { tags: ["unit"] }, async () => {
   const r = await run(fixture({ rows: ROWS.ok(1) + ROWS.ok(2), versions: "1.3.0" }));
   const w = find(r, "warn", /RE-VERIFY/);
   assert.ok(w, JSON.stringify(r.entries));
@@ -88,14 +88,14 @@ test("RE-VERIFY: warns once per standard, folded, with the versions", async () =
   assert.equal(r.entriesOfKind("warn").filter((e) => /RE-VERIFY/.test(e.detail)).length, 1);
 });
 
-test("version not read: an info with the count and the command", async () => {
+test("version not read: an info with the count and the command", { tags: ["unit"] }, async () => {
   const r = await run(fixture({ rows: ROWS.ok(1) + ROWS.ok(2), versions: null }));
   const i = find(r, "info", /version not read/);
   assert.ok(i);
   assert.match(i.detail, /2 row\(s\) version not read: kb standards versions --refresh/);
 });
 
-test("UNCHECKED-ROW: an info count per page that points at `standards review`", async () => {
+test("UNCHECKED-ROW: an info count per page that points at `standards review`", { tags: ["unit"] }, async () => {
   const r = await run(fixture({ rows: ROWS.ok(1) + ROWS.review(2) + ROWS.review(3), versions: "1.2.0" }));
   const i = find(r, "info", /unchecked/);
   assert.ok(i);
@@ -103,7 +103,7 @@ test("UNCHECKED-ROW: an info count per page that points at `standards review`", 
   assert.equal(r.problems, 0);
 });
 
-test("CHECK-CANNOT-FAIL: a test row with no `Fails when:` warns", async () => {
+test("CHECK-CANNOT-FAIL: a test row with no `Fails when:` warns", { tags: ["unit"] }, async () => {
   const r = await run(fixture({ rows: ROWS.ok(1) + ROWS.noFails(2), versions: "1.2.0" }));
   const w = find(r, "warn", /CHECK-CANNOT-FAIL/);
   assert.ok(w);
@@ -111,7 +111,7 @@ test("CHECK-CANNOT-FAIL: a test row with no `Fails when:` warns", async () => {
   assert.doesNotMatch(w.detail, /acme-tool-001/);
 });
 
-test("DETECTED-NOT-ADOPTED: warns naming the project; a decline silences it", async () => {
+test("DETECTED-NOT-ADOPTED: warns naming the project; a decline silences it", { tags: ["unit"] }, async () => {
   const a = await run(fixture({ versions: "1.2.0" }));
   const w = find(a, "warn", /DETECTED-NOT-ADOPTED/);
   assert.ok(w);
@@ -121,7 +121,7 @@ test("DETECTED-NOT-ADOPTED: warns naming the project; a decline silences it", as
   assert.equal(find(b, "warn", /DETECTED-NOT-ADOPTED/), undefined);
 });
 
-test("ADOPTED-UNDETECTED: an adopted unit that is on disk but not detected warns", async () => {
+test("ADOPTED-UNDETECTED: an adopted unit that is on disk but not detected warns", { tags: ["unit"] }, async () => {
   const r = await run(fixture({ versions: "1.2.0", withAcme: 2, sidecars: { p5: "project: p5\nstandards:\n  adopted:\n    - {standard: acme-tool, units: [u5], since: \"2026-11-01\", by: someone}\n" } }));
   const w = find(r, "warn", /ADOPTED-UNDETECTED/);
   assert.ok(w);
@@ -129,7 +129,7 @@ test("ADOPTED-UNDETECTED: an adopted unit that is on disk but not detected warns
   assert.equal(find(r, "warn", /UNIT-NOT-ON-DISK/), undefined);
 });
 
-test("UNIT-NOT-ON-DISK: an adopted unit that is not on disk says so, not 'not detected'", async () => {
+test("UNIT-NOT-ON-DISK: an adopted unit that is not on disk says so, not 'not detected'", { tags: ["unit"] }, async () => {
   const r = await run(fixture({ versions: "1.2.0", sidecars: { p0: adopt("[ghost]") } }));
   const w = find(r, "warn", /UNIT-NOT-ON-DISK/);
   assert.ok(w);
@@ -137,7 +137,7 @@ test("UNIT-NOT-ON-DISK: an adopted unit that is not on disk says so, not 'not de
   assert.equal(find(r, "warn", /ADOPTED-UNDETECTED/), undefined);
 });
 
-test("OVERRIDE-NO-REASON, OVERRIDE-STALE and DECLINE-NO-REASON each fail (check false)", async () => {
+test("OVERRIDE-NO-REASON, OVERRIDE-STALE and DECLINE-NO-REASON each fail (check false)", { tags: ["unit"] }, async () => {
   const sc = `project: p0\nstandards:\n  adopted:\n    - {standard: acme-tool, units: [u0], since: "2026-11-01", by: someone}\n  overrides:\n    - {standard: acme-tool, row: acme-tool-001}\n    - {standard: acme-tool, row: acme-tool-009, reason: gone}\n    - {standard: other-tool, row: other-tool-001, reason: not adopted}\n  declined:\n    - {standard: third-tool}\n`;
   const r = await run(fixture({ versions: "1.2.0", sidecars: { p0: sc } }));
   const fails = r.entriesOfKind("fail").map((e) => e.detail).join("\n");
@@ -149,19 +149,19 @@ test("OVERRIDE-NO-REASON, OVERRIDE-STALE and DECLINE-NO-REASON each fail (check 
   assert.equal(r.problems, 4);
 });
 
-test("a retired row is a stale override target", async () => {
+test("a retired row is a stale override target", { tags: ["unit"] }, async () => {
   const sc = "project: p0\nstandards:\n  adopted:\n    - {standard: acme-tool, units: [u0], since: \"2026-11-01\", by: someone}\n  overrides:\n    - {standard: acme-tool, row: acme-tool-002, reason: old}\n";
   const r = await run(fixture({ rows: ROWS.ok(1) + ROWS.retired(2), versions: "1.2.0", sidecars: { p0: sc } }));
   assert.match(r.entriesOfKind("fail").map((e) => e.detail).join("\n"), /OVERRIDE-STALE.*acme-tool-002/);
 });
 
-test("declarations that are all in order pass", async () => {
+test("declarations that are all in order pass", { tags: ["unit"] }, async () => {
   const sc = "project: p0\nstandards:\n  adopted:\n    - {standard: acme-tool, units: [u0], since: \"2026-11-01\", by: someone}\n  overrides:\n    - {standard: acme-tool, row: acme-tool-001, reason: pinned on purpose}\n";
   const r = await run(fixture({ versions: "1.2.0", sidecars: { p0: sc } }));
   assert.ok(find(r, "pass", /standards declarations/));
 });
 
-test("KEY NEGATIVE: warnings only (re-verify, detected-not-adopted, cannot-fail, unit-not-on-disk) leave the problem count at 0", async () => {
+test("KEY NEGATIVE: warnings only (re-verify, detected-not-adopted, cannot-fail, unit-not-on-disk) leave the problem count at 0", { tags: ["unit"] }, async () => {
   const r = await run(fixture({ rows: ROWS.ok(1) + ROWS.noFails(2) + ROWS.review(3), versions: "1.3.0", sidecars: { p5: "project: p5\nstandards:\n  adopted:\n    - {standard: acme-tool, units: [ghost], since: \"2026-11-01\", by: someone}\n" } }));
   for (const re of [/RE-VERIFY/, /DETECTED-NOT-ADOPTED/, /CHECK-CANNOT-FAIL/, /UNIT-NOT-ON-DISK/]) assert.ok(find(r, "warn", re), String(re));
   assert.equal(r.problems, 0);
@@ -169,14 +169,14 @@ test("KEY NEGATIVE: warnings only (re-verify, detected-not-adopted, cannot-fail,
   assert.equal(r.entriesOfKind("fail").length, 0);
 });
 
-test("KEY NEGATIVE: 'version not read' alone leaves the problem count at 0 (design finding 5)", async () => {
+test("KEY NEGATIVE: 'version not read' alone leaves the problem count at 0 (design finding 5)", { tags: ["unit"] }, async () => {
   const r = await run(fixture({ rows: ROWS.ok(1) + ROWS.ok(2), versions: null }));
   assert.equal(r.problems, 0, "version not read is an info, not a problem");
   assert.equal(r.entriesOfKind("inconclusive").length, 0);
   assert.ok(find(r, "info", /version not read/));
 });
 
-test("DETECTED-NOT-ADOPTED: a project name shared by two workspaces is listed as <workspace>/<project>, and the command uses it", async () => {
+test("DETECTED-NOT-ADOPTED: a project name shared by two workspaces is listed as <workspace>/<project>, and the command uses it", { tags: ["unit"] }, async () => {
   const fx = fixture({ versions: "1.2.0" });
   // a second workspace with its own project called p0, also carrying acme.yaml
   const abs = path.join(path.dirname(fx.stateDir), "units", "b0");
@@ -191,14 +191,14 @@ test("DETECTED-NOT-ADOPTED: a project name shared by two workspaces is listed as
   assert.match(w.detail, /propagate kb standards adopt acme-tool <workspace>\/<project>/);
 });
 
-test("the cache age is shown, and a cached non-version value reads as not read", async () => {
+test("the cache age is shown, and a cached non-version value reads as not read", { tags: ["unit"] }, async () => {
   const fx = fixture({ rows: ROWS.ok(1), versions: "is" });
   const r = await run({ ...fx, now: Date.parse("2026-11-15T03:00:00Z") });
   assert.ok(find(r, "info", /versions read 3h ago/));
   assert.ok(find(r, "info", /version not read/), "\"is\" is not a version");
 });
 
-test("a sidecar whose adopted: is not a list is ONE inconclusive entry with no doubled prefix", async () => {
+test("a sidecar whose adopted: is not a list is ONE inconclusive entry with no doubled prefix", { tags: ["unit"] }, async () => {
   const r = await run(fixture({ versions: "1.2.0", sidecars: { p0: "project: p0\nstandards:\n  adopted: notalist\n" } }));
   const bad = r.entriesOfKind("inconclusive").filter((e) => /notalist|must be a mapping|adopted/.test(e.detail));
   assert.equal(bad.length, 1, JSON.stringify(bad));
@@ -206,7 +206,7 @@ test("a sidecar whose adopted: is not a list is ONE inconclusive entry with no d
   assert.equal(r.problems, 1);
 });
 
-test("a throw inside checkStandards is an inconclusive entry and counts as a problem, never silent", async () => {
+test("a throw inside checkStandards is an inconclusive entry and counts as a problem, never silent", { tags: ["unit"] }, async () => {
   const { runStandardsSection } = await import("../../lib/report/doctor/kb.mjs");
   const fx = fixture({ versions: "1.2.0" });
   // a registry entry with a non-string `page` throws out of loadStandards (registry.mjs path.join)
@@ -219,20 +219,20 @@ test("a throw inside checkStandards is an inconclusive entry and counts as a pro
   assert.ok(reporter.problems >= 1);
 });
 
-test("the section header is `# Knowledge base`", async () => {
+test("the section header is `# Knowledge base`", { tags: ["unit"] }, async () => {
   const r = await run(fixture());
   assert.ok(r.entries.some((e) => e.kind === "header" && e.label === "# Knowledge base"), "header entry present");
   assert.ok(!r.entries.some((e) => e.label === "# Standards"), "old header gone");
 });
 
-test("the not-configured hint names the new keys", async () => {
+test("the not-configured hint names the new keys", { tags: ["unit"] }, async () => {
   const r = await run({ integrations: {}, workspaces: [], stateDir: os_tmp(), units: [] });
   const hint = r.entriesOfKind("info").find((e) => /not configured/.test(e.detail)).detail;
   assert.match(hint, /PROPAGATE_KB_STANDARDS_FILE/);
   assert.match(hint, /kbStandardsDir/);
 });
 
-test("LEGACY-NAME: an old config key yields exactly one finding that names it and its replacement", async () => {
+test("LEGACY-NAME: an old config key yields exactly one finding that names it and its replacement", { tags: ["unit"] }, async () => {
   const legacy = [{ key: "standardsFile", via: "env", name: "PROPAGATE_STANDARDS_FILE", replacement: "PROPAGATE_KB_STANDARDS_FILE" }];
   const r = await run({ ...fixture(), legacy });
   const hits = r.entries.filter((e) => /LEGACY-NAME/.test(`${e.label} ${e.detail}`));
@@ -241,7 +241,7 @@ test("LEGACY-NAME: an old config key yields exactly one finding that names it an
   assert.equal(hits[0].kind, "warn");
 });
 
-test("LEGACY-NAME: a sidecar still carrying `standards:` yields one finding naming the file", async () => {
+test("LEGACY-NAME: a sidecar still carrying `standards:` yields one finding naming the file", { tags: ["unit"] }, async () => {
   const fx = fixture({ sidecars: { p0: adopt() } });
   const r = await run({ ...fx, legacy: [] });
   const hits = r.entries.filter((e) => /LEGACY-NAME/.test(`${e.label} ${e.detail}`));
@@ -249,12 +249,12 @@ test("LEGACY-NAME: a sidecar still carrying `standards:` yields one finding nami
   assert.match(hits[0].detail, /\.sidecar\.yml uses the old name; run propagate kb migrate/);
 });
 
-test("LEGACY-NAME: a clean fixture (new sidecar key, no old config) yields none", async () => {
+test("LEGACY-NAME: a clean fixture (new sidecar key, no old config) yields none", { tags: ["unit"] }, async () => {
   const fx = fixture({ sidecars: { p0: adopt().replace("standards:", "kb:") } });
   const r = await run({ ...fx, legacy: [] });
   assert.equal(r.entries.filter((e) => /LEGACY-NAME/.test(`${e.label} ${e.detail}`)).length, 0);
 });
 
-test("LEGACY-NAME is declared S3", () => {
+test("LEGACY-NAME is declared S3", { tags: ["unit"] }, () => {
   assert.equal(FINDING_SEVERITY["LEGACY-NAME"], "S3");
 });

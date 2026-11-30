@@ -55,7 +55,7 @@ const okDeps = (over = {}) => ({
 
 // ── the divisions add up ───────────────────────────────────────────────────
 
-test("READY + BLOCKED == the actionable set, nothing unplaced", async () => {
+test("READY + BLOCKED == the actionable set, nothing unplaced", { tags: ["unit"] }, async () => {
   const p = await inboxPayload({ root: ROOT, deps: okDeps() });
   const w = p.divisions.worklist;
   assert.equal(w.ready.length + w.blocked.length, w.actionable);
@@ -64,7 +64,7 @@ test("READY + BLOCKED == the actionable set, nothing unplaced", async () => {
   assert.equal(w.blocked[0].edge_id, "e-bc");
 });
 
-test("a deferred row is in PARKED and in NO other division", async () => {
+test("a deferred row is in PARKED and in NO other division", { tags: ["unit"] }, async () => {
   // It reads DEFERRED (#118; it used to read NEVER_VERIFIED with a flag beside it),
   // which isActionable drops, so it is on no queue and only PARKED lists it.
   const p = await inboxPayload({ root: ROOT, deps: okDeps(), now: Date.parse("2026-09-21T00:00:00Z") });
@@ -76,7 +76,7 @@ test("a deferred row is in PARKED and in NO other division", async () => {
   assert.equal(d.parked.items[0].ageDays, 20, "age is derivable; a due date would be invented");
 });
 
-test("BASELINE GAP ships its total inline and its buckets lazily", async () => {
+test("BASELINE GAP ships its total inline and its buckets lazily", { tags: ["unit"] }, async () => {
   // planBaseline(baseline-from-git) is 1052 ms measured — a git walk per repo.
   // On the page-load path it would cost more than everything else combined.
   const p = await inboxPayload({ root: ROOT, deps: okDeps() });
@@ -87,7 +87,7 @@ test("BASELINE GAP ships its total inline and its buckets lazily", async () => {
 
 // ── how it fails ───────────────────────────────────────────────────────────
 
-test("one dead source leaves the other divisions rendering", async () => {
+test("one dead source leaves the other divisions rendering", { tags: ["unit"] }, async () => {
   const p = await inboxPayload({
     root: ROOT,
     deps: okDeps({ planBaseline: () => { throw new Error("git walk exploded"); } }),
@@ -98,7 +98,7 @@ test("one dead source leaves the other divisions rendering", async () => {
   assert.equal(p.divisions.parked.items.length, 1, "PARKED is unaffected");
 });
 
-test("REFERENCE is lazy — it is NOT on the first-paint path", async () => {
+test("REFERENCE is lazy — it is NOT on the first-paint path", { tags: ["unit"] }, async () => {
   // Profiled 2026-09-21: registerQueue plus its backlog walk is 188 ms of a
   // 731 ms warm page, 26%, and it is the one division nobody acts in.
   const p = await inboxPayload({ root: ROOT, deps: okDeps() });
@@ -106,7 +106,7 @@ test("REFERENCE is lazy — it is NOT on the first-paint path", async () => {
   assert.equal(p.divisions.reference.registers, null);
 });
 
-test("a payload that RETURNS its error is not reported as clean", async () => {
+test("a payload that RETURNS its error is not reported as clean", { tags: ["unit"] }, async () => {
   // THE BUG THIS FILE WAS WRITTEN FOR, caught live. registerQueue reports
   // failure by returning {error, issues: null} rather than throwing, so a
   // wrapper that only catches throws stamps error:null on a failed source and
@@ -118,7 +118,7 @@ test("a payload that RETURNS its error is not reported as clean", async () => {
   assert.equal(r.registers.issues, null, "and the empty list is not passed off as a result");
 });
 
-test("reconcile failing is the whole page, not a division", async () => {
+test("reconcile failing is the whole page, not a division", { tags: ["unit"] }, async () => {
   // There is no page without it. Reporting it per-division would render four
   // empty divisions, each looking like a legitimately empty result.
   const p = await inboxPayload({
@@ -131,7 +131,7 @@ test("reconcile failing is the whole page, not a division", async () => {
 
 // ── the hub/workspace line, stamped once, server-side ──────────────────────
 
-test("every edge row carries side and boundary from the server", async () => {
+test("every edge row carries side and boundary from the server", { tags: ["unit"] }, async () => {
   // This rule used to live twice: here and as a regex in the browser. Two
   // readers of one fact, free to disagree, with nothing comparing them.
   const p = await inboxPayload({ root: ROOT, deps: okDeps() });
@@ -143,7 +143,7 @@ test("every edge row carries side and boundary from the server", async () => {
   assert.equal(p.divisions.parked.items[0].boundary, "Keerti", "PARKED is stamped too");
 });
 
-test("boundaryOf: a contract that has not reached its instances is the interesting case", () => {
+test("boundaryOf: a contract that has not reached its instances is the interesting case", { tags: ["unit"] }, () => {
   assert.equal(boundaryOf(abs("rules/a.md"), abs("Tathya/b.md"), ROOT), "crosses the line");
   assert.equal(boundaryOf(abs("rules/a.md"), abs("scripts/b.md"), ROOT), "hub-internal");
   assert.equal(boundaryOf(abs("Tathya/a.md"), abs("Tathya/b.md"), ROOT), "Tathya");
@@ -151,19 +151,19 @@ test("boundaryOf: a contract that has not reached its instances is the interesti
 
 // ── helpers, directly ──────────────────────────────────────────────────────
 
-test("parkedFrom reports a missing reason as null, never as empty prose", () => {
+test("parkedFrom reports a missing reason as null, never as empty prose", { tags: ["unit"] }, () => {
   const out = parkedFrom([edge("e", "a/x.md", "a/y.md", "DEFERRED", { deferred: { ts: "2026-09-11T00:00:00Z" } })],
     ROOT, Date.parse("2026-09-21T00:00:00Z"));
   assert.equal(out[0].reason, null, "deferred with no reason given is a finding, not an empty string");
   assert.equal(out[0].ageDays, 10);
 });
 
-test("parkedFrom survives an unparseable timestamp without inventing an age", () => {
+test("parkedFrom survives an unparseable timestamp without inventing an age", { tags: ["unit"] }, () => {
   const out = parkedFrom([edge("e", "a/x.md", "a/y.md", "DEFERRED", { deferred: { ts: "not-a-date" } })], ROOT);
   assert.equal(out[0].ageDays, null, "null, not 0 — 0 would read as deferred today");
 });
 
-test("splitWorklist keeps an unplaced row out of BOTH halves", () => {
+test("splitWorklist keeps an unplaced row out of BOTH halves", { tags: ["unit"] }, () => {
   const items = [
     { edge_id: "a", blocked: false, orderMissing: null },
     { edge_id: "b", blocked: true, orderMissing: null },
@@ -175,7 +175,7 @@ test("splitWorklist keeps an unplaced row out of BOTH halves", () => {
   assert.equal(unplaced.length, 1, "counted, so the mismatch is visible rather than absorbed");
 });
 
-test("division() hoists a nested error and names the source — tested directly", () => {
+test("division() hoists a nested error and names the source — tested directly", { tags: ["unit"] }, () => {
   // NO CURRENT DIVISION NESTS A PAYLOAD: worklist and parked return arrays,
   // gap returns scalars, and REFERENCE (the one that did) is now lazy. So this
   // guard has no live caller and is tested here on purpose rather than left to
@@ -186,7 +186,7 @@ test("division() hoists a nested error and names the source — tested directly"
   assert.deepEqual(out.sources, ["registers: walk exploded"]);
 });
 
-test("division() reports a clean run as clean, and a throw as a throw", () => {
+test("division() reports a clean run as clean, and a throw as a throw", { tags: ["unit"] }, () => {
   const ok = division(() => ({ items: [1, 2] }), { items: null });
   assert.equal(ok.error, null);
   assert.equal(ok.sources, null);
@@ -197,7 +197,7 @@ test("division() reports a clean run as clean, and a throw as a throw", () => {
 
 // ── the defaults themselves ────────────────────────────────────────────────
 
-test("inbox's OWN defaultDeps supplies everything inboxPayload calls", async () => {
+test("inbox's OWN defaultDeps supplies everything inboxPayload calls", { tags: ["unit"] }, async () => {
   // THE BUG THIS WAS ADDED FOR. Every test above injects deps, so none of them
   // touches defaultDeps — and cli/ui.mjs handed inboxPayload the deps from
   // queue.mjs instead, which has reconcile and loadWorkspaces but no
@@ -212,7 +212,7 @@ test("inbox's OWN defaultDeps supplies everything inboxPayload calls", async () 
   }
 });
 
-test("queue's defaultDeps is NOT sufficient for inboxPayload", async () => {
+test("queue's defaultDeps is NOT sufficient for inboxPayload", { tags: ["unit"] }, async () => {
   // Stated as a property rather than left as a trap. If the two ever converge,
   // this goes red and someone decides deliberately instead of discovering it
   // through a 500.

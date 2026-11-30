@@ -48,7 +48,7 @@ async function seed(dir, n = 1) {
   return r;
 }
 
-test("list on a fresh state dir: 0 items, created_now, exit 0; text prints the store-created line", async () => {
+test("list on a fresh state dir: 0 items, created_now, exit 0; text prints the store-created line", { tags: ["integration"] }, async () => {
   const dir = tmp();
   const j = await cli(["list", "--json"], { stateDirPath: dir });
   assert.equal(j.code, 0);
@@ -63,7 +63,7 @@ test("list on a fresh state dir: 0 items, created_now, exit 0; text prints the s
   assert.equal(again.json.created_now, false);
 });
 
-test("sync, claim, list, ack, double ack: the happy path and its exit codes", async () => {
+test("sync, claim, list, ack, double ack: the happy path and its exit codes", { tags: ["integration"] }, async () => {
   const dir = tmp();
   const s = await seed(dir);
   assert.equal(s.json.enqueued, 1);
@@ -84,7 +84,7 @@ test("sync, claim, list, ack, double ack: the happy path and its exit codes", as
   assert.equal(again.json.already, true);
 });
 
-test("list never prints a claim's token, in text or in --json", async () => {
+test("list never prints a claim's token, in text or in --json", { tags: ["integration"] }, async () => {
   const dir = tmp();
   await seed(dir);
   const c = await cli(["claim", "--kind", "evaluate", "--json"], { stateDirPath: dir });
@@ -99,7 +99,7 @@ test("list never prints a claim's token, in text or in --json", async () => {
   assert.equal(r.json.items[0].effective_state, "claimed");
 });
 
-test("claim with no session is exit 2 WORK_USAGE", async () => {
+test("claim with no session is exit 2 WORK_USAGE", { tags: ["integration"] }, async () => {
   const dir = tmp();
   await seed(dir);
   const r = await cli(["claim", "--kind", "evaluate", "--json"], { stateDirPath: dir, env: {} });
@@ -108,7 +108,7 @@ test("claim with no session is exit 2 WORK_USAGE", async () => {
   assert.equal(r.json.code, "WORK_USAGE");
 });
 
-test("ack by the wrong session is exit 1 WORK_NOT_CLAIMANT", async () => {
+test("ack by the wrong session is exit 1 WORK_NOT_CLAIMANT", { tags: ["integration"] }, async () => {
   const dir = tmp();
   await seed(dir);
   const c = await cli(["claim", "--kind", "evaluate", "--json"], { stateDirPath: dir });
@@ -121,7 +121,7 @@ test("ack by the wrong session is exit 1 WORK_NOT_CLAIMANT", async () => {
   assert.match(noToken.err, /^WORK_USAGE: --token is required/);
 });
 
-test("release --refusal twice parks the item; unpark returns it; unpark of a pending item is exit 2", async () => {
+test("release --refusal twice parks the item; unpark returns it; unpark of a pending item is exit 2", { tags: ["integration"] }, async () => {
   const dir = tmp();
   await seed(dir);
   let parkedId;
@@ -141,7 +141,7 @@ test("release --refusal twice parks the item; unpark returns it; unpark of a pen
   assert.equal(bad.json.code, "WORK_USAGE");
 });
 
-test("sync: a missing label is stated, exit 0; a gh failure is WORK_GITHUB_FAILED exit 2; no hub is WORK_HUB_UNKNOWN", async () => {
+test("sync: a missing label is stated, exit 0; a gh failure is WORK_GITHUB_FAILED exit 2; no hub is WORK_HUB_UNKNOWN", { tags: ["integration"] }, async () => {
   const dir = tmp();
   const missing = await cli(["sync", "--kind", "evaluate", "--hub", "acme/hub"], { stateDirPath: dir, gh: stub([], ["bug"]) });
   assert.equal(missing.code, 0);
@@ -156,7 +156,7 @@ test("sync: a missing label is stated, exit 0; a gh failure is WORK_GITHUB_FAILE
   assert.equal(noKind.code, 2);
 });
 
-test("an unknown argument or subcommand is exit 2 WORK_USAGE", async () => {
+test("an unknown argument or subcommand is exit 2 WORK_USAGE", { tags: ["integration"] }, async () => {
   const dir = tmp();
   for (const argv of [["list", "--bogus"], ["frobnicate"], [], ["list", "extra"], ["ack"], ["claim", "--kind"]]) {
     const r = await cli(argv, { stateDirPath: dir });
@@ -167,7 +167,7 @@ test("an unknown argument or subcommand is exit 2 WORK_USAGE", async () => {
   assert.deepEqual(Object.keys(j.json), ["ok", "code", "what", "next"]);
 });
 
-test("workCmd with no stateDirPath, under the sentinel, fails loudly: exit 2 and a WORK_ code, never 0", async () => {
+test("workCmd with no stateDirPath, under the sentinel, fails loudly: exit 2 and a WORK_ code, never 0", { tags: ["integration"] }, async () => {
   for (const argv of [["list"], ["claim", "--kind", "evaluate"], ["prune"]]) {
     const r = await cli(argv, {});
     assert.equal(r.code, 2, argv.join(" "));
@@ -175,7 +175,7 @@ test("workCmd with no stateDirPath, under the sentinel, fails loudly: exit 2 and
   }
 });
 
-test("openDb warnings are printed on stderr and carried in --json", async () => {
+test("openDb warnings are printed on stderr and carried in --json", { tags: ["integration"] }, async () => {
   const dir = tmp();
   const probe = () => { throw new Error("df exploded"); };
   const o = openDb(tmp(), { mountProbe: probe });
@@ -202,7 +202,7 @@ process.stdin.resume();
 process.stdin.on("end", () => { try { db.exec("ROLLBACK"); } catch {} process.exit(0); });
 `;
 
-test("a locked database: a WRITE subcommand is exit 2 WORK_STORE_UNREADABLE, while list still returns rows", async () => {
+test("a locked database: a WRITE subcommand is exit 2 WORK_STORE_UNREADABLE, while list still returns rows", { tags: ["integration"] }, async () => {
   const dir = tmp();
   await seed(dir, 2);
   const child = spawn(process.execPath, ["--input-type=module", "-e", HOLDER, dir], { stdio: ["pipe", "pipe", "ignore"] });
@@ -224,7 +224,7 @@ test("a locked database: a WRITE subcommand is exit 2 WORK_STORE_UNREADABLE, whi
   }
 });
 
-test("a raw SQLITE_BUSY from BEGIN or COMMIT is mapped to WORK_STORE_UNREADABLE, never surfaced raw", async () => {
+test("a raw SQLITE_BUSY from BEGIN or COMMIT is mapped to WORK_STORE_UNREADABLE, never surfaced raw", { tags: ["integration"] }, async () => {
   const dir = tmp();
   await seed(dir);
   for (const failOn of ["BEGIN", "COMMIT"]) {
@@ -281,7 +281,7 @@ function fixture(dir) {
   return { oldAcked, longLived, oldPending, oldClaimed };
 }
 
-test("prune: the dry run leaves every table byte-identical; --apply removes exactly the old acked and expired items", async () => {
+test("prune: the dry run leaves every table byte-identical; --apply removes exactly the old acked and expired items", { tags: ["integration"] }, async () => {
   const dir = tmp();
   const ids = fixture(dir);
   // expired old item
@@ -314,7 +314,7 @@ test("prune: the dry run leaves every table byte-identical; --apply removes exac
   } finally { db.close(); }
 });
 
-test("prune: an item created 200 days ago and acked yesterday survives a 180-day prune (R19)", () => {
+test("prune: an item created 200 days ago and acked yesterday survives a 180-day prune (R19)", { tags: ["integration"] }, () => {
   const dir = tmp();
   const { db } = openDb(dir);
   try {
@@ -328,7 +328,7 @@ test("prune: an item created 200 days ago and acked yesterday survives a 180-day
   } finally { db.close(); }
 });
 
-test("prune: a bad --older-than is exit 2 WORK_USAGE", async () => {
+test("prune: a bad --older-than is exit 2 WORK_USAGE", { tags: ["integration"] }, async () => {
   const dir = tmp();
   for (const v of ["abc", "-3", "", " "]) {
     const r = await cli(["prune", "--older-than", v, "--json"], { stateDirPath: dir });
@@ -337,7 +337,7 @@ test("prune: a bad --older-than is exit 2 WORK_USAGE", async () => {
   }
 });
 
-test("prune keeps acked rows as tombstones (R22): a re-sync enqueues nothing and a late ack stays already:true", async () => {
+test("prune keeps acked rows as tombstones (R22): a re-sync enqueues nothing and a late ack stays already:true", { tags: ["integration"] }, async () => {
   const dir = tmp();
   let clock = T0;
   const inj = { stateDirPath: dir, gh: stub([issue(7, "see https://example.com/seven")]), now: () => clock };
@@ -358,7 +358,7 @@ test("prune keeps acked rows as tombstones (R22): a re-sync enqueues nothing and
   assert.equal(late.json.already, true);
 });
 
-test("a prune dry run leaves an existing store byte-identical on disk, including the file header (M1)", async () => {
+test("a prune dry run leaves an existing store byte-identical on disk, including the file header (M1)", { tags: ["integration"] }, async () => {
   const dir = tmp();
   await seed(dir);
   const file = path.join(dir, "work", "queue.db");
@@ -369,7 +369,7 @@ test("a prune dry run leaves an existing store byte-identical on disk, including
   assert.ok(before.equals(bytes()), "queue.db changed under a dry run");
 });
 
-test("list: a too-new store is WORK_STORE_TOO_NEW; a 0-byte file is initialised like a missing one (M2)", async () => {
+test("list: a too-new store is WORK_STORE_TOO_NEW; a 0-byte file is initialised like a missing one (M2)", { tags: ["integration"] }, async () => {
   const dir = tmp();
   fs.mkdirSync(path.join(dir, "work"), { recursive: true });
   fs.writeFileSync(path.join(dir, "work", "queue.db"), "");
@@ -385,7 +385,7 @@ test("list: a too-new store is WORK_STORE_TOO_NEW; a 0-byte file is initialised 
   assert.ok(!/propagate work list/.test(newer.json.next), "next must not point at itself");
 });
 
-test("a non-busy SQLite error is WORK_STORE_UNREADABLE and does not tell the user to wait (M3)", async () => {
+test("a non-busy SQLite error is WORK_STORE_UNREADABLE and does not tell the user to wait (M3)", { tags: ["integration"] }, async () => {
   const dir = tmp();
   await seed(dir);
   const wrapped = (d, opts) => {

@@ -95,7 +95,7 @@ async function round(mode = "spin", hold) {
   } finally { check.db.close(); }
 }
 
-test("two processes claim 60 items 50 times each: 60 distinct ids, none twice, and the sessions interleave", { timeout: 120_000 }, async () => {
+test("two processes claim 60 items 50 times each: 60 distinct ids, none twice, and the sessions interleave", { tags: ["integration"], timeout: 120_000 }, async () => {
   // Correctness is asserted on EVERY round. Interleaving is a property of the scheduler: under a loaded machine (the full
   // suite) one child can be descheduled for its whole turn, so up to 3 rounds are allowed to produce an interleaved one.
   let last;
@@ -111,13 +111,13 @@ test("two processes claim 60 items 50 times each: 60 distinct ids, none twice, a
   assert.fail(`the two sessions did not interleave in 3 rounds (${last.switches} switches); the test is not racing`);
 });
 
-test("production busy path: two children on plain openDb (default busy timeout), no spin, no retry: 60 distinct ids and no locked error", { timeout: 120_000 }, async () => {
+test("production busy path: two children on plain openDb (default busy timeout), no spin, no retry: 60 distinct ids and no locked error", { tags: ["integration"], timeout: 120_000 }, async () => {
   const r = await round("plain"); // a child that saw "database is locked" exits non-zero and rejects the round
   const all = [...r.a, ...r.b];
   assert.equal(new Set(all).size, 60, `expected 60 distinct ids, got ${new Set(all).size} (${r.a.length} + ${r.b.length})`);
   assert.equal(all.length, 60, "an id was claimed twice");
 });
 
-test("a leaked write lock turns the race red with `still locked after 10s`, it does not hang", { timeout: 120_000 }, async () => {
+test("a leaked write lock turns the race red with `still locked after 10s`, it does not hang", { tags: ["integration"], timeout: 120_000 }, async () => {
   await assert.rejects(() => round("hold", true), /still locked after 10s/);
 });

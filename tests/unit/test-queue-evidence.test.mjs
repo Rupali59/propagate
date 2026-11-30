@@ -59,7 +59,7 @@ const gate = async (args, inject) => { const s = sink(); const code = await wait
 
 // ── the evidence check ──────────────────────────────────────────────────────
 
-test("evidence: a clean passing run whose head contains the PR head is accepted, even one recorded under load", () => {
+test("evidence: a clean passing run whose head contains the PR head is accepted, even one recorded under load", { tags: ["integration"] }, () => {
   const g = repo();
   for (const peak of [40, 97]) {
     const q = queue({ runs: [run({ id: "ok", head: g.second, cpu_busy: { start: 10, peak, mean: peak, end: 20 } })] });
@@ -69,7 +69,7 @@ test("evidence: a clean passing run whose head contains the PR head is accepted,
   }
 });
 
-test("evidence: a failed run is refused", () => {
+test("evidence: a failed run is refused", { tags: ["integration"] }, () => {
   const g = repo();
   const q = queue({ runs: [run({ id: "bad", head: g.second, exit: 1 })] });
   const c = checkRunEvidence({ dir: q, runId: "bad", sha: g.first, repoDir: g.dir });
@@ -77,14 +77,14 @@ test("evidence: a failed run is refused", () => {
   assert.match(c.reasons.join("\n"), /did not pass \(exit 1\)/);
 });
 
-test("evidence: a dirty tree is refused, and so is one that does not say", () => {
+test("evidence: a dirty tree is refused, and so is one that does not say", { tags: ["integration"] }, () => {
   const g = repo();
   const q = queue({ runs: [run({ id: "d", head: g.second, dirty: true }), run({ id: "n", head: g.second, dirty: null })] });
   assert.match(checkRunEvidence({ dir: q, runId: "d", sha: g.first, repoDir: g.dir }).reasons.join("\n"), /dirty/);
   assert.match(checkRunEvidence({ dir: q, runId: "n", sha: g.first, repoDir: g.dir }).reasons.join("\n"), /does not say whether/);
 });
 
-test("evidence: a PR head that is NOT an ancestor of the run's head is refused (temp repo, two commits)", () => {
+test("evidence: a PR head that is NOT an ancestor of the run's head is refused (temp repo, two commits)", { tags: ["integration"] }, () => {
   const g = repo();
   // the run tested the FIRST commit; the PR head is the SECOND, which the run's head does not contain
   const q = queue({ runs: [run({ id: "old", head: g.first })] });
@@ -93,13 +93,13 @@ test("evidence: a PR head that is NOT an ancestor of the run's head is refused (
   assert.match(c.reasons.join("\n"), /not an ancestor of the run's head/);
 });
 
-test("evidence: a refused (75) run is refused even if it recorded exit 0 fields", () => {
+test("evidence: a refused (75) run is refused even if it recorded exit 0 fields", { tags: ["integration"] }, () => {
   const g = repo();
   const q = queue({ runs: [run({ id: "ref", head: g.second, refused: true, exit: 75 })] });
   assert.match(checkRunEvidence({ dir: q, runId: "ref", sha: g.first, repoDir: g.dir }).reasons.join("\n"), /was refused/);
 });
 
-test("evidence: an unknown run, a path-shaped id and an unreadable record are refused with a reason", () => {
+test("evidence: an unknown run, a path-shaped id and an unreadable record are refused with a reason", { tags: ["integration"] }, () => {
   const g = repo();
   const q = queue();
   writeFileSync(path.join(q, "test-runs", "junk.json"), "not json {");
@@ -110,7 +110,7 @@ test("evidence: an unknown run, a path-shaped id and an unreadable record are re
 
 // ── the gate-pass command ───────────────────────────────────────────────────
 
-test("gate-pass without --run and without --no-run-evidence exits 1 naming both flags, and writes nothing", async () => {
+test("gate-pass without --run and without --no-run-evidence exits 1 naming both flags, and writes nothing", { tags: ["integration"] }, async () => {
   const dir = tmp();
   const before = snapshot(dir);
   for (const apply of [[], ["--apply"]]) {
@@ -122,7 +122,7 @@ test("gate-pass without --run and without --no-run-evidence exits 1 naming both 
   assert.equal(snapshot(dir), before);
 });
 
-test("gate-pass --no-run-evidence records the reason and still reads as a schema 1 gate; an old record still reads", async () => {
+test("gate-pass --no-run-evidence records the reason and still reads as a schema 1 gate; an old record still reads", { tags: ["integration"] }, async () => {
   const dir = tmp();
   const sha = "a".repeat(40);
   const r = await gate([sha, "--suite", "unit 9/9", "--no-run-evidence", "docs only", "--apply"], { stateDirPath: dir, now: NOW });
@@ -135,7 +135,7 @@ test("gate-pass --no-run-evidence records the reason and still reads as a schema
   assert.equal(readGate(dir, old).gate.suite, "old");
 });
 
-test("gate-pass --run on a good run records run_id, run_tree and cpu_peak", async () => {
+test("gate-pass --run on a good run records run_id, run_tree and cpu_peak", { tags: ["integration"] }, async () => {
   const g = repo();
   const q = queue({ runs: [run({ id: "ok", head: g.second })] });
   const dir = tmp();
@@ -144,7 +144,7 @@ test("gate-pass --run on a good run records run_id, run_tree and cpu_peak", asyn
   assert.deepEqual(readGate(dir, g.first).gate, { schema_version: 1, sha: g.first, suite: "gate", passed_at: new Date(NOW).toISOString(), run_id: "ok", run_tree: "e".repeat(40), cpu_peak: 40 });
 });
 
-test("gate-pass --run refuses a failed run, a dirty run and a non-ancestor head, each leaving the state dir untouched (snapshot)", async () => {
+test("gate-pass --run refuses a failed run, a dirty run and a non-ancestor head, each leaving the state dir untouched (snapshot)", { tags: ["integration"] }, async () => {
   const g = repo();
   const q = queue({ runs: [run({ id: "f", head: g.second, exit: 2 }), run({ id: "d", head: g.second, dirty: true }), run({ id: "o", head: g.first })] });
   const dir = tmp();
@@ -160,7 +160,7 @@ test("gate-pass --run refuses a failed run, a dirty run and a non-ancestor head,
   assert.equal(snapshot(dir), before, "a refused pass must not write");
 });
 
-test("gate-pass WITHOUT --apply writes nothing even when the evidence is good", async () => {
+test("gate-pass WITHOUT --apply writes nothing even when the evidence is good", { tags: ["integration"] }, async () => {
   const g = repo();
   const q = queue({ runs: [run({ id: "ok", head: g.second })] });
   const dir = tmp();
@@ -175,7 +175,7 @@ test("gate-pass WITHOUT --apply writes nothing even when the evidence is good", 
 
 // ── the readers ─────────────────────────────────────────────────────────────
 
-test("a missing queue directory is stated, never an empty result", () => {
+test("a missing queue directory is stated, never an empty result", { tags: ["integration"] }, () => {
   const nowhere = path.join(tmp(), "absent");
   const r = readRuns({ dir: nowhere });
   assert.equal(r.present, false);
@@ -184,7 +184,7 @@ test("a missing queue directory is stated, never an empty result", () => {
   assert.equal(glanceLine(readStatus({ dir: nowhere })), "test-queue: not used on this machine");
 });
 
-test("an unparseable or non-schema-1 record is UNREAD next to the ones that parsed, never dropped or zero", () => {
+test("an unparseable or non-schema-1 record is UNREAD next to the ones that parsed, never dropped or zero", { tags: ["integration"] }, () => {
   const q = queue({ runs: [run({ id: "good" })] });
   writeFileSync(path.join(q, "test-runs", "bad.json"), "not json {");
   writeFileSync(path.join(q, "test-runs", "v2.json"), JSON.stringify({ schema: 2, id: "v2" }));
@@ -194,12 +194,12 @@ test("an unparseable or non-schema-1 record is UNREAD next to the ones that pars
   assert.deepEqual(r.runs.map((x) => x.id), ["good"]);
 });
 
-test("readRuns keeps only the last N days", () => {
+test("readRuns keeps only the last N days", { tags: ["integration"] }, () => {
   const q = queue({ runs: [run({ id: "new" }), run({ id: "old", started_at: NOW - 40 * 86400000 })] });
   assert.deepEqual(readRuns({ dir: q, days: 7, now: NOW }).runs.map((x) => x.id), ["new"]);
 });
 
-test("glance line: running, queued-not-lock-checked, idle, and unread", () => {
+test("glance line: running, queued-not-lock-checked, idle, and unread", { tags: ["integration"] }, () => {
   const t = (seq, state, over = {}) => ({ seq, profile: "gate", project: "widgets", state, created_at: "2026-11-27T11:00:00.000Z", ...over });
   const lines = (tickets, runs = [run({ id: "l" })]) => glanceLine(readStatus({ dir: queue({ tickets, runs }), now: NOW }), NOW);
   assert.equal(lines([t(1, "running", { started_at: new Date(NOW - 12 * 60000).toISOString() }), t(2, "queued"), t(3, "queued"), t(4, "queued")]), "test-queue: gate running 12m (widgets); 3 waiting; last cpu 34%");
@@ -211,7 +211,7 @@ test("glance line: running, queued-not-lock-checked, idle, and unread", () => {
   assert.match(glanceLine(readStatus({ dir: q, now: NOW }), NOW), /could not read part of the queue/);
 });
 
-test("glance prints the test-queue line as its last line, and reads none when a state dir is injected without a queue", async () => {
+test("glance prints the test-queue line as its last line, and reads none when a state dir is injected without a queue", { tags: ["integration"] }, async () => {
   const q = queue({ tickets: [{ seq: 1, profile: "gate", project: "widgets", state: "running", started_at: new Date(NOW - 5 * 60000).toISOString() }] });
   const withQ = sink();
   await glanceCmd(["--no-write"], { stateDirPath: tmp(), now: NOW, queueDir: q, out: withQ.out, err: withQ.err, color: false });
@@ -226,7 +226,7 @@ test("glance prints the test-queue line as its last line, and reads none when a 
 const noGh = () => ({ status: 0, stdout: "[]", stderr: "" });
 const ghFake = (args) => (args[0] === "repo" ? { status: 0, stdout: JSON.stringify({ defaultBranchRef: { name: "main" } }), stderr: "" } : noGh());
 
-test("waiting rows: a suspect failure answers lane, a refused run answers defer, a pass under load and a pass with no evidence are not suspect, no-evidence gates answer approve", () => {
+test("waiting rows: a suspect failure answers lane, a refused run answers defer, a pass under load and a pass with no evidence are not suspect, no-evidence gates answer approve", { tags: ["integration"] }, () => {
   const q = queue({ runs: [
     run({ id: "s", exit: 1, suspect: true, cpu_busy: { start: 50, peak: 91, mean: 80, end: 70 } }),
     run({ id: "r", exit: 75, refused: true }),
@@ -253,7 +253,7 @@ test("waiting rows: a suspect failure answers lane, a refused run answers defer,
   assert.equal(noEvidenceRows(dir, { now: NOW }).rows.length, 1);
 });
 
-test("waiting: an unreadable run record is an error (exit 2 path), not an empty section; a missing queue is a named source", () => {
+test("waiting: an unreadable run record is an error (exit 2 path), not an empty section; a missing queue is a named source", { tags: ["integration"] }, () => {
   const q = queue({ runs: [run({ id: "good" })] });
   writeFileSync(path.join(q, "test-runs", "bad.json"), "not json {");
   const bad = collectWaiting({ gh: ghFake, repos: ["acme/widgets"], reviewsRoot: null, stateDirPath: tmp(), queueDirPath: q, now: NOW });
@@ -263,14 +263,14 @@ test("waiting: an unreadable run record is an error (exit 2 path), not an empty 
   assert.ok(none.sources.some((s) => /test-queue \(test-queue not used on this machine\)/.test(s)));
 });
 
-test("waiting reads the queue only when asked: collectWaiting without queueDirPath reads none", () => {
+test("waiting reads the queue only when asked: collectWaiting without queueDirPath reads none", { tags: ["integration"] }, () => {
   const r = collectWaiting({ gh: ghFake, repos: ["acme/widgets"], reviewsRoot: null, stateDirPath: tmp() });
   assert.ok(!r.sources.some((s) => /test-queue/.test(s)));
 });
 
 // ── outcome: exit 0 is not a pass when the run recorded failures (#428 E7) ─────────────────────────────────────
 
-test("evidence: a masked run (exit 0, outcome fail, exit_masked) is refused, and the reason names the cause", () => {
+test("evidence: a masked run (exit 0, outcome fail, exit_masked) is refused, and the reason names the cause", { tags: ["integration"] }, () => {
   const g = repo();
   const q = queue({ runs: [run({ id: "m", head: g.second, exit: 0, outcome: "fail", exit_masked: true, failures: [{ name: "a" }, { name: "b" }] })] });
   const c = checkRunEvidence({ dir: q, runId: "m", sha: g.first, repoDir: g.dir });
@@ -278,20 +278,20 @@ test("evidence: a masked run (exit 0, outcome fail, exit_masked) is refused, and
   assert.match(c.reasons.join("\n"), /exit 0 is masked: 2 failures recorded/);
 });
 
-test("evidence: a recorded failure with exit 0 is refused even without outcome or exit_masked", () => {
+test("evidence: a recorded failure with exit 0 is refused even without outcome or exit_masked", { tags: ["integration"] }, () => {
   const g = repo();
   const q = queue({ runs: [run({ id: "f", head: g.second, exit: 0, failures: [{ name: "a" }] })] });
   assert.match(checkRunEvidence({ dir: q, runId: "f", sha: g.first, repoDir: g.dir }).reasons.join("\n"), /masked: 1 failure recorded/);
 });
 
-test("evidence: outcome fail alone, and exit_masked alone, are each refused", () => {
+test("evidence: outcome fail alone, and exit_masked alone, are each refused", { tags: ["integration"] }, () => {
   const g = repo();
   const q = queue({ runs: [run({ id: "o", head: g.second, outcome: "fail" }), run({ id: "x", head: g.second, exit_masked: true })] });
   assert.match(checkRunEvidence({ dir: q, runId: "o", sha: g.first, repoDir: g.dir }).reasons.join("\n"), /masked: outcome "fail"/);
   assert.match(checkRunEvidence({ dir: q, runId: "x", sha: g.first, repoDir: g.dir }).reasons.join("\n"), /flagged its exit code as masked/);
 });
 
-test("evidence: an old record without outcome passes on exit 0; outcome pass with empty failures passes", () => {
+test("evidence: an old record without outcome passes on exit 0; outcome pass with empty failures passes", { tags: ["integration"] }, () => {
   const g = repo();
   const q = queue({ runs: [run({ id: "old", head: g.second }), run({ id: "new", head: g.second, outcome: "pass", exit_masked: false, failures: [] })] });
   for (const id of ["old", "new"]) assert.equal(checkRunEvidence({ dir: q, runId: id, sha: g.first, repoDir: g.dir }).ok, true, id);
@@ -303,7 +303,7 @@ const lsEntry = (project, daysAgo, name = "waits") => ({ project, file: "t.test.
 const lsFile = (...es) => JSON.stringify({ schema: 1, updated_at: new Date(NOW).toISOString(), tests: Object.fromEntries(es.map((e, i) => [`${e.project}\0${e.file}\0${e.name}${i}`, e])) });
 const lsRows = (q) => collectWaiting({ gh: ghFake, repos: ["acme/widgets"], reviewsRoot: null, stateDirPath: tmp(), queueDirPath: q, now: NOW });
 
-test("load-sensitive: a project with recent entries gets one lane row with the count", () => {
+test("load-sensitive: a project with recent entries gets one lane row with the count", { tags: ["integration"] }, () => {
   const q = queue();
   writeFileSync(path.join(q, "load-sensitive.json"), lsFile(lsEntry("widgets", 1), lsEntry("widgets", 13, "b"), lsEntry("gadgets", 2)));
   const r = lsRows(q);
@@ -316,14 +316,14 @@ test("load-sensitive: a project with recent entries gets one lane row with the c
   assert.deepEqual(r.errors, []);
 });
 
-test("load-sensitive: an entry last seen more than 14 days ago gives no row; a missing file gives none", () => {
+test("load-sensitive: an entry last seen more than 14 days ago gives no row; a missing file gives none", { tags: ["integration"] }, () => {
   const q = queue();
   writeFileSync(path.join(q, "load-sensitive.json"), lsFile(lsEntry("widgets", 15)));
   assert.deepEqual(lsRows(q).rows.filter((x) => /load-sensitive/.test(x.what)), []);
   assert.deepEqual(lsRows(queue()).rows, []);
 });
 
-test("load-sensitive: an unreadable file is an unread row naming the file, never silence", () => {
+test("load-sensitive: an unreadable file is an unread row naming the file, never silence", { tags: ["integration"] }, () => {
   const q = queue();
   writeFileSync(path.join(q, "load-sensitive.json"), "not json {");
   const rows = lsRows(q).rows.filter((x) => /load-sensitive/.test(x.what));
@@ -332,7 +332,7 @@ test("load-sensitive: an unreadable file is an unread row naming the file, never
   assert.ok(rows[0].what.includes(path.join(q, "load-sensitive.json")));
 });
 
-test("load-sensitive: the real file the queue wrote (contract fixture) gives one row; the old entries shape and a wrong schema are unread", () => {
+test("load-sensitive: the real file the queue wrote (contract fixture) gives one row; the old entries shape and a wrong schema are unread", { tags: ["integration"] }, () => {
   const q = queue();
   writeFileSync(path.join(q, "load-sensitive.json"), readFileSync(new URL("../fixtures/test-queue/load-sensitive.real.json", import.meta.url), "utf8"));
   const rows = lsRows(q).rows.filter((x) => /load-sensitive/.test(x.what));

@@ -108,7 +108,7 @@ printf '%s' '{"visibility":"PRIVATE","hasIssuesEnabled":true,"owner":{"login":"h
 
 after(() => rmSync(root, { recursive: true, force: true }));
 
-test("--all is INERT: no file in the hub or state dir changes, and gh sees only `repo view`", () => {
+test("--all is INERT: no file in the hub or state dir changes, and gh sees only `repo view`", { tags: ["integration"] }, () => {
   const before = snapshot(hub, state);
   const r = run(["export", "--all"]);
   assert.equal(r.status, 0, r.stderr);
@@ -121,7 +121,7 @@ test("--all is INERT: no file in the hub or state dir changes, and gh sees only 
   assert.match(r.stdout, /hubowner\/hub: 3 item\(s\), 1 held, 2 planned/);
 });
 
-test("--json prints the plan as JSON and is equally inert", () => {
+test("--json prints the plan as JSON and is equally inert", { tags: ["integration"] }, () => {
   const before = snapshot(hub, state);
   const r = run(["export", "--all", "--json"]);
   assert.equal(r.status, 0, r.stderr);
@@ -133,13 +133,13 @@ test("--json prints the plan as JSON and is equally inert", () => {
   assert.deepEqual(alpha.items.find((i) => i.id === "PR-002").held.map((h) => h.reason), ["duplicate-id"]);
 });
 
-test("--file plans exactly one register", () => {
+test("--file plans exactly one register", { tags: ["integration"] }, () => {
   const r = run(["export", "--file", path.join(hub, "propagation/state/beta/TODOS.md"), "--json"]);
   assert.equal(r.status, 0, r.stderr);
   assert.equal(JSON.parse(r.stdout).files.length, 1);
 });
 
-test("--apply with no population is a usage error and --budget needs --apply: nothing is written, gh is never called", () => {
+test("--apply with no population is a usage error and --budget needs --apply: nothing is written, gh is never called", { tags: ["integration"] }, () => {
   rmSync(ghLog, { force: true });
   const before = snapshot(hub, state);
   for (const argv of [["export", "--apply"], ["export", "--all", "--budget", "5"]]) {
@@ -150,21 +150,21 @@ test("--apply with no population is a usage error and --budget needs --apply: no
   assert.equal(existsSync(ghLog), false, "a refused invocation must not even ask gh");
 });
 
-test("no population is a usage error naming --file and --all, not an empty plan", () => {
+test("no population is a usage error naming --file and --all, not an empty plan", { tags: ["integration"] }, () => {
   const r = run(["export"]);
   assert.equal(r.status, 2);
   assert.match(r.stderr, /--file/);
   assert.match(r.stderr, /--all/);
 });
 
-test("an unknown subcommand and an unknown flag are refused", () => {
+test("an unknown subcommand and an unknown flag are refused", { tags: ["integration"] }, () => {
   assert.equal(run(["frobnicate"]).status, 2);
   const r = run(["export", "--all", "--nope"]);
   assert.equal(r.status, 2);
   assert.match(r.stderr, /unknown flag --nope/);
 });
 
-test("a --file that is not a discovered register exits 2 rather than printing an empty plan", () => {
+test("a --file that is not a discovered register exits 2 rather than printing an empty plan", { tags: ["integration"] }, () => {
   const r = run(["export", "--file", path.join(hub, "missing.md")]);
   assert.equal(r.status, 2);
   assert.match(r.stderr, /not a register/);

@@ -45,7 +45,7 @@ function row(state, { edge, src = "s1", dn = "d1", from = "/a.md", to = "/b.md" 
 // the key — this is the design, so it gets the most tests
 // ---------------------------------------------------------------------------
 
-test("the key is the EDGE ID, never the content triple (propagate#296)", () => {
+test("the key is the EDGE ID, never the content triple (propagate#296)", { tags: ["unit"] }, () => {
   const a = row("DRIFTED", { edge: "x", src: "aaa", dn: "bbb" });
   const c = row("DRIFTED", { edge: "x", src: "CHANGED", dn: "bbb" });
   assert.equal(notifyKey(a), "edge:x");
@@ -54,7 +54,7 @@ test("the key is the EDGE ID, never the content triple (propagate#296)", () => {
   // 2026-08-17 design; it re-notified on every edit cycle (76% of notifications, measured 2026-08-29).
 });
 
-test("null content changes nothing — an UNMATCHED glob has the same stable identity", () => {
+test("null content changes nothing — an UNMATCHED glob has the same stable identity", { tags: ["unit"] }, () => {
   const u = { edge_id: "g", source: { contentId: "aaa" }, downstream: { contentId: null } };
   assert.equal(notifyKey(u), "edge:g");
   assert.equal(notifyKey(u), notifyKey({ ...u }), "and it is stable across runs");
@@ -64,7 +64,7 @@ test("null content changes nothing — an UNMATCHED glob has the same stable ide
 // idempotence — the core claim
 // ---------------------------------------------------------------------------
 
-test("a second run over unchanged bytes notifies nothing", () => {
+test("a second run over unchanged bytes notifies nothing", { tags: ["unit"] }, () => {
   const rows = [row("DRIFTED", { edge: "a" }), row("REVERSED", { edge: "b" })];
 
   const first = selectToNotify(rows, new Set());
@@ -76,7 +76,7 @@ test("a second run over unchanged bytes notifies nothing", () => {
   assert.equal(second.suppressed.length, 2, "and says it suppressed two, rather than reporting zero work");
 });
 
-test("changed bytes do NOT re-notify an edge already told about", () => {
+test("changed bytes do NOT re-notify an edge already told about", { tags: ["unit"] }, () => {
   const before = row("DRIFTED", { edge: "a", src: "v1", dn: "d" });
   const seen = new Set([notifyKey(before)]);
 
@@ -85,7 +85,7 @@ test("changed bytes do NOT re-notify an edge already told about", () => {
   assert.equal(toNotify.length, 0, "the source moved again, but the finding is the same edge: still drifted");
 });
 
-test("a fixed-then-broken edge is notified again once the 24 h hold has passed", () => {
+test("a fixed-then-broken edge is notified again once the 24 h hold has passed", { tags: ["unit"] }, () => {
   // drift → human fixes it → it drifts again later. Decided by decideChannel, the way cli.mjs composes it.
   const t0 = Date.parse("2026-11-16T00:00:00Z");
   const pass = (read, rows, now) => {
@@ -105,7 +105,7 @@ test("a fixed-then-broken edge is notified again once the 24 h hold has passed",
 // blast radius — measured, not asserted
 // ---------------------------------------------------------------------------
 
-test("losing the memory costs exactly ONE duplicate, not a storm", () => {
+test("losing the memory costs exactly ONE duplicate, not a storm", { tags: ["unit"] }, () => {
   const rows = [row("DRIFTED", { edge: "a" }), row("DIVERGED", { edge: "b" }), row("REVERSED", { edge: "c" })];
 
   const seen = new Set(selectToNotify(rows, new Set()).toNotify.map(notifyKey));
@@ -124,7 +124,7 @@ test("losing the memory costs exactly ONE duplicate, not a storm", () => {
 // it must agree with graph, by construction
 // ---------------------------------------------------------------------------
 
-test("the actionable set is graph's, not a second opinion", () => {
+test("the actionable set is graph's, not a second opinion", { tags: ["unit"] }, () => {
   const rows = [
     row("CLEAN"), row("NEVER_VERIFIED"), row("NOT_PRESENT_ON_REF"),
     row("DRIFTED"), row("REVERSED"), row("DIVERGED"), row("UNMATCHED"),
@@ -138,7 +138,7 @@ test("the actionable set is graph's, not a second opinion", () => {
   assert.equal(actionable.length, 4, "DRIFTED, REVERSED, DIVERGED, UNMATCHED");
 });
 
-test("a baseline gap is not movement — NEVER_VERIFIED never notifies", () => {
+test("a baseline gap is not movement — NEVER_VERIFIED never notifies", { tags: ["unit"] }, () => {
   // 86 of these exist. Notifying on them would make the monitor unreadable on
   // day one, which is how a signal becomes noise and then gets ignored.
   const { toNotify } = selectToNotify([row("NEVER_VERIFIED"), row("NEVER_VERIFIED")], new Set());
@@ -149,14 +149,14 @@ test("a baseline gap is not movement — NEVER_VERIFIED never notifies", () => {
 // the message
 // ---------------------------------------------------------------------------
 
-test("the notification names edges, not just a count", () => {
+test("the notification names edges, not just a count", { tags: ["unit"] }, () => {
   const { title, body } = formatNotification([row("DRIFTED", { from: "/x/CLAUDE.md", to: "/y/README.md" })]);
   assert.match(title, /1 edge/);
   assert.match(body, /CLAUDE\.md/, "a bare count sends nobody anywhere");
   assert.match(body, /README\.md/);
 });
 
-test("a long list is truncated with the remainder stated", () => {
+test("a long list is truncated with the remainder stated", { tags: ["unit"] }, () => {
   const many = Array.from({ length: 9 }, (_, i) => row("DRIFTED", { from: `/f${i}.md` }));
   const { body } = formatNotification(many);
   assert.match(body, /\+6 more/, "the count of what is not shown must be visible");
@@ -166,7 +166,7 @@ test("a long list is truncated with the remainder stated", () => {
 // persistence + telemetry, isolated from the real store
 // ---------------------------------------------------------------------------
 
-test("readNotified survives a corrupt line and fails OPEN", async (t) => {
+test("readNotified survives a corrupt line and fails OPEN", { tags: ["unit"] }, async (t) => {
   const dir = await mkdtemp(path.join(tmpdir(), "mon-"));
   t.after(() => rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }));
   const f = path.join(dir, "notified.jsonl");
@@ -180,7 +180,7 @@ test("readNotified survives a corrupt line and fails OPEN", async (t) => {
   // direction for a notifier is a duplicate, not silence.
 });
 
-test("every run logs, including one that notifies nothing", async (t) => {
+test("every run logs, including one that notifies nothing", { tags: ["unit"] }, async (t) => {
   const dir = await mkdtemp(path.join(tmpdir(), "mon-log-"));
   t.after(() => rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }));
   const f = path.join(dir, "monitor.log");
@@ -199,7 +199,7 @@ test("every run logs, including one that notifies nothing", async (t) => {
   // unnoticed for six weeks (rule:discernment-checks §2).
 });
 
-test("a run that could not look is logged differently from one that found nothing", async (t) => {
+test("a run that could not look is logged differently from one that found nothing", { tags: ["unit"] }, async (t) => {
   const dir = await mkdtemp(path.join(tmpdir(), "mon-err-"));
   t.after(() => rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }));
   const f = path.join(dir, "monitor.log");
@@ -216,7 +216,7 @@ test("a run that could not look is logged differently from one that found nothin
 // Backlog defects — added 2026-08-26 when the monitor gained a second subject.
 // ---------------------------------------------------------------------------
 
-test("a backlog defect notifies ONCE, then is suppressed", () => {
+test("a backlog defect notifies ONCE, then is suppressed", { tags: ["unit"] }, () => {
   // The whole value of the notified store. A defect that re-fires every run is
   // a defect nobody reads.
   const d = { kind: "unparsed", file: "/x/TODOS.md", detail: "…", key: "backlog:unparsed:/x/TODOS.md" };
@@ -229,7 +229,7 @@ test("a backlog defect notifies ONCE, then is suppressed", () => {
   assert.equal(second.suppressed.length, 1, "and say it was suppressed, not that there was nothing");
 });
 
-test("open items produce ZERO notifications — only defects reach the channel", () => {
+test("open items produce ZERO notifications — only defects reach the channel", { tags: ["unit"] }, () => {
   // The load-bearing property, asserted at the monitor layer as well as at
   // backlogDefects(). 500 open items is the normal state of a working tree; if
   // it notified, the channel would be muted and the one line that matters would
@@ -239,7 +239,7 @@ test("open items produce ZERO notifications — only defects reach the channel",
   assert.deepEqual(selectDefectsToNotify(undefined, new Set()).toNotify, [], "a missing list is silence, not a throw");
 });
 
-test("notifyKey honours a defect's precomputed key, so both kinds share one store", () => {
+test("notifyKey honours a defect's precomputed key, so both kinds share one store", { tags: ["unit"] }, () => {
   // A defect's identity is its FILE, not content: it should stay quiet until
   // fixed, not re-fire when the file's bytes change. Edges now follow the same rule.
   assert.equal(notifyKey({ key: "backlog:unparsed:/x/TODOS.md" }), "backlog:unparsed:/x/TODOS.md");
@@ -249,7 +249,7 @@ test("notifyKey honours a defect's precomputed key, so both kinds share one stor
   assert.equal(notifyKey({ key: "", edge_id: "e" }), "edge:e", "an empty key is not a key");
 });
 
-test("the defect notification NAMES files — a count sends nobody anywhere", () => {
+test("the defect notification NAMES files — a count sends nobody anywhere", { tags: ["unit"] }, () => {
   const mk = (f) => ({ kind: "handover-unscoped", file: `/root/${f}`, detail: "…", key: `k${f}` });
   const { title, body } = formatDefectNotification([mk("a.md"), mk("b.md"), mk("c.md"), mk("d.md")], { root: "/root" });
   assert.match(title, /4 backlog files/);
@@ -271,7 +271,7 @@ test("the defect notification NAMES files — a count sends nobody anywhere", ()
  * rows `CLAUDE.md → CLAUDE.md` was the correct rendering of SEVEN different
  * edges. A test whose fixture lacks the colliding property cannot see the bug.
  */
-test("two edges that differ only by workspace must render differently", () => {
+test("two edges that differ only by workspace must render differently", { tags: ["unit"] }, () => {
   const opts = { root: "/Users/x/GitHub/" };
   const a = row("DRIFTED", { from: "/Users/x/GitHub/Motherboard/CLAUDE.md", to: "/Users/x/GitHub/CLAUDE.md" });
   const b = row("DRIFTED", { from: "/Users/x/GitHub/Vipin Kaushik/VipinKaushik/CLAUDE.md", to: "/Users/x/GitHub/CLAUDE.md" });
@@ -284,7 +284,7 @@ test("two edges that differ only by workspace must render differently", () => {
   assert.match(bodyB, /Vipin Kaushik/);
 });
 
-test("two edges INSIDE one workspace must still render differently", () => {
+test("two edges INSIDE one workspace must still render differently", { tags: ["unit"] }, () => {
   // The case the first fix missed, caught by rendering the real actionable set:
   // eliding to `workspace/…/file` made `VipinKaushik/CLAUDE.md` and
   // `astroacharya/CLAUDE.md` identical, because both ends of an edge often sit in
@@ -297,7 +297,7 @@ test("two edges INSIDE one workspace must still render differently", () => {
   assert.match(formatNotification([b], opts).body, /astroacharya/);
 });
 
-test("a deep path is elided in the middle, never at the workspace or the filename", () => {
+test("a deep path is elided in the middle, never at the workspace or the filename", { tags: ["unit"] }, () => {
   const { body } = formatNotification(
     [row("DIVERGED", { from: "/r/Vipin Kaushik/propagation/state/sanskrit-texts/GOTCHAS.md", to: "/r/x.md" })],
     { root: "/r/" },

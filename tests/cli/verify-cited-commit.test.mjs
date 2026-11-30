@@ -26,7 +26,7 @@ async function foreignSha(ws) {
   return sha;
 }
 
-test("a cited SHA that HEAD does not contain is refused, naming the SHA and HEAD, and writes nothing", async (t) => {
+test("a cited SHA that HEAD does not contain is refused, naming the SHA and HEAD, and writes nothing", { tags: ["integration"] }, async (t) => {
   const fx = await makeChain();
   t.after(() => cleanup(fx.searchRoot, fx.stateDir));
   const sha = await foreignSha(fx.ws);
@@ -43,7 +43,7 @@ test("a cited SHA that HEAD does not contain is refused, naming the SHA and HEAD
   }
 });
 
-test("a cited SHA that HEAD contains is accepted", async (t) => {
+test("a cited SHA that HEAD contains is accepted", { tags: ["integration"] }, async (t) => {
   const fx = await makeChain();
   t.after(() => cleanup(fx.searchRoot, fx.stateDir));
   const sha = git(["rev-parse", "HEAD"], fx.ws);
@@ -52,7 +52,7 @@ test("a cited SHA that HEAD contains is accepted", async (t) => {
   assert.notEqual(storeSnapshot(fx.stateDir), "");
 });
 
-test("a cited string that resolves to no commit gets its own message", async (t) => {
+test("a cited string that resolves to no commit gets its own message", { tags: ["integration"] }, async (t) => {
   const fx = await makeChain();
   t.after(() => cleanup(fx.searchRoot, fx.stateDir));
   const snap = storeSnapshot(fx.stateDir);
@@ -62,14 +62,14 @@ test("a cited string that resolves to no commit gets its own message", async (t)
   assert.equal(storeSnapshot(fx.stateDir), snap);
 });
 
-test("no SHA cited: unchanged behaviour, and words made of a-f are not read as SHAs", async (t) => {
+test("no SHA cited: unchanged behaviour, and words made of a-f are not read as SHAs", { tags: ["integration"] }, async (t) => {
   const fx = await makeChain();
   t.after(() => cleanup(fx.searchRoot, fx.stateDir));
   const r = verifyAB(fx, "defaced facade, checked by hand", ["--apply"]);
   assert.equal(r.status, 0, `${r.stdout}${r.stderr}`);
 });
 
-test("a checkout behind its upstream warns, and still proceeds", async (t) => {
+test("a checkout behind its upstream warns, and still proceeds", { tags: ["integration"] }, async (t) => {
   const fx = await makeChain();
   t.after(() => cleanup(fx.searchRoot, fx.stateDir));
   const remote = await mkdtemp(path.join(tmpdir(), "verify-cited-remote-"));

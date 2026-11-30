@@ -84,7 +84,7 @@ async function cleanup({ searchRoot, stateDir }) {
   await rm(stateDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
 }
 
-test("cli reconcile: one invocation appends exactly one run record", async () => {
+test("cli reconcile: one invocation appends exactly one run record", { tags: ["integration"] }, async () => {
   const fx = await makeFixtureWorkspace();
   try {
     const envVars = { ...process.env, PROPAGATE_SEARCH_ROOTS: fx.searchRoot, PROPAGATE_STATE_DIR: fx.stateDir };
@@ -102,7 +102,7 @@ test("cli reconcile: one invocation appends exactly one run record", async () =>
   }
 });
 
-test("cli reconcile: a second invocation appends a second run record, not overwriting the first", async () => {
+test("cli reconcile: a second invocation appends a second run record, not overwriting the first", { tags: ["integration"] }, async () => {
   const fx = await makeFixtureWorkspace();
   try {
     const envVars = { ...process.env, PROPAGATE_SEARCH_ROOTS: fx.searchRoot, PROPAGATE_STATE_DIR: fx.stateDir };
@@ -117,7 +117,7 @@ test("cli reconcile: a second invocation appends a second run record, not overwr
   }
 });
 
-test("cli reconcile: does not break reconcile.mjs's read-only contract — reconcile itself still writes nothing", async () => {
+test("cli reconcile: does not break reconcile.mjs's read-only contract — reconcile itself still writes nothing", { tags: ["integration"] }, async () => {
   const fx = await makeFixtureWorkspace();
   try {
     // Snapshot the workspace's own files before/after: reconcile() (the

@@ -35,7 +35,7 @@ const CLOSE = "gh issue close 123 -R o/r";
 const EDIT = "gh project item-edit --project-id P --id PVTI_item1 --field-id F --single-select-option-id opt_done";
 const GQL = `gh api graphql -f query='mutation{updateProjectV2ItemFieldValue(input:{projectId:"P",itemId:"PVTI_item1",fieldId:"F",value:{singleSelectOptionId:"opt_done"}}){projectV2Item{id}}}'`;
 
-test("the required-field list has a floor (a blind list denies nothing)", () => {
+test("the required-field list has a floor (a blind list denies nothing)", { tags: ["integration"] }, () => {
   assert.deepEqual([...REQUIRED], ["Size", "Finished", "Minutes", "Tokens"]);
 });
 
@@ -55,12 +55,12 @@ for (const [form, command, ans] of [["gh issue close", CLOSE, issueAnswer], ["gh
   });
 }
 
-test("item-edit to a status that is not Done is allowed without judging fields", () => {
+test("item-edit to a status that is not Done is allowed without judging fields", { tags: ["integration"] }, () => {
   const todo = EDIT.replace("opt_done", "opt_todo");
   assert.deepEqual(decide(bash(todo), { read: reader(nodeAnswer(node(["Size", "Tokens"]))) }), { deny: false });
 });
 
-test("unrelated gh and non-gh commands are allowed and never read the board", () => {
+test("unrelated gh and non-gh commands are allowed and never read the board", { tags: ["integration"] }, () => {
   const read = reader(issueAnswer(node(["Size"])));
   for (const c of ["gh issue view 1", "gh issue list -R o/r", "gh pr close 5", "npm test", "git commit -m 'run gh issue close 9 later'", "echo gh issue close 9"]) {
     assert.deepEqual(decide(bash(c), { read }), { deny: false }, c);
@@ -68,18 +68,18 @@ test("unrelated gh and non-gh commands are allowed and never read the board", ()
   assert.equal(read.calls.length, 0, "no board read for an unrelated command");
 });
 
-test("a heredoc body that mentions the close forms does not trigger", () => {
+test("a heredoc body that mentions the close forms does not trigger", { tags: ["integration"] }, () => {
   const c = "git commit -F - <<'EOF'\nuse gh issue close 5 -R o/r after the record\nEOF";
   assert.deepEqual(decide(bash(c), { read: reader(issueAnswer(node(["Size"]))) }), { deny: false });
 });
 
-test("an issue on two boards is denied when either board item is incomplete", () => {
+test("an issue on two boards is denied when either board item is incomplete", { tags: ["integration"] }, () => {
   const d = decide(bash(CLOSE), { read: reader(issueAnswer(node(), node(["Minutes"]))) });
   assert.equal(d.deny, true);
   assert.match(d.reason, /missing Minutes/);
 });
 
-test("the escape comment is honoured, and an empty reason is not", () => {
+test("the escape comment is honoured, and an empty reason is not", { tags: ["integration"] }, () => {
   const read = reader(issueAnswer(node(["Size"])));
   assert.deepEqual(decide(bash(`${CLOSE} # close-ok: duplicate of 99, no work done`), { read }), { deny: false });
   assert.equal(read.calls.length, 0);
@@ -112,7 +112,7 @@ const run = (command, bin) => {
   return { status: r.status, out: r.stdout.trim() ? JSON.parse(r.stdout)?.hookSpecificOutput : null };
 };
 
-test("entry point: close with a missing field is denied; complete is allowed; item-edit is judged; unrelated is silent", () => {
+test("entry point: close with a missing field is denied; complete is allowed; item-edit is judged; unrelated is silent", { tags: ["integration"] }, () => {
   const d = run(CLOSE, answering(issueAnswer(node(["Minutes"]))));
   assert.equal(d.status, 0);
   assert.equal(d.out.permissionDecision, "deny");
@@ -124,7 +124,7 @@ test("entry point: close with a missing field is denied; complete is allowed; it
   assert.equal(run("gh issue view 1", answering(issueAnswer(node(["Size"])))).out, null);
 });
 
-test("entry point: a gh that fails gives allow plus a warning, never a silent pass or a deny", () => {
+test("entry point: a gh that fails gives allow plus a warning, never a silent pass or a deny", { tags: ["integration"] }, () => {
   const r = run(CLOSE, failing);
   assert.equal(r.status, 0);
   assert.equal(r.out.permissionDecision, undefined);
@@ -133,7 +133,7 @@ test("entry point: a gh that fails gives allow plus a warning, never a silent pa
   assert.match(missing.out.additionalContext, /WARNING.*not installed/);
 });
 
-test("entry point: garbage on stdin exits 0 silently", () => {
+test("entry point: garbage on stdin exits 0 silently", { tags: ["integration"] }, () => {
   const r = spawnSync("node", [HOOK], { input: "not json", encoding: "utf8" });
   assert.equal(r.status, 0);
   assert.equal(r.stdout, "");

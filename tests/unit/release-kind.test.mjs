@@ -57,13 +57,13 @@ const done = (dir) => rmSync(dir, { recursive: true, force: true, maxRetries: 10
 
 // --- classify -------------------------------------------------------------------------------------------------
 
-test("classify: feat is minor; fix and docs only is patch; nothing is none", () => {
+test("classify: feat is minor; fix and docs only is patch; nothing is none", { tags: ["integration"] }, () => {
   assert.equal(classify(["feat(costs): add window"]).required, "minor");
   assert.equal(classify(["fix: a", "docs: b", "chore(x): c", "test: d", "refactor: e", "perf: f", "build: g", "ci: h"]).required, "patch");
   assert.equal(classify([]).required, "none");
 });
 
-test("classify: `!` and a BREAKING CHANGE footer are breaking, minor pre-1.0, whatever the type", () => {
+test("classify: `!` and a BREAKING CHANGE footer are breaking, minor pre-1.0, whatever the type", { tags: ["integration"] }, () => {
   const bang = classify(["feat!: drop the flag"]);
   assert.equal(bang.required, "minor"); assert.equal(bang.breaking, true);
   const bangFix = classify(["fix(api)!: change the exit code"]);
@@ -75,7 +75,7 @@ test("classify: `!` and a BREAKING CHANGE footer are breaking, minor pre-1.0, wh
   assert.equal(classify(["fix: a"]).breaking, false);
 });
 
-test("classify: an unknown prefix is listed by name and is NOT counted as a patch", () => {
+test("classify: an unknown prefix is listed by name and is NOT counted as a patch", { tags: ["integration"] }, () => {
   const c = classify(["Merge branch 'x'", "update stuff", "wip: thing"]);
   assert.deepEqual(c.unknown, ["Merge branch 'x'", "update stuff", "wip: thing"]);
   assert.equal(c.required, "none", "unknown subjects alone require nothing; they are listed, not guessed");
@@ -87,7 +87,7 @@ test("classify: an unknown prefix is listed by name and is NOT counted as a patc
 
 // --- bumpKind / checkBump ---------------------------------------------------------------------------------------
 
-test("bumpKind", () => {
+test("bumpKind", { tags: ["integration"] }, () => {
   assert.equal(bumpKind("0.15.58", "0.15.59"), "patch");
   assert.equal(bumpKind("0.15.59", "0.16.0"), "minor");
   assert.equal(bumpKind("0.16.0", "1.0.0"), "major");
@@ -96,7 +96,7 @@ test("bumpKind", () => {
   assert.equal(bumpKind("0.16.0", "banana"), "invalid");
 });
 
-test("checkBump: 0.15.58 -> 0.15.59 over a feat FAILS and names 0.16.0", () => {
+test("checkBump: 0.15.58 -> 0.15.59 over a feat FAILS and names 0.16.0", { tags: ["integration"] }, () => {
   const r = checkBump("0.15.58", "0.15.59", ["feat: x"], { since: "v0.15.58" });
   assert.equal(r.ok, false);
   assert.equal(r.required, "minor");
@@ -104,7 +104,7 @@ test("checkBump: 0.15.58 -> 0.15.59 over a feat FAILS and names 0.16.0", () => {
   assert.match(r.why, /`feat:` since v0\.15\.58 needs a minor bump \(0\.16\.0\); VERSION was bumped to 0\.15\.59/);
 });
 
-test("checkBump: -> 0.16.0 passes; -> 1.0.0 passes and is noted as above the requirement", () => {
+test("checkBump: -> 0.16.0 passes; -> 1.0.0 passes and is noted as above the requirement", { tags: ["integration"] }, () => {
   const minor = checkBump("0.15.58", "0.16.0", ["feat: x"]);
   assert.equal(minor.ok, true); assert.equal(minor.above, false);
   const major = checkBump("0.15.58", "1.0.0", ["feat: x"]);
@@ -112,7 +112,7 @@ test("checkBump: -> 0.16.0 passes; -> 1.0.0 passes and is noted as above the req
   assert.match(major.why, /above the minor/);
 });
 
-test("checkBump: an equal version with commits present fails; fix-only needs only a patch", () => {
+test("checkBump: an equal version with commits present fails; fix-only needs only a patch", { tags: ["integration"] }, () => {
   const eq = checkBump("0.15.59", "0.15.59", ["fix: a"]);
   assert.equal(eq.ok, false);
   assert.match(eq.why, /is still 0\.15\.59/);
@@ -120,7 +120,7 @@ test("checkBump: an equal version with commits present fails; fix-only needs onl
   assert.equal(checkBump("0.15.59", "0.15.59", []).ok, true, "no commits, no bump needed");
 });
 
-test("checkBump: breaking pre-1.0 is minor with the breaking flag; from 1.0 it is major", () => {
+test("checkBump: breaking pre-1.0 is minor with the breaking flag; from 1.0 it is major", { tags: ["integration"] }, () => {
   const pre = checkBump("0.15.59", "0.15.60", ["fix!: x"]);
   assert.equal(pre.ok, false); assert.equal(pre.required, "minor"); assert.equal(pre.breaking, true);
   assert.equal(pre.requiredVersion, "0.16.0");
@@ -128,7 +128,7 @@ test("checkBump: breaking pre-1.0 is minor with the breaking flag; from 1.0 it i
   assert.equal(post.ok, false); assert.equal(post.required, "major"); assert.equal(post.requiredVersion, "2.0.0");
 });
 
-test("checkBump: unprefixed subjects are named in the result", () => {
+test("checkBump: unprefixed subjects are named in the result", { tags: ["integration"] }, () => {
   const r = checkBump("0.1.0", "0.1.1", ["fix: a", "tweak things"]);
   assert.equal(r.ok, true);
   assert.deepEqual(r.unknown, ["tweak things"]);
@@ -137,7 +137,7 @@ test("checkBump: unprefixed subjects are named in the result", () => {
 
 // --- the commit-msg hook, on a fixture repo -------------------------------------------------------------------------
 
-test("hook: a staged VERSION patch bump with a `feat:` message is refused (exit 1), names 0.2.0 and the bypass", () => {
+test("hook: a staged VERSION patch bump with a `feat:` message is refused (exit 1), names 0.2.0 and the bypass", { tags: ["integration"] }, () => {
   const dir = fixture();
   try {
     stageVersion(dir, "0.1.1");
@@ -148,7 +148,7 @@ test("hook: a staged VERSION patch bump with a `feat:` message is refused (exit 
   } finally { done(dir); }
 });
 
-test("hook: the same patch bump with a `fix:` message passes (exit 0)", () => {
+test("hook: the same patch bump with a `fix:` message passes (exit 0)", { tags: ["integration"] }, () => {
   const dir = fixture();
   try {
     stageVersion(dir, "0.1.1");
@@ -157,7 +157,7 @@ test("hook: the same patch bump with a `fix:` message passes (exit 0)", () => {
   } finally { done(dir); }
 });
 
-test("hook: a feat committed since the tag also counts when this commit's own message is a fix", () => {
+test("hook: a feat committed since the tag also counts when this commit's own message is a fix", { tags: ["integration"] }, () => {
   const dir = fixture(["feat: earlier feature"]);
   try {
     stageVersion(dir, "0.1.1");
@@ -167,7 +167,7 @@ test("hook: a feat committed since the tag also counts when this commit's own me
   } finally { done(dir); }
 });
 
-test("hook: no VERSION staged exits 0 without reading anything (silent)", () => {
+test("hook: no VERSION staged exits 0 without reading anything (silent)", { tags: ["integration"] }, () => {
   const dir = fixture(["feat: a feature"]);
   try {
     writeFileSync(path.join(dir, "other.txt"), "x\n");
@@ -179,7 +179,7 @@ test("hook: no VERSION staged exits 0 without reading anything (silent)", () => 
   } finally { done(dir); }
 });
 
-test("hook: the bypass variable lets the commit through and says it was bypassed", () => {
+test("hook: the bypass variable lets the commit through and says it was bypassed", { tags: ["integration"] }, () => {
   const dir = fixture();
   try {
     stageVersion(dir, "0.1.1");
@@ -189,7 +189,7 @@ test("hook: the bypass variable lets the commit through and says it was bypassed
   } finally { done(dir); }
 });
 
-test("hook: through a real `git commit`, the refusal blocks the commit and nothing is created", () => {
+test("hook: through a real `git commit`, the refusal blocks the commit and nothing is created", { tags: ["integration"] }, () => {
   const dir = fixture();
   const hooks = mkdtempSync(path.join(tmpdir(), "propagate-release-kind-hooks-"));
   try {
@@ -207,7 +207,7 @@ test("hook: through a real `git commit`, the refusal blocks the commit and nothi
   } finally { done(dir); done(hooks); }
 });
 
-test("hook (function): a repo with no v* tag is not checked, and says so", () => {
+test("hook (function): a repo with no v* tag is not checked, and says so", { tags: ["integration"] }, () => {
   const dir = mkdtempSync(path.join(tmpdir(), "propagate-release-kind-notag-"));
   try {
     git(dir, "init", "-q");
@@ -227,7 +227,7 @@ test("hook (function): a repo with no v* tag is not checked, and says so", () =>
 
 // --- the tag sits on the release commit ---------------------------------------------------------------------------------
 
-test("tag on the release commit: `git describe --tags --exact-match HEAD` names the new tag; plain --exact-match misses a lightweight tag", () => {
+test("tag on the release commit: `git describe --tags --exact-match HEAD` names the new tag; plain --exact-match misses a lightweight tag", { tags: ["integration"] }, () => {
   const dir = fixture(["feat: the feature"]);
   try {
     stageVersion(dir, "0.2.0");
@@ -241,7 +241,7 @@ test("tag on the release commit: `git describe --tags --exact-match HEAD` names 
 
 // --- the release-kind gate ------------------------------------------------------------------------------------------
 
-test("gate: an equal VERSION with commits since the tag is FAILED, and says the pending type is hook-checked", () => {
+test("gate: an equal VERSION with commits since the tag is FAILED, and says the pending type is hook-checked", { tags: ["integration"] }, () => {
   const dir = fixture(["feat: a feature"]);
   try {
     const g = gateReleaseKind({ skillDir: dir });
@@ -252,7 +252,7 @@ test("gate: an equal VERSION with commits since the tag is FAILED, and says the 
   } finally { done(dir); }
 });
 
-test("gate: a patch bump over a committed feat fails; a minor bump passes", () => {
+test("gate: a patch bump over a committed feat fails; a minor bump passes", { tags: ["integration"] }, () => {
   const dir = fixture(["feat: a feature"]);
   try {
     writeFileSync(path.join(dir, "VERSION"), "0.1.1\n");
@@ -264,7 +264,7 @@ test("gate: a patch bump over a committed feat fails; a minor bump passes", () =
   } finally { done(dir); }
 });
 
-test("gate: no commits since the tag and VERSION == tag passes; no tag is could-not-run with a reason", () => {
+test("gate: no commits since the tag and VERSION == tag passes; no tag is could-not-run with a reason", { tags: ["integration"] }, () => {
   const dir = fixture();
   try {
     const g = gateReleaseKind({ skillDir: dir });
@@ -282,7 +282,7 @@ test("gate: no commits since the tag and VERSION == tag passes; no tag is could-
 
 // --- notes ------------------------------------------------------------------------------------------------------------
 
-test("renderBody groups Breaking / Added / Fixed / Changed and names unprefixed subjects", () => {
+test("renderBody groups Breaking / Added / Fixed / Changed and names unprefixed subjects", { tags: ["integration"] }, () => {
   const body = renderBody(["feat(a): one", "fix: two", "docs: three", "feat!: four", "odd one"]);
   assert.match(body, /### Breaking\n\n- four/);
   assert.match(body, /### Added\n\n- a: one\n- four/);
@@ -290,7 +290,7 @@ test("renderBody groups Breaking / Added / Fixed / Changed and names unprefixed 
   assert.match(body, /### Changed\n\n- three\n- odd one \(unprefixed\)/);
 });
 
-test("applyToChangelog: refresh fills [Unreleased] at the top, below the header", () => {
+test("applyToChangelog: refresh fills [Unreleased] at the top, below the header", { tags: ["integration"] }, () => {
   const start = "# Changelog\n\nintro\n\n## [Unreleased]\n\n## [0.1.0] — 2026-01-01\n\n### Added\n\n- old\n";
   const r = applyToChangelog(start, { body: "### Added\n\n- new", date: "2026-11-09" });
   assert.equal(r.ok, true);
@@ -301,7 +301,7 @@ test("applyToChangelog: refresh fills [Unreleased] at the top, below the header"
   assert.match(again.text, /- other/);
 });
 
-test("applyToChangelog: --version renames [Unreleased] and opens an empty one; refuses a duplicate", () => {
+test("applyToChangelog: --version renames [Unreleased] and opens an empty one; refuses a duplicate", { tags: ["integration"] }, () => {
   const start = "# Changelog\n\n## [Unreleased]\n\n### Added\n\n- edited by a person\n\n## [0.1.0] — 2026-01-01\n\n- old\n";
   const r = applyToChangelog(start, { body: "### Added\n\n- generated", version: "0.2.0", date: "2026-11-09" });
   assert.equal(r.ok, true);
@@ -313,7 +313,7 @@ test("applyToChangelog: --version renames [Unreleased] and opens an empty one; r
   assert.match(dup.reason, /already has a "## \[0\.2\.0\]"/);
 });
 
-test("releaseNotesCmd --write on a fixture repo fills [Unreleased]; --write --version releases it; a second --version refuses", () => {
+test("releaseNotesCmd --write on a fixture repo fills [Unreleased]; --write --version releases it; a second --version refuses", { tags: ["integration"] }, () => {
   const dir = fixture(["feat(x): a feature", "fix: a repair"]);
   const out = [], errs = [];
   const io = { root: dir, date: "2026-11-09", out: (s) => out.push(s), err: (s) => errs.push(s) };
@@ -334,7 +334,7 @@ test("releaseNotesCmd --write on a fixture repo fills [Unreleased]; --write --ve
   } finally { done(dir); }
 });
 
-test("releaseNotesCmd without --write prints the draft and writes nothing; no tag and no --since is exit 2", () => {
+test("releaseNotesCmd without --write prints the draft and writes nothing; no tag and no --since is exit 2", { tags: ["integration"] }, () => {
   const dir = fixture(["fix: a repair"]);
   const out = [], errs = [];
   try {

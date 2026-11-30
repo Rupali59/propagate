@@ -59,7 +59,7 @@ async function run(args, { cleanerDir, gh, state = tmp() } = {}) {
   return { code, out: lines.join("\n"), err: errs.join("\n"), state };
 }
 
-test("an unset cleanerDir is 'cleaner not configured' with exit 2, never 0", async () => {
+test("an unset cleanerDir is 'cleaner not configured' with exit 2, never 0", { tags: ["integration"] }, async () => {
   const r = await run(["/some/repo"], { cleanerDir: null });
   assert.equal(r.code, 2);
   assert.match(r.err, /cleaner not configured/);
@@ -68,13 +68,13 @@ test("an unset cleanerDir is 'cleaner not configured' with exit 2, never 0", asy
   assert.equal(JSON.parse(j.out).code, "CLEANER_NOT_CONFIGURED");
 });
 
-test("a cleanerDir with no worktree-gc.sh is its own coded exit 2", () => {
+test("a cleanerDir with no worktree-gc.sh is its own coded exit 2", { tags: ["integration"] }, () => {
   const r = runCleanerGc({ cleanerDir: tmp(), paths: ["/r"] });
   assert.equal(r.exit, 2);
   assert.equal(r.code, "CLEANER_SCRIPT_MISSING");
 });
 
-test("an empty path list is allowed: the cleaner derives its own set, so argv carries no repo", () => {
+test("an empty path list is allowed: the cleaner derives its own set, so argv carries no repo", { tags: ["integration"] }, () => {
   const dir = stubCleaner({ result: RESULT({ routes: [] }), exit: 0 });
   const r = runCleanerGc({ cleanerDir: dir, paths: [] });
   assert.equal(r.ok, true);
@@ -89,21 +89,21 @@ for (const code of [0, 1]) {
   });
 }
 
-test("the cleaner's exit 2 passes through as could-not-run, carrying its stderr", async () => {
+test("the cleaner's exit 2 passes through as could-not-run, carrying its stderr", { tags: ["integration"] }, async () => {
   const dir = stubCleaner({ exit: 2, stdout: "" });
   const r = await run(["/repo"], { cleanerDir: dir });
   assert.equal(r.code, 2);
   assert.match(r.err, /could not run/);
 });
 
-test("an exit outside 0/1/2 and output that is not JSON are each exit 2 with their own code", () => {
+test("an exit outside 0/1/2 and output that is not JSON are each exit 2 with their own code", { tags: ["integration"] }, () => {
   assert.equal(runCleanerGc({ cleanerDir: stubCleaner({ exit: 7 }), paths: ["/r"] }).code, "CLEANER_EXIT");
   const bad = runCleanerGc({ cleanerDir: stubCleaner({ exit: 0, stdout: "all clean" }), paths: ["/r"] });
   assert.equal(bad.code, "CLEANER_BAD_OUTPUT");
   assert.equal(bad.exit, 2);
 });
 
-test("a dry run calls the cleaner WITHOUT --apply; --apply passes it (the stub's recorded argv)", async () => {
+test("a dry run calls the cleaner WITHOUT --apply; --apply passes it (the stub's recorded argv)", { tags: ["integration"] }, async () => {
   const dir = stubCleaner({ result: RESULT({ routes: [] }), exit: 0 });
   await run(["/repo-a", "/repo-b"], { cleanerDir: dir });
   await run(["/repo-a", "--apply"], { cleanerDir: dir });
@@ -112,7 +112,7 @@ test("a dry run calls the cleaner WITHOUT --apply; --apply passes it (the stub's
   assert.equal(applied, "--json --apply /repo-a");
 });
 
-test("routes are posted only under --apply: a dry run never calls gh", async () => {
+test("routes are posted only under --apply: a dry run never calls gh", { tags: ["integration"] }, async () => {
   const dir = stubCleaner();
   const gh = stubGh();
   const state = tmp();
@@ -124,7 +124,7 @@ test("routes are posted only under --apply: a dry run never calls gh", async () 
   assert.deepEqual(readFileSync(path.join(gh.dir, "argv.log"), "utf8").trim().split("\n"), [`issue comment 42 -R acme/widgets --body ${ROUTE.body}`]);
 });
 
-test("the same head is commented once, however many --apply runs", async () => {
+test("the same head is commented once, however many --apply runs", { tags: ["integration"] }, async () => {
   const dir = stubCleaner();
   const gh = stubGh();
   const state = tmp();
@@ -139,7 +139,7 @@ test("the same head is commented once, however many --apply runs", async () => {
   assert.equal(readFileSync(path.join(gh.dir, "argv.log"), "utf8").trim().split("\n").length, 2);
 });
 
-test("a gh failure is counted, named, raises a clean exit to 1, and is retried next run (not in the ledger)", async () => {
+test("a gh failure is counted, named, raises a clean exit to 1, and is retried next run (not in the ledger)", { tags: ["integration"] }, async () => {
   const dir = stubCleaner({ result: RESULT({ routes: [ROUTE] }), exit: 0 });
   const state = tmp();
   const bad = stubGh({ code: 1 });
@@ -155,7 +155,7 @@ test("a gh failure is counted, named, raises a clean exit to 1, and is retried n
   assert.equal(readFileSync(path.join(good.dir, "argv.log"), "utf8").trim().split("\n").length, 1);
 });
 
-test("a malformed route is reported as invalid, never dropped and never posted", () => {
+test("a malformed route is reported as invalid, never dropped and never posted", { tags: ["integration"] }, () => {
   const gh = stubGh();
   const { rows, counts } = postRoutes({ routes: [{ kind: "issue-comment", repo: "nope", issue: 1, body: "x" }, { kind: "slack", repo: "a/b", issue: 1, body: "x" }], apply: true, stateDir: tmp(), ghBin: gh.bin });
   assert.equal(counts.invalid, 2);
@@ -163,7 +163,7 @@ test("a malformed route is reported as invalid, never dropped and never posted",
   assert.equal(existsSync(path.join(gh.dir, "argv.log")), false);
 });
 
-test("a route without a full 40-hex head is refused: counted head_missing, never posted, never keyed by its body", () => {
+test("a route without a full 40-hex head is refused: counted head_missing, never posted, never keyed by its body", { tags: ["integration"] }, () => {
   const gh = stubGh();
   const state = tmp();
   const routes = [{ kind: "issue-comment", repo: "a/b", issue: 1, body: "same" }, { kind: "issue-comment", repo: "a/b", issue: 2, head: "abc123", body: "short" }];
@@ -175,7 +175,7 @@ test("a route without a full 40-hex head is refused: counted head_missing, never
   assert.equal(routeKey({ repo: "a/b", issue: 1, head: "c".repeat(40), body: "x" }), `a/b#1@${"c".repeat(40)}`);
 });
 
-test("normaliseGcResult reads only the contract shape; a result missing contract keys is a could-not-run naming them", () => {
+test("normaliseGcResult reads only the contract shape; a result missing contract keys is a could-not-run naming them", { tags: ["integration"] }, () => {
   const ok = normaliseGcResult({ schema_version: 1, now: "n", summary: { total: 1 }, applied: true, actions: [{ path: "/p", verdict: "landed", status: "removed" }], refused: [], routes: [ROUTE] });
   assert.equal(ok.applied, true);
   assert.equal(ok.routes.length, 1);
@@ -186,7 +186,7 @@ test("normaliseGcResult reads only the contract shape; a result missing contract
   assert.deepEqual(missingContractKeys({ worktrees: [], summary: {}, proposal: { apply: [] } }), ["schema_version", "now", "applied", "actions", "refused", "routes"]);
 });
 
-test("an old-shape result (proposal.apply, no actions/routes) exits 2 naming the missing keys, never an empty plan", async () => {
+test("an old-shape result (proposal.apply, no actions/routes) exits 2 naming the missing keys, never an empty plan", { tags: ["integration"] }, async () => {
   const old = { schema_version: 1, now: "n", summary: { total: 3 }, worktrees: [], proposal: { apply: [{ path: "/q", verdict: "landed" }], tier_b: [] } };
   const dir = stubCleaner({ result: old, exit: 1 });
   const r = runCleanerGc({ cleanerDir: dir, paths: [] });
@@ -201,7 +201,7 @@ test("an old-shape result (proposal.apply, no actions/routes) exits 2 naming the
 
 // Regression, propagate#274 live smoke: a workspace-derived repo set omitted a repository the cleaner audits, so one
 // of two routes was lost. With no paths named propagate must pass NONE and let the cleaner derive its own set.
-test("with no paths named, propagate passes no repo and both routes the cleaner prints come back", async () => {
+test("with no paths named, propagate passes no repo and both routes the cleaner prints come back", { tags: ["integration"] }, async () => {
   const other = { ...ROUTE, repo: "acme/gadgets", issue: 7, head: "b".repeat(40) };
   const dir = stubCleaner({ result: RESULT({ routes: [ROUTE, other] }), exit: 1 });
   const lines = [];
@@ -212,7 +212,7 @@ test("with no paths named, propagate passes no repo and both routes the cleaner 
   assert.deepEqual(j.routes.map((r) => r.key), [`acme/widgets#42@${"a".repeat(40)}`, `acme/gadgets#7@${"b".repeat(40)}`]);
 });
 
-test("the spawned CLI: unset cleaner is exit 2 'cleaner not configured'; an unknown flag is exit 2", () => {
+test("the spawned CLI: unset cleaner is exit 2 'cleaner not configured'; an unknown flag is exit 2", { tags: ["integration"] }, () => {
   const env = { ...process.env, PROPAGATE_STATE_DIR: tmp() };
   delete env.PROPAGATE_CLEANER_DIR;
   const r = spawnSync(process.execPath, [path.join(ROOT, "cli.mjs"), "worktrees", "/some/repo"], { env, encoding: "utf8" });

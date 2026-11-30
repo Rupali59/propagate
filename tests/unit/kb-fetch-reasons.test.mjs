@@ -70,19 +70,19 @@ for (const [name, path_, reason, detail] of [
   });
 }
 
-test("a 404 that is stale or hallucinated still carries http_404", async () => {
+test("a 404 that is stale or hallucinated still carries http_404", { tags: ["component"] }, async () => {
   const rec = await fetchOne(`${base}/gone`);
   assert.equal(rec.classification, "hallucinated");
   assert.equal(rec.reason, "http_404");
   assert.ok(rec.detail.length > 0);
 });
 
-test("the existing note field is kept, equal to detail, for older readers", async () => {
+test("the existing note field is kept, equal to detail, for older readers", { tags: ["component"] }, async () => {
   const rec = await fetchOne(`${base}/forbidden`);
   assert.equal(rec.note, rec.detail);
 });
 
-test("notRetrievedByReason counts the same representatives as the not_retrieved count, with unrecorded kept", () => {
+test("notRetrievedByReason counts the same representatives as the not_retrieved count, with unrecorded kept", { tags: ["component"] }, () => {
   const rows = [
     { url: "https://a.example/1", decision: "not_retrieved", retrieval_reason: "http_403" },
     { url: "https://a.example/2", decision: "not_retrieved", retrieval_reason: "http_403" },
@@ -94,7 +94,7 @@ test("notRetrievedByReason counts the same representatives as the not_retrieved 
   assert.deepEqual(notRetrievedByReason(rows), { http_403: 2, timeout: 1, unrecorded: 1 });
 });
 
-test("kb review check breaks not_retrieved down by reason, and brief.md states it", () => {
+test("kb review check breaks not_retrieved down by reason, and brief.md states it", { tags: ["component"] }, () => {
   const fx = buildReview({ agreement: "reliable" });
   const check = checkReview(fx.dir, { stateDirPath: fx.state, integrations: fx.integrations });
   assert.deepEqual(check.derived.not_retrieved_by_reason, { http_404: 1 });

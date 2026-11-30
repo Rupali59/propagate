@@ -49,7 +49,7 @@ function tree(fn) {
   }
 }
 
-test("a repo owned by someone else is EXCLUDED from the census", () => {
+test("a repo owned by someone else is EXCLUDED from the census", { tags: ["unit"] }, () => {
   tree((dir) => {
     repo(dir, "rupali59"); // the hub itself — this is what makes "ours" rupali59
     repo(path.join(dir, "mine"), "rupali59");
@@ -64,7 +64,7 @@ test("a repo owned by someone else is EXCLUDED from the census", () => {
   });
 });
 
-test("owner comparison is case-insensitive — a host is not case-sensitive about it", () => {
+test("owner comparison is case-insensitive — a host is not case-sensitive about it", { tags: ["unit"] }, () => {
   tree((dir) => {
     repo(dir, "Rupali59");
     repo(path.join(dir, "mine"), "rupali59");
@@ -73,7 +73,7 @@ test("owner comparison is case-insensitive — a host is not case-sensitive abou
   });
 });
 
-test("a repo with NO remote is INCLUDED — unknown ownership must not shrink the census", () => {
+test("a repo with NO remote is INCLUDED — unknown ownership must not shrink the census", { tags: ["unit"] }, () => {
   // The whole purpose of this census is that it cannot be gated on the property
   // being measured. Silently dropping a repo because its git config was
   // unreadable would reintroduce that failure through a different door, and the
@@ -86,7 +86,7 @@ test("a repo with NO remote is INCLUDED — unknown ownership must not shrink th
   });
 });
 
-test("when the HUB has no origin, the filter is skipped entirely", () => {
+test("when the HUB has no origin, the filter is skipped entirely", { tags: ["unit"] }, () => {
   // `ours` cannot be derived, so nothing is excluded. A census that shrank
   // because it could not identify its own owner would be worse than one that
   // includes a stranger.
@@ -103,7 +103,7 @@ test("when the HUB has no origin, the filter is skipped entirely", () => {
   });
 });
 
-test("an SSH remote form is parsed too", () => {
+test("an SSH remote form is parsed too", { tags: ["unit"] }, () => {
   tree((dir) => {
     repo(dir, "rupali59");
     const theirs = path.join(dir, "theirs");
@@ -117,7 +117,7 @@ test("an SSH remote form is parsed too", () => {
   });
 });
 
-test("a DECLARED workspace is never dropped, whoever owns it", () => {
+test("a DECLARED workspace is never dropped, whoever owns it", { tags: ["unit"] }, () => {
   // The marker-based set is passed in and the docstring promises the result is a
   // SUPERSET of it. An ownership filter that could remove a declared workspace
   // would break that contract, and a workspace declares itself ours.

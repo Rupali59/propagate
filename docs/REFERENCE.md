@@ -1974,6 +1974,24 @@ Replaces each name with its map pseudonym, case-preserving and word-bounded. A d
 `tests/unit/no-identity-names.test.mjs` matches every `git ls-files` path and content against the map's names by case-insensitive substring and names each offending file with a count. With no map it skips, stating the reason; with a map that holds no names it fails as "could not check", never as a pass. `PROPAGATE_IDENTITY_MAP` overrides the map path. `tests/**` is excluded until the test files are rewritten after #473.
 
 Values that must match a real machine are operator-local: the marketplace name (launchd label domain, promoted-skills plugin, `<plugin>@<name>` key) is `PROPAGATE_MARKETPLACE`, else `config.yml` `marketplace:`. Its built-in default is a stand-in, so set it on every machine with the launchd jobs installed.
+## Test kinds (propagate#473)
+
+Every `tests/**/*.test.mjs` declares its kind with a `node:test` tag, through the `tags` option on each top-level `test`: `test("name", { tags: ["unit"] }, () => { ... })`. The vocabulary is `tests/kinds.json` (the only file the check reads): unit, component, integration, load, config, setup, contract, golden, slow, each with a one-line definition and an `allowlist` of deliberate exceptions, each entry with a reason.
+
+`tests/unit/test-kinds.test.mjs` derives the files by glob with a floor of 300 (below it the scan reads as blind, not clean) and fails on a file with no tag, a tag not in `kinds.json`, or `unit` on a file whose code spawns a subprocess or builds a git repo. `scripts/propose-test-kinds.mjs` prints a proposed kind per file as JSON from the same signals (`scripts/test-kinds-signals.mjs` is the one shared module), so the proposer and the check cannot disagree.
+
+**Selecting by tag needs Node 26.2 or later** (experimental, stability 1.0): `node --test --experimental-test-tag-filter=integration <files>`; the filter is a boolean expression (`unit or component`, `not slow`). On Node below 26.2 (the engines floor is 22.13) tagged files run normally and the tags are ignored; only the filter flag fails, with `bad option`. Gate selection by tag is not wired yet.
+
+## `hooks/public-text-guard.mjs`: leak guard for text posted to a public repo (propagate#481)
+
+PreToolUse on Bash, narrowed to commands that mention `gh`. Covers `gh issue create|comment|edit|close --comment` and `gh pr create|comment|edit`.
+
+- **Repo and visibility.** The repo is `-R`/`--repo`, else the payload cwd's `gh repo view`. Public or private is `gh api repos/o/r --jq .private`, cached 24 hours in `<state>/public-repos.json`. A private repo is allowed silently.
+- **What is scanned.** `--title`, `--body`, `--comment`, any heredoc in the segment, and `--body-file` (read relative to the payload cwd). Against the KEYS of `<state>/identity-map.json` (case-insensitive, word-bounded, names under 3 characters ignored) and any `/Users/<name>` path. The map is operator-local and never in the repo.
+- **On a hit.** Deny, naming the field and the term. The term appears only in the deny text, which goes to the session and never to GitHub. Escape: a `# public-ok: <why>` comment with a non-empty reason.
+- **Fails open, out loud.** No identity map (or an empty or unreadable one), a failed visibility read, `--body-file -` (stdin is unseen) and an unreadable body file each allow with a WARNING naming what was NOT checked. A bug in the hook exits 0 with no output.
+
+`tests/hooks/public-text-guard.test.mjs` injects the visibility reader and the map, with fake names, and spawns the hook against a stub `gh` (`PROPAGATE_GH_BIN`).
 
 <!-- propagate:docs-reference:body:start -->
 

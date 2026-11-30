@@ -35,7 +35,7 @@ const ref = (o = {}) => ({
   merge_state: "unmerged", is_active_line: false, last_commit_iso: null, worktrees: [], ...o,
 });
 
-test("no upstream is `unbacked` — the work exists only on this machine", () => {
+test("no upstream is `unbacked` — the work exists only on this machine", { tags: ["unit"] }, () => {
   const { findings } = refFindings(snap({ solo: ref({ upstream: null }) }));
   assert.equal(findings.length, 1);
   assert.match(findings[0].why, /unbacked/);
@@ -43,13 +43,13 @@ test("no upstream is `unbacked` — the work exists only on this machine", () =>
   assert.equal(findings[0].ref, "solo");
 });
 
-test("merged and NOT ahead is prunable", () => {
+test("merged and NOT ahead is prunable", { tags: ["unit"] }, () => {
   const { findings } = refFindings(snap({ done: ref({ merge_state: "merged" }) }));
   assert.equal(findings.length, 1);
   assert.match(findings[0].why, /prunable/);
 });
 
-test("merged AND ahead is NOT prunable — the 8ebd4e6 case", () => {
+test("merged AND ahead is NOT prunable — the 8ebd4e6 case", { tags: ["unit"] }, () => {
   // A merged remote with an unpushed local commit. Reporting this as `prunable`
   // is how the near-miss happened; the two rules must stay distinct.
   const { findings } = refFindings(snap({ risky: ref({ merge_state: "merged", upstream_track: "ahead 1" }) }));
@@ -58,13 +58,13 @@ test("merged AND ahead is NOT prunable — the 8ebd4e6 case", () => {
   assert.doesNotMatch(findings[0].why, /^fully merged/);
 });
 
-test("an UNMEASURED merge state is reported — never read as safe", () => {
+test("an UNMEASURED merge state is reported — never read as safe", { tags: ["unit"] }, () => {
   const { findings } = refFindings(snap({ far: ref({ merge_state: null }) }));
   assert.equal(findings.length, 1);
   assert.match(findings[0].why, /unmeasured/);
 });
 
-test("the active line is exempt from the unmeasured rule, but not from the others", () => {
+test("the active line is exempt from the unmeasured rule, but not from the others", { tags: ["unit"] }, () => {
   // `same` is not a defect, and the active line having no measurable base is
   // expected rather than notable. It having no upstream is still worth saying.
   const clean = refFindings(snap({ production: ref({ merge_state: null, is_active_line: true }) }));
@@ -74,7 +74,7 @@ test("the active line is exempt from the unmeasured rule, but not from the other
   assert.equal(unbacked.findings.length, 1, "an unbacked active line is still unbacked");
 });
 
-test("`same` and a healthy `unmerged` produce NOTHING — the rules must be able to stay quiet", () => {
+test("`same` and a healthy `unmerged` produce NOTHING — the rules must be able to stay quiet", { tags: ["unit"] }, () => {
   // rule:discernment-checks §1 in the other direction: a rule set that flags
   // every ref is as useless as one that flags none.
   const { findings } = refFindings(snap({
@@ -84,7 +84,7 @@ test("`same` and a healthy `unmerged` produce NOTHING — the rules must be able
   assert.equal(findings.length, 0, JSON.stringify(findings));
 });
 
-test("LOOKED AT NOTHING and FOUND NOTHING are different outputs", () => {
+test("LOOKED AT NOTHING and FOUND NOTHING are different outputs", { tags: ["unit"] }, () => {
   // rule:discernment-checks §2 / §6. An empty findings array from an absent
   // snapshot must never render identically to a clean bill of health — that is
   // the `bootstrap printed 0 · 0 · 0` failure in rule:enforcement-watches-itself.
@@ -99,7 +99,7 @@ test("LOOKED AT NOTHING and FOUND NOTHING are different outputs", () => {
   assert.equal(clean.scanned.refs, 1, "and must say how much it looked at");
 });
 
-test("a project that could not be read is a finding, not a silent skip", () => {
+test("a project that could not be read is a finding, not a silent skip", { tags: ["unit"] }, () => {
   const s = snap({});
   s.projects.p.error = "not a git repository";
   const { findings } = refFindings(s);
@@ -108,7 +108,7 @@ test("a project that could not be read is a finding, not a silent skip", () => {
   assert.equal(findings[0].ref, null, "a project-level problem has no ref");
 });
 
-test("an unmeasurable base is surfaced ONCE per project, not once per ref", () => {
+test("an unmeasurable base is surfaced ONCE per project, not once per ref", { tags: ["unit"] }, () => {
   // Otherwise a repo whose base does not resolve emits N identical yellows and
   // drowns the findings that name a specific branch.
   const s = snap({ a: ref({ merge_state: null }), b: ref({ merge_state: null }) });
@@ -143,7 +143,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-test("every snapshot declares the blind spot it inherited from the shell", async (t) => {
+test("every snapshot declares the blind spot it inherited from the shell", { tags: ["unit"] }, async (t) => {
   const root = await mkdtemp(path.join(tmpdir(), "blind-"));
   t.after(() => rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }));
   const snap = await buildWorkspaceSnapshot(root, { now: "2026-08-24T00:00:00Z" });

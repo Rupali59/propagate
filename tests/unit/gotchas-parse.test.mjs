@@ -72,7 +72,7 @@ process.on("exit", () => {
 // sourcesFor — the branch with no prior coverage
 // ---------------------------------------------------------------------------
 
-test("finds a docs/GOTCHAS.md by walking up from a nested directory", () => {
+test("finds a docs/GOTCHAS.md by walking up from a nested directory", { tags: ["unit"] }, () => {
   // The whole premise of the guard: you are deep in a source tree and the
   // hazard file is several levels above you.
   const found = sourcesFor(DEEP);
@@ -80,7 +80,7 @@ test("finds a docs/GOTCHAS.md by walking up from a nested directory", () => {
   assert.ok(found.includes(WS_FILE), `expected the workspace file in ${JSON.stringify(found)}`);
 });
 
-test("nearest wins: the project file comes before the workspace file", () => {
+test("nearest wins: the project file comes before the workspace file", { tags: ["unit"] }, () => {
   // Load-bearing. render() truncates to MAX_SHOWN, so if this inverts the
   // workspace-wide note pushes out the specific one you needed. No error, no
   // exit code — you just get the less useful hazard.
@@ -91,14 +91,14 @@ test("nearest wins: the project file comes before the workspace file", () => {
   );
 });
 
-test("the ceiling is respected — the walk does not escape above it", () => {
+test("the ceiling is respected — the walk does not escape above it", { tags: ["unit"] }, () => {
   const found = sourcesFor(DEEP);
   for (const f of found) {
     assert.ok(f.startsWith(ROOT), `${f} is outside the ceiling ${ROOT}`);
   }
 });
 
-test("a directory with no GOTCHAS above it yields none, and that is not an error", () => {
+test("a directory with no GOTCHAS above it yields none, and that is not an error", { tags: ["unit"] }, () => {
   // "found nothing" must be an ordinary empty result, distinguishable from a
   // throw. rule:discernment-checks §2.
   const found = sourcesFor(ROOT);
@@ -109,7 +109,7 @@ test("a directory with no GOTCHAS above it yields none, and that is not an error
 // parseEntries — a broken trigger must be reported, never silently dropped
 // ---------------------------------------------------------------------------
 
-test("a non-compiling trigger is collected into `bad`, not thrown and not dropped", async () => {
+test("a non-compiling trigger is collected into `bad`, not thrown and not dropped", { tags: ["unit"] }, async () => {
   // An entry whose regex does not compile stops matching forever. If it were
   // merely skipped, the file would look healthy while carrying one fewer
   // hazard than it declares — the exact failure the guard exists to prevent.
@@ -126,7 +126,7 @@ test("a non-compiling trigger is collected into `bad`, not thrown and not droppe
   assert.equal(entries[0].title.includes("B2"), true);
 });
 
-test("an unreadable file yields no entries rather than throwing", () => {
+test("an unreadable file yields no entries rather than throwing", { tags: ["unit"] }, () => {
   const { entries, bad } = parseEntries(path.join(ROOT, "definitely-absent.md"));
   assert.deepEqual(entries, []);
   assert.deepEqual(bad, []);
@@ -136,7 +136,7 @@ test("an unreadable file yields no entries rather than throwing", () => {
 // selftestProblems — the capability the doc taxonomy structurally cannot supply
 // ---------------------------------------------------------------------------
 
-test("an entry whose trigger cannot match its own `Fires on:` IS reported", async () => {
+test("an entry whose trigger cannot match its own `Fires on:` IS reported", { tags: ["unit"] }, async () => {
   // N45: 3 of 10 triggers were inert while --selftest reported green. A
   // GOTCHAS.md can be present, current and reconciled, and still deliver
   // nothing. Staleness checks cannot see this; only this one can.
@@ -150,19 +150,19 @@ test("an entry whose trigger cannot match its own `Fires on:` IS reported", asyn
   assert.match(problems.join("\n"), /I1|does NOT match/);
 });
 
-test("an entry with a Trigger but no `Fires on:` is reported as unproven", async () => {
+test("an entry with a Trigger but no `Fires on:` is reported as unproven", { tags: ["unit"] }, async () => {
   const f = path.join(ROOT, "unproven.md");
   await writeFile(f, "# x\n\n### U1 · no proof\n**Trigger:** `somecmd`\nbody.\n");
   const problems = selftestProblems([f]);
   assert.match(problems.join("\n"), /no \*\*Fires on:\*\*|nothing proves it can fire/);
 });
 
-test("an empty source list is attributable, not silently fine", () => {
+test("an empty source list is attributable, not silently fine", { tags: ["unit"] }, () => {
   const problems = selftestProblems([]);
   assert.equal(problems.length >= 1, true, "zero sources means the guard can never fire — say so");
 });
 
-test("a healthy file produces no problems", async () => {
+test("a healthy file produces no problems", { tags: ["unit"] }, async () => {
   // The negative control. Without it, a selftestProblems() that returned a
   // problem for EVERY input would pass every test above.
   const problems = selftestProblems([PROJ_FILE, WS_FILE]);
@@ -173,7 +173,7 @@ test("a healthy file produces no problems", async () => {
 // G3b — the propagation layout: <workspace>/propagation/state/<project>/
 // ---------------------------------------------------------------------------
 
-test("finds a project's GOTCHAS.md under propagation/state/<project>/", async () => {
+test("finds a project's GOTCHAS.md under propagation/state/<project>/", { tags: ["unit"] }, async () => {
   // The norm: internal repos' data lives in the WORKSPACE's propagation folder.
   // STATE.md and DECISIONS.md moved there 2026-08-21; GOTCHAS.md follows.
   //
@@ -190,7 +190,7 @@ test("finds a project's GOTCHAS.md under propagation/state/<project>/", async ()
   assert.ok(found.includes(file), `expected the migrated file in ${JSON.stringify(found)}`);
 });
 
-test("the migrated project file still outranks the workspace file", async () => {
+test("the migrated project file still outranks the workspace file", { tags: ["unit"] }, async () => {
   // Nearest-first must survive the move. Relocating a file must not quietly
   // change WHICH hazard you see first when render() truncates.
   const file = path.join(WS, "propagation", "state", "proj", "GOTCHAS.md");
@@ -207,7 +207,7 @@ test("the migrated project file still outranks the workspace file", async () => 
   );
 });
 
-test("finds the workspace's own GOTCHAS.md at propagation/state/workspace/", async () => {
+test("finds the workspace's own GOTCHAS.md at propagation/state/workspace/", { tags: ["unit"] }, async () => {
   const file = path.join(WS, "propagation", "state", "workspace", "GOTCHAS.md");
   await mkdir(path.dirname(file), { recursive: true });
   await writeFile(
@@ -217,7 +217,7 @@ test("finds the workspace's own GOTCHAS.md at propagation/state/workspace/", asy
   assert.ok(sourcesFor(DEEP).includes(file));
 });
 
-test("the state directory is matched case-insensitively", async () => {
+test("the state directory is matched case-insensitively", { tags: ["unit"] }, async () => {
   // `Motherboard/` the repo vs `propagation/state/motherboard/` the project dir.
   // macOS hides this; Linux CI would not, so an exact-match-only resolver ships
   // green here and drops the hazard everywhere else.
@@ -268,7 +268,7 @@ test("the state directory is matched case-insensitively", async () => {
  * argues that lands first regardless, and it is this repo's stated posture:
  * "found nothing" and "looked at nothing" must read differently.
  */
-test("N45: a Fires-on literal that is neither a path nor a command is reported UNREACHABLE", async () => {
+test("N45: a Fires-on literal that is neither a path nor a command is reported UNREACHABLE", { tags: ["unit"] }, async () => {
   const f = path.join(ROOT, "unreachable.md");
   await writeFile(
     f,
@@ -284,7 +284,7 @@ test("N45: a Fires-on literal that is neither a path nor a command is reported U
   assert.match(problems.join("\n"), /unreachable|never delivered|no tool call/i, problems.join("\n"));
 });
 
-test("N45: real path and command triggers stay QUIET — the check must not fire on everything", async () => {
+test("N45: real path and command triggers stay QUIET — the check must not fire on everything", { tags: ["unit"] }, async () => {
   // A check that flags every entry is the always-on banner G23 warns about, and
   // it would make the seven live triggers indistinguishable from the three dead
   // ones — which is the failure being fixed, inverted.
@@ -324,23 +324,23 @@ await writeFile(
   "# which project\nschema_version: 1\nproject: Poker\nrepo_root: Experiments/Vipin/Poker\nowns:\n  - GOTCHAS.md\n",
 );
 
-test("a project nested two levels deep is found through its sidecar's repo_root", () => {
+test("a project nested two levels deep is found through its sidecar's repo_root", { tags: ["unit"] }, () => {
   const found = sourcesFor(NPROJ);
   assert.ok(found.includes(NFILE), `nested project file not found from its repo root: ${JSON.stringify(found)}`);
 });
 
-test("...and from a directory inside that project", () => {
+test("...and from a directory inside that project", { tags: ["unit"] }, () => {
   const found = sourcesFor(path.join(NPROJ, "src"));
   assert.ok(found.includes(NFILE), `nested project file not found from a subdirectory: ${JSON.stringify(found)}`);
 });
 
-test("the nested project's file still precedes the workspace's own", () => {
+test("the nested project's file still precedes the workspace's own", { tags: ["unit"] }, () => {
   const found = sourcesFor(NPROJ);
   assert.ok(found.includes(NFILE) && found.includes(NWS_FILE), `both must be present first: ${JSON.stringify(found)}`);
   assert.ok(found.indexOf(NFILE) < found.indexOf(NWS_FILE), `project must outrank workspace: ${JSON.stringify(found)}`);
 });
 
-test("a sibling directory does NOT get the nested project's hazards", () => {
+test("a sibling directory does NOT get the nested project's hazards", { tags: ["unit"] }, () => {
   // Prefix-matching on strings would hand Experiments/Vipin/Poker2 or a sibling
   // the wrong project's gotchas; the match must be by path segment.
   const found = sourcesFor(NSIB);
@@ -351,7 +351,7 @@ test("a sibling directory does NOT get the nested project's hazards", () => {
   );
 });
 
-test("a repo_root that escapes the workspace or is absolute is ignored", async () => {
+test("a repo_root that escapes the workspace or is absolute is ignored", { tags: ["unit"] }, async () => {
   // A sidecar is data. `..` or an absolute path must never let a state dir claim
   // a directory outside its own workspace.
   const evil = path.join(NWS, "propagation", "state", "Evil");
@@ -368,7 +368,7 @@ test("a repo_root that escapes the workspace or is absolute is ignored", async (
   assert.ok(found.includes(NFILE), "the legitimate nested project must still be found");
 });
 
-test("a sidecar with no repo_root matches nothing by itself", async () => {
+test("a sidecar with no repo_root matches nothing by itself", { tags: ["unit"] }, async () => {
   const bare = path.join(NWS, "propagation", "state", "Bare");
   await mkdir(bare, { recursive: true });
   await writeFile(path.join(bare, "GOTCHAS.md"), "# bare\n\n### B1 · x\n**Trigger:** `bare`\n**Fires on:** `bare go`\nbody.\n");
@@ -381,7 +381,7 @@ test("a sidecar with no repo_root matches nothing by itself", async () => {
 // remedyOf and selftestWarnings (propagate #225)
 // ---------------------------------------------------------------------------
 
-test("remedyOf: the first remedy paragraph, ending at a blank line or the next **Label:**", async () => {
+test("remedyOf: the first remedy paragraph, ending at a blank line or the next **Label:**", { tags: ["unit"] }, async () => {
   const f = path.join(ROOT, "remedy.md");
   await writeFile(
     f,
@@ -393,7 +393,7 @@ test("remedyOf: the first remedy paragraph, ending at a blank line or the next *
   assert.equal(remedyOf(e), "**Instead:** do it this way,\nover two lines.");
 });
 
-test("remedyOf: null when there is no remedy, and an over-cap remedy is cut on a whole line with an ellipsis", async () => {
+test("remedyOf: null when there is no remedy, and an over-cap remedy is cut on a whole line with an ellipsis", { tags: ["unit"] }, async () => {
   const f = path.join(ROOT, "remedy2.md");
   const line = (n) => `line ${n} ` + "y".repeat(120);
   await writeFile(
@@ -411,7 +411,7 @@ test("remedyOf: null when there is no remedy, and an over-cap remedy is cut on a
   assert.equal(r.split("\n").every((l) => l.startsWith("**Fix:**") || l.startsWith("line ") || l === "…" || l.endsWith("…")), true);
 });
 
-test("selftestWarnings: a duplicate id within one source warns, and is not a failing problem", async () => {
+test("selftestWarnings: a duplicate id within one source warns, and is not a failing problem", { tags: ["unit"] }, async () => {
   const f = path.join(ROOT, "dup.md");
   await writeFile(
     f,
@@ -423,7 +423,7 @@ test("selftestWarnings: a duplicate id within one source warns, and is not a fai
   assert.deepEqual(selftestProblems([f]), [], "a duplicate id is a warning, not a failing probe");
 });
 
-test("selftestWarnings: a triggered entry with no remedy warns; one with a remedy does not", async () => {
+test("selftestWarnings: a triggered entry with no remedy warns; one with a remedy does not", { tags: ["unit"] }, async () => {
   const f = path.join(ROOT, "noremedy.md");
   await writeFile(
     f,

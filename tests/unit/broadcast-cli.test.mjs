@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 
 const CLI = fileURLToPath(new URL("../../cli.mjs", import.meta.url));
 
-test("broadcast new without --apply: the gh log holds only repo view and issue list", () => {
+test("broadcast new without --apply: the gh log holds only repo view and issue list", { tags: ["integration"] }, () => {
   const root = mkdtempSync(path.join(tmpdir(), "broadcast-cli-"));
   try {
     const log = path.join(root, "gh.log");
@@ -47,7 +47,7 @@ esac
   }
 });
 
-test("broadcast status through the CLI: an unreadable GitHub is exit 2", () => {
+test("broadcast status through the CLI: an unreadable GitHub is exit 2", { tags: ["integration"] }, () => {
   const root = mkdtempSync(path.join(tmpdir(), "broadcast-cli-"));
   try {
     const gh = path.join(root, "gh");

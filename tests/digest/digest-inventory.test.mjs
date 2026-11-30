@@ -55,14 +55,14 @@ function priorInvState(ids) {
   return { counts, statusById };
 }
 
-test("first run: inventory present but no baseline yet -> no inventory lines (firstRun handles the whole digest)", () => {
+test("first run: inventory present but no baseline yet -> no inventory lines (firstRun handles the whole digest)", { tags: ["unit"] }, () => {
   const snapshot = baseSnapshot({ inventory: invSnap([{ id: "skill:a", status: "active" }]) });
   const diff = computeDiff(snapshot, null);
   assert.equal(diff.firstRun, true);
   assert.deepEqual(diff.inventoryLines, []);
 });
 
-test("probe comes online with no prior inventory baseline: states it once", () => {
+test("probe comes online with no prior inventory baseline: states it once", { tags: ["unit"] }, () => {
   const priorNoInventory = { version: 1, lastRunAt: "2026-08-13T09:00:00.000Z", workspaces: {}, cross: { total: 0, open: 0, done: 0, wontfix: 0, openRows: [] } };
   const snapshot = baseSnapshot({ inventory: invSnap([{ id: "skill:a", status: "active" }, { id: "skill:b", status: "dormant" }]) });
   const diff = computeDiff(snapshot, priorNoInventory);
@@ -70,7 +70,7 @@ test("probe comes online with no prior inventory baseline: states it once", () =
   assert.match(diff.inventoryLines[0], /inventory online: 2 items/);
 });
 
-test("no change: identical id/status sets produce zero inventory lines", () => {
+test("no change: identical id/status sets produce zero inventory lines", { tags: ["unit"] }, () => {
   const ids = [{ id: "skill:a", status: "active" }, { id: "plugin:p", status: "dormant" }];
   const snapshot = baseSnapshot({ inventory: invSnap(ids) });
   const prior = { workspaces: {}, cross: { total: 0, open: 0, done: 0, wontfix: 0, openRows: [] }, inventory: priorInvState(ids) };
@@ -78,7 +78,7 @@ test("no change: identical id/status sets produce zero inventory lines", () => {
   assert.deepEqual(diff.inventoryLines, []);
 });
 
-test("a status transition to dormant is reported by id", () => {
+test("a status transition to dormant is reported by id", { tags: ["unit"] }, () => {
   const before = [{ id: "skill:a", status: "active" }];
   const after = [{ id: "skill:a", status: "dormant" }];
   const snapshot = baseSnapshot({ inventory: invSnap(after) });
@@ -88,7 +88,7 @@ test("a status transition to dormant is reported by id", () => {
   assert.equal(diff.inventoryLines[0], "skill:a: active -> dormant");
 });
 
-test("a status transition to active is reported by id", () => {
+test("a status transition to active is reported by id", { tags: ["unit"] }, () => {
   const before = [{ id: "skill:a", status: "installed-never-invoked" }];
   const after = [{ id: "skill:a", status: "active" }];
   const snapshot = baseSnapshot({ inventory: invSnap(after) });
@@ -97,7 +97,7 @@ test("a status transition to active is reported by id", () => {
   assert.equal(diff.inventoryLines[0], "skill:a: installed-never-invoked -> active");
 });
 
-test("a newly-appeared dormant item is called out distinctly from an appeared-active item", () => {
+test("a newly-appeared dormant item is called out distinctly from an appeared-active item", { tags: ["unit"] }, () => {
   const before = [];
   const after = [
     { id: "skill:new-dormant", status: "dormant" },
@@ -110,7 +110,7 @@ test("a newly-appeared dormant item is called out distinctly from an appeared-ac
   assert.ok(diff.inventoryLines.some((l) => l.includes("1 other new item")));
 });
 
-test("a disappeared id (deleted skill, retired repo) is reported", () => {
+test("a disappeared id (deleted skill, retired repo) is reported", { tags: ["unit"] }, () => {
   const before = [{ id: "skill:gone", status: "active" }];
   const after = [];
   const snapshot = baseSnapshot({ inventory: invSnap(after) });
@@ -119,7 +119,7 @@ test("a disappeared id (deleted skill, retired repo) is reported", () => {
   assert.ok(diff.inventoryLines.some((l) => l.startsWith("-1 removed") && l.includes("skill:gone")));
 });
 
-test("budget-exceeded is surfaced even with no status changes", () => {
+test("budget-exceeded is surfaced even with no status changes", { tags: ["unit"] }, () => {
   const ids = [{ id: "skill:a", status: "active" }];
   const snapshot = baseSnapshot({ inventory: invSnap(ids, { budgetExceeded: true }) });
   const prior = { workspaces: {}, cross: { total: 0, open: 0, done: 0, wontfix: 0, openRows: [] }, inventory: priorInvState(ids) };
@@ -127,7 +127,7 @@ test("budget-exceeded is surfaced even with no status changes", () => {
   assert.ok(diff.inventoryLines.some((l) => l.includes("time budget exceeded")));
 });
 
-test("vanished-signal: inventory was available last run and is not now -> explicit failure line, never silence", () => {
+test("vanished-signal: inventory was available last run and is not now -> explicit failure line, never silence", { tags: ["unit"] }, () => {
   const ids = [{ id: "skill:a", status: "active" }];
   const snapshot = baseSnapshot({ inventory: { available: false, error: "boom" } });
   const prior = { workspaces: {}, cross: { total: 0, open: 0, done: 0, wontfix: 0, openRows: [] }, inventory: priorInvState(ids) };
@@ -135,7 +135,7 @@ test("vanished-signal: inventory was available last run and is not now -> explic
   assert.ok(diff.inventoryLines.some((l) => l.includes("!! inventory probe unavailable: boom")));
 });
 
-test("missing snapshot.inventory entirely does not crash computeDiff (older/synthetic snapshots)", () => {
+test("missing snapshot.inventory entirely does not crash computeDiff (older/synthetic snapshots)", { tags: ["unit"] }, () => {
   const snapshot = baseSnapshot();
   const prior = { workspaces: {}, cross: { total: 0, open: 0, done: 0, wontfix: 0, openRows: [] } };
   const diff = computeDiff(snapshot, prior);
@@ -146,7 +146,7 @@ test("missing snapshot.inventory entirely does not crash computeDiff (older/synt
 // formatDigest — rendering + quiet-day participation
 // ─────────────────────────────────────────────────────────────────────────────
 
-test("formatDigest renders an INVENTORY section when there are inventory lines", () => {
+test("formatDigest renders an INVENTORY section when there are inventory lines", { tags: ["unit"] }, () => {
   const before = [{ id: "skill:a", status: "active" }];
   const after = [{ id: "skill:a", status: "dormant" }];
   const snapshot = baseSnapshot({ inventory: invSnap(after) });
@@ -157,7 +157,7 @@ test("formatDigest renders an INVENTORY section when there are inventory lines",
   assert.match(text, /skill:a: active -> dormant/);
 });
 
-test("formatDigest stays quiet (no INVENTORY section, quiet-day line) when nothing changed anywhere", () => {
+test("formatDigest stays quiet (no INVENTORY section, quiet-day line) when nothing changed anywhere", { tags: ["unit"] }, () => {
   const ids = [{ id: "skill:a", status: "active" }];
   const snapshot = baseSnapshot({ inventory: invSnap(ids) });
   const prior = { workspaces: {}, cross: { total: 0, open: 0, done: 0, wontfix: 0, openRows: [] }, inventory: priorInvState(ids) };

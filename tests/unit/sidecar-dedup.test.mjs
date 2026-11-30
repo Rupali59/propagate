@@ -30,7 +30,7 @@ const CLI_PATH = fileURLToPath(new URL("../../cli.mjs", import.meta.url));
 //    assigned to a/b/c/, not a/ or a/b/.
 // ---------------------------------------------------------------------------
 
-test("assignSidecarsToWorkspaces: sidecar in the deepest nested root is assigned there, not an ancestor", () => {
+test("assignSidecarsToWorkspaces: sidecar in the deepest nested root is assigned there, not an ancestor", { tags: ["integration"] }, () => {
   const a = { root: "/a" };
   const ab = { root: "/a/b" };
   const abc = { root: "/a/b/c" };
@@ -56,7 +56,7 @@ test("assignSidecarsToWorkspaces: sidecar in the deepest nested root is assigned
 //    Nothing dropped while deduping.
 // ---------------------------------------------------------------------------
 
-test("assignSidecarsToWorkspaces: coverage invariant — union of assigned sets equals the unique sidecar set", () => {
+test("assignSidecarsToWorkspaces: coverage invariant — union of assigned sets equals the unique sidecar set", { tags: ["integration"] }, () => {
   const a = { root: "/a" };
   const ab = { root: "/a/b" };
   const other = { root: "/other" };
@@ -94,7 +94,7 @@ test("assignSidecarsToWorkspaces: coverage invariant — union of assigned sets 
 //    counted once.
 // ---------------------------------------------------------------------------
 
-test("assignSidecarsToWorkspaces: a sidecar reachable via a symlink and its real path counts once", async () => {
+test("assignSidecarsToWorkspaces: a sidecar reachable via a symlink and its real path counts once", { tags: ["integration"] }, async () => {
   const root = await mkdtemp(path.join(tmpdir(), "sidecar-dedup-realpath-"));
   try {
     const realDir = path.join(root, "real");
@@ -124,7 +124,7 @@ test("assignSidecarsToWorkspaces: a sidecar reachable via a symlink and its real
 // 4. a sidecar directly at a workspace root is assigned to that workspace.
 // ---------------------------------------------------------------------------
 
-test("assignSidecarsToWorkspaces: a sidecar at a workspace's own root is assigned to that workspace", () => {
+test("assignSidecarsToWorkspaces: a sidecar at a workspace's own root is assigned to that workspace", { tags: ["integration"] }, () => {
   const parent = { root: "/p" };
   const child = { root: "/p/child" };
   const rootSidecar = "/p/.propagates.yml"; // lives at parent's root, not under child
@@ -192,7 +192,7 @@ function runDoctor(root) {
   });
 }
 
-test("doctor reports a nested sidecar's defect exactly once, not once per containing workspace", async () => {
+test("doctor reports a nested sidecar's defect exactly once, not once per containing workspace", { tags: ["integration"] }, async () => {
   const { root, brokenSidecar } = await makeNestedWorkspaces();
   try {
     const result = runDoctor(root);
@@ -226,7 +226,7 @@ test("doctor reports a nested sidecar's defect exactly once, not once per contai
 // 6. a defect in a non-nested workspace still reports normally (no over-dedup).
 // ---------------------------------------------------------------------------
 
-test("doctor still reports a defect normally in a workspace with no nesting involved (no over-dedup)", async () => {
+test("doctor still reports a defect normally in a workspace with no nesting involved (no over-dedup)", { tags: ["integration"] }, async () => {
   const root = await mkdtemp(path.join(tmpdir(), "sidecar-dedup-flat-"));
   try {
     await writeFile(path.join(root, ".propagates.yml"), "workspace: true\nsources: {}\n", "utf8");

@@ -27,36 +27,36 @@ const run = (files, opts = {}) => {
 };
 const opts0 = () => ({});
 
-test("a correctly declared always rule and scoped rule pass, and are counted by tier", () => {
+test("a correctly declared always rule and scoped rule pass, and are counted by tier", { tags: ["unit"] }, () => {
   const r = run({ "a.md": RULE_ALWAYS, "b.md": RULE_SCOPED }, opts0);
   assert.deepEqual(r.failures, []);
   assert.equal(r.counts.always, 1);
   assert.equal(r.counts.scoped, 1);
 });
 
-test("declaring scoped with no paths: fails: Claude Code loads it at every session start", () => {
+test("declaring scoped with no paths: fails: Claude Code loads it at every session start", { tags: ["unit"] }, () => {
   const r = run({ "a.md": RULE_ALWAYS.replace("load: always", "load: scoped") }, opts0);
   assert.match(r.failures.join("\n"), /declares `load: scoped` but it has no paths:/);
 });
 
-test("broken YAML fails: Claude Code then loads the rule as if it had no paths", () => {
+test("broken YAML fails: Claude Code then loads the rule as if it had no paths", { tags: ["unit"] }, () => {
   const broken = "---\nid: c\nload: scoped\npaths: [unclosed\n---\nBody.\n";
   assert.equal(actualTier(broken).tier, "always");
   const r = run({ "c.md": broken }, opts0);
   assert.match(r.failures.join("\n"), /frontmatter does not parse/);
 });
 
-test("a missing load: fails and names the expected tier", () => {
+test("a missing load: fails and names the expected tier", { tags: ["unit"] }, () => {
   const r = run({ "a.md": RULE_ALWAYS.replace("load: always\n", "") }, opts0);
   assert.match(r.failures.join("\n"), /no `load:` declared; expected `load: always`/);
 });
 
-test("a user-level glob without a leading **/ fails: it would match from one working directory only", () => {
+test("a user-level glob without a leading **/ fails: it would match from one working directory only", { tags: ["unit"] }, () => {
   const r = run({ "b.md": RULE_SCOPED.replace('"**/*.test.*"', '"tests/*.test.*"') }, opts0);
   assert.match(r.failures.join("\n"), /does not start with \*\*\//);
 });
 
-test("a companion with no parent rule fails; one declared scoped instead of companion fails", () => {
+test("a companion with no parent rule fails; one declared scoped instead of companion fails", { tags: ["unit"] }, () => {
   const ev = "---\nload: companion\npaths:\n  - \"**/*.test.*\"\n---\nEvidence.\n";
   const orphan = run({ "x.evidence.md": ev }, opts0);
   assert.match(orphan.failures.join("\n"), /companion without a parent rule/);
@@ -64,18 +64,18 @@ test("a companion with no parent rule fails; one declared scoped instead of comp
   assert.match(mislabelled.failures.join("\n"), /an \*\.evidence\.md file is a companion/);
 });
 
-test("an excluded file needs no load:, and is counted as excluded", () => {
+test("an excluded file needs no load:, and is counted as excluded", { tags: ["unit"] }, () => {
   const r = run({ "a.md": RULE_ALWAYS, "conventions/HISTORY.md": "no frontmatter at all\n" }, (d) => ({ excludes: [path.join(d, "conventions/**")] }));
   assert.deepEqual(r.failures, []);
   assert.equal(r.counts.excluded, 1);
 });
 
-test("an empty rules dir is a blind scan, not a pass", () => {
+test("an empty rules dir is a blind scan, not a pass", { tags: ["unit"] }, () => {
   const r = run({}, opts0);
   assert.match(r.failures.join("\n"), /0 rule files .* the scan is blind/);
 });
 
-test("precedence: a pair stated in both bodies passes; a one-sided pair fails on the side that does not cite", () => {
+test("precedence: a pair stated in both bodies passes; a one-sided pair fails on the side that does not cite", { tags: ["unit"] }, () => {
   const reg = "pairs:\n  - winner: a\n    loser: b\n    when: test\n";
   const both = run({ "a.md": RULE_ALWAYS, "b.md": RULE_SCOPED, "conventions/PRECEDENCE.yml": reg }, opts0);
   assert.deepEqual(both.failures, []);
@@ -83,7 +83,7 @@ test("precedence: a pair stated in both bodies passes; a one-sided pair fails on
   assert.match(oneSided.failures.join("\n"), /b\.md does not cite rule:a/);
 });
 
-test("a promotion to always is reported against HEAD, and an unchanged tier is not", () => {
+test("a promotion to always is reported against HEAD, and an unchanged tier is not", { tags: ["unit"] }, () => {
   const headScoped = (rel) => (rel === "a.md" ? RULE_SCOPED.replace("id: b", "id: a") : null);
   const r = run({ "a.md": RULE_ALWAYS }, () => ({ headReader: headScoped }));
   assert.match(r.promotions.join("\n"), /a\.md: promoted scoped -> always/);
@@ -91,7 +91,7 @@ test("a promotion to always is reported against HEAD, and an unchanged tier is n
   assert.deepEqual(same.promotions, []);
 });
 
-test("a plain rule file with no propagate frontmatter is tiered but not failed for lacking load: (upgrade path for public users)", () => {
+test("a plain rule file with no propagate frontmatter is tiered but not failed for lacking load: (upgrade path for public users)", { tags: ["unit"] }, () => {
   const r = run({ "mine.md": "Always use tabs.\n", "a.md": RULE_ALWAYS }, opts0);
   assert.deepEqual(r.failures, []);
   assert.equal(r.counts.always, 2, "the plain file still counts as always-loaded");

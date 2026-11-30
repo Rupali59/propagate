@@ -64,7 +64,7 @@ function runDoctor(root) {
   });
 }
 
-test("an unstamped line in a NOT-YET-FROZEN ledger is informational, never a failure", async () => {
+test("an unstamped line in a NOT-YET-FROZEN ledger is informational, never a failure", { tags: ["integration"] }, async () => {
   const root = await makeWorkspace({ frozen: false, liveLines: CLOSED_V1 });
   const r = runDoctor(root);
   assert.match(
@@ -79,7 +79,7 @@ test("an unstamped line in a NOT-YET-FROZEN ledger is informational, never a fai
   );
 });
 
-test("an unstamped line in a FROZEN ledger fails the check — the constructed failing case", async () => {
+test("an unstamped line in a FROZEN ledger fails the check — the constructed failing case", { tags: ["integration"] }, async () => {
   const root = await makeWorkspace({
     frozen: true,
     // The archive exists, so this line cannot be v1 history: something wrote it
@@ -100,7 +100,7 @@ test("an unstamped line in a FROZEN ledger fails the check — the constructed f
   assert.notEqual(r.status, 0, "doctor must exit non-zero when a writer bypassed appendRow");
 });
 
-test("a frozen ledger whose live lines are all stamped passes", async () => {
+test("a frozen ledger whose live lines are all stamped passes", { tags: ["integration"] }, async () => {
   const root = await makeWorkspace({
     frozen: true,
     liveLines: [{ schema: 2, id: "009", type: "drift", source: "ok.md", status: "done" }],

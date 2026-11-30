@@ -28,7 +28,7 @@ const HOUR = 60 * MIN;
 const STALE_AFTER_MS = 3 * 1800 * 1000; // 90 min — 3x the StartInterval
 const NOW = Date.UTC(2026, 8, 14, 23, 18, 0); // the morning this was found
 
-test("an 8h run gap explained by an 8h sleep is NOT stale", () => {
+test("an 8h run gap explained by an 8h sleep is NOT stale", { tags: ["unit"] }, () => {
   const f = monitorFreshness({
     lastRunMs: NOW - 8 * HOUR,
     wakeMs: NOW - 5 * MIN, // woke five minutes ago
@@ -40,7 +40,7 @@ test("an 8h run gap explained by an 8h sleep is NOT stale", () => {
   assert.equal(f.awakeMins, 5, "but the verdict is taken on awake-elapsed");
 });
 
-test("the SAME 8h run gap with the machine awake throughout IS stale", () => {
+test("the SAME 8h run gap with the machine awake throughout IS stale", { tags: ["unit"] }, () => {
   const f = monitorFreshness({
     lastRunMs: NOW - 8 * HOUR,
     wakeMs: NOW - 8 * HOUR - MIN, // awake the entire time
@@ -51,7 +51,7 @@ test("the SAME 8h run gap with the machine awake throughout IS stale", () => {
   assert.equal(f.awakeMins, 480);
 });
 
-test("a wake OLDER than the last run does not shorten the age", () => {
+test("a wake OLDER than the last run does not shorten the age", { tags: ["unit"] }, () => {
   // Machine woke days ago and the monitor ran since. min() must pick the run
   // age, not the (larger) wake age — the guard against the fix inverting.
   const f = monitorFreshness({
@@ -64,7 +64,7 @@ test("a wake OLDER than the last run does not shorten the age", () => {
   assert.equal(f.awakeMins, 10, "awake-elapsed is the run age here, not three days");
 });
 
-test("a fresh run is not stale and reports no sleep note", () => {
+test("a fresh run is not stale and reports no sleep note", { tags: ["unit"] }, () => {
   const f = monitorFreshness({
     lastRunMs: NOW - 12 * MIN,
     wakeMs: NOW - 3 * 24 * HOUR,
@@ -75,7 +75,7 @@ test("a fresh run is not stale and reports no sleep note", () => {
   assert.equal(f.mins, f.awakeMins, "equal mins suppress the ', N min of it awake' note");
 });
 
-test("crashing overrides freshness — a loaded, failing agent is stale however recent", () => {
+test("crashing overrides freshness — a loaded, failing agent is stale however recent", { tags: ["unit"] }, () => {
   const f = monitorFreshness({
     lastRunMs: NOW - MIN,
     wakeMs: NOW - 3 * 24 * HOUR,
@@ -86,7 +86,7 @@ test("crashing overrides freshness — a loaded, failing agent is stale however 
   assert.equal(f.stale, true, "the stderr-newer-than-stdout tell must survive this change");
 });
 
-test("an unreadable wake stamp on darwin falls back to wall-clock AND says so", () => {
+test("an unreadable wake stamp on darwin falls back to wall-clock AND says so", { tags: ["unit"] }, () => {
   const f = monitorFreshness({
     lastRunMs: NOW - 8 * HOUR,
     wakeMs: null,
@@ -98,7 +98,7 @@ test("an unreadable wake stamp on darwin falls back to wall-clock AND says so", 
   assert.equal(f.sleepBlind, true, "and the caller must be able to say the sleep was unaccounted");
 });
 
-test("a platform with no wake concept is not reported as sleep-blind", () => {
+test("a platform with no wake concept is not reported as sleep-blind", { tags: ["unit"] }, () => {
   // linux: null is how that platform works, not a probe failure. "no wake
   // stamp exists" and "the probe failed" are different facts (§2).
   const f = monitorFreshness({

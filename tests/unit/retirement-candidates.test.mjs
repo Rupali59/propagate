@@ -72,7 +72,7 @@ const git = (cwd, ...args) =>
 // T-A1: header-keyed parse
 // ─────────────────────────────────────────────────────────────────────────
 
-test("a 7-column SYSTEMS.md finds its candidate (positional parsing found 0 silently)", () => {
+test("a 7-column SYSTEMS.md finds its candidate (positional parsing found 0 silently)", { tags: ["integration"] }, () => {
   const { rows, error } = parseSystems(sevenCol(row7({ id: "sys-alpha" })));
   assert.equal(error, null);
   assert.equal(rows.length, 1);
@@ -81,7 +81,7 @@ test("a 7-column SYSTEMS.md finds its candidate (positional parsing found 0 sile
   assert.deepEqual(adoptionCandidates(rows).map((r) => r.id), ["sys-alpha"]);
 });
 
-test("reordered columns find the same candidate as the 7-column order", () => {
+test("reordered columns find the same candidate as the 7-column order", { tags: ["integration"] }, () => {
   const a = parseSystems(sevenCol(row7({ id: "sys-alpha" })));
   const b = parseSystems([HEADER_REORDERED, SEP_REORDERED, rowReordered({ id: "sys-alpha" })].join("\n"));
   assert.equal(b.error, null);
@@ -90,7 +90,7 @@ test("reordered columns find the same candidate as the 7-column order", () => {
   assert.equal(pick(b.rows).length, 1);
 });
 
-test("the 9-column header (with `supersedes / superseded_by`) still parses", () => {
+test("the 9-column header (with `supersedes / superseded_by`) still parses", { tags: ["integration"] }, () => {
   const header =
     "| id | kind | status | supersedes / superseded_by | artifacts | liveness_probe | last_verified | adoption_date | retirement_checklist_done |";
   const text = [header, "|---|---|---|---|---|---|---|---|---|", "| `sys-beta` | k | installed-never-invoked | — | a | p | 2026-08-02 | — *not earned* | n/a |"].join("\n");
@@ -103,7 +103,7 @@ test("the 9-column header (with `supersedes / superseded_by`) still parses", () 
 // Missing header: unreadable, with the path, never 0 candidates
 // ─────────────────────────────────────────────────────────────────────────
 
-test("a table missing a required header is unreadable, naming the missing header", () => {
+test("a table missing a required header is unreadable, naming the missing header", { tags: ["integration"] }, () => {
   const text = ["| id | kind | status | last_verified |", "|---|---|---|---|", "| `sys-gamma` | k | active-unadopted | 2026-08-01 |"].join("\n");
   const { rows, error } = parseSystems(text);
   assert.deepEqual(rows, []);
@@ -111,7 +111,7 @@ test("a table missing a required header is unreadable, naming the missing header
   assert.throws(() => parseSystemsTable(text), /adoption_date/, "the rows-only parser must not return a silent []");
 });
 
-test("scan: an unreadable SYSTEMS.md is reported with its path, and doctor says unreadable, not 0 candidates", () => {
+test("scan: an unreadable SYSTEMS.md is reported with its path, and doctor says unreadable, not 0 candidates", { tags: ["integration"] }, () => {
   const root = tmp();
   try {
     const f = putSystems(path.join(root, "ws-alpha"), ["| restart | count |", "|---|---|", "| `always` | 9 |"].join("\n"));
@@ -135,7 +135,7 @@ test("scan: an unreadable SYSTEMS.md is reported with its path, and doctor says 
 // T-A2: plain `active` stays excluded
 // ─────────────────────────────────────────────────────────────────────────
 
-test("the digest ask: a plain `active` row with a blank adoption_date stays excluded", () => {
+test("the digest ask: a plain `active` row with a blank adoption_date stays excluded", { tags: ["integration"] }, () => {
   assert.deepEqual([...ADOPTION_TARGET_STATUSES], ["active-unadopted", "installed-never-invoked"]);
   const { rows } = parseSystems(sevenCol(row7({ id: "sys-plain", status: "active" }), row7({ id: "sys-target", status: "active-unadopted" })));
   assert.deepEqual(adoptionCandidates(rows).map((r) => r.id), ["sys-target"]);
@@ -145,7 +145,7 @@ test("the digest ask: a plain `active` row with a blank adoption_date stays excl
 // T-A3: no parseable start date is unknown, never a candidate
 // ─────────────────────────────────────────────────────────────────────────
 
-test("a target row with no parseable last_verified is `unknown: no start date`, not a candidate", () => {
+test("a target row with no parseable last_verified is `unknown: no start date`, not a candidate", { tags: ["integration"] }, () => {
   const { rows } = parseSystems(sevenCol(row7({ id: "sys-undated", lastVerified: "n/a" }), row7({ id: "sys-dated" })));
   const { candidates, unknown } = classifyAdoptionRows(rows);
   assert.deepEqual(candidates.map((r) => r.id), ["sys-dated"]);
@@ -160,7 +160,7 @@ test("a target row with no parseable last_verified is `unknown: no start date`, 
 // T-A5: a worktree copy is counted once
 // ─────────────────────────────────────────────────────────────────────────
 
-test("a worktree copy of a workspace's SYSTEMS.md is counted once", () => {
+test("a worktree copy of a workspace's SYSTEMS.md is counted once", { tags: ["integration"] }, () => {
   const root = tmp();
   try {
     const main = path.join(root, "ws-alpha");
@@ -191,7 +191,7 @@ test("a worktree copy of a workspace's SYSTEMS.md is counted once", () => {
   }
 });
 
-test("the same file reached twice (skillDir inside a scanned workspace) is counted once", () => {
+test("the same file reached twice (skillDir inside a scanned workspace) is counted once", { tags: ["integration"] }, () => {
   const root = tmp();
   try {
     const ws = path.join(root, "ws-alpha");
@@ -204,7 +204,7 @@ test("the same file reached twice (skillDir inside a scanned workspace) is count
   }
 });
 
-test("a per-project SYSTEMS.md under <workspace>/docs/<project>/ is found (rule:workspace-docs-layout)", () => {
+test("a per-project SYSTEMS.md under <workspace>/docs/<project>/ is found (rule:workspace-docs-layout)", { tags: ["integration"] }, () => {
   const root = tmp();
   try {
     const ws = path.join(root, "ws-alpha");
@@ -220,7 +220,7 @@ test("a per-project SYSTEMS.md under <workspace>/docs/<project>/ is found (rule:
 // T-A4: blind scan
 // ─────────────────────────────────────────────────────────────────────────
 
-test("no SYSTEMS.md anywhere prints the blind-scan line naming the workspaces scanned, never `0 candidates`", () => {
+test("no SYSTEMS.md anywhere prints the blind-scan line naming the workspaces scanned, never `0 candidates`", { tags: ["integration"] }, () => {
   const root = tmp();
   try {
     const workspaces = ["ws-alpha", "ws-beta", "ws-gamma"].map((name) => {
@@ -259,7 +259,7 @@ const WIDGET_SHAPED =
   "| `sys-sampler` | agent | **active, and since 2026-09-14 it drives two things** — a sample and a slow path | art | " +
   "echo ok | **2026-09-14** — three instruments agreed | **BLANK.** Not earned. |";
 
-test("a widget-shaped row (`active, and since …`, blank adoption) is a retirement candidate 30+ days on, and NOT a digest ask", () => {
+test("a widget-shaped row (`active, and since …`, blank adoption) is a retirement candidate 30+ days on, and NOT a digest ask", { tags: ["integration"] }, () => {
   const { rows, error } = parseSystems(sevenCol(WIDGET_SHAPED));
   assert.equal(error, null);
   const ret = classifyRetirementRows(rows, { now: NOW });
@@ -269,19 +269,19 @@ test("a widget-shaped row (`active, and since …`, blank adoption) is a retirem
   assert.deepEqual(adoptionCandidates(rows), [], "the digest's narrow rule must not ask about it");
 });
 
-test("the retirement clock is the EARLIEST date in last_verified, not the leading one", () => {
+test("the retirement clock is the EARLIEST date in last_verified, not the leading one", { tags: ["integration"] }, () => {
   const text = sevenCol("| `sys-two-dates` | k | active | a | p | 2026-11-14 (re-run); first verified 2026-08-03 | |");
   const ret = classifyRetirementRows(parseSystems(text).rows, { now: NOW });
   assert.deepEqual(ret.candidates.map((r) => [r.id, r.startDate]), [["sys-two-dates", "2026-08-03"]]);
 });
 
-test("a row verified 10 days ago is not a retirement candidate (and not unknown)", () => {
+test("a row verified 10 days ago is not a retirement candidate (and not unknown)", { tags: ["integration"] }, () => {
   const ret = classifyRetirementRows(parseSystems(sevenCol(row7({ id: "sys-recent", status: "active", lastVerified: daysBefore(10) }))).rows, { now: NOW });
   assert.deepEqual(ret.candidates, []);
   assert.deepEqual(ret.unknown, []);
 });
 
-test("retired, dormant and proposed rows are excluded from retirement candidates", () => {
+test("retired, dormant and proposed rows are excluded from retirement candidates", { tags: ["integration"] }, () => {
   const text = sevenCol(
     row7({ id: "sys-retired", status: "**retired 2026-08-14**" }),
     row7({ id: "sys-dormant", status: "dormant" }),
@@ -292,13 +292,13 @@ test("retired, dormant and proposed rows are excluded from retirement candidates
   assert.deepEqual(ret.candidates.map((r) => r.id), ["sys-live"]);
 });
 
-test("a retirement row with no parseable date is `unknown: no start date`, never a candidate", () => {
+test("a retirement row with no parseable date is `unknown: no start date`, never a candidate", { tags: ["integration"] }, () => {
   const ret = classifyRetirementRows(parseSystems(sevenCol(row7({ id: "sys-undated", status: "active", lastVerified: "n/a" }))).rows, { now: NOW });
   assert.deepEqual(ret.candidates, []);
   assert.deepEqual(ret.unknown.map((r) => r.id), ["sys-undated"]);
 });
 
-test("digest and doctor read ONE scan and apply their own rule to it", () => {
+test("digest and doctor read ONE scan and apply their own rule to it", { tags: ["integration"] }, () => {
   const root = tmp();
   try {
     const a = path.join(root, "ws-alpha");
@@ -329,7 +329,7 @@ test("digest and doctor read ONE scan and apply their own rule to it", () => {
   }
 });
 
-test("digest reports the blind scan as unavailable, never as nothing to ask", () => {
+test("digest reports the blind scan as unavailable, never as nothing to ask", { tags: ["integration"] }, () => {
   const root = tmp();
   try {
     mkdirSync(path.join(root, "ws-alpha"), { recursive: true });

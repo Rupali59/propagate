@@ -108,7 +108,7 @@ const writeLanes = (ctx, quoteA = QUOTE_A) => {
   }));
 };
 
-test("the whole loop: new, approve, discover, fetch, assemble, check 0, agree, apply, and check 0 again", async () => {
+test("the whole loop: new, approve, discover, fetch, assemble, check 0, agree, apply, and check 0 again", { tags: ["integration"] }, async () => {
   const ctx = await setUp();
   writeLanes(ctx);
   // 6. assemble
@@ -150,7 +150,7 @@ test("the whole loop: new, approve, discover, fetch, assemble, check 0, agree, a
   assert.equal((await kb(["review", "assemble", ctx.dir], ctx)).code, 1);
 });
 
-test("a lane that quotes text its body does not hold: assemble passes it through, check refuses QUOTE_NOT_FOUND, apply writes nothing", async () => {
+test("a lane that quotes text its body does not hold: assemble passes it through, check refuses QUOTE_NOT_FOUND, apply writes nothing", { tags: ["integration"] }, async () => {
   const ctx = await setUp();
   writeLanes(ctx, "automated screening always beats every human reviewer everywhere");
   assert.equal((await kb(["review", "assemble", ctx.dir], ctx)).code, 0, "assemble never judges a quote: that is the gate's job");
@@ -168,7 +168,7 @@ test("a lane that quotes text its body does not hold: assemble passes it through
   assert.equal(readFileSync(ctx.refs, "utf8"), refsBefore, "apply wrote to kb-references.yml");
 });
 
-test("the whole loop with a model second rater and no human answers: rater brief, record, disagreements, apply (#412)", async () => {
+test("the whole loop with a model second rater and no human answers: rater brief, record, disagreements, apply (#412)", { tags: ["integration"] }, async () => {
   const ctx = await setUp();
   writeLanes(ctx);
   assert.equal((await kb(["review", "assemble", ctx.dir], ctx)).code, 0);

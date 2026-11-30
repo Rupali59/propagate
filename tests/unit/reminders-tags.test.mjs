@@ -55,7 +55,7 @@ const decl = (project, tags) =>
 
 /* ── discovery ────────────────────────────────────────────────────────────── */
 
-test("a tag declared in a PROJECT sidecar routes to that project's directory", () => {
+test("a tag declared in a PROJECT sidecar routes to that project's directory", { tags: ["unit"] }, () => {
   withTree((root) => {
     mkdirSync(path.join(root, "Rupali", "claude-usage-widget"), { recursive: true });
     sidecar(root, "Rupali", "claude-usage-widget", decl("claude-usage-widget", ["ccusage"]));
@@ -69,7 +69,7 @@ test("a tag declared in a PROJECT sidecar routes to that project's directory", (
   });
 });
 
-test("a tag declared in a WORKSPACE sidecar routes to the workspace ROOT, not to state/workspace", () => {
+test("a tag declared in a WORKSPACE sidecar routes to the workspace ROOT, not to state/workspace", { tags: ["unit"] }, () => {
   withTree((root) => {
     sidecar(root, "Vipin Kaushik", "workspace", decl("workspace", ["vipinkaushik"]));
     const { table } = discoverTagTable({ githubRoot: root });
@@ -79,7 +79,7 @@ test("a tag declared in a WORKSPACE sidecar routes to the workspace ROOT, not to
   });
 });
 
-test("the HUB's own state dir is scanned — it is one level shallower than a workspace's", () => {
+test("the HUB's own state dir is scanned — it is one level shallower than a workspace's", { tags: ["unit"] }, () => {
   withTree((root) => {
     // `<root>/propagation/state/scripts/` with no workspace segment. 3 of the
     // real tree's 52 sidecars live here, and a scan walking only
@@ -95,7 +95,7 @@ test("the HUB's own state dir is scanned — it is one level shallower than a wo
   });
 });
 
-test("mixed case is normalised, and a QUOTED leading # is stripped", () => {
+test("mixed case is normalised, and a QUOTED leading # is stripped", { tags: ["unit"] }, () => {
   withTree((root) => {
     sidecar(root, "W", "workspace", `project: workspace\n${SIDECAR_TAGS_KEY}:\n  - MixedCase\n  - "#Quoted"\n`);
     const { table, errors } = discoverTagTable({ githubRoot: root });
@@ -105,7 +105,7 @@ test("mixed case is normalised, and a QUOTED leading # is stripped", () => {
   });
 });
 
-test("an UNQUOTED `- #tag` is a YAML comment, and the error says so", () => {
+test("an UNQUOTED `- #tag` is a YAML comment, and the error says so", { tags: ["unit"] }, () => {
   // The trap, and the reason the message is specific. `#ccusage` is how the tag
   // is written in Reminders and in every doc, so `- #ccusage` is the natural
   // thing to type in a sidecar -- and YAML turns it into a null list entry.
@@ -123,7 +123,7 @@ test("an UNQUOTED `- #tag` is a YAML comment, and the error says so", () => {
 
 /* ── the round trip: tags.mjs and sync.mjs must be inverses ──────────────── */
 
-test("ROUND TRIP: a tag's route resolves back to the register beside its own sidecar", () => {
+test("ROUND TRIP: a tag's route resolves back to the register beside its own sidecar", { tags: ["unit"] }, () => {
   withTree((root) => {
     for (const [ws, name, tag] of [
       ["Rupali", "claude-usage-widget", "ccusage"],
@@ -151,7 +151,7 @@ test("ROUND TRIP: a tag's route resolves back to the register beside its own sid
 
 /* ── ambiguity is refused, not resolved by iteration order ────────────────── */
 
-test("a tag claimed by TWO sidecars resolves to NEITHER, and says so", () => {
+test("a tag claimed by TWO sidecars resolves to NEITHER, and says so", { tags: ["unit"] }, () => {
   withTree((root) => {
     sidecar(root, "A", "workspace", decl("workspace", ["shared"]));
     sidecar(root, "B", "workspace", decl("workspace", ["shared"]));
@@ -166,7 +166,7 @@ test("a tag claimed by TWO sidecars resolves to NEITHER, and says so", () => {
 
 /* ── absence must be attributable (the answer to D1) ─────────────────────── */
 
-test("NO sidecars at all is reported as a broken table, NOT as unknown tags", () => {
+test("NO sidecars at all is reported as a broken table, NOT as unknown tags", { tags: ["unit"] }, () => {
   withTree((root) => {
     // `tagTableStatus()` reads the REAL tree and is asserted in
     // reminders-read.test.mjs; here the interest is the scanner over an empty
@@ -178,7 +178,7 @@ test("NO sidecars at all is reported as a broken table, NOT as unknown tags", ()
   });
 });
 
-test("sidecars present but NONE declaring the key is a DIFFERENT fact from no sidecars", () => {
+test("sidecars present but NONE declaring the key is a DIFFERENT fact from no sidecars", { tags: ["unit"] }, () => {
   withTree((root) => {
     sidecar(root, "A", "workspace", "project: workspace\nremote: x\n");
     sidecar(root, "B", "workspace", "project: workspace\nremote: y\n");
@@ -192,7 +192,7 @@ test("sidecars present but NONE declaring the key is a DIFFERENT fact from no si
   });
 });
 
-test("an unparseable sidecar is an ERROR naming the file, never a silent skip", () => {
+test("an unparseable sidecar is an ERROR naming the file, never a silent skip", { tags: ["unit"] }, () => {
   withTree((root) => {
     sidecar(root, "A", "workspace", decl("workspace", ["good"]));
     sidecar(root, "B", "workspace", "project: [unclosed\n  - nope\n:::\n");
@@ -205,7 +205,7 @@ test("an unparseable sidecar is an ERROR naming the file, never a silent skip", 
   });
 });
 
-test("reminder_tags that is not a list is an error, not a silently-ignored string", () => {
+test("reminder_tags that is not a list is an error, not a silently-ignored string", { tags: ["unit"] }, () => {
   withTree((root) => {
     sidecar(root, "A", "workspace", `project: workspace\n${SIDECAR_TAGS_KEY}: ccusage\n`);
     const { table, errors } = discoverTagTable({ githubRoot: root });
@@ -217,7 +217,7 @@ test("reminder_tags that is not a list is an error, not a silently-ignored strin
 
 /* ── routeForSidecarDir directly, including the hub shape ────────────────── */
 
-test("routeForSidecarDir covers all three shapes", () => {
+test("routeForSidecarDir covers all three shapes", { tags: ["unit"] }, () => {
   const R = "/tmp/root";
   assert.deepEqual(routeForSidecarDir("Rupali", "claude-usage-widget", R),
     { project: "Rupali/claude-usage-widget", path: "/tmp/root/Rupali/claude-usage-widget" });
@@ -229,7 +229,7 @@ test("routeForSidecarDir covers all three shapes", () => {
     { project: "scripts", path: "/tmp/root/scripts" });
 });
 
-test("a NULL hub root returns an empty population, it does not throw", () => {
+test("a NULL hub root returns an empty population, it does not throw", { tags: ["unit"] }, () => {
   // G24 makes an unconfigured hub resolve to `null` on purpose. The first
   // version of discoverTagTable() checked for that in tagTableStatus() — which
   // runs AFTER the scan — so `path.join(null, ...)` threw a TypeError first.

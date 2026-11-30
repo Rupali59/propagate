@@ -139,7 +139,7 @@ const goalsCheck = (violations) => async () => ({ code: violations.length ? 1 : 
 
 // ── grouping ───────────────────────────────────────────────────────────────
 
-test("grouping: 3 repos with violations give 3 children, a clean repo gets none, each carries its Done when", async () => {
+test("grouping: 3 repos with violations give 3 children, a clean repo gets none, each carries its Done when", { tags: ["component"] }, async () => {
   const gh = fakeGithub({ repos: repoSet(HUB, "o/a", "o/b", "o/c", "o/clean") });
   const sink = io();
   const code = await broadcastCmd(["new", "--title", "Groom the boards", "--goal", "G3", "--from", "goals-check", "--json"], {
@@ -161,7 +161,7 @@ test("grouping: 3 repos with violations give 3 children, a clean repo gets none,
   assert.match(plan.children.find((c) => c.repo === "o/a").body, /#1: .*\n- #2: /);
 });
 
-test("0 violations is an error and creates no parent", async () => {
+test("0 violations is an error and creates no parent", { tags: ["component"] }, async () => {
   const gh = fakeGithub({ repos: repoSet(HUB) });
   const sink = io();
   const code = await broadcastCmd(["new", "--title", "T", "--goal", "G3", "--from", "goals-check", "--apply"], { io: sink, gh: gh.gh, hub: HUB, stateDirPath: state(), goalsCheck: goalsCheck([]) });
@@ -171,13 +171,13 @@ test("0 violations is an error and creates no parent", async () => {
   assert.equal(gh.calls.length, 0, "no parent is even looked up");
 });
 
-test("groupItemFields names a subject it cannot parse instead of dropping it", () => {
+test("groupItemFields names a subject it cannot parse instead of dropping it", { tags: ["component"] }, () => {
   const { groups, unparsed } = groupItemFields([violation("not-a-ref"), violation("o/a#1")]);
   assert.equal(groups.size, 1);
   assert.deepEqual(unparsed, ["not-a-ref"]);
 });
 
-test("the Model rule: Opus for Feature or no Done when, Haiku for XS with one, else Sonnet", () => {
+test("the Model rule: Opus for Feature or no Done when, Haiku for XS with one, else Sonnet", { tags: ["component"] }, () => {
   assert.equal(defaultModel("Feature", "S", "Done when: x"), "Opus");
   assert.equal(defaultModel(null, "S", "no condition here"), "Opus");
   assert.equal(defaultModel(null, "XS", "Done when: x"), "Haiku");
@@ -186,7 +186,7 @@ test("the Model rule: Opus for Feature or no Done when, Haiku for XS with one, e
 
 // ── idempotency ────────────────────────────────────────────────────────────
 
-test("an existing key is reused: no `issue create` for it, and the parent is reused too", () => {
+test("an existing key is reused: no `issue create` for it, and the parent is reused too", { tags: ["component"] }, () => {
   const key = (k) => keyComment(k);
   const gh = fakeGithub({
     repos: repoSet(HUB, "o/a"),
@@ -208,7 +208,7 @@ test("an existing key is reused: no `issue create` for it, and the parent is reu
 
 // ── public gate ────────────────────────────────────────────────────────────
 
-test("a public target with a forbidden literal is held, named, and never created", () => {
+test("a public target with a forbidden literal is held, named, and never created", { tags: ["component"] }, () => {
   const dir = state();
   writeFileSync(path.join(dir, "identity-map.json"), JSON.stringify({ names: { "Some Client": "client" } }));
   const repos = { ...repoSet(HUB, "o/priv"), "o/pub": { visibility: "PUBLIC", boards: [] } };
@@ -230,7 +230,7 @@ test("a public target with a forbidden literal is held, named, and never created
   assert.ok(res.problems.some((p) => p.startsWith("o/pub: HELD forbidden")));
 });
 
-test("a public target with no identity map is held, not published unscrubbed", () => {
+test("a public target with no identity map is held, not published unscrubbed", { tags: ["component"] }, () => {
   const gh = fakeGithub({ repos: { [HUB]: { visibility: "PRIVATE" }, "o/pub": { visibility: "PUBLIC" } } });
   const plan = planBroadcast({ title: "T", goal: "G3", hub: HUB, stateDirPath: state(), gh: gh.gh, children: [{ repo: "o/pub", title: "x", body: "clean\n\nDone when: x" }] });
   assert.match(plan.children[0].held, /^no-identity-map/);
@@ -238,7 +238,7 @@ test("a public target with no identity map is held, not published unscrubbed", (
 
 // ── apply: order, board, read-back ─────────────────────────────────────────
 
-test("apply order: parent, children, sub-issue links, board, then the read-back", () => {
+test("apply order: parent, children, sub-issue links, board, then the read-back", { tags: ["component"] }, () => {
   const gh = fakeGithub({ repos: repoSet(HUB, "o/a", "o/b") });
   const plan = planBroadcast({ title: "T", goal: "G3", hub: HUB, gh: gh.gh, children: ["o/a", "o/b"].map((repo) => ({ repo, title: `T · ${repo}`, body: "b\n\nDone when: x" })) });
   const res = applyBroadcast(plan, { gh: gh.gh });
@@ -260,7 +260,7 @@ test("apply order: parent, children, sub-issue links, board, then the read-back"
   assert.ok(sub.includes(`repos/${HUB}/issues/100/sub_issues`) && sub.some((x) => /^sub_issue_id=\d+$/.test(x)), "links by the child's numeric id");
 });
 
-test("a child missing from the read-back gives exit 1 and names it", async () => {
+test("a child missing from the read-back gives exit 1 and names it", { tags: ["component"] }, async () => {
   const gh = fakeGithub({ repos: repoSet(HUB, "o/a", "o/b"), dropLink: 5002 });
   const sink = io();
   const bodyFile = path.join(state(), "body.md");
@@ -270,7 +270,7 @@ test("a child missing from the read-back gives exit 1 and names it", async () =>
   assert.match(sink.err.join("\n"), /read-back: o\/b#\d+ is not in hubowner\/hub#\d+'s sub_issues/);
 });
 
-test("a failed link POST is re-read, not assumed: already linked is fine, absent is a problem", () => {
+test("a failed link POST is re-read, not assumed: already linked is fine, absent is a problem", { tags: ["component"] }, () => {
   const gh = fakeGithub({ repos: repoSet(HUB, "o/a"), failPost: true });
   const plan = planBroadcast({ title: "T", goal: "G3", hub: HUB, gh: gh.gh, children: [{ repo: "o/a", title: "x", body: "b\n\nDone when: x" }] });
   const res = applyBroadcast(plan, { gh: gh.gh });
@@ -278,7 +278,7 @@ test("a failed link POST is re-read, not assumed: already linked is fine, absent
   assert.ok(res.problems.some((p) => p.startsWith("link o/a#")));
 });
 
-test("zero or several open boards: named and skipped, never guessed", () => {
+test("zero or several open boards: named and skipped, never guessed", { tags: ["component"] }, () => {
   const repos = { [HUB]: { visibility: "PRIVATE" }, "o/none": { visibility: "PRIVATE", boards: [] }, "o/two": { visibility: "PRIVATE", boards: [BOARD[0], { ...BOARD[0], number: 8 }] } };
   const gh = fakeGithub({ repos });
   const plan = planBroadcast({ title: "T", goal: "G3", hub: HUB, gh: gh.gh, children: ["o/none", "o/two"].map((repo) => ({ repo, title: "x", body: "b\n\nDone when: x" })) });
@@ -308,7 +308,7 @@ for (const [label, argv, extra] of [
   });
 }
 
-test("isMutating itself can fail: it flags each write shape the apply path uses", () => {
+test("isMutating itself can fail: it flags each write shape the apply path uses", { tags: ["component"] }, () => {
   assert.equal(isMutating(["issue", "create", "-R", "o/a"]), true);
   assert.equal(isMutating(["label", "create", "x"]), true);
   assert.equal(isMutating(["project", "item-add", "7"]), true);
@@ -336,7 +336,7 @@ function statusWorld({ closeChildren = [], missingChild = false } = {}) {
   return { gh, parentNum };
 }
 
-test("status: 2/5 closed, with one line per child and its age", async () => {
+test("status: 2/5 closed, with one line per child and its age", { tags: ["component"] }, async () => {
   const { gh } = statusWorld({ closeChildren: ["o/a", "o/b"] });
   const sink = io();
   const code = await broadcastCmd(["status", "--hub", HUB], statusInject(gh.gh, { io: sink, now: NOW }));
@@ -347,7 +347,7 @@ test("status: 2/5 closed, with one line per child and its age", async () => {
   assert.match(text, /o\/c#\d+  open  status not read  4d/);
 });
 
-test("status: the header is COUNTED from the children's states, never from sub_issues_summary; no false missing-child line", async () => {
+test("status: the header is COUNTED from the children's states, never from sub_issues_summary; no false missing-child line", { tags: ["component"] }, async () => {
   const { gh, parentNum } = statusWorld({ closeChildren: ["o/a"], missingChild: true });
   // A summary that disagrees with the children: the header must follow the children.
   const real = gh.gh;
@@ -369,7 +369,7 @@ test("status: the header is COUNTED from the children's states, never from sub_i
   assert.ok(!sink.out.join("\n").includes("missing child"));
 });
 
-test("status: the shown column: not shown (Nd), and shown with contexts and attended; --json carries shown and the title", async () => {
+test("status: the shown column: not shown (Nd), and shown with contexts and attended; --json carries shown and the title", { tags: ["component"] }, async () => {
   const { gh } = statusWorld({});
   const dir = state();
   const a = gh.issues["o/a"][0];
@@ -389,7 +389,7 @@ test("status: the shown column: not shown (Nd), and shown with contexts and atte
   assert.equal(typeof kids[0].title, "string");
 });
 
-test("new --apply merges its parent into the index from the read-back; nothing else in it is touched", async () => {
+test("new --apply merges its parent into the index from the read-back; nothing else in it is touched", { tags: ["component"] }, async () => {
   const gh = fakeGithub({ repos: repoSet(HUB, "o/a", "o/b") });
   const dir = state();
   const other = { generatedAt: "2026-11-14T00:00:00.000Z", readStartedAt: "2026-11-14T00:00:00.000Z", truncated: false, parents: { "x/other#3": { title: "Other", children: [{ repo: "x/q", number: 1, title: "c", state: "open" }] } } };
@@ -405,21 +405,21 @@ test("new --apply merges its parent into the index from the read-back; nothing e
   assert.deepEqual(idx.parents["x/other#3"], other.parents["x/other#3"]);
 });
 
-test("status: a gh failure is exit 2, never 0", async () => {
+test("status: a gh failure is exit 2, never 0", { tags: ["component"] }, async () => {
   const sink = io();
   const code = await broadcastCmd(["status", "--hub", HUB], statusInject(fakeGithub({ repos: repoSet(HUB), failStatus: true }).gh, { io: sink }));
   assert.equal(code, 2);
   assert.match(sink.err.join("\n"), /could not read GitHub/);
 });
 
-test("status with no broadcast reads as a result, not an error", async () => {
+test("status with no broadcast reads as a result, not an error", { tags: ["component"] }, async () => {
   const sink = io();
   const code = await broadcastCmd(["status", "--hub", HUB], statusInject(fakeGithub({ repos: repoSet(HUB) }).gh, { io: sink }));
   assert.equal(code, 0);
   assert.match(sink.out.join("\n"), /no open broadcast/);
 });
 
-test("usage errors exit 2 before any gh call", async () => {
+test("usage errors exit 2 before any gh call", { tags: ["component"] }, async () => {
   const gh = fakeGithub({ repos: repoSet(HUB) });
   for (const argv of [["new", "--goal", "G3", "--from", "goals-check"], ["new", "--title", "T", "--goal", "G3"], ["new", "--title", "T", "--goal", "G3", "--to", "o/a"], ["new", "--title", "T", "--goal", "G3", "--from", "goals-check", "--to", "o/a", "--body-file", "f"], ["new", "--title", "T", "--goal", "x", "--from", "goals-check"], ["new", "--bogus"], ["nope"]]) {
     const sink = io();
@@ -428,7 +428,7 @@ test("usage errors exit 2 before any gh call", async () => {
   assert.equal(gh.calls.length, 0);
 });
 
-test("childGoal: each child serves the goal its items carry; --goal only as a fallback (first live dry run, 2026-11-14)", async () => {
+test("childGoal: each child serves the goal its items carry; --goal only as a fallback (first live dry run, 2026-11-14)", { tags: ["component"] }, async () => {
   const { childGoal } = await import("../../lib/broadcast/model.mjs");
   // Literals: the snapshot shape day open writes.
   const snap = { "o/a#1": { goal: "G2" }, "o/a#2": { goal: "G2" }, "o/a#3": { goal: "G1" }, "o/b#9": { goal: "Parked" }, "o/c#4": { goal: "G3" }, "o/c#5": { goal: "G1" } };
@@ -447,7 +447,7 @@ const toBody = () => {
   return f;
 };
 
-test("goal: a --to child with no evidence gets Goal unset, in the dry run, the body and the board write", async () => {
+test("goal: a --to child with no evidence gets Goal unset, in the dry run, the body and the board write", { tags: ["component"] }, async () => {
   const gh = fakeGithub({ repos: repoSet(HUB, "o/a") });
   const sink = io();
   assert.equal(await broadcastCmd(["new", "--title", "T", "--goal", "G3", "--to", "o/a", "--body-file", toBody()], { io: sink, gh: gh.gh, hub: HUB, stateDirPath: state(), activeGoals: () => null }), 0);
@@ -461,7 +461,7 @@ test("goal: a --to child with no evidence gets Goal unset, in the dry run, the b
   assert.deepEqual(edits, ["F-pri", "F-mod"], "a stub records no Goal write");
 });
 
-test("goal: a child workspace with exactly one active goal gets that goal; two active goals leave it unset", async () => {
+test("goal: a child workspace with exactly one active goal gets that goal; two active goals leave it unset", { tags: ["component"] }, async () => {
   const gh = fakeGithub({ repos: repoSet(HUB, "o/a", "o/b") });
   const sink = io();
   const activeGoals = (repo) => (repo === "o/a" ? ["G2"] : ["G1", "G2"]);
@@ -471,7 +471,7 @@ test("goal: a child workspace with exactly one active goal gets that goal; two a
   assert.equal(plan.children.find((c) => c.repo === "o/b").goal, null);
 });
 
-test("goal: --from goals-check with no item evidence no longer takes the hub goal", async () => {
+test("goal: --from goals-check with no item evidence no longer takes the hub goal", { tags: ["component"] }, async () => {
   const gh = fakeGithub({ repos: repoSet(HUB, "o/a") });
   const sink = io();
   assert.equal(await broadcastCmd(["new", "--title", "T", "--goal", "G3", "--from", "goals-check", "--json"], { io: sink, gh: gh.gh, hub: HUB, stateDirPath: state(), snapshotItems: {}, activeGoals: () => null, goalsCheck: goalsCheck([violation("o/a#1")]) }), 0);
@@ -481,7 +481,7 @@ test("goal: --from goals-check with no item evidence no longer takes the hub goa
   assert.ok(!plan.children[0].body.includes("goal null"));
 });
 
-test("status: an unreadable shown record is `shown: not read` and shownRead:false, never a false `not shown`", async () => {
+test("status: an unreadable shown record is `shown: not read` and shownRead:false, never a false `not shown`", { tags: ["component"] }, async () => {
   const { gh } = statusWorld({});
   const dir = state();
   writeFileSync(path.join(dir, "broadcast"), "a file where the directory should be"); // readdir -> ENOTDIR, not ENOENT
@@ -495,7 +495,7 @@ test("status: an unreadable shown record is `shown: not read` and shownRead:fals
   assert.equal(JSON.parse(js.out.join("\n")).shownRead, false);
 });
 
-test("status: `not shown` names only a cause it can establish: child absent from the index, index 8d old, else neutral", async () => {
+test("status: `not shown` names only a cause it can establish: child absent from the index, index 8d old, else neutral", { tags: ["component"] }, async () => {
   const { gh } = statusWorld({});
   const a = gh.issues["o/a"][0];
   const b = gh.issues["o/b"][0];
@@ -516,7 +516,7 @@ test("status: `not shown` names only a cause it can establish: child absent from
   assert.match(text, /o\/a#\d+ .*not shown \(4d\): the local index is 8d old/);
 });
 
-test("goal: the single-active-goal lookup reads <workspace>/propagation/state/<project>/GOALS.md (nothing injected, a real layout)", async () => {
+test("goal: the single-active-goal lookup reads <workspace>/propagation/state/<project>/GOALS.md (nothing injected, a real layout)", { tags: ["component"] }, async () => {
   const root = mkdtempSync(path.join(os.tmpdir(), "bc-ws-"));
   const ws = path.join(root, "Acme");
   const mk = (rel, text) => { mkdirSync(path.dirname(path.join(ws, rel)), { recursive: true }); writeFileSync(path.join(ws, rel), text); };
@@ -549,7 +549,7 @@ function layout(checkouts) {
 const GOAL = (id) => `## ${id} · Goal\n\n**Active since 2026-11-13 · appetite 4 weeks**\n\n**Done when:** x.\n\n`;
 const sidecar = (project, remote, repoRoot) => `schema_version: 1\nproject: ${project}\nrepo_root: ${repoRoot}\nremote: https://github.com/${remote}.git\n`;
 
-test("goal lookup: a checkout folder and a state dir with DIFFERENT names are joined by the state dir's .sidecar.yml", () => {
+test("goal lookup: a checkout folder and a state dir with DIFFERENT names are joined by the state dir's .sidecar.yml", { tags: ["component"] }, () => {
   const L = layout([["Acme/web-app", "o/web-app"]]);
   L.put("Acme/web-app/.git/HEAD", "x");
   L.put("Acme/propagation/state/webapp/.sidecar.yml", sidecar("webapp", "o/web-app", "web-app"));
@@ -561,7 +561,7 @@ test("goal lookup: a checkout folder and a state dir with DIFFERENT names are jo
   assert.deepEqual(activeGoalsOf("o/web-app", { stateDirPath: L.dir, hubRoot: null }), { ids: ["G2"] });
 });
 
-test("goal lookup: a repo that is its own workspace (its own state/workspace names it) still finds GOALS.md in the PARENT workspace's state/<project>/", () => {
+test("goal lookup: a repo that is its own workspace (its own state/workspace names it) still finds GOALS.md in the PARENT workspace's state/<project>/", { tags: ["component"] }, () => {
   const L = layout([["Acme/vault", "o/vault"]]);
   L.put("Acme/vault/.propagates.yml", "workspace: true\n");
   L.put("Acme/vault/propagation/state/workspace/.sidecar.yml", sidecar("workspace", "o/vault", "."));
@@ -570,7 +570,7 @@ test("goal lookup: a repo that is its own workspace (its own state/workspace nam
   assert.deepEqual(activeGoalsOf("o/vault", { stateDirPath: L.dir, hubRoot: null }), { ids: ["G4"] });
 });
 
-test("goal lookup: no checkout, no state dir, no file and an unreadable file are FOUR different answers; the dry run says which", async () => {
+test("goal lookup: no checkout, no state dir, no file and an unreadable file are FOUR different answers; the dry run says which", { tags: ["component"] }, async () => {
   const L = layout([["Acme/a", "o/a"], ["Acme/b", "o/b"], ["Acme/c", "o/c"]]);
   L.put("Acme/propagation/state/b/.sidecar.yml", sidecar("b", "o/b", "b"));
   L.put("Acme/propagation/state/c/.sidecar.yml", sidecar("c", "o/c", "c"));

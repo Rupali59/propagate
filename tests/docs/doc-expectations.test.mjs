@@ -19,7 +19,7 @@ const byKey = (k) => {
   return e;
 };
 
-test("prose-only supersession ratchet holds at baseline, and FAILS when it grows", () => {
+test("prose-only supersession ratchet holds at baseline, and FAILS when it grows", { tags: ["config"] }, () => {
   const e = byKey("docs.supersession_prose_only");
   // Baseline lowered 107 -> 105 on 2026-08-18 after lib/doc-kind.mjs stopped counting
   // the archival FILENAME mandated by STATE_MANAGEMENT.md §88-93, then 105 -> 103 on
@@ -48,7 +48,7 @@ test("prose-only supersession ratchet holds at baseline, and FAILS when it grows
   assert.match(e.detail({ "docs.supersession_prose_only": 35 }), /GREW/);
 });
 
-test("unresolvable supersedes target fails — a declaration that lies is worse than prose", () => {
+test("unresolvable supersedes target fails — a declaration that lies is worse than prose", { tags: ["config"] }, () => {
   const e = byKey("docs.supersedes_unresolvable");
   assert.equal(e.assert({ "docs.supersedes_unresolvable": 0 }), true);
   assert.equal(
@@ -59,7 +59,7 @@ test("unresolvable supersedes target fails — a declaration that lies is worse 
   assert.match(e.detail({ "docs.supersedes_unresolvable": 3 }), /do not resolve/);
 });
 
-test("a missing metric is treated as 0, not as a crash", () => {
+test("a missing metric is treated as 0, not as a crash", { tags: ["config"] }, () => {
   // doctor's collection is wrapped in try/catch; if it never ran, the key is absent.
   // The expectations must degrade to "no finding" rather than throwing mid-run.
   for (const k of ["docs.supersession_prose_only", "docs.supersedes_unresolvable"]) {
@@ -68,7 +68,7 @@ test("a missing metric is treated as 0, not as a crash", () => {
   }
 });
 
-test("every expectation carries a basis naming a real incident (G16)", () => {
+test("every expectation carries a basis naming a real incident (G16)", { tags: ["config"] }, () => {
   // "a threshold with no basis is a guess wearing a check's clothes".
   // The incident may be named by DATE or by an ISSUES.md id — the id is the stronger
   // form, since it points at a full record rather than a day. An earlier version of this

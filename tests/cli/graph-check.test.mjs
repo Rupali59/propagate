@@ -45,7 +45,7 @@ function timeoutError() {
 // Unit layer: checkGraphMcpStatus with an injected runMcpList (no subprocess)
 // ---------------------------------------------------------------------------
 
-test("checkGraphMcpStatus: a timeout is reported as status 'timeout', never as a pass", async () => {
+test("checkGraphMcpStatus: a timeout is reported as status 'timeout', never as a pass", { tags: ["integration"] }, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "graph-cache-"));
   try {
     const cachePath = path.join(dir, "graph-mcp-cache.json");
@@ -65,7 +65,7 @@ test("checkGraphMcpStatus: a timeout is reported as status 'timeout', never as a
   }
 });
 
-test("checkGraphMcpStatus: a non-timeout error is distinguished from a timeout", async () => {
+test("checkGraphMcpStatus: a non-timeout error is distinguished from a timeout", { tags: ["integration"] }, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "graph-cache-"));
   try {
     const cachePath = path.join(dir, "graph-mcp-cache.json");
@@ -82,7 +82,7 @@ test("checkGraphMcpStatus: a non-timeout error is distinguished from a timeout",
   }
 });
 
-test("checkGraphMcpStatus: registered / not-registered still distinguished by output content", async () => {
+test("checkGraphMcpStatus: registered / not-registered still distinguished by output content", { tags: ["integration"] }, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "graph-cache-"));
   try {
     const registered = await checkGraphMcpStatus({
@@ -101,7 +101,7 @@ test("checkGraphMcpStatus: registered / not-registered still distinguished by ou
   }
 });
 
-test("checkGraphMcpStatus: a second call within TTL uses the cache — the expensive call happens once", async () => {
+test("checkGraphMcpStatus: a second call within TTL uses the cache — the expensive call happens once", { tags: ["integration"] }, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "graph-cache-"));
   try {
     const cachePath = path.join(dir, "graph-mcp-cache.json");
@@ -124,7 +124,7 @@ test("checkGraphMcpStatus: a second call within TTL uses the cache — the expen
   }
 });
 
-test("checkGraphMcpStatus: cache expires after the TTL and recomputes", async () => {
+test("checkGraphMcpStatus: cache expires after the TTL and recomputes", { tags: ["integration"] }, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "graph-cache-"));
   try {
     const cachePath = path.join(dir, "graph-mcp-cache.json");
@@ -151,7 +151,7 @@ test("checkGraphMcpStatus: cache expires after the TTL and recomputes", async ()
   }
 });
 
-test("checkGraphMcpStatus: a corrupt cache file is ignored, not thrown", async () => {
+test("checkGraphMcpStatus: a corrupt cache file is ignored, not thrown", { tags: ["integration"] }, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "graph-cache-"));
   try {
     const cachePath = path.join(dir, "graph-mcp-cache.json");
@@ -207,7 +207,7 @@ function runDoctor(root, { binDir, stateDir } = {}) {
   return spawnSync(process.execPath, [CLI_PATH, "doctor", "--full"], { cwd: root, encoding: "utf8", env, timeout: 90_000 });
 }
 
-test("doctor: never invokes `claude` at all — the subprocess is gone, not merely bounded", async () => {
+test("doctor: never invokes `claude` at all — the subprocess is gone, not merely bounded", { tags: ["integration"] }, async () => {
   const root = await makeWorkspace();
   const binDir = await makeSlowClaudeStub();
   const stateDir = await mkdtemp(path.join(tmpdir(), "graph-e2e-state-"));
@@ -260,7 +260,7 @@ test("doctor: never invokes `claude` at all — the subprocess is gone, not mere
   }
 });
 
-test("doctor: the cache is keyed by cwd — a project answer is never served to another directory", async () => {
+test("doctor: the cache is keyed by cwd — a project answer is never served to another directory", { tags: ["integration"] }, async () => {
   const rootA = await makeWorkspace();
   const rootB = await makeWorkspace();
   const stateDir = await mkdtemp(path.join(tmpdir(), "graph-e2e-state-"));

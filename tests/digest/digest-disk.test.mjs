@@ -84,7 +84,7 @@ function priorFrom(snapshot, diskOverrides) {
 // Healthy day: zero disk lines, quiet one-liner.
 // ─────────────────────────────────────────────────────────────────────────────
 
-test("disk: healthy snapshot (79 GiB free, no growth, no dormant projects) produces zero disk lines", () => {
+test("disk: healthy snapshot (79 GiB free, no growth, no dormant projects) produces zero disk lines", { tags: ["unit"] }, () => {
   const snapshot = baseSnapshot();
   const diff = computeDiff(snapshot, priorFrom(snapshot));
   assert.deepEqual(diff.diskLines, []);
@@ -94,7 +94,7 @@ test("disk: healthy snapshot (79 GiB free, no growth, no dormant projects) produ
   assert.doesNotMatch(text, /DISK/);
 });
 
-test("disk: absent disk key on snapshot (older/legacy snapshot shape) is tolerated, no crash, no lines", () => {
+test("disk: absent disk key on snapshot (older/legacy snapshot shape) is tolerated, no crash, no lines", { tags: ["unit"] }, () => {
   const snapshot = baseSnapshot();
   delete snapshot.disk;
   const prior = priorFrom(baseSnapshot());
@@ -109,14 +109,14 @@ test("disk: absent disk key on snapshot (older/legacy snapshot shape) is tolerat
 // Thresholds
 // ─────────────────────────────────────────────────────────────────────────────
 
-test("disk: availGb below 60 but at/above 30 emits a WARN line, does not escalate to broken", () => {
+test("disk: availGb below 60 but at/above 30 emits a WARN line, does not escalate to broken", { tags: ["unit"] }, () => {
   const snapshot = baseSnapshot({ disk: disk({ availKb: 45 * KB_PER_GB }) });
   const diff = computeDiff(snapshot, priorFrom(snapshot));
   assert.equal(diff.broken.some((b) => b.kind === "diskCritical"), false);
   assert.equal(diff.diskLines.some((l) => /WARN/.test(l) && /45\.0 GiB/.test(l)), true);
 });
 
-test("disk: availGb below 30 routes through the broken channel (existing escalation path)", () => {
+test("disk: availGb below 30 routes through the broken channel (existing escalation path)", { tags: ["unit"] }, () => {
   const snapshot = baseSnapshot({ disk: disk({ availKb: 12 * KB_PER_GB }) });
   const diff = computeDiff(snapshot, priorFrom(snapshot));
   const found = diff.broken.find((b) => b.kind === "diskCritical");
@@ -126,7 +126,7 @@ test("disk: availGb below 30 routes through the broken channel (existing escalat
   assert.equal(diff.diskLines.some((l) => /WARN/.test(l)), false);
 });
 
-test("disk: availGb below 30 appears in BROKEN section ahead of the totals footer, same as other broken kinds", () => {
+test("disk: availGb below 30 appears in BROKEN section ahead of the totals footer, same as other broken kinds", { tags: ["unit"] }, () => {
   const snapshot = baseSnapshot({ disk: disk({ availKb: 10 * KB_PER_GB }) });
   const diff = computeDiff(snapshot, priorFrom(snapshot));
   const text = formatDigest(diff);
@@ -137,7 +137,7 @@ test("disk: availGb below 30 appears in BROKEN section ahead of the totals foote
   assert.match(text, /diskCritical/);
 });
 
-test("disk: availGb at exactly 60 does not trip WARN (strict less-than)", () => {
+test("disk: availGb at exactly 60 does not trip WARN (strict less-than)", { tags: ["unit"] }, () => {
   const snapshot = baseSnapshot({ disk: disk({ availKb: 60 * KB_PER_GB }) });
   const diff = computeDiff(snapshot, priorFrom(snapshot));
   assert.deepEqual(diff.diskLines, []);
@@ -147,7 +147,7 @@ test("disk: availGb at exactly 60 does not trip WARN (strict less-than)", () => 
 // Cache growth spike
 // ─────────────────────────────────────────────────────────────────────────────
 
-test("disk: a single cache growing >5 GiB apparent since last run emits one GROWTH line, independent of availGb band", () => {
+test("disk: a single cache growing >5 GiB apparent since last run emits one GROWTH line, independent of availGb band", { tags: ["unit"] }, () => {
   const priorSnapshot = baseSnapshot({
     disk: disk({ caches: [{ path: "/Users/x/.cache/uv", apparentKb: 2 * KB_PER_GB }] }),
   });
@@ -162,7 +162,7 @@ test("disk: a single cache growing >5 GiB apparent since last run emits one GROW
   assert.match(growthLines[0], /7\.0 GiB/);
 });
 
-test("disk: cache growth of <=5 GiB does not emit a GROWTH line", () => {
+test("disk: cache growth of <=5 GiB does not emit a GROWTH line", { tags: ["unit"] }, () => {
   const priorSnapshot = baseSnapshot({
     disk: disk({ caches: [{ path: "/Users/x/.npm", apparentKb: 2 * KB_PER_GB }] }),
   });
@@ -178,7 +178,7 @@ test("disk: cache growth of <=5 GiB does not emit a GROWTH line", () => {
 // Dormant-but-heavy project
 // ─────────────────────────────────────────────────────────────────────────────
 
-test("disk: a project idle >6 weeks holding >200 MB node_modules emits one 'prunable' line", () => {
+test("disk: a project idle >6 weeks holding >200 MB node_modules emits one 'prunable' line", { tags: ["unit"] }, () => {
   const idleMs = Date.now() - (SIX_WEEKS_MS + 24 * 60 * 60 * 1000); // 6 weeks + 1 day ago
   const snapshot = baseSnapshot({
     disk: disk({
@@ -191,7 +191,7 @@ test("disk: a project idle >6 weeks holding >200 MB node_modules emits one 'prun
   assert.match(prunable[0], /stale-app/);
 });
 
-test("disk: a project idle >6 weeks but under 200 MB node_modules is not flagged", () => {
+test("disk: a project idle >6 weeks but under 200 MB node_modules is not flagged", { tags: ["unit"] }, () => {
   const idleMs = Date.now() - (SIX_WEEKS_MS + 24 * 60 * 60 * 1000);
   const snapshot = baseSnapshot({
     disk: disk({
@@ -202,7 +202,7 @@ test("disk: a project idle >6 weeks but under 200 MB node_modules is not flagged
   assert.equal(diff.diskLines.some((l) => /prunable/.test(l)), false);
 });
 
-test("disk: a heavy project (>200 MB) actively worked on (mtime recent) is not flagged", () => {
+test("disk: a heavy project (>200 MB) actively worked on (mtime recent) is not flagged", { tags: ["unit"] }, () => {
   const snapshot = baseSnapshot({
     disk: disk({
       projects: [{ dir: "/Users/x/Documents/GitHub/Active/big-app", nodeModulesKb: 500 * 1024, nextKb: 0, newestSourceMs: Date.now() }],
@@ -216,7 +216,7 @@ test("disk: a heavy project (>200 MB) actively worked on (mtime recent) is not f
 // Truncation note
 // ─────────────────────────────────────────────────────────────────────────────
 
-test("disk: truncated measurement adds a note but never fabricates numbers", () => {
+test("disk: truncated measurement adds a note but never fabricates numbers", { tags: ["unit"] }, () => {
   const snapshot = baseSnapshot({ disk: disk({ truncated: true }) });
   const diff = computeDiff(snapshot, priorFrom(snapshot));
   assert.equal(diff.diskLines.some((l) => /truncated/.test(l)), true);
@@ -226,7 +226,7 @@ test("disk: truncated measurement adds a note but never fabricates numbers", () 
 // formatDigest: DISK block placement + quiet-day interaction
 // ─────────────────────────────────────────────────────────────────────────────
 
-test("formatDigest: any tripped disk threshold breaks quiet-day suppression even with zero ledger change", () => {
+test("formatDigest: any tripped disk threshold breaks quiet-day suppression even with zero ledger change", { tags: ["unit"] }, () => {
   const snapshot = baseSnapshot({ disk: disk({ availKb: 45 * KB_PER_GB }) });
   const diff = computeDiff(snapshot, priorFrom(snapshot));
   assert.equal(diff.hasChange, false, "no ledger drift in this scenario");
@@ -236,7 +236,7 @@ test("formatDigest: any tripped disk threshold breaks quiet-day suppression even
   assert.match(text, /WARN/);
 });
 
-test("formatDigest: DISK block appears after BROKEN and before NEW/CLOSED sections", () => {
+test("formatDigest: DISK block appears after BROKEN and before NEW/CLOSED sections", { tags: ["unit"] }, () => {
   const snapshot = baseSnapshot({ disk: disk({ availKb: 45 * KB_PER_GB }), degraded: true });
   const diff = computeDiff(snapshot, priorFrom(snapshot));
   const text = formatDigest(diff);

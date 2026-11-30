@@ -89,7 +89,7 @@ const STUB = "# STATE.md — moved\n\nThis file now lives at `../propagation/sta
 // The safety gate — rule:safety-flag-needs-a-test
 // ---------------------------------------------------------------------------
 
-test("dry run writes NOTHING — asserted on the tree, not on the return value", async (t) => {
+test("dry run writes NOTHING — asserted on the tree, not on the return value", { tags: ["integration"] }, async (t) => {
   // Three `--dry-run` flags in this tree wrote anyway, each believed because the
   // function SAID so. This byte-compares the directory.
   const ws = await workspace(t, { projects: { alpha: { "STATE.md": REAL_STATE } } });
@@ -102,7 +102,7 @@ test("dry run writes NOTHING — asserted on the tree, not on the return value",
   assert.equal(treeSnapshot(ws), before, "a dry run must leave the tree byte-identical");
 });
 
-test("a non-repo workspace refuses BEFORE writing, rather than failing partway", async (t) => {
+test("a non-repo workspace refuses BEFORE writing, rather than failing partway", { tags: ["integration"] }, async (t) => {
   // `git mv` throws on a non-repo, and it would throw on move N of M — some
   // artifacts relocated, the rest at project level, neither location
   // authoritative. Preconditions are checked before the first write.
@@ -117,7 +117,7 @@ test("a non-repo workspace refuses BEFORE writing, rather than failing partway",
   assert.equal(treeSnapshot(ws), before, "a refused migration must leave the tree untouched");
 });
 
-test("an unresolved conflict refuses the whole migration, writing nothing", async (t) => {
+test("an unresolved conflict refuses the whole migration, writing nothing", { tags: ["integration"] }, async (t) => {
   const ws = await workspace(t, {
     projects: { p: { "STATE.md": REAL_STATE } },
     own: { "propagation/state/p/STATE.md": "# a different real file\n" },
@@ -127,7 +127,7 @@ test("an unresolved conflict refuses the whole migration, writing nothing", asyn
   assert.equal(treeSnapshot(ws), before);
 });
 
-test("--apply moves the artifact and creates state/workspace/", async (t) => {
+test("--apply moves the artifact and creates state/workspace/", { tags: ["integration"] }, async (t) => {
   const ws = await workspace(t, { projects: { alpha: { "STATE.md": REAL_STATE } } });
   execFileSync("git", ["init", "-q", ws]);
   execFileSync("git", ["-C", ws, "config", "user.email", "t@e.st"]);
@@ -181,7 +181,7 @@ async function seeded(t, opts) {
   return ws;
 }
 
-test("--apply REFUSES on a dirty target tree, and the tree is byte-identical after", async (t) => {
+test("--apply REFUSES on a dirty target tree, and the tree is byte-identical after", { tags: ["integration"] }, async (t) => {
   const ws = await seeded(t, { projects: { alpha: { "STATE.md": REAL_STATE } } });
   await writeFile(path.join(ws, "someone-elses-work.ts"), "export const inFlight = true;\n");
   const before = treeSnapshot(ws);
@@ -194,7 +194,7 @@ test("--apply REFUSES on a dirty target tree, and the tree is byte-identical aft
   assert.equal(treeSnapshot(ws), before, "the refusal must write nothing at all");
 });
 
-test("the refusal NAMES the paths, so the operator can see whose work it is", async (t) => {
+test("the refusal NAMES the paths, so the operator can see whose work it is", { tags: ["integration"] }, async (t) => {
   const ws = await seeded(t, { projects: { alpha: { "STATE.md": REAL_STATE } } });
   await writeFile(path.join(ws, "in-flight.ts"), "x\n");
   await assert.rejects(
@@ -204,7 +204,7 @@ test("the refusal NAMES the paths, so the operator can see whose work it is", as
   );
 });
 
-test("an UNSTAGED modification counts — it is one `git commit -a` from being swept", async (t) => {
+test("an UNSTAGED modification counts — it is one `git commit -a` from being swept", { tags: ["integration"] }, async (t) => {
   const ws = await seeded(t, { projects: { alpha: { "STATE.md": REAL_STATE } } });
   await writeFile(path.join(ws, "alpha", "other.md"), "tracked and now modified\n");
   execFileSync("git", ["-C", ws, "add", "-A"]);
@@ -213,7 +213,7 @@ test("an UNSTAGED modification counts — it is one `git commit -a` from being s
   await assert.rejects(() => migrateWorkspace({ workspace: ws, apply: true }), /uncommitted change/);
 });
 
-test("--allow-dirty proceeds, so the guard is provably a guard and not a dead branch", async (t) => {
+test("--allow-dirty proceeds, so the guard is provably a guard and not a dead branch", { tags: ["integration"] }, async (t) => {
   // rule:discernment-checks §1 — every check ships with the input that makes it
   // pass as well as the one that makes it fail.
   const ws = await seeded(t, { projects: { alpha: { "STATE.md": REAL_STATE } } });
@@ -223,7 +223,7 @@ test("--allow-dirty proceeds, so the guard is provably a guard and not a dead br
   assert.ok(existsSync(path.join(ws, "propagation", "state", "alpha", "STATE.md")));
 });
 
-test("--force does NOT bypass it — one flag must not serve two situations", async (t) => {
+test("--force does NOT bypass it — one flag must not serve two situations", { tags: ["integration"] }, async (t) => {
   // `--force` means "hoist an undeclared workspace". If it also waived this,
   // an operator hoisting a subdirectory would silently bypass a guard against
   // taking a colleague's authorship — the defect this whole change removed
@@ -237,7 +237,7 @@ test("--force does NOT bypass it — one flag must not serve two situations", as
   );
 });
 
-test("a CLEAN tree still migrates — the negative control", async (t) => {
+test("a CLEAN tree still migrates — the negative control", { tags: ["integration"] }, async (t) => {
   const ws = await seeded(t, { projects: { alpha: { "STATE.md": REAL_STATE } } });
   const r = await migrateWorkspace({ workspace: ws, apply: true });
   assert.equal(r.applied, true, "if this failed the guard would be refusing everything");
@@ -247,7 +247,7 @@ test("a CLEAN tree still migrates — the negative control", async (t) => {
 // Pointer stubs — the data-loss case
 // ---------------------------------------------------------------------------
 
-test("a stub whose destination exists is `already-migrated`, never moved", async (t) => {
+test("a stub whose destination exists is `already-migrated`, never moved", { tags: ["integration"] }, async (t) => {
   // The exact Vipin Kaushik shape. Moving this would overwrite the real file.
   const ws = await workspace(t, {
     projects: { p: { "STATE.md": STUB } },
@@ -259,7 +259,7 @@ test("a stub whose destination exists is `already-migrated`, never moved", async
   assert.match(plan.alreadyMigrated[0].reason, /stub/);
 });
 
-test("a REAL file whose destination exists is a conflict, not an overwrite", async (t) => {
+test("a REAL file whose destination exists is a conflict, not an overwrite", { tags: ["integration"] }, async (t) => {
   const ws = await workspace(t, {
     projects: { p: { "STATE.md": REAL_STATE } },
     own: { "propagation/state/p/STATE.md": "# a different real file\n" },
@@ -270,7 +270,7 @@ test("a REAL file whose destination exists is a conflict, not an overwrite", asy
   assert.match(plan.conflicts[0].reason, /NOT a stub/);
 });
 
-test("a stub pointing nowhere is a dangling stub, reported not relocated", async (t) => {
+test("a stub pointing nowhere is a dangling stub, reported not relocated", { tags: ["integration"] }, async (t) => {
   const ws = await workspace(t, { projects: { p: { "STATE.md": STUB } } });
   const plan = planMigration(ws);
   assert.equal(plan.moves.length, 0);
@@ -278,7 +278,7 @@ test("a stub pointing nowhere is a dangling stub, reported not relocated", async
   assert.match(plan.conflicts[0].reason, /dangling/);
 });
 
-test("isPointerStub is conservative — a long file saying `moved` is not a stub", () => {
+test("isPointerStub is conservative — a long file saying `moved` is not a stub", { tags: ["integration"] }, () => {
   // Guards the heuristic against eating a real document that happens to discuss
   // a move. A stub is SHORT and self-describing; a decision log is neither.
   const ws = path.join(tmpdir(), `stub-probe-${process.pid}.md`);
@@ -293,7 +293,7 @@ test("isPointerStub is conservative — a long file saying `moved` is not a stub
 // What counts as a project
 // ---------------------------------------------------------------------------
 
-test("a nested workspace is skipped — the parent must not absorb its state", async (t) => {
+test("a nested workspace is skipped — the parent must not absorb its state", { tags: ["integration"] }, async (t) => {
   // Planning the hub proposed hoisting six workspaces' state into itself.
   const ws = await workspace(t, {
     projects: {
@@ -309,7 +309,7 @@ test("a nested workspace is skipped — the parent must not absorb its state", a
   assert.ok(projects.includes("realproject"), "a genuine project must still be planned");
 });
 
-test("workspace-level artifacts route to state/workspace/, not state/docs/", async (t) => {
+test("workspace-level artifacts route to state/workspace/, not state/docs/", { tags: ["integration"] }, async (t) => {
   const ws = await workspace(t, { own: { "docs/DECISIONS.md": REAL_STATE } });
   const plan = planMigration(ws);
   assert.equal(plan.moves.length, 1);
@@ -317,7 +317,7 @@ test("workspace-level artifacts route to state/workspace/, not state/docs/", asy
   assert.match(plan.moves[0].to, /state[/\\]workspace[/\\]DECISIONS\.md$/);
 });
 
-test("a workspace with nothing to move still plans state/workspace/ and invents no content", async (t) => {
+test("a workspace with nothing to move still plans state/workspace/ and invents no content", { tags: ["integration"] }, async (t) => {
   // Rupali/Obsidian: onboarded, 2 live edges, zero state files. Scaffolding
   // ~56 empty files across the tree would make doctor report a conforming tree
   // in which every new file is a lie.
@@ -334,7 +334,7 @@ test("a workspace with nothing to move still plans state/workspace/ and invents 
 // The accepted loss must be enumerable BEFORE it happens
 // ---------------------------------------------------------------------------
 
-test("orphanedByMigration names the edges that lose verification, and only those", async (t) => {
+test("orphanedByMigration names the edges that lose verification, and only those", { tags: ["integration"] }, async (t) => {
   const ws = await workspace(t, { projects: { alpha: { "STATE.md": REAL_STATE } } });
   const plan = planMigration(ws);
   const moving = plan.moves[0].from;
@@ -354,7 +354,7 @@ test("orphanedByMigration names the edges that lose verification, and only those
 // --apply must PRODUCE what the dry run PREVIEWED
 // ---------------------------------------------------------------------------
 
-test("--apply creates every item it previewed, and conformance actually flips", async (t) => {
+test("--apply creates every item it previewed, and conformance actually flips", { tags: ["integration"] }, async (t) => {
   // Review 2026-08-23: planMigration put all four missing V3_REQUIRED items in
   // plan.creates, and --apply mkdirSync'd only state/workspace. So migrate
   // previewed four artifacts it never wrote, conformanceAfter still reported
@@ -402,7 +402,7 @@ test("--apply creates every item it previewed, and conformance actually flips", 
   assert.ok(existsSync(path.join(ws, "propagation", "refs", "lifecycle.jsonl")), "the lifecycle log must exist even when empty");
 });
 
-test("two sources claiming ONE destination is a conflict, not two moves", async (t) => {
+test("two sources claiming ONE destination is a conflict, not two moves", { tags: ["integration"] }, async (t) => {
   // ARTIFACT_LOCATIONS is ["", "docs"], so <project>/STATE.md and
   // <project>/docs/STATE.md compute the same destination. Every existence check
   // in planMigration runs against the PRE-migration tree, so before this guard
@@ -432,7 +432,7 @@ test("two sources claiming ONE destination is a conflict, not two moves", async 
   assert.deepEqual(treeSnapshot(ws), before, "a refused migration must leave the tree byte-identical");
 });
 
-test("sidecarsNamingMoves matches the RELATIVE path, not the bare basename", async (t) => {
+test("sidecarsNamingMoves matches the RELATIVE path, not the bare basename", { tags: ["integration"] }, async (t) => {
   // Two defects in one function, and it had zero callers so neither could be
   // observed (review 2026-08-23, F10):
   //   - it matched `text.includes(basename)`, and `STATE.md` appears in most of
@@ -521,7 +521,7 @@ async function hubFixture(t, { undeclaredHasArtifact = true } = {}) {
   return hub;
 }
 
-test("planMigration RECORDS an undeclared workspace and does not flag a plain project", async (t) => {
+test("planMigration RECORDS an undeclared workspace and does not flag a plain project", { tags: ["integration"] }, async (t) => {
   const hub = await hubFixture(t);
   const plan = planMigration(hub);
 
@@ -536,7 +536,7 @@ test("planMigration RECORDS an undeclared workspace and does not flag a plain pr
   );
 });
 
-test("--apply REFUSES on an undeclared workspace, and the tree is byte-identical", async (t) => {
+test("--apply REFUSES on an undeclared workspace, and the tree is byte-identical", { tags: ["integration"] }, async (t) => {
   const hub = await hubFixture(t);
   const before = treeSnapshot(hub);
 
@@ -552,7 +552,7 @@ test("--apply REFUSES on an undeclared workspace, and the tree is byte-identical
   assert.equal(treeSnapshot(hub), before, "a refused migration must write NOTHING");
 });
 
-test("--force proceeds, so the guard is provably a guard and not a dead branch", async (t) => {
+test("--force proceeds, so the guard is provably a guard and not a dead branch", { tags: ["integration"] }, async (t) => {
   // Without this the refusal test passes on a command that can never migrate at
   // all — rule:discernment-checks §1, a check that cannot fail reports success.
   const hub = await hubFixture(t);
@@ -572,7 +572,7 @@ test("--force proceeds, so the guard is provably a guard and not a dead branch",
   );
 });
 
-test("an undeclared workspace with NO artifacts does not block the migration", async (t) => {
+test("an undeclared workspace with NO artifacts does not block the migration", { tags: ["integration"] }, async (t) => {
   // `Rupali/` and `Anushka/` contain nested repos and zero state artifacts.
   // Refusing there would make the hub permanently unmigratable over a directory
   // that has nothing to lose — an alarm nobody can clear is an alarm nobody reads.
@@ -589,7 +589,7 @@ test("an undeclared workspace with NO artifacts does not block the migration", a
   assert.ok(existsSync(path.join(hub, "propagation", "state", "plainproj", "STATE.md")));
 });
 
-test("a DECLARED workspace is still skipped silently, by the marker and not the inference", async (t) => {
+test("a DECLARED workspace is still skipped silently, by the marker and not the inference", { tags: ["integration"] }, async (t) => {
   const hub = await hubFixture(t);
   const plan = planMigration(hub);
   assert.ok(!plan.moves.some((m) => m.project === "declared"), "declared workspaces are not projects");
@@ -616,7 +616,7 @@ test("a DECLARED workspace is still skipped silently, by the marker and not the 
  * refs while lifecycle.jsonl was 0 bytes. Vipin Kaushik, which was migrated by
  * `migrate-refs` instead, carries one baseline per project.
  */
-test("the scaffolded refs registry records a baseline, not an empty log", async (t) => {
+test("the scaffolded refs registry records a baseline, not an empty log", { tags: ["integration"] }, async (t) => {
   const hub = await hubFixture(t, { undeclaredHasArtifact: false });
   // allowDirty: the HUB FIXTURE is dirty by construction — it holds a nested
   // git repo that git cannot index, and unlike a real workspace it does not
@@ -669,7 +669,7 @@ test("the scaffolded refs registry records a baseline, not an empty log", async 
  * where the SAME migration produced `conflict` for one stub and `move` for the
  * other — two stubs, two verdicts, which is what made it visible at all.
  */
-test("a self-declared pointer stub is detected even when its heading does not say `moved`", async (t) => {
+test("a self-declared pointer stub is detected even when its heading does not say `moved`", { tags: ["integration"] }, async (t) => {
   const dir = await mkdtemp(path.join(tmpdir(), "stub-"));
   t.after(() => rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }));
 
@@ -717,7 +717,7 @@ test("a self-declared pointer stub is detected even when its heading does not sa
  * The stub is not politeness. It is what makes the move non-destructive to
  * everything that referenced the file, and the rule already promised it.
  */
-test("every moved artifact leaves a pointer stub naming its new home", async (t) => {
+test("every moved artifact leaves a pointer stub naming its new home", { tags: ["integration"] }, async (t) => {
   const hub = await hubFixture(t, { undeclaredHasArtifact: false });
   // allowDirty: the HUB FIXTURE is dirty by construction — it holds a nested
   // git repo that git cannot index, and unlike a real workspace it does not
@@ -764,7 +764,7 @@ test("every moved artifact leaves a pointer stub naming its new home", async (t)
  * NOT a conflict. A conflict is two real files where one must win; this is one
  * real file the repo has never been told about, and the fix is `git add`.
  */
-test("N49: an untracked artifact is refused BEFORE anything moves, naming every one", async (t) => {
+test("N49: an untracked artifact is refused BEFORE anything moves, naming every one", { tags: ["integration"] }, async (t) => {
   const hub = await mkdtemp(path.join(tmpdir(), "untracked-"));
   t.after(() => rm(hub, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }));
   execFileSync("git", ["init", "-q", hub]);
@@ -797,7 +797,7 @@ test("N49: an untracked artifact is refused BEFORE anything moves, naming every 
   assert.equal(treeSnapshot(hub), before, "a refused run must write NOTHING — asserted on the tree");
 });
 
-test("N49: a fully tracked workspace still migrates — the preflight must not block the good case", async (t) => {
+test("N49: a fully tracked workspace still migrates — the preflight must not block the good case", { tags: ["integration"] }, async (t) => {
   const hub = await hubFixture(t, { undeclaredHasArtifact: false });
   // allowDirty: the HUB FIXTURE is dirty by construction — it holds a nested
   // git repo that git cannot index, and unlike a real workspace it does not
@@ -809,7 +809,7 @@ test("N49: a fully tracked workspace still migrates — the preflight must not b
 });
 
 // #102 - the read-only git env: GIT_OPTIONAL_LOCKS=0 stops `git status` refreshing .git/index.
-test("readOnlyGitEnv sets GIT_OPTIONAL_LOCKS=0 without mutating the base env", async () => {
+test("readOnlyGitEnv sets GIT_OPTIONAL_LOCKS=0 without mutating the base env", { tags: ["integration"] }, async () => {
   const { readOnlyGitEnv } = await import("../../lib/core/git-env.mjs");
   const base = { A: "1" };
   assert.deepEqual(readOnlyGitEnv(base), { A: "1", GIT_OPTIONAL_LOCKS: "0" });

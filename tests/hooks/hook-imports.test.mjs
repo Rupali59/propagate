@@ -52,9 +52,9 @@ function skillJoinTargets(src) {
   return out;
 }
 
-test("hooks/ contains the hooks the plugin ships", () => {
+test("hooks/ contains the hooks the plugin ships", { tags: ["config"] }, () => {
   const names = hookFiles().map((f) => path.basename(f)).sort();
-  assert.deepEqual(names, ["agent-guard.mjs", "agent-nudge.mjs", "background-guard.mjs", "close-guard.mjs", "create-guard.mjs", "dispatch-model.mjs", "doc-authority.mjs", "gotcha-guard.mjs", "lane-live.mjs", "load-rules.mjs", "plan-goal.mjs", "rule-guard.mjs", "session-guide.mjs", "session-title.mjs", "subagent-cost.mjs"],
+  assert.deepEqual(names, ["agent-guard.mjs", "agent-nudge.mjs", "background-guard.mjs", "close-guard.mjs", "create-guard.mjs", "dispatch-model.mjs", "doc-authority.mjs", "gotcha-guard.mjs", "lane-live.mjs", "load-rules.mjs", "plan-goal.mjs", "public-text-guard.mjs", "rule-guard.mjs", "session-guide.mjs", "session-title.mjs", "subagent-cost.mjs"],
     "a hook was added or removed without updating this assertion");
 });
 
@@ -81,7 +81,7 @@ for (const file of hookFiles()) {
   });
 }
 
-test("doc-authority distinguishes ABSENT from BROKEN", () => {
+test("doc-authority distinguishes ABSENT from BROKEN", { tags: ["config"] }, () => {
   // The specific regression: both used to exit 0 silently. Absence may be silent;
   // a present-but-broken propagate must not be (rule:discernment-checks §2).
   const src = readFileSync(path.join(HOOKS, "doc-authority.mjs"), "utf8");
@@ -100,7 +100,7 @@ test("doc-authority distinguishes ABSENT from BROKEN", () => {
  * silently stop guarding every shell command while the check still passed. That is the
  * doc-authority failure shape reproduced inside the verification written to catch it.
  */
-test("hooks.json declares exactly 20 registrations, and every command resolves", () => {
+test("hooks.json declares exactly 21 registrations, and every command resolves", { tags: ["config"] }, () => {
   const manifest = JSON.parse(readFileSync(path.join(HOOKS, "hooks.json"), "utf8"));
   const seen = [];
   for (const [event, groups] of Object.entries(manifest.hooks)) {
@@ -113,9 +113,10 @@ test("hooks.json declares exactly 20 registrations, and every command resolves",
 
   // 13 -> 14: close-guard (#280) is a new Bash registration, narrowed by an `if`.
   // 14 -> 15: session-title (#442) is the first UserPromptSubmit registration.
-  assert.equal(seen.length, 20,
-    `expected 20 registrations, found ${seen.length}. gotcha-guard is registered twice by ` +
+  assert.equal(seen.length, 21,
+    `expected 21 registrations, found ${seen.length}. gotcha-guard is registered twice by ` +
       `design (Edit|Write and Bash); collapsing it to one silently stops guarding Bash.`);
+  // 20 -> 21: public-text-guard (#481), PreToolUse on Bash.
   // 18 -> 20: lane-live (#463) on SubagentStart and SubagentStop.
   // 16 -> 18: create-guard (#460) Pre and Post.
   // 15 -> 16: attention-queue (#445) is the first Notification registration; its script lives under scripts/, not hooks/.
@@ -192,7 +193,7 @@ test("hooks.json declares exactly 20 registrations, and every command resolves",
  * "not installed" — goes SILENT. That is correct behaviour on a wrong premise, and it is
  * the second time this exact constant caused a silent no-op.
  */
-test("no hook hardcodes ~/.claude/skills/propagate as the skill root", () => {
+test("no hook hardcodes ~/.claude/skills/propagate as the skill root", { tags: ["config"] }, () => {
   for (const file of hookFiles()) {
     const src = readFileSync(file, "utf8");
     const hardcoded = /"\.claude"\s*,\s*"skills"\s*,\s*"propagate"/.test(src);
@@ -203,7 +204,7 @@ test("no hook hardcodes ~/.claude/skills/propagate as the skill root", () => {
   }
 });
 
-test("doc-authority resolves its skill root from the plugin, not from HOME", () => {
+test("doc-authority resolves its skill root from the plugin, not from HOME", { tags: ["config"] }, () => {
   const src = readFileSync(path.join(HOOKS, "doc-authority.mjs"), "utf8");
   assert.match(src, /CLAUDE_PLUGIN_ROOT/,
     "must prefer the harness-provided plugin root");
@@ -219,7 +220,7 @@ test("doc-authority resolves its skill root from the plugin, not from HOME", () 
  * EXEMPT lists the spawners that predate the sessions work and are not session code: each carries its reason, and
  * a stale entry (one that no longer spawns claude) fails below.
  */
-test("only lib/sessions/live.mjs spawns `claude` for sessions (derived walk, with exemptions named)", () => {
+test("only lib/sessions/live.mjs spawns `claude` for sessions (derived walk, with exemptions named)", { tags: ["config"] }, () => {
   const EXEMPT = {
     "lib/skills/skills-create.mjs": "`claude -p <prompt>` to generate a skill; not a session",
     "lib/core/plugin-validate.mjs": "`claude plugin validate`; not a session",

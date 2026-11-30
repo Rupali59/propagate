@@ -27,56 +27,56 @@ const row = (id, state, last, src = "/r/a.md", dst = "/r/b.md") => ({
 });
 const on = (s, d = s) => ({ observed_on_branch: s, downstream_on_branch: d });
 
-test("a moved edge verified on branch a, checked out on b, is attributed a -> b", () => {
+test("a moved edge verified on branch a, checked out on b, is attributed a -> b", { tags: ["integration"] }, () => {
   const r = branchAttribution([row("e1", "DRIFTED", on("a"))], () => "b");
   assert.deepEqual(r.otherBranch, [{ edge_id: "e1", repo: null, verifiedOn: "a", currentBranch: "b", side: "both" }]);
   assert.equal(r.unknown, 0);
 });
 
-test("the same branch is not attributed, and is not unknown either", () => {
+test("the same branch is not attributed, and is not unknown either", { tags: ["integration"] }, () => {
   const r = branchAttribution([row("e1", "DRIFTED", on("a"))], () => "a");
   assert.deepEqual(r.otherBranch, []);
   assert.equal(r.unknown, 0, "same branch is a resolved fact, not an absence");
 });
 
-test("source side alone is enough (a downstream-only comparison would miss it)", () => {
+test("source side alone is enough (a downstream-only comparison would miss it)", { tags: ["integration"] }, () => {
   const cur = (p) => (p === "/r/a.md" ? "b" : "a");
   const r = branchAttribution([row("e1", "DRIFTED", on("a", "a"))], cur);
   assert.equal(r.otherBranch.length, 1);
   assert.equal(r.otherBranch[0].side, "source");
 });
 
-test("downstream side alone is enough", () => {
+test("downstream side alone is enough", { tags: ["integration"] }, () => {
   const cur = (p) => (p === "/r/b.md" ? "b" : "a");
   const r = branchAttribution([row("e1", "REVERSED", on("a", "a"))], cur);
   assert.equal(r.otherBranch[0].side, "downstream");
 });
 
-test("an event with no branch field is unknown, never a match", () => {
+test("an event with no branch field is unknown, never a match", { tags: ["integration"] }, () => {
   const r = branchAttribution([row("e1", "DRIFTED", { out_of_order: false })], () => "b");
   assert.deepEqual(r.otherBranch, []);
   assert.equal(r.unknown, 1, "older events must read unknown");
 });
 
-test("a null branch on the event (verified on a detached HEAD) is unknown", () => {
+test("a null branch on the event (verified on a detached HEAD) is unknown", { tags: ["integration"] }, () => {
   const r = branchAttribution([row("e1", "DIVERGED", on(null))], () => "b");
   assert.equal(r.unknown, 1);
   assert.deepEqual(r.otherBranch, []);
 });
 
-test("a detached HEAD now is not a match: it reads 'detached'", () => {
+test("a detached HEAD now is not a match: it reads 'detached'", { tags: ["integration"] }, () => {
   const r = branchAttribution([row("e1", "DRIFTED", on("a"))], () => "");
   assert.equal(r.otherBranch[0].currentBranch, "detached");
 });
 
-test("a failed git call (null or throw) reads unknown, and never throws", () => {
+test("a failed git call (null or throw) reads unknown, and never throws", { tags: ["integration"] }, () => {
   assert.equal(branchAttribution([row("e1", "DRIFTED", on("a"))], () => null).unknown, 1);
   const r = branchAttribution([row("e1", "DRIFTED", on("a"))], () => { throw new Error("boom"); });
   assert.equal(r.unknown, 1);
   assert.deepEqual(r.otherBranch, []);
 });
 
-test("only moved rows count: CLEAN, NEVER_VERIFIED and DEFERRED are never attributed", () => {
+test("only moved rows count: CLEAN, NEVER_VERIFIED and DEFERRED are never attributed", { tags: ["integration"] }, () => {
   const rows = ["CLEAN", "NEVER_VERIFIED", "DEFERRED"].map((s, i) => row("e" + i, s, on("a")));
   const r = branchAttribution(rows, () => "b");
   assert.deepEqual(r.otherBranch, []);
@@ -84,12 +84,12 @@ test("only moved rows count: CLEAN, NEVER_VERIFIED and DEFERRED are never attrib
   assert.equal(r.moved, 0);
 });
 
-test("a moved row with no `last` is skipped, not crashed on", () => {
+test("a moved row with no `last` is skipped, not crashed on", { tags: ["integration"] }, () => {
   const r = branchAttribution([row("e1", "DRIFTED", undefined)], () => "b");
   assert.deepEqual(r.otherBranch, []);
 });
 
-test("the text line groups by verifiedOn -> currentBranch and counts against the moved total", () => {
+test("the text line groups by verifiedOn -> currentBranch and counts against the moved total", { tags: ["integration"] }, () => {
   const rows = [
     row("e1", "DRIFTED", on("a")), row("e2", "DRIFTED", on("a")), row("e3", "DIVERGED", on("b")),
   ];
@@ -100,7 +100,7 @@ test("the text line groups by verifiedOn -> currentBranch and counts against the
   assert.match(lines[1], /^1 of 3 in their repo were last verified on b; that repo is now on c\./);
 });
 
-test("the line names the REPO whose branch moved, never the reader (measured 2026-11-07 on the hub)", () => {
+test("the line names the REPO whose branch moved, never the reader (measured 2026-11-07 on the hub)", { tags: ["integration"] }, () => {
   // From the hub on `main`, the first version printed "you are on issue-61-shared-standards": that was
   // Keerti/retail-restock-fiori's branch, not the reader's. Groups split by repo as well as by branch pair.
   const rows = [
@@ -116,7 +116,7 @@ test("the line names the REPO whose branch moved, never the reader (measured 202
   assert.ok(lines.every((l) => !/\byou are on\b/.test(l)), "the reader is never named");
 });
 
-test("currentBranchOf is called once per repo root, however many edges", async () => {
+test("currentBranchOf is called once per repo root, however many edges", { tags: ["integration"] }, async () => {
   const { makeCurrentBranchOf } = await import("../../cli/status.mjs");
   const dir = await mkdtemp(path.join(tmpdir(), "attr-calls-"));
   try {
@@ -137,7 +137,7 @@ test("currentBranchOf is called once per repo root, however many edges", async (
   }
 });
 
-test("production currentBranchOf runs git once per repo root (counted via a git shim)", async () => {
+test("production currentBranchOf runs git once per repo root (counted via a git shim)", { tags: ["integration"] }, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "attr-shim-"));
   try {
     const repo = path.join(dir, "repo");
@@ -173,7 +173,7 @@ test("production currentBranchOf runs git once per repo root (counted via a git 
 // ── end to end ───────────────────────────────────────────────────────────────────────────────────────
 function git(args, cwd) { return execFileSync("git", args, { cwd, encoding: "utf8" }).trim(); }
 
-test("end to end: verify on branch a, check out sibling b with a different source, status names both branches", async (t) => {
+test("end to end: verify on branch a, check out sibling b with a different source, status names both branches", { tags: ["integration"] }, async (t) => {
   const searchRoot = await mkdtemp(path.join(tmpdir(), "attr-e2e-root-"));
   const stateDir = await mkdtemp(path.join(tmpdir(), "attr-e2e-state-"));
   t.after(() => Promise.all([

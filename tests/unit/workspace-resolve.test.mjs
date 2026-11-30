@@ -29,19 +29,19 @@ const WS = [
   { name: "Tathya", root: "/hub/Tathya" },
 ];
 
-test("a bare NAME resolves — the form the usage string documents", () => {
+test("a bare NAME resolves — the form the usage string documents", { tags: ["unit"] }, () => {
   const r = resolveWorkspace("Vipin Kaushik", WS);
   assert.equal(r.ok, true, JSON.stringify(r));
   assert.equal(r.workspace.root, "/hub/Vipin Kaushik");
 });
 
-test("an absolute ROOT still resolves — the form that accidentally worked", () => {
+test("an absolute ROOT still resolves — the form that accidentally worked", { tags: ["unit"] }, () => {
   const r = resolveWorkspace("/hub/Tathya", WS);
   assert.equal(r.ok, true);
   assert.equal(r.workspace.name, "Tathya");
 });
 
-test("an unknown name is REFUSED, and the refusal names what was found", () => {
+test("an unknown name is REFUSED, and the refusal names what was found", { tags: ["unit"] }, () => {
   // The whole defect: this used to return a path and 0 projects at exit 0.
   const r = resolveWorkspace("NoSuchThing", WS);
   assert.equal(r.ok, false);
@@ -49,7 +49,7 @@ test("an unknown name is REFUSED, and the refusal names what was found", () => {
   assert.match(r.reason, /Vipin Kaushik/, "the refusal must list the known workspaces");
 });
 
-test("NO workspaces at all reads differently from an unknown name", () => {
+test("NO workspaces at all reads differently from an unknown name", { tags: ["unit"] }, () => {
   // Two absences that must not render alike: a typo, versus discovery that
   // found nothing to look at.
   const typo = resolveWorkspace("NoSuchThing", WS);
@@ -60,14 +60,14 @@ test("NO workspaces at all reads differently from an unknown name", () => {
   assert.match(empty.reason, /discovery found no workspaces/i);
 });
 
-test("an empty or missing argument is refused, not defaulted", () => {
+test("an empty or missing argument is refused, not defaulted", { tags: ["unit"] }, () => {
   for (const bad of ["", null, undefined, "   "]) {
     const r = resolveWorkspace(bad, WS);
     assert.equal(r.ok, false, `${JSON.stringify(bad)} should be refused`);
   }
 });
 
-test("an explicit path that EXISTS is taken at face value, even if undiscovered", async () => {
+test("an explicit path that EXISTS is taken at face value, even if undiscovered", { tags: ["unit"] }, async () => {
   // Every test fixture and one-off tree is addressed this way. Caught by
   // breaking two tests in refs-migrate.test.mjs, which pass a temp root that
   // discovery has never seen — a regression my first version introduced.
@@ -86,7 +86,7 @@ test("an explicit path that EXISTS is taken at face value, even if undiscovered"
   }
 });
 
-test("a path-shaped argument that does NOT exist is still refused", () => {
+test("a path-shaped argument that does NOT exist is still refused", { tags: ["unit"] }, () => {
   // The negative control. Without it the branch above would accept anything
   // containing a slash, which is how a typo'd path becomes a stray directory.
   const r = resolveWorkspace("/definitely/not/here/xyz", WS);
@@ -96,7 +96,7 @@ test("a path-shaped argument that does NOT exist is still refused", () => {
 
 /* ── the two commands that take a <workspace> argument ──────────────────── */
 
-test("BOTH migrate and migrate-refs resolve their argument through this function", async () => {
+test("BOTH migrate and migrate-refs resolve their argument through this function", { tags: ["unit"] }, async () => {
   // N55 fixed `migrate-refs`; `migrate` had the identical defect and was found
   // 2026-09-27 trying to finish a half-migrated workspace WITH it. A bare name
   // resolved against the CWD, so from the propagate repo it planned against

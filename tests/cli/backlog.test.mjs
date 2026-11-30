@@ -26,7 +26,7 @@ function tmp(prefix) {
 // STATE.md live sections
 // ─────────────────────────────────────────────────────────────────────────
 
-test("parseStateLiveSections extracts H3 items under a Now section, ignores unrelated sections", () => {
+test("parseStateLiveSections extracts H3 items under a Now section, ignores unrelated sections", { tags: ["unit"] }, () => {
   const text = [
     "# STATE",
     "",
@@ -46,7 +46,7 @@ test("parseStateLiveSections extracts H3 items under a Now section, ignores unre
   assert.equal(items[0].line, 5);
 });
 
-test("parseStateLiveSections falls back to top-level bullets when a section has no subheadings", () => {
+test("parseStateLiveSections falls back to top-level bullets when a section has no subheadings", { tags: ["unit"] }, () => {
   const text = ["## Pending", "", "- item one", "- item two", "  - nested, not counted separately", "## Next", "- next item"].join("\n");
   const { items } = parseStateLiveSections(text, "/fake/STATE.md");
   const pending = items.filter((i) => i.section === "Pending");
@@ -55,7 +55,7 @@ test("parseStateLiveSections falls back to top-level bullets when a section has 
   assert.deepEqual(next.map((i) => i.text), ["next item"]);
 });
 
-test("parseStateLiveSections matches Now/Active/Pending/Next case-insensitively with trailing qualifiers", () => {
+test("parseStateLiveSections matches Now/Active/Pending/Next case-insensitively with trailing qualifiers", { tags: ["unit"] }, () => {
   const text = ["## ACTIVE initiatives (cross-project)", "### one"].join("\n");
   const { items } = parseStateLiveSections(text, "/fake/STATE.md");
   assert.equal(items.length, 1);
@@ -65,7 +65,7 @@ test("parseStateLiveSections matches Now/Active/Pending/Next case-insensitively 
 // TODOS.md — checkbox / id-keyed / stub / unrecognised
 // ─────────────────────────────────────────────────────────────────────────
 
-test("parseTodoLikeFile recognises checkbox format and counts open vs closed", () => {
+test("parseTodoLikeFile recognises checkbox format and counts open vs closed", { tags: ["unit"] }, () => {
   const text = ["# TODOS", "- [ ] open one", "- [x] done one", "- [ ] open two"].join("\n");
   const r = parseTodoLikeFile(text, "/fake/TODOS.md");
   assert.equal(r.format, "checkbox");
@@ -75,7 +75,7 @@ test("parseTodoLikeFile recognises checkbox format and counts open vs closed", (
   assert.equal(r.unparsed, null);
 });
 
-test("parseTodoLikeFile recognises ID-keyed prose headings and excludes closed items", () => {
+test("parseTodoLikeFile recognises ID-keyed prose headings and excludes closed items", { tags: ["unit"] }, () => {
   const text = [
     "# TODOS",
     "### YV-004 · Build sub-project A",
@@ -90,7 +90,7 @@ test("parseTodoLikeFile recognises ID-keyed prose headings and excludes closed i
   assert.deepEqual(r.items.map((i) => i.id), ["YV-004"]);
 });
 
-test("parseTodoLikeFile recognises the bullet-style ID-keyed variant (- **TM-010** — ...), distinct from the heading variant", () => {
+test("parseTodoLikeFile recognises the bullet-style ID-keyed variant (- **TM-010** — ...), distinct from the heading variant", { tags: ["unit"] }, () => {
   const text = [
     "# TODOS",
     "## Cross-cutting",
@@ -104,7 +104,7 @@ test("parseTodoLikeFile recognises the bullet-style ID-keyed variant (- **TM-010
   assert.deepEqual(r.items.map((i) => i.id), ["TM-010", "TM-030"]);
 });
 
-test("parseTodoLikeFile classifies an explicit 'none open' file as a stub, not unparsed", () => {
+test("parseTodoLikeFile classifies an explicit 'none open' file as a stub, not unparsed", { tags: ["unit"] }, () => {
   const text = "# TODOS\n\nCross-cutting register.\n\n_None open — see STATE.md \"Pending\" for current work._\n";
   const r = parseTodoLikeFile(text, "/fake/TODOS.md");
   assert.equal(r.stub, true);
@@ -112,7 +112,7 @@ test("parseTodoLikeFile classifies an explicit 'none open' file as a stub, not u
   assert.equal(r.unparsed, null);
 });
 
-test("a LONG register that merely mentions 'no open' in prose is NOT a stub", () => {
+test("a LONG register that merely mentions 'no open' in prose is NOT a stub", { tags: ["unit"] }, () => {
   // Measured 2026-08-25 on propagate's own ISSUES.md: 63 id-keyed entries, and
   // the words "no open" appear twice in prose at :906 and :933. The stub branch
   // was `STUB_EXPLICIT_RE.test(text) || length < 220` — an OR — so the phrase
@@ -126,13 +126,13 @@ test("a LONG register that merely mentions 'no open' in prose is NOT a stub", ()
   assert.ok(r.open >= 1, "its real entry must survive");
 });
 
-test("a SHORT file declaring 'none open' is still a stub — the marker keeps working", () => {
+test("a SHORT file declaring 'none open' is still a stub — the marker keeps working", { tags: ["unit"] }, () => {
   const r = parseTodoLikeFile("# TODOS\n\nnone open\n", "/tmp/TODOS.md");
   assert.equal(r.format, "stub");
   assert.equal(r.open, 0);
 });
 
-test("parseTodoLikeFile recognises DASHLESS leading ids (### N1 ·), not only TM-010 style", () => {
+test("parseTodoLikeFile recognises DASHLESS leading ids (### N1 ·), not only TM-010 style", { tags: ["unit"] }, () => {
   // ID_HEADING_RE requires 2-6 letters, a dash, 2-4 digits. propagate numbers
   // its register N1..N50 plus A/B/C/E/G prefixes — 63 entries, every one
   // invisible until ID_HEADING_LEADING_RE was added.
@@ -149,7 +149,7 @@ test("parseTodoLikeFile recognises DASHLESS leading ids (### N1 ·), not only TM
   assert.equal(r.open, 2, "the RESOLVED one is closed, not open");
 });
 
-test("the dashless id must be ANCHORED — an id inside heading prose is not an item", () => {
+test("the dashless id must be ANCHORED — an id inside heading prose is not an item", { tags: ["unit"] }, () => {
   // The safety margin on a weak fingerprint. `N1` is far less distinctive than
   // `TM-010`, so an unanchored version would promote ordinary headings into
   // backlog items. These three must NOT parse as id-keyed.
@@ -162,7 +162,7 @@ test("the dashless id must be ANCHORED — an id inside heading prose is not an 
   assert.equal(ok.format, "id-keyed", "a leading id IS an item, even when short");
 });
 
-test("parseTodoLikeFile never reports parsed:0 for a file with real content it cannot classify", () => {
+test("parseTodoLikeFile never reports parsed:0 for a file with real content it cannot classify", { tags: ["unit"] }, () => {
   const paragraph = "This file discusses ongoing architecture concerns in long-form prose without any checkbox or ID markers. ".repeat(5);
   const r = parseTodoLikeFile(paragraph, "/fake/TODOS.md");
   assert.equal(r.format, "unrecognised");
@@ -170,7 +170,7 @@ test("parseTodoLikeFile never reports parsed:0 for a file with real content it c
   assert.match(r.unparsed, /format not recognised/);
 });
 
-test("parseTodoLikeFile: a genuinely tiny file with no items is a stub, not unparsed", () => {
+test("parseTodoLikeFile: a genuinely tiny file with no items is a stub, not unparsed", { tags: ["unit"] }, () => {
   const r = parseTodoLikeFile("# TODOS\n", "/fake/TODOS.md");
   assert.equal(r.stub, true);
   assert.equal(r.parsed, 0);
@@ -180,7 +180,7 @@ test("parseTodoLikeFile: a genuinely tiny file with no items is a stub, not unpa
 // Priority extraction
 // ─────────────────────────────────────────────────────────────────────────
 
-test("extractPriority reads a P0-P3 token, never invents one", () => {
+test("extractPriority reads a P0-P3 token, never invents one", { tags: ["unit"] }, () => {
   assert.equal(extractPriority("**Priority:** P1 — unblocks the rest"), 1);
   assert.equal(extractPriority("no priority mentioned here"), null);
 });
@@ -189,7 +189,7 @@ test("extractPriority reads a P0-P3 token, never invents one", () => {
 // Dedup — exact match only
 // ─────────────────────────────────────────────────────────────────────────
 
-test("dedupeItems merges only byte-identical (normalized) text, reports the merge count", () => {
+test("dedupeItems merges only byte-identical (normalized) text, reports the merge count", { tags: ["unit"] }, () => {
   const items = [
     { file: "a/STATE.md", line: 1, text: "Fix the login bug" },
     { file: "a/TODOS.md", line: 5, text: "fix the login bug" }, // same, different case
@@ -202,7 +202,7 @@ test("dedupeItems merges only byte-identical (normalized) text, reports the merg
   assert.ok(merged, "the two identical-text items must share one entry with two sources");
 });
 
-test("dedupeItems does NOT merge similar-but-not-identical text (no fuzzy matching)", () => {
+test("dedupeItems does NOT merge similar-but-not-identical text (no fuzzy matching)", { tags: ["unit"] }, () => {
   const items = [
     { file: "a", line: 1, text: "Paginate PRs in the daily runner" },
     { file: "b", line: 2, text: "Paginate PRs/issues in the daily runner" },
@@ -216,7 +216,7 @@ test("dedupeItems does NOT merge similar-but-not-identical text (no fuzzy matchi
 // Discovery + full backlog() over a synthetic tree
 // ─────────────────────────────────────────────────────────────────────────
 
-test("discoverBacklogFiles finds STATE.md, TODOS.md, docs/ISSUES.md across a tree, bounded by depth/budget", () => {
+test("discoverBacklogFiles finds STATE.md, TODOS.md, docs/ISSUES.md across a tree, bounded by depth/budget", { tags: ["unit"] }, () => {
   const root = tmp("backlog-disc-");
   try {
     const projA = path.join(root, "ProjA");
@@ -234,7 +234,7 @@ test("discoverBacklogFiles finds STATE.md, TODOS.md, docs/ISSUES.md across a tre
   }
 });
 
-test("discoverBacklogFiles finds ISSUES.md as a SIBLING of STATE.md — the v3 layout, not just docs/", () => {
+test("discoverBacklogFiles finds ISSUES.md as a SIBLING of STATE.md — the v3 layout, not just docs/", { tags: ["unit"] }, () => {
   // THE REGRESSION THIS PINS. The v3 move (2026-08-22/23) relocated ISSUES.md
   // to propagation/state/<project>/ISSUES.md, beside STATE.md. This reader
   // still checked only `<dir>/docs/ISSUES.md`, so on 2026-08-25 `backlog`
@@ -267,7 +267,7 @@ test("discoverBacklogFiles finds ISSUES.md as a SIBLING of STATE.md — the v3 l
   }
 });
 
-test("discoverBacklogFiles still finds the LEGACY docs/ISSUES.md — unmigrated workspaces must not lose their issues", () => {
+test("discoverBacklogFiles still finds the LEGACY docs/ISSUES.md — unmigrated workspaces must not lose their issues", { tags: ["unit"] }, () => {
   // Both paths are kept deliberately. Swapping rather than adding would move
   // the blind spot instead of removing it.
   const root = tmp("backlog-legacy-issues-");
@@ -282,7 +282,7 @@ test("discoverBacklogFiles still finds the LEGACY docs/ISSUES.md — unmigrated 
   }
 });
 
-test("a project carrying BOTH layouts reports two files, never one silently dropped", () => {
+test("a project carrying BOTH layouts reports two files, never one silently dropped", { tags: ["unit"] }, () => {
   const root = tmp("backlog-both-issues-");
   try {
     const proj = path.join(root, "Both");
@@ -296,7 +296,7 @@ test("a project carrying BOTH layouts reports two files, never one silently drop
   }
 });
 
-test("backlog(): end-to-end over a synthetic tree with mixed formats reports parsed/unparsed/stub per file and a deduped ranked list", () => {
+test("backlog(): end-to-end over a synthetic tree with mixed formats reports parsed/unparsed/stub per file and a deduped ranked list", { tags: ["unit"] }, () => {
   const root = tmp("backlog-e2e-");
   try {
     const alpha = path.join(root, "Alpha");
@@ -337,7 +337,7 @@ test("backlog(): end-to-end over a synthetic tree with mixed formats reports par
   }
 });
 
-test("backlog(): never touches disk for writes — the input tree is byte-identical after a full run", () => {
+test("backlog(): never touches disk for writes — the input tree is byte-identical after a full run", { tags: ["unit"] }, () => {
   const root = tmp("backlog-readonly-");
   try {
     const p = path.join(root, "Solo");
@@ -357,7 +357,7 @@ test("backlog(): never touches disk for writes — the input tree is byte-identi
 // "already closed ... but stayed in TODOS.md as historical rows." Nine of them
 // were reported as OPEN backlog: item-level matching missed "CANCELLED" and
 // "resolved", both absent from CLOSED_MARKERS_RE until this fix.
-test("items under a closed-declaring heading are closed, whatever their own text says", () => {
+test("items under a closed-declaring heading are closed, whatever their own text says", { tags: ["unit"] }, () => {
   const text = [
     "# TODOS",
     "## Cross-cutting",
@@ -375,7 +375,7 @@ test("items under a closed-declaring heading are closed, whatever their own text
   assert.deepEqual(r.items.map((i) => i.id).sort(), ["TM-010", "TM-099"]);
 });
 
-test("a closed section ends at the next same-or-shallower heading", () => {
+test("a closed section ends at the next same-or-shallower heading", { tags: ["unit"] }, () => {
   // Otherwise everything after the first archived section reads as closed —
   // an under-reporting backlog, which is the same defect facing the other way.
   const lines = ["# T", "## Archived", "- **A-1** — x", "### Sub of archived", "- **A-2** — y", "## Live", "- **B-1** — z"];
@@ -384,13 +384,13 @@ test("a closed section ends at the next same-or-shallower heading", () => {
   assert.ok(!closed.has(7), "the item under ## Live must NOT be closed");
 });
 
-test("checkbox files respect closed sections too", () => {
+test("checkbox files respect closed sections too", { tags: ["unit"] }, () => {
   const text = ["# T", "## Done in 2026-06", "- [ ] shipped thing", "## Now", "- [ ] real thing"].join("\n");
   const r = parseTodoLikeFile(text, "/fake/TODOS.md");
   assert.equal(r.open, 1, "an unchecked box under a 'Done' heading is not open work");
 });
 
-test("the backlog COMMAND renders handovers — collecting them is not delivering them", () => {
+test("the backlog COMMAND renders handovers — collecting them is not delivering them", { tags: ["unit"] }, () => {
   // The defect this pins is not a wrong value, it is an unread one. Handovers
   // were parsed from 2026-08-22 and rendered nowhere until 2026-08-25: present
   // in `--json`, absent from the command every human actually runs. A source
@@ -411,7 +411,7 @@ test("the backlog COMMAND renders handovers — collecting them is not deliverin
   assert.ok(/unscoped|handovers/i.test(cmd), "and must label them for a reader");
 });
 
-test("handovers reach the backlog result with per-file sections", () => {
+test("handovers reach the backlog result with per-file sections", { tags: ["unit"] }, () => {
   // The data contract the renderer above depends on. If this shape changes the
   // renderer goes quiet, which is the original failure returning by a new door.
   const root = tmp("backlog-handover-");
@@ -430,7 +430,7 @@ test("handovers reach the backlog result with per-file sections", () => {
   }
 });
 
-test("a migration POINTER STUB is its own format, not 'unparsed'", () => {
+test("a migration POINTER STUB is its own format, not 'unparsed'", { tags: ["unit"] }, () => {
   // Measured 2026-08-25: 14 of the tree's 23 TODOS.md were migration stubs, and
   // every one rendered RED as "format not recognised" — 14 of 23 files reported
   // broken while working exactly as designed.
@@ -454,7 +454,7 @@ test("a migration POINTER STUB is its own format, not 'unparsed'", () => {
   assert.match(r.stubReason, /propagation\/state\/workspace\/TODOS\.md/, "it must name where the state went");
 });
 
-test("pointer-stub is DISTINCT from the 'none open' stub — they assert different things", () => {
+test("pointer-stub is DISTINCT from the 'none open' stub — they assert different things", { tags: ["unit"] }, () => {
   // `stub` says nothing is open HERE. `pointer-stub` says the state is
   // somewhere ELSE and is counted there. Collapsing them would lose the target.
   const none = parseTodoLikeFile("# TODOS\n\nnone open\n", "/tmp/a.md");
@@ -463,7 +463,7 @@ test("pointer-stub is DISTINCT from the 'none open' stub — they assert differe
   assert.equal(ptr.format, "pointer-stub");
 });
 
-test("a REAL state file mentioning a move is not swallowed as a pointer stub", () => {
+test("a REAL state file mentioning a move is not swallowed as a pointer stub", { tags: ["unit"] }, () => {
   // The safety margin, inherited from isPointerStubText's 40-line bound. A
   // detector that calls everything a stub hides real backlog — worse than the
   // noise it removes.
@@ -475,7 +475,7 @@ test("a REAL state file mentioning a move is not swallowed as a pointer stub", (
   assert.equal(r.open, 45);
 });
 
-test("a heading WITH bullets is a group — the bullets are the items, the label never is", () => {
+test("a heading WITH bullets is a group — the bullets are the items, the label never is", { tags: ["unit"] }, () => {
   // THE REGRESSION THIS PINS, measured 2026-08-26. `parseStateLiveSections` took
   // every subheading as an item and never descended, so the canonical STATE.md
   // shape `## Pending (by priority)` -> `### P1` -> bullets reported the BUCKET
@@ -502,7 +502,7 @@ test("a heading WITH bullets is a group — the bullets are the items, the label
   assert.equal(items[2].group, "P2 — Deferred");
 });
 
-test("a heading with NO bullets is itself the item — Now sections must not regress", () => {
+test("a heading with NO bullets is itself the item — Now sections must not regress", { tags: ["unit"] }, () => {
   // The other real shape in the tree: `## Now` uses `### Task` with a prose body
   // and no bullets. The deepest-node rule must keep treating those as items, or
   // fixing Pending would silently empty every Now section.
@@ -521,7 +521,7 @@ test("a heading with NO bullets is itself the item — Now sections must not reg
   assert.ok(items.every((i) => i.group === undefined), "an item that is its own heading has no group");
 });
 
-test("one file carrying BOTH shapes resolves each on its own structure", () => {
+test("one file carrying BOTH shapes resolves each on its own structure", { tags: ["unit"] }, () => {
   const md = [
     "# S", "",
     "## Now (in flight)", "",
@@ -539,7 +539,7 @@ test("one file carrying BOTH shapes resolves each on its own structure", () => {
   ]);
 });
 
-test("a deeper sub-group owns its own bullets — they do not leak into the parent", () => {
+test("a deeper sub-group owns its own bullets — they do not leak into the parent", { tags: ["unit"] }, () => {
   // The nesting bound. Without it a `####` sub-group's bullets would be absorbed
   // by the `###` above it and counted twice, or attributed to the wrong group.
   const md = [
@@ -559,7 +559,7 @@ test("a deeper sub-group owns its own bullets — they do not leak into the pare
   assert.equal(items.length, 2, "no bullet may be counted twice");
 });
 
-test("dedupe keys on id when present — rewording an entry does not mint a new item", () => {
+test("dedupe keys on id when present — rewording an entry does not mint a new item", { tags: ["unit"] }, () => {
   // Identity must survive an edit, or nothing can be tracked over time. Until
   // 2026-08-26 dedupe keyed on normalized TEXT for every format, so the `id` the
   // parser had just extracted was thrown away.
@@ -570,7 +570,7 @@ test("dedupe keys on id when present — rewording an entry does not mint a new 
   assert.equal(mergedCount, 1);
 });
 
-test("dedupe does NOT collide different ids that share prose", () => {
+test("dedupe does NOT collide different ids that share prose", { tags: ["unit"] }, () => {
   // The opposite error from the same line: five unrelated files each carrying a
   // bare `P2` line merged into a single "item" before this fix.
   const a = { file: "/x/TODOS.md", line: 3, id: "TM-010", text: "P2" };
@@ -579,13 +579,13 @@ test("dedupe does NOT collide different ids that share prose", () => {
   assert.equal(items.length, 2, "different ids are different work, whatever the prose says");
 });
 
-test("the same id in two DIFFERENT files stays two items — registers number independently", () => {
+test("the same id in two DIFFERENT files stays two items — registers number independently", { tags: ["unit"] }, () => {
   const a = { file: "/x/TODOS.md", line: 3, id: "N1", text: "one thing" };
   const b = { file: "/y/TODOS.md", line: 4, id: "N1", text: "a different thing" };
   assert.equal(dedupeItems([a, b]).items.length, 2);
 });
 
-test("id-less items still dedupe on prose — the fallback is unchanged", () => {
+test("id-less items still dedupe on prose — the fallback is unchanged", { tags: ["unit"] }, () => {
   const a = { file: "/x/STATE.md", line: 3, text: "Ship the login page" };
   const b = { file: "/y/TODOS.md", line: 8, text: "ship the  login page" };
   const { items, mergedCount } = dedupeItems([a, b]);
@@ -594,7 +594,7 @@ test("id-less items still dedupe on prose — the fallback is unchanged", () => 
   assert.equal(items[0].sources.length, 2, "and both origins are kept");
 });
 
-test("backlogDefects reports NOTHING for a healthy result — open items are not defects", () => {
+test("backlogDefects reports NOTHING for a healthy result — open items are not defects", { tags: ["unit"] }, () => {
   // THE LOAD-BEARING TEST. There were 500 open items on 2026-08-26; that is the
   // normal state of a working tree, not a fault. If open work counted as a
   // defect the monitor would notify on every one, the channel would be muted,
@@ -608,7 +608,7 @@ test("backlogDefects reports NOTHING for a healthy result — open items are not
   assert.deepEqual(backlogDefects(healthy), [], "500 open items and a scoped handover file is a clean result");
 });
 
-test("an unparsed register is a defect — work exists that no count can see", () => {
+test("an unparsed register is a defect — work exists that no count can see", { tags: ["unit"] }, () => {
   const r = {
     totals: { unparsedFileList: [{ file: "/x/TODOS.md", reason: "format not recognised (804 chars…)" }] },
     handovers: { files: [] },
@@ -619,7 +619,7 @@ test("an unparsed register is a defect — work exists that no count can see", (
   assert.equal(d[0].key, "backlog:unparsed:/x/TODOS.md", "the key must be stable so it notifies once, not every run");
 });
 
-test("unreadable is a DIFFERENT kind from unrecognised — they send you to different fixes", () => {
+test("unreadable is a DIFFERENT kind from unrecognised — they send you to different fixes", { tags: ["unit"] }, () => {
   const r = {
     totals: { unparsedFileList: [{ file: "/x/TODOS.md", reason: "unreadable: EACCES permission denied" }] },
     handovers: { files: [] },
@@ -627,7 +627,7 @@ test("unreadable is a DIFFERENT kind from unrecognised — they send you to diff
   assert.equal(backlogDefects(r)[0].kind, "unreadable", "an IO problem is not a format problem");
 });
 
-test("a fully-unscoped handover file is ONE defect, not one per section", () => {
+test("a fully-unscoped handover file is ONE defect, not one per section", { tags: ["unit"] }, () => {
   // 16 notifications for one file is the noise this function exists to prevent.
   const r = {
     totals: { unparsedFileList: [] },
@@ -639,7 +639,7 @@ test("a fully-unscoped handover file is ONE defect, not one per section", () => 
   assert.match(d[0].detail, /16 section\(s\)/);
 });
 
-test("a handover file with even ONE scoped section is not a defect", () => {
+test("a handover file with even ONE scoped section is not a defect", { tags: ["unit"] }, () => {
   // The defect is "nothing here can ever be closed", not "some of this is open".
   const r = {
     totals: { unparsedFileList: [] },
@@ -648,7 +648,7 @@ test("a handover file with even ONE scoped section is not a defect", () => {
   assert.deepEqual(backlogDefects(r), []);
 });
 
-test("an empty handover file is not a defect, and does not throw", () => {
+test("an empty handover file is not a defect, and does not throw", { tags: ["unit"] }, () => {
   const r = { totals: { unparsedFileList: [] }, handovers: { files: [{ file: "/x/H.md", error: null, sections: [] }] } };
   assert.deepEqual(backlogDefects(r), [], "no sections is not the same as no scoped sections");
   assert.deepEqual(backlogDefects({}), [], "a result missing both keys must not throw");
@@ -666,7 +666,7 @@ test("an empty handover file is not a defect, and does not throw", () => {
 
 import { repoSegments, affectsMatcher, bodiesByItem, filterByAffects } from "../../lib/report/backlog.mjs";
 
-test("affectsMatcher: inPath matches a path SEGMENT, never a substring of one", () => {
+test("affectsMatcher: inPath matches a path SEGMENT, never a substring of one", { tags: ["unit"] }, () => {
   const m = affectsMatcher("Keerti");
   assert.equal(m.inPath("/hub/Keerti/propagation/x.md"), true);
   assert.equal(m.inPath("Keerti/x.md"), true, "leading segment counts");
@@ -675,13 +675,13 @@ test("affectsMatcher: inPath matches a path SEGMENT, never a substring of one", 
   assert.equal(m.inPath("/hub/Keerti-portfolio/x.md"), false);
 });
 
-test("affectsMatcher is case-insensitive on both axes", () => {
+test("affectsMatcher is case-insensitive on both axes", { tags: ["unit"] }, () => {
   const m = affectsMatcher("vipin kaushik");
   assert.equal(m.inPath("/hub/Vipin Kaushik/TODOS.md"), true);
   assert.equal(m.inText("about VIPIN KAUSHIK's checker"), true);
 });
 
-test("bodiesByItem reconstructs a body from its own line to the next item's", () => {
+test("bodiesByItem reconstructs a body from its own line to the next item's", { tags: ["unit"] }, () => {
   const file = "/tmp/fake/ISSUES.md";
   const text = [
     "# Issues",          // 1
@@ -702,13 +702,13 @@ test("bodiesByItem reconstructs a body from its own line to the next item's", ()
   assert.match(bodies.get(ranked[1]), /mentions Beta/);
 });
 
-test("bodiesByItem: an UNREADABLE file yields NO entry, so 'never looked' differs from 'no match'", () => {
+test("bodiesByItem: an UNREADABLE file yields NO entry, so 'never looked' differs from 'no match'", { tags: ["unit"] }, () => {
   const ranked = [{ file: "/tmp/gone/ISSUES.md", line: 1, text: "x" }];
   const bodies = bodiesByItem(ranked, () => { throw new Error("ENOENT"); });
   assert.equal(bodies.has(ranked[0]), false, "must be absent, NOT an empty string");
 });
 
-test("filterByAffects finds an item whose BODY names the scope but whose TITLE does not", () => {
+test("filterByAffects finds an item whose BODY names the scope but whose TITLE does not", { tags: ["unit"] }, () => {
   const file = "/hub/propagate/ISSUES.md";
   const text = [
     "# Issues",
@@ -732,7 +732,7 @@ test("filterByAffects finds an item whose BODY names the scope but whose TITLE d
   assert.match(result.ranked[0].text, /N53/, "elsewhere-filed items rank FIRST");
 });
 
-test("filterByAffects splits filed-here from filed-elsewhere, and elsewhere leads", () => {
+test("filterByAffects splits filed-here from filed-elsewhere, and elsewhere leads", { tags: ["unit"] }, () => {
   const own = { file: "/hub/Vipin Kaushik/TODOS.md", line: 1, text: "my own item" };
   const foreign = { file: "/hub/propagate/ISSUES.md", line: 1, text: "about Vipin Kaushik" };
   const result = { ranked: [own, foreign], handovers: { files: [] } };
@@ -743,7 +743,7 @@ test("filterByAffects splits filed-here from filed-elsewhere, and elsewhere lead
   assert.equal(result.ranked[0], foreign, "the item you cannot otherwise see must come first");
 });
 
-test("filterByAffects on a scope nothing mentions returns 0 elsewhere — and says how much it checked", () => {
+test("filterByAffects on a scope nothing mentions returns 0 elsewhere — and says how much it checked", { tags: ["unit"] }, () => {
   const ranked = [{ file: "/hub/propagate/ISSUES.md", line: 1, text: "unrelated" }];
   const result = { ranked, handovers: { files: [] } };
   const stats = filterByAffects(result, "Nobody", () => "unrelated");
@@ -751,7 +751,7 @@ test("filterByAffects on a scope nothing mentions returns 0 elsewhere — and sa
   assert.equal(stats.rankedBefore, 1, "the denominator must survive, so 0 is attributable");
 });
 
-test("repoSegments excludes .md filenames so a scope can never be a file", () => {
+test("repoSegments excludes .md filenames so a scope can never be a file", { tags: ["unit"] }, () => {
   const segs = repoSegments({
     stateFiles: [{ file: "/hub/Keerti/propagation/state/x/STATE.md" }],
     todoFiles: [], issueFiles: [], handovers: { files: [] },
@@ -773,7 +773,7 @@ import { groupForBrief, BRIEF_TRUNC } from "../../lib/report/backlog.mjs";
 const mkItems = (n, prefix = "A") =>
   Array.from({ length: n }, (_, i) => ({ file: `${prefix}/f${i}.md`, line: i + 1, text: `item ${i}`, priority: null }));
 
-test("groupForBrief lists EVERY item — grouping and truncation shorten text, never drop rows", () => {
+test("groupForBrief lists EVERY item — grouping and truncation shorten text, never drop rows", { tags: ["unit"] }, () => {
   // HALF THE ITEMS MUST BE OVER-LONG. The first version of this test used 250
   // short items, so nothing was truncated and it could not have caught a
   // drop-on-truncate at all — it passed under a mutation that silently deleted
@@ -792,7 +792,7 @@ test("groupForBrief lists EVERY item — grouping and truncation shorten text, n
   assert.equal(g.truncated, 125, "exactly the over-long half was shortened — not dropped");
 });
 
-test("an over-long item is TRUNCATED and COUNTED, never silently shortened", () => {
+test("an over-long item is TRUNCATED and COUNTED, never silently shortened", { tags: ["unit"] }, () => {
   const g = groupForBrief([{ file: "W/a.md", text: "x".repeat(BRIEF_TRUNC + 50), priority: null }]);
   const only = [...g.groups.values()][0][0];
   assert.equal(only.briefText.length, BRIEF_TRUNC, "shortened to the stated width");
@@ -800,19 +800,19 @@ test("an over-long item is TRUNCATED and COUNTED, never silently shortened", () 
   assert.equal(g.truncated, 1, "the COUNT is what makes the elision honest — rule:discernment-checks §2");
 });
 
-test("an item shorter than the limit is untouched and not counted as truncated", () => {
+test("an item shorter than the limit is untouched and not counted as truncated", { tags: ["unit"] }, () => {
   const g = groupForBrief([{ file: "W/a.md", text: "short", priority: null }]);
   assert.equal([...g.groups.values()][0][0].briefText, "short");
   assert.equal(g.truncated, 0, "or the truncation count would overstate what was lost");
 });
 
-test("wrapped entries collapse to ONE line — several registers wrap across lines", () => {
+test("wrapped entries collapse to ONE line — several registers wrap across lines", { tags: ["unit"] }, () => {
   // Without this a "90 char" line renders as four, and the digest is not brief.
   const g = groupForBrief([{ file: "W/a.md", text: "one\n  two\n\tthree", priority: null }]);
   assert.equal([...g.groups.values()][0][0].briefText, "one two three");
 });
 
-test("the priority gap is reported, because a filtered view hides it", () => {
+test("the priority gap is reported, because a filtered view hides it", { tags: ["unit"] }, () => {
   // "P0+P1 = 16" reads as "there are 16 important things" when 481 items are
   // simply unclassified. The denominator is the honest part.
   const items = [
@@ -827,19 +827,19 @@ test("the priority gap is reported, because a filtered view hides it", () => {
   assert.equal(g.listed, 22);
 });
 
-test("groups are ordered biggest-first — a planner reads a digest from the top", () => {
+test("groups are ordered biggest-first — a planner reads a digest from the top", { tags: ["unit"] }, () => {
   const g = groupForBrief([...mkItems(3, "small"), ...mkItems(9, "big")]);
   assert.deepEqual([...g.groups.keys()], ["big", "small"]);
 });
 
-test("workspaceOf is injectable, so hub-root files do not become a group named after a file", () => {
+test("workspaceOf is injectable, so hub-root files do not become a group named after a file", { tags: ["unit"] }, () => {
   const g = groupForBrief([{ file: "HANDOVERS.md", text: "x", priority: null }], {
     workspaceOf: (f) => (f.endsWith(".md") && !f.includes("/") ? "(hub root)" : f.split("/")[0]),
   });
   assert.deepEqual([...g.groups.keys()], ["(hub root)"]);
 });
 
-test("an empty ranked list yields an empty digest, not a crash", () => {
+test("an empty ranked list yields an empty digest, not a crash", { tags: ["unit"] }, () => {
   const g = groupForBrief([]);
   assert.equal(g.listed, 0);
   assert.equal(g.groups.size, 0);
@@ -850,7 +850,7 @@ test("an empty ranked list yields an empty digest, not a crash", () => {
 // N56 — a pointer stub reaching the state-live-sections reader
 // ─────────────────────────────────────────────────────────────────────────
 
-test("N56: backlog() classifies a STATE.md pointer stub as pointer-stub, never `0 open`", () => {
+test("N56: backlog() classifies a STATE.md pointer stub as pointer-stub, never `0 open`", { tags: ["unit"] }, () => {
   // The defect: `isPointerStubText()` existed, was correct about every one of
   // them, and was consulted by the checkbox/id-keyed paths only. The
   // state-live-sections reader was added later and never made the call, so 23
@@ -900,7 +900,7 @@ test("N56: backlog() classifies a STATE.md pointer stub as pointer-stub, never `
   }
 });
 
-test("pointerStubTarget reads all five phrasings the tree actually uses", () => {
+test("pointerStubTarget reads all five phrasings the tree actually uses", { tags: ["unit"] }, () => {
   // Measured 2026-08-28: 57 real pointer stubs (classified by isPointerStubText,
   // NOT by grepping for the words "pointer stub" — that over-counts real files
   // that merely mention stubs, and is how this was first mis-measured). The
@@ -934,7 +934,7 @@ test("pointerStubTarget reads all five phrasings the tree actually uses", () => 
   }
 });
 
-test("pointerStubTarget returns null rather than naming something that is not a path", () => {
+test("pointerStubTarget returns null rather than naming something that is not a path", { tags: ["unit"] }, () => {
   // Naming the WRONG target is worse than naming none, because a reader follows
   // it. The `.md` guard is what stops a loose pattern like `is at` from
   // capturing prose. Absence here is honest; a confident wrong path is not.
@@ -946,7 +946,7 @@ test("pointerStubTarget returns null rather than naming something that is not a 
   assert.equal(r.stubReason, "pointer stub — state lives elsewhere (target not named)");
 });
 
-test("an explicit `| target |` row beats prose in the same stub", () => {
+test("an explicit `| target |` row beats prose in the same stub", { tags: ["unit"] }, () => {
   // A file carrying both must not let the prose win: the table row is a
   // declaration, the sentence is description.
   const r = parseTodoLikeFile(
@@ -956,7 +956,7 @@ test("an explicit `| target |` row beats prose in the same stub", () => {
   assert.equal(r.stubReason, "pointer stub — state lives at propagation/state/workspace/TODOS.md");
 });
 
-test("a `## Finished` heading closes its section — the word two TODOS headers already promise", () => {
+test("a `## Finished` heading closes its section — the word two TODOS headers already promise", { tags: ["unit"] }, () => {
   // Found 2026-09-24. Both propagate's and Keerti's TODOS.md headers tell the
   // reader "Finished entries move to a `## Finished` heading at the bottom, which
   // the reader treats as a closed section wholesale." CLOSED_SECTION_RE matched
@@ -991,7 +991,7 @@ test("a `## Finished` heading closes its section — the word two TODOS headers 
 // tests/unit/backlog-proposed-corpus.test.mjs.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("proposedSectionLines mirrors closedSectionLines: a heading matching PROPOSED_SECTION_RE marks its body, including a nested heading, and ends at the next same-or-shallower heading", () => {
+test("proposedSectionLines mirrors closedSectionLines: a heading matching PROPOSED_SECTION_RE marks its body, including a nested heading, and ends at the next same-or-shallower heading", { tags: ["unit"] }, () => {
   const lines = [
     "# T",
     "## From Reminders (unreviewed)",
@@ -1010,7 +1010,7 @@ test("proposedSectionLines mirrors closedSectionLines: a heading matching PROPOS
   assert.ok(!proposed.has(7), "an item under ## Live must NOT be proposed");
 });
 
-test("checkbox items under a proposed heading are proposed, not open and not closed -- even when checked", () => {
+test("checkbox items under a proposed heading are proposed, not open and not closed -- even when checked", { tags: ["unit"] }, () => {
   const text = [
     "# TODOS",
     "## From Reminders (unreviewed)",
@@ -1028,7 +1028,7 @@ test("checkbox items under a proposed heading are proposed, not open and not clo
   assert.deepEqual(r.items.map((i) => i.text), ["real open work"], "proposed items never appear in the open items list");
 });
 
-test("id-keyed items under a proposed heading are proposed, not open and not closed -- even with a closed-marker word in their own text", () => {
+test("id-keyed items under a proposed heading are proposed, not open and not closed -- even with a closed-marker word in their own text", { tags: ["unit"] }, () => {
   // The precedence this pins: an entry text containing "done" would normally
   // trip CLOSED_MARKERS_RE. Under a proposed heading it must not -- the heading
   // is stronger than the item's own wording, same as closedSectionLines already
@@ -1049,7 +1049,7 @@ test("id-keyed items under a proposed heading are proposed, not open and not clo
   assert.deepEqual(r.items.map((i) => i.id), ["PR-009"]);
 });
 
-test("proposed, open and closed partition every parsed item -- they sum to parsed and never overlap", () => {
+test("proposed, open and closed partition every parsed item -- they sum to parsed and never overlap", { tags: ["unit"] }, () => {
   const text = [
     "# TODOS",
     "## From Reminders (unreviewed)",
@@ -1068,7 +1068,7 @@ test("proposed, open and closed partition every parsed item -- they sum to parse
   assert.equal(r.proposed + r.open + r.closed, r.parsed, "the three states must partition every item");
 });
 
-test("a file with no proposed heading reports proposed: 0 -- the additive field never changes existing open/closed behaviour", () => {
+test("a file with no proposed heading reports proposed: 0 -- the additive field never changes existing open/closed behaviour", { tags: ["unit"] }, () => {
   const text = ["# TODOS", "- [ ] open one", "- [x] done one"].join("\n");
   const r = parseTodoLikeFile(text, "/fake/TODOS.md");
   assert.equal(r.proposed, 0);
@@ -1076,7 +1076,7 @@ test("a file with no proposed heading reports proposed: 0 -- the additive field 
   assert.equal(r.closed, 1);
 });
 
-test("pointer-stub and stub carry proposed: 0; unrecognised carries proposed: null -- G2, no claim is not a zero claim", () => {
+test("pointer-stub and stub carry proposed: 0; unrecognised carries proposed: null -- G2, no claim is not a zero claim", { tags: ["unit"] }, () => {
   const ptr = parseTodoLikeFile("# TODOS.md — moved\n\nnow lives at `x/TODOS.md`\n", "/tmp/b.md");
   assert.equal(ptr.format, "pointer-stub");
   assert.equal(ptr.proposed, 0);

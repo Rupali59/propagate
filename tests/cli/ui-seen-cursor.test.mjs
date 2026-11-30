@@ -55,7 +55,7 @@ async function withDir(fn) {
 
 /* ── the rejected behaviour, asserted absent ────────────────────────────── */
 
-test("READING the stream does not move the cursor — advance-on-view stays rejected", async () => {
+test("READING the stream does not move the cursor — advance-on-view stays rejected", { tags: ["integration"] }, async () => {
   await withDir(async (dir) => {
     // Establish a cursor, then read the stream repeatedly.
     run(dir, `
@@ -80,7 +80,7 @@ test("READING the stream does not move the cursor — advance-on-view stays reje
 
 /* ── the write path ─────────────────────────────────────────────────────── */
 
-test("marking seen writes the cursor, and writes NOTHING else", async () => {
+test("marking seen writes the cursor, and writes NOTHING else", { tags: ["integration"] }, async () => {
   await withDir(async (dir) => {
     const at = "2026-09-20T12:00:00.000Z";
     const out = run(dir, `
@@ -99,7 +99,7 @@ test("marking seen writes the cursor, and writes NOTHING else", async () => {
   });
 });
 
-test("a missing or corrupt cursor falls back to 7 days — it never claims everything changed", async () => {
+test("a missing or corrupt cursor falls back to 7 days — it never claims everything changed", { tags: ["integration"] }, async () => {
   await withDir(async (dir) => {
     const missing = run(dir, `
       import { readCursor } from ${JSON.stringify(STREAM_URL)};
@@ -125,7 +125,7 @@ test("a missing or corrupt cursor falls back to 7 days — it never claims every
 
 /* ── the route's contract ───────────────────────────────────────────────── */
 
-test("validateSeenBody refuses anything that is not an observed timestamp", () => {
+test("validateSeenBody refuses anything that is not an observed timestamp", { tags: ["integration"] }, () => {
   assert.equal(validateSeenBody({ at: "2026-09-20T12:00:00.000Z" }), null);
 
   for (const bad of [undefined, null, "", 0, 1758374400000, {}, [], "not a date"]) {
@@ -138,7 +138,7 @@ test("validateSeenBody refuses anything that is not an observed timestamp", () =
   assert.ok(validateSeenBody(null), "a null body must be refused rather than thrown on");
 });
 
-test("there is no default-to-now: the validator cannot be satisfied by an empty body", () => {
+test("there is no default-to-now: the validator cannot be satisfied by an empty body", { tags: ["integration"] }, () => {
   // If this ever passes, someone added a fallback that stamps the clock --
   // which marks events seen that nobody rendered. That is advance-on-view
   // arriving through the back door.

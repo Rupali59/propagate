@@ -118,7 +118,7 @@ after(() => {
 
 // ── the reader ─────────────────────────────────────────────────────────────
 
-test("the reader keeps a duplicated sessionId as two rows: 6 rows, never 5", () => {
+test("the reader keeps a duplicated sessionId as two rows: 6 rows, never 5", { tags: ["integration"] }, () => {
   const stub = makeStub(fresh(), { fixture: FIXTURE });
   process.env.PROPAGATE_CLAUDE_BIN = stub.bin;
   try {
@@ -139,7 +139,7 @@ test("the reader keeps a duplicated sessionId as two rows: 6 rows, never 5", () 
   }
 });
 
-test("rowKeyOf is (kind, id || sessionId, pid), and sessionId alone is not a key", () => {
+test("rowKeyOf is (kind, id || sessionId, pid), and sessionId alone is not a key", { tags: ["integration"] }, () => {
   assert.equal(rowKeyOf({ kind: "interactive", id: "", sessionId: "s", pid: 7 }), "interactive:s:7");
   assert.notEqual(rowKeyOf({ kind: "background", id: "x", sessionId: "s" }), rowKeyOf({ kind: "interactive", sessionId: "s", pid: 1 }));
 });
@@ -175,7 +175,7 @@ for (const f of FAILURES) {
   });
 }
 
-test("a missing claude binary is SESSION_READER_FAILED, through the real CLI process, exit 2", () => {
+test("a missing claude binary is SESSION_READER_FAILED, through the real CLI process, exit 2", { tags: ["integration"] }, () => {
   const r = spawnSync(process.execPath, [CLI, "sessions"], {
     encoding: "utf8",
     env: { ...process.env, PROPAGATE_CLAUDE_BIN: path.join(scratch, "does-not-exist"), PROPAGATE_STATE_DIR: fresh() },
@@ -186,13 +186,13 @@ test("a missing claude binary is SESSION_READER_FAILED, through the real CLI pro
   emitted.add("SESSION_READER_FAILED");
 });
 
-test("an empty array is a valid read: `0 live sessions (claude agents read <ts>)`, exit 0", async () => {
+test("an empty array is a valid read: `0 live sessions (claude agents read <ts>)`, exit 0", { tags: ["integration"] }, async () => {
   const t = await run([], { cfg: { fixture: [] } });
   assert.equal(t.code, 0);
   assert.equal(t.out[0], `0 live sessions (claude agents read ${new Date(NOW).toISOString()})`);
 });
 
-test("checkShape accepts the measured keys and rejects each missing required key", () => {
+test("checkShape accepts the measured keys and rejects each missing required key", { tags: ["integration"] }, () => {
   assert.equal(checkShape(FIXTURE).ok, true);
   for (const k of ["cwd", "kind", "sessionId"]) {
     const row = { ...FIXTURE[1] };
@@ -203,7 +203,7 @@ test("checkShape accepts the measured keys and rejects each missing required key
 
 // ── resolution ─────────────────────────────────────────────────────────────
 
-test("a cwd at a workspace root covers every repo at or below it; inside a repo, that repo only", () => {
+test("a cwd at a workspace root covers every repo at or below it; inside a repo, that repo only", { tags: ["integration"] }, () => {
   assert.deepEqual(folderOf("/w/acme", CTX), { workspace: "acme", project: "(workspace root)", repos: ["o/repo-a", "o/repo-b"], workspaceRoot: "/w/acme", cwd: "/w/acme" });
   const inRepo = folderOf("/w/acme/repo-a", CTX);
   assert.equal(inRepo.project, "repo-a");
@@ -212,19 +212,19 @@ test("a cwd at a workspace root covers every repo at or below it; inside a repo,
   assert.deepEqual(deeper.repos, ["o/repo-a"], "a subdirectory of a checkout is that repo");
 });
 
-test("an unplaced cwd, and the hub root as `hub (all)`", () => {
+test("an unplaced cwd, and the hub root as `hub (all)`", { tags: ["integration"] }, () => {
   assert.deepEqual(folderOf("/x/outside", CTX), { unplaced: true });
   const hub = folderOf("/hub", CTX);
   assert.equal(hub.all, true);
   assert.deepEqual(hub.repos, [], "the hub never lists its repos");
 });
 
-test("the hub's own repo is not listed for a workspace root that sits below it", () => {
+test("the hub's own repo is not listed for a workspace root that sits below it", { tags: ["integration"] }, () => {
   const ctx = { ...CTX, workspaces: [{ name: "acme", root: "/hub/acme" }], checkouts: [{ path: "/hub", repo: "o/hub" }, { path: "/hub/acme/repo-a", repo: "o/repo-a" }] };
   assert.deepEqual(folderOf("/hub/acme", ctx).repos, ["o/repo-a"]);
 });
 
-test("buildCheckouts maps real git checkouts to their origin, skipping dot-directories", () => {
+test("buildCheckouts maps real git checkouts to their origin, skipping dot-directories", { tags: ["integration"] }, () => {
   const ws = path.join(fresh(), "acme");
   mkdirSync(path.join(ws, "repo-a", ".git"), { recursive: true });
   mkdirSync(path.join(ws, ".claude", "worktrees", "wt", ".git"), { recursive: true });
@@ -237,7 +237,7 @@ test("buildCheckouts maps real git checkouts to their origin, skipping dot-direc
 
 // ── the table ──────────────────────────────────────────────────────────────
 
-test("sessions: one row per session id (5), grouped by workspace, the unassociated hint closes the table", async () => {
+test("sessions: one row per session id (5), grouped by workspace, the unassociated hint closes the table", { tags: ["integration"] }, async () => {
   const t = await run([]);
   assert.equal(t.code, 0);
   const text = t.out.join("\n");
@@ -251,14 +251,14 @@ test("sessions: one row per session id (5), grouped by workspace, the unassociat
   assert.match(text, /\(workspace root\)\s+-\s+unassociated\s+waiting\s+2h/);
 });
 
-test("sessions --json carries the same data and the counts: live, unassociated, unplaced, unknown, ended", async () => {
+test("sessions --json carries the same data and the counts: live, unassociated, unplaced, unknown, ended", { tags: ["integration"] }, async () => {
   const t = await run(["--json"]);
   assert.equal(t.json.ok, true);
   assert.equal(t.json.sessions.length, 5);
   assert.deepEqual(t.json.counts, { live: 5, unassociated: 5, unplaced: 1, unknown: 0, ended: 0 });
 });
 
-test("an associated session shows its goal and item, and the hint disappears when none is unassociated", async () => {
+test("an associated session shows its goal and item, and the hint disappears when none is unassociated", { tags: ["integration"] }, async () => {
   const state = fresh();
   const rows = FIXTURE.map((r) => ({ ...r }));
   const view = buildView({ rows: (await (async () => { const s = makeStub(fresh(), { fixture: rows }); process.env.PROPAGATE_CLAUDE_BIN = s.bin; try { return readLive({ now: () => NOW }).rows; } finally { delete process.env.PROPAGATE_CLAUDE_BIN; } })()), readAt: "t" }, { byKey: new Map(), corrupt: 0 }, CTX);
@@ -269,7 +269,7 @@ test("an associated session shows its goal and item, and the hint disappears whe
   assert.match(t.out.join("\n"), /repo-a\s+G3\s+o\/repo-a#9\s+busy/);
 });
 
-test("an association whose session is absent from claude agents reads `ended (not in claude agents)`, never dropped", async () => {
+test("an association whose session is absent from claude agents reads `ended (not in claude agents)`, never dropped", { tags: ["integration"] }, async () => {
   const state = fresh();
   await append({ event: "associate", rowKey: "interactive:gone:999", goal: "G3", item: "o/repo-a#5", project: "repo-a", row: { kind: "interactive", sessionId: "gone", pid: 999, name: "old-lane" } }, { stateDirPath: state, now: () => NOW });
   const t = await run([], { state });
@@ -280,7 +280,7 @@ test("an association whose session is absent from claude agents reads `ended (no
   assert.equal(j.json.ended[0].state, "ended (not in claude agents)");
 });
 
-test("renderView caps the ended list in text and says how to see the rest", () => {
+test("renderView caps the ended list in text and says how to see the rest", { tags: ["integration"] }, () => {
   const ended = Array.from({ length: 12 }, (_, i) => ({ rowKey: `k${i}`, state: "ended (not in claude agents)", association: { ts: `2026-11-${10 + (i % 5)}`, goal: "G3", item: `o/r#${i}`, row: { name: `n${i}` } }, last: {} }));
   const lines = renderView({ readAt: "t", sessions: [], ended, counts: { unassociated: 0 }, corrupt: 0 }, { now: NOW });
   assert.ok(lines.includes("  +2 older ended: propagate sessions --json"));
@@ -288,13 +288,13 @@ test("renderView caps the ended list in text and says how to see the rest", () =
 
 // ── show ───────────────────────────────────────────────────────────────────
 
-test("show: an unknown id refuses SESSION_NOT_FOUND with a next command", async () => {
+test("show: an unknown id refuses SESSION_NOT_FOUND with a next command", { tags: ["integration"] }, async () => {
   const t = await run(["show", "nope"]);
   assert.equal(t.code, 1);
   assert.match(t.err[0], /^SESSION_NOT_FOUND: no session matches "nope" \(5 live\)\. Next: propagate sessions$/);
 });
 
-test("show: the select tiers: pid:, background id before sessionId, then name; a shared name is SESSION_AMBIGUOUS", async () => {
+test("show: the select tiers: pid:, background id before sessionId, then name; a shared name is SESSION_AMBIGUOUS", { tags: ["integration"] }, async () => {
   const byPid = await run(["show", "pid:101", "--json"]);
   assert.equal(byPid.json.live.pid, 101);
   const byId = await run(["show", "aaaaaaaa", "--json"]);
@@ -309,7 +309,7 @@ test("show: the select tiers: pid:, background id before sessionId, then name; a
   assert.equal(byName.json.live.pid, 105);
 });
 
-test("show: the live row, repos, association history, guidance and the next command", async () => {
+test("show: the live row, repos, association history, guidance and the next command", { tags: ["integration"] }, async () => {
   const state = fresh();
   await append({ event: "associate", rowKey: "interactive:bbbbbbbb-2222-4222-8222-222222222222:102", goal: "G3", item: "o/repo-b#4", row: {} }, { stateDirPath: state, now: () => NOW });
   await append({ event: "stop-requested", rowKey: "interactive:bbbbbbbb-2222-4222-8222-222222222222:102", note: "act-lane event" }, { stateDirPath: state, now: () => NOW });
@@ -325,7 +325,7 @@ test("show: the live row, repos, association history, guidance and the next comm
   assert.match(text.out.join("\n"), /next:\s+propagate sessions assoc \S+ --from owner\/repo#n/);
 });
 
-test("show: an ended association is found by its stored row and says so", async () => {
+test("show: an ended association is found by its stored row and says so", { tags: ["integration"] }, async () => {
   const state = fresh();
   await append({ event: "associate", rowKey: "interactive:gone:999", goal: "G3", item: "o/r#5", row: { kind: "interactive", sessionId: "gone-session-id", pid: 999, name: "old-lane" } }, { stateDirPath: state, now: () => NOW });
   const t = await run(["show", "old-lane", "--json"], { state });
@@ -337,7 +337,7 @@ test("show: an ended association is found by its stored row and says so", async 
 
 const SNAP = (goal, generatedAt = new Date(NOW - 3600000).toISOString()) => ({ generatedAt, items: { "o/repo-a#9": { goal } } });
 
-test("assoc --from with a null goal refuses SESSION_GOAL_UNKNOWN and writes nothing", async () => {
+test("assoc --from with a null goal refuses SESSION_GOAL_UNKNOWN and writes nothing", { tags: ["integration"] }, async () => {
   const state = fresh();
   const t = await run(["assoc", "pid:101", "--from", "o/repo-a#9"], { state, snapshot: SNAP(null) });
   assert.equal(t.code, 1);
@@ -345,7 +345,7 @@ test("assoc --from with a null goal refuses SESSION_GOAL_UNKNOWN and writes noth
   assert.equal(fold(state).byKey.size, 0, "no association was written");
 });
 
-test("assoc --from with an item missing from the snapshot, or no snapshot at all, is SESSION_GOAL_UNKNOWN", async () => {
+test("assoc --from with an item missing from the snapshot, or no snapshot at all, is SESSION_GOAL_UNKNOWN", { tags: ["integration"] }, async () => {
   const missing = await run(["assoc", "pid:101", "--from", "o/other#1", "--json"], { snapshot: SNAP("G3") });
   assert.equal(missing.json.code, "SESSION_GOAL_UNKNOWN");
   assert.match(missing.json.what, /not in the dispatch snapshot/);
@@ -354,7 +354,7 @@ test("assoc --from with an item missing from the snapshot, or no snapshot at all
   assert.match(none.json.what, /no dispatch snapshot/);
 });
 
-test("assoc --from derives the goal from the snapshot, records one event, and the table then shows it", async () => {
+test("assoc --from derives the goal from the snapshot, records one event, and the table then shows it", { tags: ["integration"] }, async () => {
   const state = fresh();
   const t = await run(["assoc", "pid:101", "--from", "o/repo-a#9"], { state, snapshot: SNAP("G3") });
   assert.equal(t.code, 0, t.err.join("\n"));
@@ -369,13 +369,13 @@ test("assoc --from derives the goal from the snapshot, records one event, and th
   assert.equal(after.json.sessions.filter((x) => x.sessionId === SHARED).length, 1, "the background row sharing that sessionId is the same session (#318)");
 });
 
-test("assoc: a stale snapshot (over 24 h) warns and does not refuse", async () => {
+test("assoc: a stale snapshot (over 24 h) warns and does not refuse", { tags: ["integration"] }, async () => {
   const t = await run(["assoc", "pid:101", "--from", "o/repo-a#9", "--json"], { snapshot: SNAP("G3", new Date(NOW - 30 * 3600000).toISOString()) });
   assert.equal(t.code, 0);
   assert.match(t.json.warnings[0], /30 h old/);
 });
 
-test("assoc --goal --item takes no snapshot; --from with --goal is a usage error; a later association replaces the earlier", async () => {
+test("assoc --goal --item takes no snapshot; --from with --goal is a usage error; a later association replaces the earlier", { tags: ["integration"] }, async () => {
   const state = fresh();
   assert.equal((await run(["assoc", "pid:101", "--goal", "G1", "--item", "o/a#1"], { state, snapshot: null })).code, 0);
   assert.equal((await run(["assoc", "pid:101", "--goal", "G3", "--item", "o/b#2"], { state, snapshot: null })).code, 0);
@@ -385,7 +385,7 @@ test("assoc --goal --item takes no snapshot; --from with --goal is a usage error
   assert.equal(both.json.code, "SESSION_USAGE", "--from with --item stays refused");
 });
 
-test("assoc --from --goal: the explicit goal wins and no snapshot entry is needed (#277)", async () => {
+test("assoc --from --goal: the explicit goal wins and no snapshot entry is needed (#277)", { tags: ["integration"] }, async () => {
   const state = fresh();
   const t = await run(["assoc", "pid:101", "--from", "o/nosnap#5", "--goal", "G2", "--json"], { state, snapshot: null });
   assert.equal(t.code, 0, JSON.stringify(t.json));
@@ -398,17 +398,17 @@ test("assoc --from --goal: the explicit goal wins and no snapshot entry is neede
   assert.equal(s2.json.associated.goal, "G7");
 });
 
-test("assoc --from with no derivable goal names --from X --goal G<n> in its next (#277)", async () => {
+test("assoc --from with no derivable goal names --from X --goal G<n> in its next (#277)", { tags: ["integration"] }, async () => {
   const t = await run(["assoc", "pid:101", "--from", "o/repo-a#9"], { snapshot: SNAP(null) });
   assert.match(t.err[0], /Next: pass --goal G<n> \(propagate sessions assoc <id> --from o\/repo-a#9 --goal G<n>\)/);
 });
 
-test("assoc: an ambiguous <id> names `assoc`, not `show`, in its next (#277)", async () => {
+test("assoc: an ambiguous <id> names `assoc`, not `show`, in its next (#277)", { tags: ["integration"] }, async () => {
   const dup = await run(["assoc", "same-name", "--goal", "G3", "--item", "o/a#1"]);
   assert.match(dup.err[0], /Next: propagate sessions assoc pid:103/);
 });
 
-test("usage errors are SESSION_USAGE, exit 2, with a next command", async () => {
+test("usage errors are SESSION_USAGE, exit 2, with a next command", { tags: ["integration"] }, async () => {
   for (const argv of [["assoc"], ["assoc", "pid:101"], ["assoc", "pid:101", "--from", "bad"], ["assoc", "pid:101", "--goal", "3", "--item", "o/a#1"], ["show"], ["show", "a", "b"], ["frobnicate"], ["--bogus"], ["assoc", "pid:101", "--from"]]) {
     const t = await run(argv);
     assert.equal(t.code, 2, argv.join(" "));
@@ -416,13 +416,13 @@ test("usage errors are SESSION_USAGE, exit 2, with a next command", async () => 
   }
 });
 
-test("assoc on an ended or unknown session refuses SESSION_NOT_FOUND", async () => {
+test("assoc on an ended or unknown session refuses SESSION_NOT_FOUND", { tags: ["integration"] }, async () => {
   const t = await run(["assoc", "nope", "--goal", "G3", "--item", "o/a#1"]);
   assert.equal(t.code, 1);
   assert.match(t.err[0], /^SESSION_NOT_FOUND:/);
 });
 
-test("an assoc log that cannot be read is SESSION_ASSOC_UNREADABLE (exit 2), never an empty fold", async () => {
+test("an assoc log that cannot be read is SESSION_ASSOC_UNREADABLE (exit 2), never an empty fold", { tags: ["integration"] }, async () => {
   const state = fresh();
   mkdirSync(assocPath(state), { recursive: true }); // a directory where the file should be: EISDIR
   const t = await run([], { state });
@@ -430,7 +430,7 @@ test("an assoc log that cannot be read is SESSION_ASSOC_UNREADABLE (exit 2), nev
   assert.match(t.err[0], /^SESSION_ASSOC_UNREADABLE: .* Next: /);
 });
 
-test("an association that cannot be written is SESSION_ASSOC_WRITE_FAILED (exit 1)", { skip: process.getuid?.() === 0 ? "root ignores file modes" : false }, async () => {
+test("an association that cannot be written is SESSION_ASSOC_WRITE_FAILED (exit 1)", { tags: ["integration"], skip: process.getuid?.() === 0 ? "root ignores file modes" : false }, async () => {
   const state = fresh();
   mkdirSync(path.join(state, "sessions"), { recursive: true });
   writeFileSync(assocPath(state), "");
@@ -442,7 +442,7 @@ test("an association that cannot be written is SESSION_ASSOC_WRITE_FAILED (exit 
 
 // ── the log ────────────────────────────────────────────────────────────────
 
-test("fold: latest association per row key; forgotten clears it; unknown event kinds stay in history and never fail; corrupt lines are counted", async () => {
+test("fold: latest association per row key; forgotten clears it; unknown event kinds stay in history and never fail; corrupt lines are counted", { tags: ["integration"] }, async () => {
   const state = fresh();
   await append({ event: "associate", rowKey: "k1", goal: "G1", item: "o/a#1" }, { stateDirPath: state });
   await append({ event: "associate", rowKey: "k1", goal: "G2", item: "o/a#2" }, { stateDirPath: state });
@@ -459,7 +459,7 @@ test("fold: latest association per row key; forgotten clears it; unknown event k
   await assert.rejects(append({ event: "x" }, { stateDirPath: state }), /needs string/);
 });
 
-test("the log is append-only: a second append leaves the first line's bytes untouched", async () => {
+test("the log is append-only: a second append leaves the first line's bytes untouched", { tags: ["integration"] }, async () => {
   const state = fresh();
   await append({ event: "associate", rowKey: "k", goal: "G1", item: "o/a#1" }, { stateDirPath: state, now: () => NOW });
   const first = readFileSync(assocPath(state), "utf8");
@@ -469,13 +469,13 @@ test("the log is append-only: a second append leaves the first line's bytes unto
 
 // ── the error contract ─────────────────────────────────────────────────────
 
-test("every failure names a next step: fail() refuses an empty one, and no code reached a test without it", () => {
+test("every failure names a next step: fail() refuses an empty one, and no code reached a test without it", { tags: ["integration"] }, () => {
   assert.throws(() => fail("SESSION_USAGE", "x", ""), /no next step/);
   assert.throws(() => fail("SESSION_MADE_UP", "x", "y"), /unknown session error code/);
   assert.deepEqual(noNext, []);
 });
 
-test("docs/REFERENCE.md §sessions lists exactly the codes in the contract", () => {
+test("docs/REFERENCE.md §sessions lists exactly the codes in the contract", { tags: ["integration"] }, () => {
   const doc = readFileSync(path.join(ROOT, "docs", "REFERENCE.md"), "utf8");
   const at = doc.indexOf("## `propagate sessions`");
   assert.ok(at >= 0, "REFERENCE.md has no `## \\`propagate sessions\\`` section");
@@ -490,7 +490,7 @@ test("docs/REFERENCE.md §sessions lists exactly the codes in the contract", () 
 
 // A launch whose outcome is not a known session is SHOWN, never hidden (CEO review state machine). Built as literals,
 // not through a fold helper: the fold must not be what decides whether the hostile case is expressible.
-test("buildView shows an unknown launch and an orphaned approval, and drops a launch once its item is associated later", () => {
+test("buildView shows an unknown launch and an orphaned approval, and drops a launch once its item is associated later", { tags: ["integration"] }, () => {
   const ev = (event, item, ts, extra = {}) => ({ event, rowKey: "x", item, name: "p · G3 · #1", cwd: "/w/acme/repo-a", ts, ...extra });
   const byKey = new Map([
     ["launch:2026-11-14T06:00:00.000Z:aaaaaa", { assoc: null, last: ev("unknown", "o/r#1", "2026-11-14T06:00:01.000Z", { reason: "no live row matched" }), history: [] }],
@@ -514,7 +514,7 @@ const RENAMED = [
   { pid: 201, cwd: "/w/acme/repo-a", kind: "interactive", startedAt: NOW - 2 * 86400000, sessionId: "d652aba2-6fb7-4373-ab27-542f2c57ea68", name: "live-name", status: "busy" },
 ];
 
-test("two entries for one id with different names: one row, the live one, carrying the current name", async () => {
+test("two entries for one id with different names: one row, the live one, carrying the current name", { tags: ["integration"] }, async () => {
   const t = await run(["--json"], { cfg: { fixture: RENAMED } });
   assert.equal(t.json.sessions.length, 1, "one row per session id");
   assert.equal(t.json.sessions[0].name, "live-name");
@@ -528,7 +528,7 @@ test("two entries for one id with different names: one row, the live one, carryi
   assert.equal(flipped.json.sessions[0].name, "live-name");
 });
 
-test("assoc writes to the row `sessions` shows, and the table then shows it associated", async () => {
+test("assoc writes to the row `sessions` shows, and the table then shows it associated", { tags: ["integration"] }, async () => {
   const state = fresh();
   const a = await run(["assoc", "d652aba2", "--goal", "G3", "--item", "o/repo-a#9", "--json"], { cfg: { fixture: RENAMED }, state });
   assert.equal(a.code, 0);
@@ -539,7 +539,7 @@ test("assoc writes to the row `sessions` shows, and the table then shows it asso
   assert.equal(t.json.counts.unassociated, 0);
 });
 
-test("an association made against the stale row before the merge still shows on the one row", async () => {
+test("an association made against the stale row before the merge still shows on the one row", { tags: ["integration"] }, async () => {
   const state = fresh();
   await append({ event: "associate", rowKey: "background:d652aba2:", goal: "G3", item: "o/repo-a#9", row: { sessionId: "d652aba2-6fb7-4373-ab27-542f2c57ea68" } }, { stateDirPath: state, now: () => NOW });
   const t = await run(["--json"], { cfg: { fixture: RENAMED }, state });
@@ -547,7 +547,7 @@ test("an association made against the stale row before the merge still shows on 
   assert.equal(t.json.ended.length, 0, "not listed as an ended association either");
 });
 
-test("an association the dispatch hook wrote (key session:<id>, no row key) shows on the live session and is not ended", async () => {
+test("an association the dispatch hook wrote (key session:<id>, no row key) shows on the live session and is not ended", { tags: ["integration"] }, async () => {
   const state = fresh();
   await append({ event: "associate", rowKey: "session:d652aba2-6fb7-4373-ab27-542f2c57ea68", goal: "G3", item: "o/repo-a#9", source: "dispatch", row: { sessionId: "d652aba2-6fb7-4373-ab27-542f2c57ea68" } }, { stateDirPath: state, now: () => NOW });
   const t = await run(["--json"], { cfg: { fixture: RENAMED }, state });

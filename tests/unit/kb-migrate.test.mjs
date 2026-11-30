@@ -44,7 +44,7 @@ async function run(argv, f) {
   return { code, out: out.join("\n") };
 }
 
-test("safety: kb migrate without --apply leaves every sidecar byte unchanged, for each flag it combines with", async () => {
+test("safety: kb migrate without --apply leaves every sidecar byte unchanged, for each flag it combines with", { tags: ["component"] }, async () => {
   const f = fixture({ legacy: LEGACY, current: CURRENT, plain: NONE, both: BOTH });
   const before = allBytes(f);
   for (const argv of [[], ["--json"]]) {
@@ -54,7 +54,7 @@ test("safety: kb migrate without --apply leaves every sidecar byte unchanged, fo
   }
 });
 
-test("dry run over a tree with one legacy sidecar names it and exits 0", async () => {
+test("dry run over a tree with one legacy sidecar names it and exits 0", { tags: ["component"] }, async () => {
   const f = fixture({ legacy: LEGACY, current: CURRENT, plain: NONE });
   const before = allBytes(f);
   const r = await run([], f);
@@ -64,7 +64,7 @@ test("dry run over a tree with one legacy sidecar names it and exits 0", async (
   assert.equal(allBytes(f), before);
 });
 
-test("--apply rewrites exactly the sidecar that has standards:, renaming only the key", async () => {
+test("--apply rewrites exactly the sidecar that has standards:, renaming only the key", { tags: ["component"] }, async () => {
   const f = fixture({ legacy: LEGACY, current: CURRENT, plain: NONE });
   const others = { current: readFileSync(f.files.current, "utf8"), plain: readFileSync(f.files.plain, "utf8") };
   const r = await run(["--apply", "--json"], f);
@@ -77,7 +77,7 @@ test("--apply rewrites exactly the sidecar that has standards:, renaming only th
   assert.equal((await run(["--apply"], f)).code, 0);
 });
 
-test("a sidecar with both keys is a conflict naming the file; --apply leaves it and still migrates the others", async () => {
+test("a sidecar with both keys is a conflict naming the file; --apply leaves it and still migrates the others", { tags: ["component"] }, async () => {
   const f = fixture({ legacy: LEGACY, both: BOTH });
   const bothBefore = readFileSync(f.files.both, "utf8");
   const r = await run(["--apply"], f);
@@ -87,25 +87,25 @@ test("a sidecar with both keys is a conflict naming the file; --apply leaves it 
   assert.match(readFileSync(f.files.legacy, "utf8"), /\nkb:\n/);
 });
 
-test("no workspaces is exit 2, never a clean zero", async () => {
+test("no workspaces is exit 2, never a clean zero", { tags: ["component"] }, async () => {
   const r = await run([], { workspaces: [] });
   assert.equal(r.code, 2);
   assert.match(r.out, /KB_BLIND/);
 });
 
-test("nothing to migrate is exit 0", async () => {
+test("nothing to migrate is exit 0", { tags: ["component"] }, async () => {
   const f = fixture({ current: CURRENT, plain: NONE });
   assert.equal((await run([], f)).code, 0);
 });
 
-test("an unknown flag is a usage error", async () => {
+test("an unknown flag is a usage error", { tags: ["component"] }, async () => {
   const f = fixture({ legacy: LEGACY });
   const r = await run(["--bogus"], f);
   assert.equal(r.code, 2);
   assert.equal(allBytes(f), LEGACY);
 });
 
-test("planMigrate is pure and reports an unparseable sidecar as a conflict", () => {
+test("planMigrate is pure and reports an unparseable sidecar as a conflict", { tags: ["component"] }, () => {
   const f = fixture({ legacy: LEGACY, broken: "a: [unclosed\n" });
   const before = allBytes(f);
   const plan = planMigrate(Object.values(f.files));
@@ -115,7 +115,7 @@ test("planMigrate is pure and reports an unparseable sidecar as a conflict", () 
   assert.equal(allBytes(f), before);
 });
 
-test("readSidecars returns the block from either key and says which one", () => {
+test("readSidecars returns the block from either key and says which one", { tags: ["component"] }, () => {
   const f = fixture({ legacy: LEGACY, current: CURRENT, plain: NONE, both: BOTH });
   const by = Object.fromEntries(readSidecars(f.workspaces).map((s) => [s.project, s]));
   assert.equal(by.legacy.key, "standards");
@@ -126,7 +126,7 @@ test("readSidecars returns the block from either key and says which one", () => 
   assert.match(by.both.error, /both kb: and standards: are present; keep one \(kb migrate\)/);
 });
 
-test("readAdoptions reads kb: as it reads standards:, and refuses both keys with the exact message", () => {
+test("readAdoptions reads kb: as it reads standards:, and refuses both keys with the exact message", { tags: ["component"] }, () => {
   const f = fixture({ legacy: LEGACY, current: CURRENT, both: BOTH });
   assert.deepEqual(readAdoptions(f.files.current), readAdoptions(f.files.legacy));
   assert.deepEqual(readAdoptions(f.files.both), { error: `${f.files.both}: both kb: and standards: are present; keep one (kb migrate)` });

@@ -31,7 +31,7 @@ function matrix() {
   return { header, rows };
 }
 
-test("frontmatter has the name and a when-to-use description", () => {
+test("frontmatter has the name and a when-to-use description", { tags: ["unit"] }, () => {
   const m = /^---\n([\s\S]*?)\n---\n/.exec(SKILL);
   assert.ok(m, "no frontmatter");
   assert.match(m[1], /^name: design-workflow$/m);
@@ -41,7 +41,7 @@ test("frontmatter has the name and a when-to-use description", () => {
   for (const w of ["UI", "components", "design tokens", "motion", "DESIGN.md"]) assert.ok(d[1].includes(w), `description names ${w}`);
 });
 
-test("a sections/<stack>.md exists for each stack column, derived from the matrix", () => {
+test("a sections/<stack>.md exists for each stack column, derived from the matrix", { tags: ["unit"] }, () => {
   const { header } = matrix();
   const stacks = header.slice(1).filter((c) => c.toLowerCase() !== "other");
   assert.ok(stacks.length >= 2, `only ${stacks.length} stack columns derived from the matrix — the scan has gone blind`);
@@ -53,7 +53,7 @@ test("a sections/<stack>.md exists for each stack column, derived from the matri
   assert.deepEqual(files.sort(), [...stacks].sort(), "a section file with no matrix column");
 });
 
-test("every custom cell names an issue number, in the matrix and in each section", () => {
+test("every custom cell names an issue number, in the matrix and in each section", { tags: ["unit"] }, () => {
   const { rows } = matrix();
   const sources = [
     ["the matrix", rows.flat()],
@@ -73,13 +73,13 @@ test("every custom cell names an issue number, in the matrix and in each section
   assert.ok(customCells >= 8, `only ${customCells} custom cells found — the scan has gone blind`);
 });
 
-test("sections carry no frontmatter, so they stay sections and not skills", () => {
+test("sections carry no frontmatter, so they stay sections and not skills", { tags: ["unit"] }, () => {
   for (const f of readdirSync(path.join(SKILL_DIR, "sections"))) {
     assert.ok(!readFileSync(path.join(SKILL_DIR, "sections", f), "utf8").startsWith("---"), `${f} has frontmatter`);
   }
 });
 
-test("the ten steps and the definition of done are present", () => {
+test("the ten steps and the definition of done are present", { tags: ["unit"] }, () => {
   const wf = readFileSync(path.join(SKILL_DIR, "sections", "workflow.md"), "utf8");
   for (let n = 1; n <= 10; n++) assert.match(wf, new RegExp(`^\\| ${n} \\|`, "m"), `step ${n}`);
   assert.match(wf, /Definition of done/);
@@ -89,7 +89,7 @@ test("the ten steps and the definition of done are present", () => {
   for (let n = 1; n <= 10; n++) assert.match(SKILL, new RegExp(`^${n}\\. `, "m"), `router step ${n}`);
 });
 
-test("the router points at the skill, and the public repo carries no personal names", () => {
+test("the router points at the skill, and the public repo carries no personal names", { tags: ["unit"] }, () => {
   assert.match(readFileSync(path.join(ROOT, "skills", "propagate", "sections", "routing.md"), "utf8"), /design-workflow/);
   const all = WHOLE;
   assert.doesNotMatch(all, /Rupali|Kirti|Sindhu|@[a-z0-9.-]+\.(com|in)\b/);

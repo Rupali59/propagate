@@ -54,7 +54,7 @@ async function docWithOneClaim(dir, name = "DOC.md") {
 
 // ── THE required failing input ─────────────────────────────────────────────
 
-test("no brain, no answering run recorded: says 'unjudged, 0 runs', never '0 findings'", async () => {
+test("no brain, no answering run recorded: says 'unjudged, 0 runs', never '0 findings'", { tags: ["integration"] }, async () => {
   const stateDir = await freshState();
   const srcDir = await mkdtemp(path.join(tmpdir(), "claims-judge-runs-src-"));
   const file = await docWithOneClaim(srcDir);
@@ -65,7 +65,7 @@ test("no brain, no answering run recorded: says 'unjudged, 0 runs', never '0 fin
   assert.doesNotMatch(r.stdout, /0 findings/, '"0 findings" would misreport "never looked" as "looked, found nothing"');
 });
 
-test("the same case in --json: counts.unanswerable is 0 and runs.status is \"never\"", async () => {
+test("the same case in --json: counts.unanswerable is 0 and runs.status is \"never\"", { tags: ["integration"] }, async () => {
   const stateDir = await freshState();
   const srcDir = await mkdtemp(path.join(tmpdir(), "claims-judge-runs-src-"));
   const file = await docWithOneClaim(srcDir);
@@ -81,7 +81,7 @@ test("the same case in --json: counts.unanswerable is 0 and runs.status is \"nev
 
 // ── the write path: `claims answer` ────────────────────────────────────────
 
-test("claims answer start/end round-trips, and judge then reports unanswerable", async () => {
+test("claims answer start/end round-trips, and judge then reports unanswerable", { tags: ["integration"] }, async () => {
   const stateDir = await freshState();
   const srcDir = await mkdtemp(path.join(tmpdir(), "claims-judge-runs-src-"));
   const file = await docWithOneClaim(srcDir);
@@ -106,7 +106,7 @@ test("claims answer start/end round-trips, and judge then reports unanswerable",
   assert.equal(out.runs.outcome, "no-brain");
 });
 
-test("claims answer end without a prior start's run_id still requires --outcome, and rejects an unknown one", async () => {
+test("claims answer end without a prior start's run_id still requires --outcome, and rejects an unknown one", { tags: ["integration"] }, async () => {
   const stateDir = await freshState();
   const srcDir = await mkdtemp(path.join(tmpdir(), "claims-judge-runs-src-"));
   const file = await docWithOneClaim(srcDir);
@@ -118,7 +118,7 @@ test("claims answer end without a prior start's run_id still requires --outcome,
   assert.equal(badOutcome.status, 2);
 });
 
-test("an outcome of no-brain/error without --reason is rejected, not silently accepted", async () => {
+test("an outcome of no-brain/error without --reason is rejected, not silently accepted", { tags: ["integration"] }, async () => {
   const stateDir = await freshState();
   const srcDir = await mkdtemp(path.join(tmpdir(), "claims-judge-runs-src-"));
   const file = await docWithOneClaim(srcDir);
@@ -132,7 +132,7 @@ test("an outcome of no-brain/error without --reason is rejected, not silently ac
 
 // ── store gate: a read-only `claims judge` must never write ───────────────
 
-test("`claims judge` never writes to either the claims store or the run-log store", async () => {
+test("`claims judge` never writes to either the claims store or the run-log store", { tags: ["integration"] }, async () => {
   const stateDir = await freshState();
   const srcDir = await mkdtemp(path.join(tmpdir(), "claims-judge-runs-src-"));
   const file = await docWithOneClaim(srcDir);
@@ -158,13 +158,13 @@ test("`claims judge` never writes to either the claims store or the run-log stor
 
 // ── `claims answer` usage errors ────────────────────────────────────────────
 
-test("claims answer with no file and no mode is a usage error, not a silent no-op", async () => {
+test("claims answer with no file and no mode is a usage error, not a silent no-op", { tags: ["integration"] }, async () => {
   const stateDir = await freshState();
   const r = runCli(["claims", "answer"], stateDir);
   assert.equal(r.status, 2);
 });
 
-test("claims answer <file> with neither start nor end is a usage error", async () => {
+test("claims answer <file> with neither start nor end is a usage error", { tags: ["integration"] }, async () => {
   const stateDir = await freshState();
   const srcDir = await mkdtemp(path.join(tmpdir(), "claims-judge-runs-src-"));
   const file = await docWithOneClaim(srcDir);
@@ -175,7 +175,7 @@ test("claims answer <file> with neither start nor end is a usage error", async (
 
 // ── plain-text (non --json) rendering ───────────────────────────────────────
 
-test("claims answer start/end plain-text output names the run id and the follow-up command", async () => {
+test("claims answer start/end plain-text output names the run id and the follow-up command", { tags: ["integration"] }, async () => {
   const stateDir = await freshState();
   const srcDir = await mkdtemp(path.join(tmpdir(), "claims-judge-runs-src-"));
   const file = await docWithOneClaim(srcDir);
@@ -195,7 +195,7 @@ test("claims answer start/end plain-text output names the run id and the follow-
   assert.match(end.stdout, /"ok"/);
 });
 
-test('plain-text judge output warns on a crashed run and lists the unanswerable block(s)', async () => {
+test('plain-text judge output warns on a crashed run and lists the unanswerable block(s)', { tags: ["integration"] }, async () => {
   const stateDir = await freshState();
   const srcDir = await mkdtemp(path.join(tmpdir(), "claims-judge-runs-src-"));
   const file = await docWithOneClaim(srcDir);
@@ -211,7 +211,7 @@ test('plain-text judge output warns on a crashed run and lists the unanswerable 
   assert.match(judge.stdout, /nothing else awaiting judgment/);
 });
 
-test('plain-text judge output warns when the latest completed run ended "error"', async () => {
+test('plain-text judge output warns when the latest completed run ended "error"', { tags: ["integration"] }, async () => {
   const stateDir = await freshState();
   const srcDir = await mkdtemp(path.join(tmpdir(), "claims-judge-runs-src-"));
   const file = await docWithOneClaim(srcDir);
@@ -231,7 +231,7 @@ test('plain-text judge output warns when the latest completed run ended "error"'
 
 // ── readRuns real filtering and resilience ──────────────────────────────────
 
-test("readRuns filters by file: a crashed run on one file does not bleed into another's judge output", async () => {
+test("readRuns filters by file: a crashed run on one file does not bleed into another's judge output", { tags: ["integration"] }, async () => {
   const stateDir = await freshState();
   const srcDir = await mkdtemp(path.join(tmpdir(), "claims-judge-runs-src-"));
   const fileA = await docWithOneClaim(srcDir, "A.md");
@@ -249,7 +249,7 @@ test("readRuns filters by file: a crashed run on one file does not bleed into an
   assert.equal(judgeB.counts.unanswerable, 1);
 });
 
-test("a corrupt line in the run-log shard is read past — the valid start/end pair still resolves", async () => {
+test("a corrupt line in the run-log shard is read past — the valid start/end pair still resolves", { tags: ["integration"] }, async () => {
   const stateDir = await freshState();
   const srcDir = await mkdtemp(path.join(tmpdir(), "claims-judge-runs-src-"));
   const file = await docWithOneClaim(srcDir);

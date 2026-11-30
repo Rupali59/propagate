@@ -47,7 +47,7 @@ async function makeTempRepo(prefix = "ref-batching-") {
 // ---------------------------------------------------------------------------
 // 1. spawn count is O(refs), not O(paths x refs)
 // ---------------------------------------------------------------------------
-test("resolving contentId at a ref for N>=20 files across 2 branches spawns git a bounded number of times, not once per (path, ref)", async () => {
+test("resolving contentId at a ref for N>=20 files across 2 branches spawns git a bounded number of times, not once per (path, ref)", { tags: ["integration"] }, async () => {
   const repo = await makeTempRepo();
   const N = 24;
   const paths = [];
@@ -104,7 +104,7 @@ test("resolving contentId at a ref for N>=20 files across 2 branches spawns git 
 //    one another, but a ref-derived sha256 and a working-tree sha256 of the
 //    SAME bytes must always agree.
 // ---------------------------------------------------------------------------
-test("contentId at a ref equals contentId in the working tree for an unchanged file, via the batched path", async () => {
+test("contentId at a ref equals contentId in the working tree for an unchanged file, via the batched path", { tags: ["integration"] }, async () => {
   const repo = await makeTempRepo();
   const filePath = path.join(repo, "unchanged.txt");
   await writeFile(filePath, "stable content\n");
@@ -130,7 +130,7 @@ test("contentId at a ref equals contentId in the working tree for an unchanged f
 // ---------------------------------------------------------------------------
 // 3. batchRefBlobs / batchRefObjects direct coverage
 // ---------------------------------------------------------------------------
-test("batchRefBlobs returns every path's type+sha at a ref from one ls-tree call, including directories", async () => {
+test("batchRefBlobs returns every path's type+sha at a ref from one ls-tree call, including directories", { tags: ["integration"] }, async () => {
   const repo = await makeTempRepo();
   await writeFile(path.join(repo, "top.txt"), "top\n");
   const { mkdir } = await import("node:fs/promises");
@@ -147,7 +147,7 @@ test("batchRefBlobs returns every path's type+sha at a ref from one ls-tree call
   assert.equal(blobs.get("adir").type, "tree", "a directory must appear as a tree entry, not be dropped by -r");
 });
 
-test("batchRefObjects returns raw bytes for every blob at a ref from one cat-file --batch call", async () => {
+test("batchRefObjects returns raw bytes for every blob at a ref from one cat-file --batch call", { tags: ["integration"] }, async () => {
   const repo = await makeTempRepo();
   await writeFile(path.join(repo, "a.txt"), "aaa\n");
   await writeFile(path.join(repo, "b.txt"), "bbb\n");
@@ -172,7 +172,7 @@ test("batchRefObjects returns raw bytes for every blob at a ref from one cat-fil
 //    too (mutating batching to "empty map" is asserted separately, by hand,
 //    as required verification — see the session report, not this file).
 // ---------------------------------------------------------------------------
-test("an unresolvable ref (bad sha) degrades every path to not-found, never throws, and costs bounded spawns", async () => {
+test("an unresolvable ref (bad sha) degrades every path to not-found, never throws, and costs bounded spawns", { tags: ["integration"] }, async () => {
   const repo = await makeTempRepo();
   await writeFile(path.join(repo, "file.txt"), "hello\n");
   git(["add", "."], repo);

@@ -61,7 +61,7 @@ const SECTIONS = readdirSync(path.join(ROOT, "skills"), { withFileTypes: true })
     .filter((n) => n.endsWith(".md"))
     .map((n) => path.join(ROOT, "skills", d.name, "sections", n)));
 
-test("the derived populations are not blind", () => {
+test("the derived populations are not blind", { tags: ["config"] }, () => {
   assert.ok(ROUTERS.length >= 3, `only ${ROUTERS.length} routers found — the scan has gone blind, it has not found nothing`);
   assert.ok(SECTIONS.length >= 5, `only ${SECTIONS.length} sections found — the scan has gone blind`);
   assert.ok(ROUTERS.some((r) => r.name === "design-workflow"), "design-workflow/SKILL.md must be in the budgeted set");
@@ -87,13 +87,13 @@ for (const { name, file } of ROUTERS) {
   });
 }
 
-test("every section the routers cite exists", () => {
+test("every section the routers cite exists", { tags: ["config"] }, () => {
   for (const f of SECTIONS) {
     assert.ok(existsSync(f), `${path.relative(ROOT, f)} is cited by a router but missing`);
   }
 });
 
-test("no section carries frontmatter — it would become a discoverable skill again", () => {
+test("no section carries frontmatter — it would become a discoverable skill again", { tags: ["config"] }, () => {
   for (const f of SECTIONS) {
     const text = readFileSync(f, "utf8");
     assert.ok(

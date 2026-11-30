@@ -68,7 +68,7 @@ async function fixture() {
   return root;
 }
 
-test("case 1 — a counsel-governed file is identified and blocks", async () => {
+test("case 1 — a counsel-governed file is identified and blocks", { tags: ["config"] }, async () => {
   const root = await fixture();
   const index = buildAuthorityIndex([path.join(root, ".propagates.yml")]);
   const target = path.join(root, "app", "(site)", "privacy", "page.tsx");
@@ -81,7 +81,7 @@ test("case 1 — a counsel-governed file is identified and blocks", async () => 
   assert.match(formatGoverned(target, res), /BLOCKING/);
 });
 
-test("an ungoverned file is NOT blocked, and says why it is ungoverned", async () => {
+test("an ungoverned file is NOT blocked, and says why it is ungoverned", { tags: ["config"] }, async () => {
   const root = await fixture();
   const index = buildAuthorityIndex([path.join(root, ".propagates.yml")]);
   // A guard that blocks everything is as useless as one that blocks nothing.
@@ -92,7 +92,7 @@ test("an ungoverned file is NOT blocked, and says why it is ungoverned", async (
   assert.match(formatGoverned("x/TurnstileWidget.tsx", res), /ungoverned —/);
 });
 
-test("advisory levels do not block", async () => {
+test("advisory levels do not block", { tags: ["config"] }, async () => {
   const root = await fixture();
   const index = buildAuthorityIndex([path.join(root, ".propagates.yml")]);
   const res = whatGoverns(path.join(root, "app", "(site)", "privacy", "unrelated.tsx"), index);
@@ -102,7 +102,7 @@ test("advisory levels do not block", async () => {
   assert.equal(blocks("spec"), false);
 });
 
-test("case 3 — coverage flags a live artifact its governing doc never mentions", async () => {
+test("case 3 — coverage flags a live artifact its governing doc never mentions", { tags: ["config"] }, async () => {
   const root = await fixture();
   const spec = path.join(root, "docs", "content", "legal", "PRIVACY-CONTENT.md");
 
@@ -121,7 +121,7 @@ test("case 3 — coverage flags a live artifact its governing doc never mentions
   assert.equal(after[0].covered, true, "must go quiet once the doc covers it");
 });
 
-test("coverage ignores artifacts that are not present — absent is not undisclosed", async () => {
+test("coverage ignores artifacts that are not present — absent is not undisclosed", { tags: ["config"] }, async () => {
   const root = await fixture();
   const res = checkCoverage([
     {
@@ -133,7 +133,7 @@ test("coverage ignores artifacts that are not present — absent is not undisclo
   assert.equal(res.length, 0, "a processor that is not in use has nothing to disclose");
 });
 
-test("authority levels are ordered most-binding-first, and only counsel blocks", () => {
+test("authority levels are ordered most-binding-first, and only counsel blocks", { tags: ["config"] }, () => {
   assert.deepEqual(AUTHORITY_LEVELS, ["counsel", "spec", "reference"]);
   assert.equal(AUTHORITY_LEVELS.filter(blocks).length, 1);
 });

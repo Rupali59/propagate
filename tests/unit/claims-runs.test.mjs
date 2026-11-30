@@ -25,53 +25,53 @@ const CODE_ONLY = SRC.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, 
 
 // ── boundary ─────────────────────────────────────────────────────────────
 
-test("lib/claims/runs.mjs imports no model/SDK client", () => {
+test("lib/claims/runs.mjs imports no model/SDK client", { tags: ["unit"] }, () => {
   for (const forbidden of ["@anthropic-ai", "openai", "anthropic", "langchain"]) {
     assert.equal(CODE_ONLY.includes(forbidden), false, `runs.mjs must not import ${forbidden}`);
   }
 });
 
-test("lib/claims/runs.mjs makes no network call and spawns no subprocess", () => {
+test("lib/claims/runs.mjs makes no network call and spawns no subprocess", { tags: ["unit"] }, () => {
   for (const forbidden of ["fetch(", "node:http", "node:https", "undici", "execFileSync", "spawnSync", "execSync"]) {
     assert.equal(CODE_ONLY.includes(forbidden), false, `runs.mjs must not use ${forbidden}`);
   }
 });
 
-test("lib/claims/runs.mjs does not print — rendering stays in cli/claims.mjs", () => {
+test("lib/claims/runs.mjs does not print — rendering stays in cli/claims.mjs", { tags: ["unit"] }, () => {
   assert.doesNotMatch(CODE_ONLY, /console\.(log|error|warn|info)\s*\(/, "lib/claims/runs.mjs must not print");
 });
 
 // ── validation ───────────────────────────────────────────────────────────
 
-test("validateRunRecord rejects a non-object record", () => {
+test("validateRunRecord rejects a non-object record", { tags: ["unit"] }, () => {
   for (const bad of [null, undefined, "a string", 42]) {
     assert.throws(() => validateRunRecord(bad), /not an object/, `${JSON.stringify(bad)} must be rejected`);
   }
 });
 
-test("validateRunRecord rejects a record with no file", () => {
+test("validateRunRecord rejects a record with no file", { tags: ["unit"] }, () => {
   assert.throws(() => validateRunRecord({ run_id: "01ARZ3NDEKTSV4RRFFQ69G5FAV", phase: "start" }), /missing "file"/);
 });
 
-test("validateRunRecord rejects a non-ULID run_id", () => {
+test("validateRunRecord rejects a non-ULID run_id", { tags: ["unit"] }, () => {
   assert.throws(() => validateRunRecord({ file: "/x.md", run_id: "not-a-ulid", phase: "start" }), /"run_id"/);
 });
 
-test("validateRunRecord rejects an unknown phase", () => {
+test("validateRunRecord rejects an unknown phase", { tags: ["unit"] }, () => {
   assert.throws(
     () => validateRunRecord({ file: "/x.md", run_id: "01ARZ3NDEKTSV4RRFFQ69G5FAV", phase: "middle" }),
     /"phase" must be "start" or "end"/,
   );
 });
 
-test("a start record must not carry an outcome", () => {
+test("a start record must not carry an outcome", { tags: ["unit"] }, () => {
   assert.throws(
     () => validateRunRecord({ file: "/x.md", run_id: "01ARZ3NDEKTSV4RRFFQ69G5FAV", phase: "start", outcome: "ok" }),
     /must not carry an "outcome"/,
   );
 });
 
-test("an end record requires a valid outcome", () => {
+test("an end record requires a valid outcome", { tags: ["unit"] }, () => {
   assert.throws(
     () => validateRunRecord({ file: "/x.md", run_id: "01ARZ3NDEKTSV4RRFFQ69G5FAV", phase: "end" }),
     /needs "outcome"/,
@@ -82,7 +82,7 @@ test("an end record requires a valid outcome", () => {
   );
 });
 
-test("outcomes no-brain and error require a reason; ok does not", () => {
+test("outcomes no-brain and error require a reason; ok does not", { tags: ["unit"] }, () => {
   for (const outcome of ["no-brain", "error"]) {
     assert.throws(
       () => validateRunRecord({ file: "/x.md", run_id: "01ARZ3NDEKTSV4RRFFQ69G5FAV", phase: "end", outcome }),
@@ -97,7 +97,7 @@ test("outcomes no-brain and error require a reason; ok does not", () => {
   );
 });
 
-test("RUN_OUTCOMES is closed to exactly ok / no-brain / error", () => {
+test("RUN_OUTCOMES is closed to exactly ok / no-brain / error", { tags: ["unit"] }, () => {
   assert.deepEqual([...RUN_OUTCOMES], ["ok", "no-brain", "error"]);
 });
 
@@ -117,12 +117,12 @@ test("RUN_OUTCOMES is closed to exactly ok / no-brain / error", () => {
 // count against real disk here would be counting every previous run of this
 // suite, not just its own writes — exactly the pollution this split avoids.
 
-test("summarizeRunsForFile: no records at all is 'never', 0 runs", () => {
+test("summarizeRunsForFile: no records at all is 'never', 0 runs", { tags: ["unit"] }, () => {
   const s = summarizeRunsForFile([]);
   assert.deepEqual(s, { count: 0, status: "never", outcome: null, runId: null });
 });
 
-test("summarizeRunsForFile: a start with no matching end is 'crashed'", () => {
+test("summarizeRunsForFile: a start with no matching end is 'crashed'", { tags: ["unit"] }, () => {
   const s = summarizeRunsForFile([
     { run_id: "R1", phase: "start", ts: "2026-09-14T00:00:00.000Z", file: "/x.md" },
   ]);
@@ -131,7 +131,7 @@ test("summarizeRunsForFile: a start with no matching end is 'crashed'", () => {
   assert.equal(s.runId, "R1");
 });
 
-test("summarizeRunsForFile: a start with a matching end is 'completed', carrying the outcome", () => {
+test("summarizeRunsForFile: a start with a matching end is 'completed', carrying the outcome", { tags: ["unit"] }, () => {
   const s = summarizeRunsForFile([
     { run_id: "R1", phase: "start", ts: "2026-09-14T00:00:00.000Z", file: "/x.md" },
     { run_id: "R1", phase: "end", outcome: "no-brain", ts: "2026-09-14T00:00:01.000Z", file: "/x.md" },
@@ -141,7 +141,7 @@ test("summarizeRunsForFile: a start with a matching end is 'completed', carrying
   assert.equal(s.count, 1);
 });
 
-test("summarizeRunsForFile: the run with the LATEST start wins, even if it is the one that crashed", () => {
+test("summarizeRunsForFile: the run with the LATEST start wins, even if it is the one that crashed", { tags: ["unit"] }, () => {
   const s = summarizeRunsForFile([
     { run_id: "R1", phase: "start", ts: "2026-09-14T00:00:00.000Z", file: "/x.md" },
     { run_id: "R1", phase: "end", outcome: "ok", ts: "2026-09-14T00:00:01.000Z", file: "/x.md" },
@@ -152,7 +152,7 @@ test("summarizeRunsForFile: the run with the LATEST start wins, even if it is th
   assert.equal(s.runId, "R2", "a newer crash must not be masked by an older completed run");
 });
 
-test("summarizeRunsForFile: an end record with no matching start is ordered last, never masquerading as latest", () => {
+test("summarizeRunsForFile: an end record with no matching start is ordered last, never masquerading as latest", { tags: ["unit"] }, () => {
   // Per the doc comment: "possible only if a shard was pruned or hand-edited".
   // Its start-ts key is `entry.start?.ts ?? ""`, the empty string sorting
   // before every real ISO timestamp — so a genuinely-started, genuinely-newer
@@ -170,7 +170,7 @@ test("summarizeRunsForFile: an end record with no matching start is ordered last
   assert.equal(s.outcome, "ok");
 });
 
-test("summarizeRunsForFile: ranks by START ts, not by whichever record has the latest ts", () => {
+test("summarizeRunsForFile: ranks by START ts, not by whichever record has the latest ts", { tags: ["unit"] }, () => {
   // R1 started first and is still open (no end at all); R2 started second and
   // already finished. Ranking by "any record's ts" would let R2's END ts (the
   // largest timestamp in the set) outrank R1's start — the doc comment's

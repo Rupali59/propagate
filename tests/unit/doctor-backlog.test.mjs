@@ -20,7 +20,7 @@ const healthy = () => ({
   handovers: { files: [{ file: "/x/H.md", error: null, sections: [{ status: "open" }] }] },
 });
 
-test("a clean backlog passes and adds no problems", () => {
+test("a clean backlog passes and adds no problems", { tags: ["unit"] }, () => {
   const r = new Reporter();
   return checkBacklog({ reporter: r, backlogFn: healthy, defectsFn: () => [] }).then(({ counts }) => {
     assert.equal(r.problems, 0, "a healthy backlog must not vote");
@@ -30,7 +30,7 @@ test("a clean backlog passes and adds no problems", () => {
   });
 });
 
-test("500 open items alone NEVER make doctor red", async () => {
+test("500 open items alone NEVER make doctor red", { tags: ["unit"] }, async () => {
   // The property the whole design rests on. Open work is the normal state of a
   // working tree; if it voted, doctor would be permanently red and the section
   // would be ignored — the same outcome as not having it.
@@ -39,7 +39,7 @@ test("500 open items alone NEVER make doctor red", async () => {
   assert.equal(r.problems, 0);
 });
 
-test("a defect makes it red, increments problems, and NAMES the file", async () => {
+test("a defect makes it red, increments problems, and NAMES the file", { tags: ["unit"] }, async () => {
   const r = new Reporter();
   const { counts } = await checkBacklog({
     reporter: r,
@@ -52,7 +52,7 @@ test("a defect makes it red, increments problems, and NAMES the file", async () 
   assert.match(text, /\/x\/TODOS\.md/, "a count sends nobody anywhere — the file must be named");
 });
 
-test("discovery that THROWS is a failure, never a clean backlog", async () => {
+test("discovery that THROWS is a failure, never a clean backlog", { tags: ["unit"] }, async () => {
   // rule:discernment-checks §2. "0 defects" from a walk that threw is
   // indistinguishable from a clean tree, and only one of them is health.
   const r = new Reporter();
@@ -66,7 +66,7 @@ test("discovery that THROWS is a failure, never a clean backlog", async () => {
   assert.match(r.entries.map((e) => e.detail).join(" "), /EACCES/, "the reason must survive to the reader");
 });
 
-test("reading ZERO files is reported but does NOT vote — an empty scan is not a fault", async () => {
+test("reading ZERO files is reported but does NOT vote — an empty scan is not a fault", { tags: ["unit"] }, async () => {
   // This assertion is inverted from its first version, deliberately. It briefly
   // required problems === 1 on the reasoning that absence must be attributable,
   // and that turned three passing doctor fixture tests red: a workspace with no
@@ -86,7 +86,7 @@ test("reading ZERO files is reported but does NOT vote — an empty scan is not 
   );
 });
 
-test("the check labels this file covers, quoted so the coverage ratchet can see them", () => {
+test("the check labels this file covers, quoted so the coverage ratchet can see them", { tags: ["unit"] }, () => {
   // tests/cli/doctor-check-coverage.test.mjs matches a check label's first 34
   // characters against the whole test corpus, so a covering test has to contain
   // the literal. Naming them here also documents exactly which checks this file

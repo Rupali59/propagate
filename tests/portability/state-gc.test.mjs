@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { pruneMtimes } from "../../lib/core/state.mjs";
 
-test("pruneMtimes drops keys not in the keep set", () => {
+test("pruneMtimes drops keys not in the keep set", { tags: ["unit"] }, () => {
   const state = { mtimes: { "/a": 1, "/b": 2, "/c": 3 }, lastRunAt: 0, version: 1 };
   const pruned = pruneMtimes(state, new Set(["/a", "/c"]));
   assert.equal(pruned, 1);
@@ -14,7 +14,7 @@ import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import pathm from "node:path";
 
-test("readState preserves crossDecisions even when mtimes is missing (G5)", async () => {
+test("readState preserves crossDecisions even when mtimes is missing (G5)", { tags: ["unit"] }, async () => {
   const dir = await mkdtemp(pathm.join(tmpdir(), "stateg5-"));
   const sp = pathm.join(dir, "state.json");
   await writeFile(sp, JSON.stringify({ crossDecisions: { "2026-06-14:abc": true }, version: 2 }));
@@ -23,7 +23,7 @@ test("readState preserves crossDecisions even when mtimes is missing (G5)", asyn
   assert.deepEqual(s.mtimes, {}, "mtimes filled from empty");
 });
 
-test("readState migrates v1 (no crossDecisions) by adding the empty map", async () => {
+test("readState migrates v1 (no crossDecisions) by adding the empty map", { tags: ["unit"] }, async () => {
   const dir = await mkdtemp(pathm.join(tmpdir(), "statemig-"));
   const sp = pathm.join(dir, "state.json");
   await writeFile(sp, JSON.stringify({ mtimes: { "/x": 1 }, lastRunAt: 5, version: 1 }));
@@ -32,7 +32,7 @@ test("readState migrates v1 (no crossDecisions) by adding the empty map", async 
   assert.equal(s.mtimes["/x"], 1);
 });
 
-test("pruneCrossDecisions drops only old non-live keys", () => {
+test("pruneCrossDecisions drops only old non-live keys", { tags: ["unit"] }, () => {
   const now = Date.parse("2026-07-13T00:00:00Z");
   const state = { crossDecisions: {
     "2024-01-01:old": true,   // >400d, not live → prune

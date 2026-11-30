@@ -107,7 +107,7 @@ async function withFixture(fn) {
 // PURE: buildCommitFileMap / findCoCommit — co-commit detection (test #3).
 // ─────────────────────────────────────────────────────────────────────────
 
-test("findCoCommit — a shared commit is found; files never committed together are not", async () => {
+test("findCoCommit — a shared commit is found; files never committed together are not", { tags: ["integration"] }, async () => {
   const repo = await makeRepo();
 
   await writeFile(path.join(repo, "src.txt"), "src v1\n");
@@ -127,7 +127,7 @@ test("findCoCommit — a shared commit is found; files never committed together 
 // PURE: bound-reached reported distinctly from no-co-commit (test #4).
 // ─────────────────────────────────────────────────────────────────────────
 
-test("buildCommitFileMap — truncated is true only when history exceeds the bound", async () => {
+test("buildCommitFileMap — truncated is true only when history exceeds the bound", { tags: ["integration"] }, async () => {
   const repo = await makeRepo();
   await writeFile(path.join(repo, "a.txt"), "a\n");
   await commitAll(repo, "one commit");
@@ -137,7 +137,7 @@ test("buildCommitFileMap — truncated is true only when history exceeds the bou
   assert.equal(small.totalCommits, 1);
 });
 
-test("planBaseline — an old co-commit pushed outside the bound reports bound-reached, distinct from no-co-commit", async () => {
+test("planBaseline — an old co-commit pushed outside the bound reports bound-reached, distinct from no-co-commit", { tags: ["integration"] }, async () => {
   const repo = await makeRepo();
   await writeFile(path.join(repo, "src.txt"), "src v1\n");
   await writeFile(path.join(repo, "dst.txt"), "dst v1\n");
@@ -170,7 +170,7 @@ test("planBaseline — an old co-commit pushed outside the bound reports bound-r
   assert.match(fullOutcomes.baselined[0].reason, /co-committed at [0-9a-f]{40}/);
 });
 
-test("planBaseline — genuinely no shared commit, within the window, reports no-co-commit (not bound-reached)", async () => {
+test("planBaseline — genuinely no shared commit, within the window, reports no-co-commit (not bound-reached)", { tags: ["integration"] }, async () => {
   const repo = await makeRepo();
   await writeFile(path.join(repo, "src.txt"), "src v1\n");
   await commitAll(repo, "src only");
@@ -196,7 +196,7 @@ test("planBaseline — genuinely no shared commit, within the window, reports no
 // PURE: cross-repo edges report ineligible-cross-repo, not failure (test #5).
 // ─────────────────────────────────────────────────────────────────────────
 
-test("planBaseline — cross-repo edges are reported ineligible-cross-repo, never as a failure", () => {
+test("planBaseline — cross-repo edges are reported ineligible-cross-repo, never as a failure", { tags: ["integration"] }, () => {
   const rows = [
     {
       state: "NEVER_VERIFIED",
@@ -219,7 +219,7 @@ test("planBaseline — cross-repo edges are reported ineligible-cross-repo, neve
 // PURE: batching — spawn count is O(repos), not O(edges) (test #10).
 // ─────────────────────────────────────────────────────────────────────────
 
-test("planBaseline (baseline-from-git) — git spawn count is O(1) per repo, not O(edges)", async () => {
+test("planBaseline (baseline-from-git) — git spawn count is O(1) per repo, not O(edges)", { tags: ["integration"] }, async () => {
   const repo = await makeRepo();
   await writeFile(path.join(repo, "src.txt"), "src v1\n");
   await writeFile(path.join(repo, "dst.txt"), "dst v1\n");
@@ -252,7 +252,7 @@ test("planBaseline (baseline-from-git) — git spawn count is O(1) per repo, not
   assert.equal(spawnCount, 2, "must be O(repos) (2 spawns for 1 repo), not O(edges) (would be 20+)");
 });
 
-test("planBaseline — multiple repos each cost their own O(1) spawns, still not O(edges)", async () => {
+test("planBaseline — multiple repos each cost their own O(1) spawns, still not O(edges)", { tags: ["integration"] }, async () => {
   const repoA = await makeRepo("bootstrap-repoA-");
   const repoB = await makeRepo("bootstrap-repoB-");
   for (const repo of [repoA, repoB]) {
@@ -285,7 +285,7 @@ test("planBaseline — multiple repos each cost their own O(1) spawns, still not
 // PURE: --none and --baseline-all never touch git.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("planBaseline — --none classifies nothing and never spawns git", () => {
+test("planBaseline — --none classifies nothing and never spawns git", { tags: ["integration"] }, () => {
   const rows = [
     {
       state: "NEVER_VERIFIED",
@@ -303,7 +303,7 @@ test("planBaseline — --none classifies nothing and never spawns git", () => {
   assert.equal(__getSpawnCountForTests(), 0);
 });
 
-test("planBaseline — --baseline-all baselines every NEVER_VERIFIED row without touching git", () => {
+test("planBaseline — --baseline-all baselines every NEVER_VERIFIED row without touching git", { tags: ["integration"] }, () => {
   const rows = [
     { state: "NEVER_VERIFIED", sameRepo: true, edge_id: "e1", node_id: "n1", source: { path: "a" }, downstream: { path: "b" } },
     { state: "NEVER_VERIFIED", sameRepo: false, edge_id: "e2", node_id: "n2", source: { path: "c" }, downstream: { path: "d" } },
@@ -351,7 +351,7 @@ function deferredRow(overrides = {}) {
   };
 }
 
-test("planBaseline (--baseline-all) — a deferred NEVER_VERIFIED row is NOT baselined; it is reported as its own outcome", () => {
+test("planBaseline (--baseline-all) — a deferred NEVER_VERIFIED row is NOT baselined; it is reported as its own outcome", { tags: ["integration"] }, () => {
   const rows = [deferredRow(), { state: "NEVER_VERIFIED", sameRepo: true, edge_id: "plain", node_id: "n-plain", source: { path: "a" }, downstream: { path: "b" } }];
   const { outcomes } = planBaseline(rows, "baseline-all", {});
 
@@ -367,7 +367,7 @@ test("planBaseline (--baseline-all) — a deferred NEVER_VERIFIED row is NOT bas
   assert.equal(outcomes.examinedAndDeferred[0].edge_id, "deferred-edge");
 });
 
-test("planBaseline (--baseline-from-git) — a deferred row is excluded from every git-derived bucket, even with real co-commit evidence", async () => {
+test("planBaseline (--baseline-from-git) — a deferred row is excluded from every git-derived bucket, even with real co-commit evidence", { tags: ["integration"] }, async () => {
   const repo = await makeRepo();
   await writeFile(path.join(repo, "src.txt"), "src v1\n");
   await writeFile(path.join(repo, "dst.txt"), "dst v1\n");
@@ -397,7 +397,7 @@ test("planBaseline (--baseline-from-git) — a deferred row is excluded from eve
   void sha;
 });
 
-test("planBaseline (--none) — a deferred row is still surfaced as examined-and-deferred, not silently folded into the never-verified count", () => {
+test("planBaseline (--none) — a deferred row is still surfaced as examined-and-deferred, not silently folded into the never-verified count", { tags: ["integration"] }, () => {
   const rows = [deferredRow()];
   const { outcomes } = planBaseline(rows, "none", {});
   assert.equal(outcomes.baselined.length, 0);
@@ -409,7 +409,7 @@ test("planBaseline (--none) — a deferred row is still surfaced as examined-and
 // does not apply, never throws (test #8).
 // ─────────────────────────────────────────────────────────────────────────
 
-test("gitStage — a non-git directory offers `git init`, never throws, and is not run without apply", async () => {
+test("gitStage — a non-git directory offers `git init`, never throws, and is not run without apply", { tags: ["integration"] }, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "bootstrap-nogit-"));
   try {
     const entries = await gitStage([{ root: dir }], { apply: false });
@@ -426,7 +426,7 @@ test("gitStage — a non-git directory offers `git init`, never throws, and is n
   }
 });
 
-test("gitStage — apply:true on a non-git directory runs `git init` and it becomes a repo", async () => {
+test("gitStage — apply:true on a non-git directory runs `git init` and it becomes a repo", { tags: ["integration"] }, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "bootstrap-nogit-apply-"));
   try {
     const entries = await gitStage([{ root: dir }], { apply: true });
@@ -441,7 +441,7 @@ test("gitStage — apply:true on a non-git directory runs `git init` and it beco
   }
 });
 
-test("gitStage — an existing repo is reported as such, with branch/worktree counts, never re-init'd", async () => {
+test("gitStage — an existing repo is reported as such, with branch/worktree counts, never re-init'd", { tags: ["integration"] }, async () => {
   const repo = await makeRepo();
   await writeFile(path.join(repo, "a.txt"), "a\n");
   await commitAll(repo, "initial");
@@ -463,7 +463,7 @@ test("gitStage — an existing repo is reported as such, with branch/worktree co
 // directly against it rather than re-implemented.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("computeVerifyAfterWrite — a baselined edge that did not reach CLEAN is reported as failed, not silently accepted", () => {
+test("computeVerifyAfterWrite — a baselined edge that did not reach CLEAN is reported as failed, not silently accepted", { tags: ["integration"] }, () => {
   const applied = [
     { edge_id: "e1", node_id: "n1", disposition: "baselined", priorState: "NEVER_VERIFIED", event_id: "ev1" },
     { edge_id: "e2", node_id: "n2", disposition: "baselined", priorState: "NEVER_VERIFIED", event_id: "ev2" },
@@ -484,7 +484,7 @@ test("computeVerifyAfterWrite — a baselined edge that did not reach CLEAN is r
 // SUBPROCESS: dry-run writes nothing (test #1).
 // ─────────────────────────────────────────────────────────────────────────
 
-test("bootstrap dry-run — writes nothing; the event store stays untouched", async () => {
+test("bootstrap dry-run — writes nothing; the event store stays untouched", { tags: ["integration"] }, async () => {
   await withFixture(async (env) => {
     const ws = await makeWorkspace(env.searchRoot, "ws-dry");
     await writeFile(path.join(ws, "src.txt"), "src v1\n");
@@ -529,7 +529,7 @@ sources:
 // baselined is distinguishable (test #6).
 // ─────────────────────────────────────────────────────────────────────────
 
-test("bootstrap --apply — writes one baselined event per eligible edge, citing its SHA; never reads as verified", async () => {
+test("bootstrap --apply — writes one baselined event per eligible edge, citing its SHA; never reads as verified", { tags: ["integration"] }, async () => {
   await withFixture(async (env) => {
     const ws = await makeWorkspace(env.searchRoot, "ws-apply");
     await writeFile(path.join(ws, "src.txt"), "src v1\n");
@@ -571,7 +571,7 @@ sources:
 // the same provenance shape as a `verify`-written one.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("bootstrap --apply — the baselined event carries provenance: working-tree ref, real commit position, by_kind bootstrap", async () => {
+test("bootstrap --apply — the baselined event carries provenance: working-tree ref, real commit position, by_kind bootstrap", { tags: ["integration"] }, async () => {
   await withFixture(async (env) => {
     const ws = await makeWorkspace(env.searchRoot, "ws-prov");
     await writeFile(path.join(ws, "src.txt"), "src v1\n");
@@ -616,7 +616,7 @@ sources:
 // SUBPROCESS: --none leaves everything NEVER_VERIFIED (test #7).
 // ─────────────────────────────────────────────────────────────────────────
 
-test("bootstrap --none --apply — leaves every edge NEVER_VERIFIED; nothing is written", async () => {
+test("bootstrap --none --apply — leaves every edge NEVER_VERIFIED; nothing is written", { tags: ["integration"] }, async () => {
   await withFixture(async (env) => {
     const ws = await makeWorkspace(env.searchRoot, "ws-none");
     await writeFile(path.join(ws, "src.txt"), "src v1\n");
@@ -648,7 +648,7 @@ sources:
 // reports what existed, distinct from what this run created.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("bootstrap — git stage reports an already-existing repo's branch count, without re-creating it", async () => {
+test("bootstrap — git stage reports an already-existing repo's branch count, without re-creating it", { tags: ["integration"] }, async () => {
   await withFixture(async (env) => {
     const ws = await makeWorkspace(env.searchRoot, "ws-gitstage");
     await writeFile(path.join(ws, "src.txt"), "src v1\n");
@@ -670,7 +670,7 @@ test("bootstrap — git stage reports an already-existing repo's branch count, w
 // Argument validation.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("bootstrap — mutually exclusive policy flags are rejected", async () => {
+test("bootstrap — mutually exclusive policy flags are rejected", { tags: ["integration"] }, async () => {
   await withFixture(async (env) => {
     await makeWorkspace(env.searchRoot, "ws-badargs");
     const r = runCli(["bootstrap", "--baseline-all", "--none"], env);
@@ -679,10 +679,10 @@ test("bootstrap — mutually exclusive policy flags are rejected", async () => {
   });
 });
 
-test("BASELINE_POLICIES — exposes the three documented policies", () => {
+test("BASELINE_POLICIES — exposes the three documented policies", { tags: ["integration"] }, () => {
   assert.deepEqual([...BASELINE_POLICIES], ["baseline-from-git", "baseline-all", "none"]);
 });
 
-test("DEFAULT_WALK_COMMITS — matches the plan's documented bound", () => {
+test("DEFAULT_WALK_COMMITS — matches the plan's documented bound", { tags: ["integration"] }, () => {
   assert.equal(DEFAULT_WALK_COMMITS, 400);
 });

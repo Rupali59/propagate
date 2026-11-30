@@ -8,16 +8,16 @@ import assert from "node:assert/strict";
 
 import { normalizeMap, scrub, scrubEntries } from "../../lib/core/public-scrub.mjs";
 
-test("longest real name is replaced first, so a prefix name cannot split it", () => {
+test("longest real name is replaced first, so a prefix name cannot split it", { tags: ["unit"] }, () => {
   const entries = scrubEntries({ Acme: "ws-a", "Acme Labs": "ws-b" });
   assert.equal(scrub("Acme Labs and Acme", entries), "ws-b and ws-a");
 });
 
-test("home paths become $HOME after names are scrubbed", () => {
+test("home paths become $HOME after names are scrubbed", { tags: ["unit"] }, () => {
   assert.equal(scrub("/Users/someone/Documents/x", []), "$HOME/Documents/x");
 });
 
-test("both map shapes normalise to {names, allow}", () => {
+test("both map shapes normalise to {names, allow}", { tags: ["unit"] }, () => {
   assert.deepEqual(normalizeMap({ A: "a" }), { names: { A: "a" }, allow: [] });
   assert.deepEqual(normalizeMap({ names: { A: "a" }, allow: ["B"] }), { names: { A: "a" }, allow: ["B"] });
 });

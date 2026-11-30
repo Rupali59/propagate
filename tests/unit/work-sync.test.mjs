@@ -57,14 +57,14 @@ const items = (dir) => list({ kind: "evaluate" }, { stateDirPath: dir });
 
 // ---- canonicalUrl ------------------------------------------------------------------------------------------------
 
-test("canonicalUrl: github urls collapse to owner/repo, lowercased, without .git, slash or deeper path", () => {
+test("canonicalUrl: github urls collapse to owner/repo, lowercased, without .git, slash or deeper path", { tags: ["integration"] }, () => {
   for (const u of [
     "https://github.com/LocalSend/localsend/", "see https://github.com/LocalSend/localsend/tree/main/docs now",
     "https://github.com/localsend/localsend.git", "http://www.github.com/LocalSend/LocalSend?tab=readme#top",
   ]) assert.equal(canonicalUrl(u), "github.com/localsend/localsend", u);
 });
 
-test("canonicalUrl R20: markdown parens, owner-only github, gist not collapsed, www dropped", () => {
+test("canonicalUrl R20: markdown parens, owner-only github, gist not collapsed, www dropped", { tags: ["integration"] }, () => {
   assert.equal(canonicalUrl("[repo](https://github.com/Acme/Tool)"), "github.com/acme/tool");
   assert.equal(canonicalUrl("(https://example.com/a/b)."), "example.com/a/b");
   assert.equal(canonicalUrl("https://github.com/Acme"), "github.com/acme");
@@ -76,7 +76,7 @@ test("canonicalUrl R20: markdown parens, owner-only github, gist not collapsed, 
   assert.equal(canonicalUrl("(see https://en.wikipedia.org/wiki/Foo_(bar))"), "en.wikipedia.org/wiki/Foo_(bar)");
 });
 
-test("canonicalUrl C9a: non-github keeps the path case, drops query, fragment and trailing slash; two paths differ", () => {
+test("canonicalUrl C9a: non-github keeps the path case, drops query, fragment and trailing slash; two paths differ", { tags: ["integration"] }, () => {
   assert.equal(canonicalUrl("https://Tool.example.org/?ref=x"), "tool.example.org");
   assert.equal(canonicalUrl("https://tool.example.org/Docs/Intro/?a=1#frag"), "tool.example.org/Docs/Intro");
   assert.notEqual(canonicalUrl("https://tool.example.org/a"), canonicalUrl("https://tool.example.org/b"));
@@ -86,7 +86,7 @@ test("canonicalUrl C9a: non-github keeps the path case, drops query, fragment an
   assert.equal(firstUrl("x https://a.example/p?q=1, y https://b.example"), "https://a.example/p?q=1");
 });
 
-test("KINDS: every entry declares label, parkedLabel, ttlMs and idempotent_by (C1)", () => {
+test("KINDS: every entry declares label, parkedLabel, ttlMs and idempotent_by (C1)", { tags: ["integration"] }, () => {
   const entries = Object.entries(KINDS);
   assert.ok(entries.length >= 1, "KINDS is empty, the scan has gone blind");
   for (const [k, v] of entries) {
@@ -102,7 +102,7 @@ test("KINDS: every entry declares label, parkedLabel, ttlMs and idempotent_by (C
 
 // ---- syncKind ----------------------------------------------------------------------------------------------------
 
-test("sync: 2 labelled issues give 2 items with the right payloads; a re-sync enqueues 0; gh argv is read-only", () => {
+test("sync: 2 labelled issues give 2 items with the right payloads; a re-sync enqueues 0; gh argv is read-only", { tags: ["integration"] }, () => {
   const dir = tmp(), c = clock();
   const gh = makeStub({ issues: [issue(1, "eval https://github.com/LocalSend/localsend/ please"), issue(2, "https://tool.example.org/Docs/?ref=x")] });
   const r = sync(dir, gh, c);
@@ -122,7 +122,7 @@ test("sync: 2 labelled issues give 2 items with the right payloads; a re-sync en
   for (const a of gh.calls) for (const bad of ["create", "edit", "close", "comment"]) assert.ok(!a.includes(bad), `argv has ${bad}`);
 });
 
-test("sync: an issue with no URL is unparsed and creates no item", () => {
+test("sync: an issue with no URL is unparsed and creates no item", { tags: ["integration"] }, () => {
   const dir = tmp();
   const r = sync(dir, makeStub({ issues: [issue(5, "no link here", undefined, "Look at this")] }), clock());
   assert.deepEqual(r.unparsed, [{ number: 5, title: "Look at this" }]);
@@ -130,13 +130,13 @@ test("sync: an issue with no URL is unparsed and creates no item", () => {
   assert.equal(items(dir).length, 0);
 });
 
-test("sync C9a: two different paths on one host give two items", () => {
+test("sync C9a: two different paths on one host give two items", { tags: ["integration"] }, () => {
   const dir = tmp();
   const r = sync(dir, makeStub({ issues: [issue(1, "https://tool.example.org/a"), issue(2, "https://tool.example.org/b")] }), clock());
   assert.equal(r.enqueued, 2);
 });
 
-test("sync Review Focus 4: the issue left the open list, so the pending item is expired (reason issue closed)", () => {
+test("sync Review Focus 4: the issue left the open list, so the pending item is expired (reason issue closed)", { tags: ["integration"] }, () => {
   const dir = tmp(), c = clock();
   sync(dir, makeStub({ issues: [issue(1, "https://a.example/x"), issue(2, "https://a.example/y")] }), c);
   c.t += 1000;
@@ -150,7 +150,7 @@ test("sync Review Focus 4: the issue left the open list, so the pending item is 
   assert.equal(JSON.parse(ev[0].detail).reason, "issue closed");
 });
 
-test("sync: a claimed item whose issue closed is expired too", () => {
+test("sync: a claimed item whose issue closed is expired too", { tags: ["integration"] }, () => {
   const dir = tmp(), c = clock();
   const gh = makeStub({ issues: [issue(1, "https://a.example/x")] });
   sync(dir, gh, c);
@@ -159,7 +159,7 @@ test("sync: a claimed item whose issue closed is expired too", () => {
   assert.equal(items(dir)[0].state, "expired");
 });
 
-test("sync Review Focus 5 and the carried fix: an acked item is not re-enqueued while its issue is open, and a closed issue never expires it", () => {
+test("sync Review Focus 5 and the carried fix: an acked item is not re-enqueued while its issue is open, and a closed issue never expires it", { tags: ["integration"] }, () => {
   const dir = tmp(), c = clock();
   const gh = makeStub({ issues: [issue(1, "https://a.example/x")] });
   sync(dir, gh, c);
@@ -179,7 +179,7 @@ test("sync Review Focus 5 and the carried fix: an acked item is not re-enqueued 
   assert.equal(items(dir)[0].state, "acked");
 });
 
-test("queue expire never touches an acked item (it would free the dedupe key and re-queue finished work)", () => {
+test("queue expire never touches an acked item (it would free the dedupe key and re-queue finished work)", { tags: ["integration"] }, () => {
   const dir = tmp(), c = clock();
   const o = { stateDirPath: dir, now: c.now };
   enqueue({ kind: "evaluate", scope: REPO, dedupe_key: "evaluate:x", payload: {} }, o);
@@ -191,7 +191,7 @@ test("queue expire never touches an acked item (it would free the dedupe key and
   assert.equal(enqueue({ kind: "evaluate", scope: REPO, dedupe_key: "evaluate:x", payload: {} }, o).created, false);
 });
 
-test("sync R1: a parked item with no label stays parked; with the label seen and then gone it unparks", () => {
+test("sync R1: a parked item with no label stays parked; with the label seen and then gone it unparks", { tags: ["integration"] }, () => {
   const dir = tmp(), c = clock();
   const o = { stateDirPath: dir, now: c.now };
   const open = [issue(1, "https://a.example/x")];
@@ -216,7 +216,7 @@ test("sync R1: a parked item with no label stays parked; with the label seen and
   assert.equal(items(dir)[0].parked_label_seen, 0);
 });
 
-test("sync I3: a parked item past its ttl whose issue is open and unlabelled stays parked, refusals unchanged", () => {
+test("sync I3: a parked item past its ttl whose issue is open and unlabelled stays parked, refusals unchanged", { tags: ["integration"] }, () => {
   const dir = tmp(), c = clock();
   const o = { stateDirPath: dir, now: c.now };
   const open = [issue(1, "https://a.example/x")];
@@ -233,7 +233,7 @@ test("sync I3: a parked item past its ttl whose issue is open and unlabelled sta
   assert.equal(after[0].refusals, before.refusals);
 });
 
-test("default ids do not collide when many items are enqueued in one millisecond", () => {
+test("default ids do not collide when many items are enqueued in one millisecond", { tags: ["integration"] }, () => {
   const dir = tmp();
   const { db } = openDb(dir);
   try {
@@ -244,7 +244,7 @@ test("default ids do not collide when many items are enqueued in one millisecond
   } finally { db.close(); }
 });
 
-test("sync I1: a 999-issue re-sync is fast (the apply was quadratic and held the write lock for seconds)", () => {
+test("sync I1: a 999-issue re-sync is fast (the apply was quadratic and held the write lock for seconds)", { tags: ["integration"] }, () => {
   const dir = tmp(), c = clock();
   const many = Array.from({ length: 999 }, (_, i) => issue(i + 1, `https://bulk.example/${i}`));
   const gh = makeStub({ issues: many });
@@ -259,14 +259,14 @@ test("sync I1: a 999-issue re-sync is fast (the apply was quadratic and held the
   assert.ok(ms < 1000, `re-sync of 999 issues took ${ms} ms`);
 });
 
-test("sync: an issue carrying the parked label is skipped and never enqueued", () => {
+test("sync: an issue carrying the parked label is skipped and never enqueued", { tags: ["integration"] }, () => {
   const dir = tmp();
   const r = sync(dir, makeStub({ issues: [issue(1, "https://a.example/x", ["kind:evaluate", "evaluate:parked"])] }), clock());
   assert.deepEqual([r.enqueued, r.skipped], [0, 1]);
   assert.equal(items(dir).length, 0);
 });
 
-test("sync R2: an item past its ttl with its issue open is expired (ttl) and a fresh item is claimable", () => {
+test("sync R2: an item past its ttl with its issue open is expired (ttl) and a fresh item is claimable", { tags: ["integration"] }, () => {
   const dir = tmp(), c = clock();
   const gh = makeStub({ issues: [issue(1, "https://a.example/x")] });
   sync(dir, gh, c);
@@ -283,7 +283,7 @@ test("sync R2: an item past its ttl with its issue open is expired (ttl) and a f
   assert.deepEqual(reasons, ["ttl"]);
 });
 
-test("sync R15: a parked item of a closed issue expires", () => {
+test("sync R15: a parked item of a closed issue expires", { tags: ["integration"] }, () => {
   const dir = tmp(), c = clock();
   const o = { stateDirPath: dir, now: c.now };
   sync(dir, makeStub({ issues: [issue(1, "https://a.example/x")] }), c);
@@ -293,7 +293,7 @@ test("sync R15: a parked item of a closed issue expires", () => {
   assert.equal(items(dir)[0].state, "expired");
 });
 
-test("sync R9: an item scoped to another repo survives a sync of this one", () => {
+test("sync R9: an item scoped to another repo survives a sync of this one", { tags: ["integration"] }, () => {
   const dir = tmp(), c = clock();
   enqueue({ kind: "evaluate", scope: "other/repo", dedupe_key: "evaluate:other.example/z", payload: { issue_number: 1 } }, { stateDirPath: dir, now: c.now });
   const r = sync(dir, makeStub({ issues: [] }), c);
@@ -301,7 +301,7 @@ test("sync R9: an item scoped to another repo survives a sync of this one", () =
   assert.equal(items(dir)[0].state, "pending");
 });
 
-test("sync R13: an edited issue body expires the old item (url changed) and enqueues one new item", () => {
+test("sync R13: an edited issue body expires the old item (url changed) and enqueues one new item", { tags: ["integration"] }, () => {
   const dir = tmp(), c = clock();
   sync(dir, makeStub({ issues: [issue(1, "https://a.example/x")] }), c);
   const r = sync(dir, makeStub({ issues: [issue(1, "https://a.example/y")] }), c);
@@ -311,7 +311,7 @@ test("sync R13: an edited issue body expires the old item (url changed) and enqu
   assert.equal(sync(dir, makeStub({ issues: [issue(1, "https://a.example/y")] }), c).enqueued, 0);
 });
 
-test("sync R3: exactly 1000 issues expires nothing and fails WORK_SYNC_TRUNCATED, rows unchanged", () => {
+test("sync R3: exactly 1000 issues expires nothing and fails WORK_SYNC_TRUNCATED, rows unchanged", { tags: ["integration"] }, () => {
   const dir = tmp(), c = clock();
   sync(dir, makeStub({ issues: [issue(5000, "https://keep.example/me")] }), c);
   const before = dump(dir);
@@ -324,7 +324,7 @@ test("sync R3: exactly 1000 issues expires nothing and fails WORK_SYNC_TRUNCATED
   assert.equal(sync(dir, makeStub({ issues: many.slice(0, 999) }), c).enqueued, 999);
 });
 
-test("sync R25: a missing label is reported as looked-at-nothing, not as zero issues", () => {
+test("sync R25: a missing label is reported as looked-at-nothing, not as zero issues", { tags: ["integration"] }, () => {
   const dir = tmp(), c = clock();
   const gh = makeStub({ labels: ["bug"], issues: [issue(1, "https://a.example/x")] });
   const r = sync(dir, gh, c);
@@ -334,7 +334,7 @@ test("sync R25: a missing label is reported as looked-at-nothing, not as zero is
   assert.equal(items(dir).length, 0);
 });
 
-test("sync R14: a fetch older than the stored mark is not applied and reports stale", () => {
+test("sync R14: a fetch older than the stored mark is not applied and reports stale", { tags: ["integration"] }, () => {
   const dir = tmp(), c = clock(2_000_000);
   sync(dir, makeStub({ issues: [issue(1, "https://a.example/x")] }), c);
   c.t = 1_000_000;
@@ -345,7 +345,7 @@ test("sync R14: a fetch older than the stored mark is not applied and reports st
   assert.equal(dump(dir), before);
 });
 
-test("sync R8: one sync with 2 enqueues and 1 expiry commits exactly once", () => {
+test("sync R8: one sync with 2 enqueues and 1 expiry commits exactly once", { tags: ["integration"] }, () => {
   const dir = tmp(), c = clock();
   sync(dir, makeStub({ issues: [issue(9, "https://a.example/old")] }), c);
   const { db } = openDb(dir);
@@ -361,7 +361,7 @@ test("sync R8: one sync with 2 enqueues and 1 expiry commits exactly once", () =
   assert.equal(log.filter((s) => s === "COMMIT").length, 1);
 });
 
-test("sync: the gh stub failing throws WORK_GITHUB_FAILED and the database is unchanged", () => {
+test("sync: the gh stub failing throws WORK_GITHUB_FAILED and the database is unchanged", { tags: ["integration"] }, () => {
   const dir = tmp(), c = clock();
   sync(dir, makeStub({ issues: [issue(1, "https://a.example/x")] }), c);
   const before = dump(dir);
@@ -371,13 +371,13 @@ test("sync: the gh stub failing throws WORK_GITHUB_FAILED and the database is un
   assert.equal(dump(dir), before);
 });
 
-test("sync: an unknown kind is WORK_USAGE", () => {
+test("sync: an unknown kind is WORK_USAGE", { tags: ["integration"] }, () => {
   assert.equal(thrown(() => syncKind("nope", { repo: REPO, gh: makeStub(), stateDirPath: tmp() })).code, "WORK_USAGE");
 });
 
 // ---- C3: no transaction spans the network call -------------------------------------------------------------------
 
-test("sync C3: while the gh stub runs no sync event exists yet and another process can claim (no lock held across the fetch)", () => {
+test("sync C3: while the gh stub runs no sync event exists yet and another process can claim (no lock held across the fetch)", { tags: ["integration"] }, () => {
   const dir = tmp(), c = clock();
   enqueue({ kind: "evaluate", scope: "other/repo", dedupe_key: "evaluate:other.example/c3", payload: {} }, { stateDirPath: dir, now: c.now });
   const child = `

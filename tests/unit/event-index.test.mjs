@@ -23,7 +23,7 @@ const pin = (edge, ts, id, disposition = "propagated") => ({
 });
 const defer = (edge, ts, id) => ({ edge_id: edge, node_id: "n", ts, event_id: id, disposition: "deferred", by: "t", reason: "later" });
 
-test("edgeEventIndex: events order by (ts, event_id), and a ts tie breaks on event_id", () => {
+test("edgeEventIndex: events order by (ts, event_id), and a ts tie breaks on event_id", { tags: ["unit"] }, () => {
   // Written OUT of order on purpose, with three events sharing one ts. event_ids are ULID-shaped
   // strings; only their string order matters.
   const log = [
@@ -40,14 +40,14 @@ test("edgeEventIndex: events order by (ts, event_id), and a ts tie breaks on eve
   assert.equal(log[0].event_id, "01C", "the input array is not reordered");
 });
 
-test("edgeEventIndex: an event with no edge_id stays in events and is in no edge's list; malformed is carried", () => {
+test("edgeEventIndex: an event with no edge_id stays in events and is in no edge's list; malformed is carried", { tags: ["unit"] }, () => {
   const idx = indexEvents([{ ts: T(1), event_id: "x", disposition: "propagated" }, pin("e1", T(2), "y")], 3);
   assert.equal(idx.events.length, 2);
   assert.equal(idx.byEdge.size, 1);
   assert.equal(idx.malformed, 3);
 });
 
-test("the reducers settle a same-ts tie on event_id, whatever order the log lists them in", () => {
+test("the reducers settle a same-ts tie on event_id, whatever order the log lists them in", { tags: ["unit"] }, () => {
   const a = pin("e1", T(5), "01A", "propagated");
   const b = pin("e1", T(5), "01B", "wontfix");
   assert.equal(reduceLastPinning([a, b]).get("e1").event_id, "01B");
@@ -87,7 +87,7 @@ for (const [name, events] of Object.entries(DEFERRAL_LOGS)) {
   });
 }
 
-test("streamPayload: a window holding only the later deferral does not hide the pin outside it", async () => {
+test("streamPayload: a window holding only the later deferral does not hide the pin outside it", { tags: ["unit"] }, async () => {
   const idx = indexEvents([pin("e1", T(1), "a"), defer("e1", T(20), "b"), defer("e2", T(21), "c")]);
   const payload = await streamPayload({ since: T(15), index: idx });
   const byId = Object.fromEntries(payload.changed.map((c) => [c.edge_id, c]));
@@ -100,14 +100,14 @@ test("streamPayload: a window holding only the later deferral does not hide the 
   assert.equal(payload.summary.closed, 1);
 });
 
-test("streamPayload: judgedCount comes from the same index as the fold", async () => {
+test("streamPayload: judgedCount comes from the same index as the fold", { tags: ["unit"] }, async () => {
   const idx = indexEvents([pin("e1", T(1), "a"), pin("e1", T(2), "b", "no-change-needed"), pin("e1", T(20), "c")]);
   const payload = await streamPayload({ since: T(15), index: idx });
   assert.equal(payload.changed[0].judgedCount, 3);
   assert.equal(payload.changed[0].noiseRatio, 1 / 3);
 });
 
-test("historyFromEvents takes an index as readily as an event array", () => {
+test("historyFromEvents takes an index as readily as an event array", { tags: ["unit"] }, () => {
   const events = [pin("e1", T(1), "a"), pin("e1", T(2), "b")];
   assert.equal(historyFromEvents(indexEvents(events, 2)).get("e1").total, 2);
   assert.equal(historyFromEvents(indexEvents(events, 2)).malformed, 2);
@@ -116,7 +116,7 @@ test("historyFromEvents takes an index as readily as an event array", () => {
 
 // ── why reads the log once for a whole chain ─────────────────────────────────
 
-test("why on a two-hop rekey chain reads the log once, not once per hop", async () => {
+test("why on a two-hop rekey chain reads the log once, not once per hop", { tags: ["unit"] }, async () => {
   const rekey = (edge, from, ts, id) => ({ ...pin(edge, ts, id, "rekeyed"), from_edge_id: from });
   const log = [
     pin("e1", T(1), "a"),

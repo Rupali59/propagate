@@ -57,7 +57,7 @@ function afterTicks(value, ticks) {
   return p.then(() => value);
 }
 
-test("a route that resolves LATE is still awaited — the case a sleep gets wrong", async () => {
+test("a route that resolves LATE is still awaited — the case a sleep gets wrong", { tags: ["unit"] }, async () => {
   // 40 chained macrotasks is well past anything a fixed sleep would have covered
   // at the old 30ms, and the point is that no number appears in the harness at all.
   const { app, calls } = await mountClient({ inbox: afterTicks(INBOX, 40) });
@@ -75,7 +75,7 @@ test("a route that resolves LATE is still awaited — the case a sleep gets wron
   );
 });
 
-test("a fetch that NEVER resolves fails loudly, and names what was pending", async () => {
+test("a fetch that NEVER resolves fails loudly, and names what was pending", { tags: ["unit"] }, async () => {
   // The failing case. Without it this is a loop that might simply always exit
   // early, and every test above would still pass.
   await assert.rejects(
@@ -89,7 +89,7 @@ test("a fetch that NEVER resolves fails loudly, and names what was pending", asy
   );
 });
 
-test("the timeout message carries the last DOM signature, not just a duration", async () => {
+test("the timeout message carries the last DOM signature, not just a duration", { tags: ["unit"] }, async () => {
   // rule:discernment-checks §2. A timeout that says only "timed out" sends the next
   // reader back to guessing at durations, which is where PR-008 started.
   await assert.rejects(
@@ -110,7 +110,7 @@ test("the timeout message carries the last DOM signature, not just a duration", 
 // Recorded rather than silently omitted: the gap is that "fails loudly" and "fails
 // in a way a test can catch" are different properties, and only the first is true.
 
-test("settling does not depend on how many ticks the data takes", async () => {
+test("settling does not depend on how many ticks the data takes", { tags: ["unit"] }, async () => {
   // The property that distinguishes a condition from a duration: the same
   // assertion holds whether the route is instant or slow. Under a fixed sleep the
   // slow case is the one that breaks, intermittently, on a busy machine.

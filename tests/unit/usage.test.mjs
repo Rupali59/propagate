@@ -20,7 +20,7 @@ import { usageReport } from "../../lib/report/usage.mjs";
 
 const run = (o) => ({ run_id: "r" + Math.random(), ts: "2026-09-24T00:00:00Z", ...o });
 
-test("counts invocations per command", () => {
+test("counts invocations per command", { tags: ["unit"] }, () => {
   const r = usageReport(
     [run({ command: "doctor" }), run({ command: "doctor" }), run({ command: "status" })],
     ["doctor", "status"],
@@ -29,7 +29,7 @@ test("counts invocations per command", () => {
   assert.equal(r.byCommand.status.invocations, 1);
 });
 
-test("a REFUSAL is not a FAILURE — counting the tool working as breakage buries the real ones", () => {
+test("a REFUSAL is not a FAILURE — counting the tool working as breakage buries the real ones", { tags: ["unit"] }, () => {
   // `verify` declining a DIVERGED edge and `rollup` refusing a hand-edited file
   // (exit 3) are the tool doing its job. N87 is about signal buried in noise;
   // this is the same mistake one layer down.
@@ -50,7 +50,7 @@ test("a REFUSAL is not a FAILURE — counting the tool working as breakage burie
   assert.equal(v.refusalRate, 0.5);
 });
 
-test("a command with ZERO invocations is never-invoked, NOT 0% failure", () => {
+test("a command with ZERO invocations is never-invoked, NOT 0% failure", { tags: ["unit"] }, () => {
   // rule:discernment-checks §2. A healthy-looking zero over an empty population
   // is the defect this whole plan exists to stop.
   // `instrumented` is required for a never-invoked verdict — see the coverage tests
@@ -63,7 +63,7 @@ test("a command with ZERO invocations is never-invoked, NOT 0% failure", () => {
   assert.equal(r.byCommand.graph, undefined, "an uninvoked command gets no rate at all");
 });
 
-test("legacy records with no `command` read as reconcile, and say so", () => {
+test("legacy records with no `command` read as reconcile, and say so", { tags: ["unit"] }, () => {
   // The 330 existing records predate the field. Inferring silently would make the
   // history look like it always had one.
   const r = usageReport([run({ durationMs: 10 }), run({ durationMs: 20 })], ["reconcile"]);
@@ -71,7 +71,7 @@ test("legacy records with no `command` read as reconcile, and say so", () => {
   assert.equal(r.legacyAttributed, 2, "the count of records attributed by absence must be reported");
 });
 
-test("durations report p50 and p95, and tolerate both field names", () => {
+test("durations report p50 and p95, and tolerate both field names", { tags: ["unit"] }, () => {
   // The existing store uses `durationMs`; new records use `duration_ms`. A reader
   // that knows only one silently reports no timings for half the corpus.
   const runs = [];
@@ -83,20 +83,20 @@ test("durations report p50 and p95, and tolerate both field names", () => {
   assert.equal(d.timed, 21, "every record carried a duration under one name or the other");
 });
 
-test("a record with no duration is counted as invoked but not timed", () => {
+test("a record with no duration is counted as invoked but not timed", { tags: ["unit"] }, () => {
   const d = usageReport([run({ command: "doctor" })], ["doctor"]).byCommand.doctor;
   assert.equal(d.invocations, 1);
   assert.equal(d.timed, 0);
   assert.equal(d.p50, null, "no timings must be null, never 0 — 0 ms is a claim");
 });
 
-test("an unknown outcome is surfaced, not silently bucketed as ok", () => {
+test("an unknown outcome is surfaced, not silently bucketed as ok", { tags: ["unit"] }, () => {
   const r = usageReport([run({ command: "doctor", outcome: "weird" })], ["doctor"]);
   assert.equal(r.byCommand.doctor.unknownOutcome, 1);
   assert.equal(r.byCommand.doctor.errors, 0);
 });
 
-test("NOT INSTRUMENTED is not NEVER INVOKED — the distinction this report was one run from botching", () => {
+test("NOT INSTRUMENTED is not NEVER INVOKED — the distinction this report was one run from botching", { tags: ["unit"] }, () => {
   // Found by running the report against the live store: it printed "NEVER
   // INVOKED — 31 of 32 commands". Those 31 are not unused; nothing WRITES a
   // record for them yet, because only `reconcile` calls appendRun. Rendering
@@ -111,7 +111,7 @@ test("NOT INSTRUMENTED is not NEVER INVOKED — the distinction this report was 
   assert.equal(r.instrumentedCoverage, 1 / 3, "the report must state how much of the surface it can see");
 });
 
-test("once instrumented, silence becomes a real never-invoked finding", () => {
+test("once instrumented, silence becomes a real never-invoked finding", { tags: ["unit"] }, () => {
   const r = usageReport([run({ command: "reconcile" })], ["reconcile", "doctor"], {
     instrumented: ["reconcile", "doctor"],
   });
@@ -120,7 +120,7 @@ test("once instrumented, silence becomes a real never-invoked finding", () => {
   assert.equal(r.instrumentedCoverage, 1);
 });
 
-test("with no instrumentation list, EVERY command is unknown rather than assumed covered", () => {
+test("with no instrumentation list, EVERY command is unknown rather than assumed covered", { tags: ["unit"] }, () => {
   // The safe default. Assuming full coverage is how a report starts lying.
   const r = usageReport([run({ command: "reconcile" })], ["reconcile", "doctor"]);
   assert.deepEqual(r.neverInvoked, [], "unknown coverage cannot yield a never-invoked verdict");

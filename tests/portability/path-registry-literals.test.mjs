@@ -123,7 +123,7 @@ function corpus() {
 
 const CORPUS = corpus();
 
-test("the scan has inputs — an empty corpus must not read as a pass", () => {
+test("the scan has inputs — an empty corpus must not read as a pass", { tags: ["integration"] }, () => {
   // rule:discernment-checks §1 and §2. G48 (no-literal-nul.test.mjs): a scan
   // that cannot see its own corpus reports health for something it never
   // looked at. cli.mjs plus everything currently under lib/, cli/ and
@@ -137,7 +137,7 @@ test("the scan has inputs — an empty corpus must not read as a pass", () => {
   assert.ok(CORPUS.some((f) => f.startsWith("hooks/")), "no hooks/ files in the corpus");
 });
 
-test("the scan CAN fail — a planted literal on an executable line is caught, the same text in a comment is not", () => {
+test("the scan CAN fail — a planted literal on an executable line is caught, the same text in a comment is not", { tags: ["integration"] }, () => {
   // Both directions, per the task brief and rule:discernment-checks §1 — a
   // check that cannot fail is worse than no check, and a check that fires on
   // a comment is a grep with better manners, not this guard.
@@ -157,7 +157,7 @@ test("the scan CAN fail — a planted literal on an executable line is caught, t
   assert.equal(hitsCommented.length, 0, "the scan must not flag the identical literal inside a comment");
 });
 
-test("the scan does not flag the documented legitimate shapes", () => {
+test("the scan does not flag the documented legitimate shapes", { tags: ["integration"] }, () => {
   // Each shape from the task brief's exception list, reproduced verbatim
   // enough to exercise the guard the way the real file does. A guard held
   // together by exceptions it cannot actually distinguish is worse than none
@@ -182,7 +182,7 @@ test("the scan does not flag the documented legitimate shapes", () => {
   }
 });
 
-test("lib/core/config.mjs is NOT exempt — the exception it needed no longer exists", () => {
+test("lib/core/config.mjs is NOT exempt — the exception it needed no longer exists", { tags: ["integration"] }, () => {
   // It used to need one. `paths.mjs` had no .propagate entry, so config.mjs was
   // structurally forced to hand-roll `path.join(HOME, ".propagate")` twice:
   // CONFIG_ROOT's fallback, and ensureStateDir's DEFAULT — which fires WHEN
@@ -201,7 +201,7 @@ test("lib/core/config.mjs is NOT exempt — the exception it needed no longer ex
   assert.equal(findOffenders("lib/edges/example.mjs", expr).length, 1, "and the same expression elsewhere is still caught");
 });
 
-test("no executable path literal for a known root appears outside lib/core/paths.mjs", () => {
+test("no executable path literal for a known root appears outside lib/core/paths.mjs", { tags: ["integration"] }, () => {
   const offenders = [];
   for (const rel of CORPUS) {
     const abs = path.join(REPO, rel);

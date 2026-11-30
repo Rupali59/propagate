@@ -63,14 +63,14 @@ const FIVE = `# W
 **Parked (cycle 1, 2026-11-13):** not this cycle; returns when G1 closes.
 `;
 
-test("an untrusted command is never run, and says how to approve it", () => {
+test("an untrusted command is never run, and says how to approve it", { tags: ["integration"] }, () => {
   write(FIVE);
   const r = quiet(() => checkDoneCmd(["--apply"], opts()));
   assert.equal(existsSync(path.join(dir, "CANARY")), false, "check-done ran a command nobody approved");
   assert.match(r.out, /untrusted.*goals allow .*GOALS\.md 3/);
 });
 
-test("trusted: exit 0 is met, non-zero is unmet with its exit code", () => {
+test("trusted: exit 0 is met, non-zero is unmet with its exit code", { tags: ["integration"] }, () => {
   const p = write(FIVE);
   quiet(() => allowCmd([p, "1"]));
   quiet(() => allowCmd([p, "2"]));
@@ -82,7 +82,7 @@ test("trusted: exit 0 is met, non-zero is unmet with its exit code", () => {
   assert.match(u.reason, /exited 3/);
 });
 
-test("editing an approved command makes it untrusted again", () => {
+test("editing an approved command makes it untrusted again", { tags: ["integration"] }, () => {
   const p = write(FIVE);
   quiet(() => allowCmd([p, "1"]));
   writeFileSync(p, FIVE.replace("**Derived by:** `true`", `**Derived by:** \`touch EDITED\``));
@@ -91,7 +91,7 @@ test("editing an approved command makes it untrusted again", () => {
   assert.equal(JSON.parse(r.out).results.find((x) => x.n === 1).outcome, "untrusted");
 });
 
-test("a timeout kills the command's children too, not only bash", () => {
+test("a timeout kills the command's children too, not only bash", { tags: ["integration"] }, () => {
   const pidFile = path.join(dir, "child.pid");
   const r = runDerived(`sleep 30 & echo $! > ${pidFile}; wait`, dir, { timeout: 300 });
   assert.match(r.reason, /timed out/);
@@ -115,13 +115,13 @@ test("a timeout kills the command's children too, not only bash", () => {
   assert.equal(alive, false, `the child sleep (pid ${pid}) outlived the timeout`);
 });
 
-test("a timeout is unmet and says so", () => {
+test("a timeout is unmet and says so", { tags: ["integration"] }, () => {
   const r = runDerived("sleep 5", dir, { timeout: 200 });
   assert.equal(r.met, false);
   assert.match(r.reason, /timed out/);
 });
 
-test("judgement and parked goals are never run and never closed", () => {
+test("judgement and parked goals are never run and never closed", { tags: ["integration"] }, () => {
   const p = write(FIVE);
   quiet(() => allowCmd([p, "5"])); // parked, though its command is approved
   const res = JSON.parse(quiet(() => checkDoneCmd(["--json", "--apply"], opts())).out).results;
@@ -130,7 +130,7 @@ test("judgement and parked goals are never run and never closed", () => {
   assert.doesNotMatch(readFileSync(p, "utf8").split("## 4")[1], /Resolved/);
 });
 
-test("without --apply the file is byte-identical, whatever the outcomes", () => {
+test("without --apply the file is byte-identical, whatever the outcomes", { tags: ["integration"] }, () => {
   const p = write(FIVE);
   for (const id of ["1", "2"]) quiet(() => allowCmd([p, id]));
   const before = readFileSync(p);
@@ -139,7 +139,7 @@ test("without --apply the file is byte-identical, whatever the outcomes", () => 
   assert.ok(readFileSync(p).equals(before), "a dry run wrote to GOALS.md");
 });
 
-test("--apply adds exactly one Resolved line, directly under the met goal's heading, never a fenced one", () => {
+test("--apply adds exactly one Resolved line, directly under the met goal's heading, never a fenced one", { tags: ["integration"] }, () => {
   const p = write(`# W
 
 \`\`\`md
@@ -167,11 +167,11 @@ test("--apply adds exactly one Resolved line, directly under the met goal's head
   assert.ok(readFileSync(p).equals(again));
 });
 
-test("writeResolved returns null for a section that does not exist", () => {
+test("writeResolved returns null for a section that does not exist", { tags: ["integration"] }, () => {
   assert.equal(writeResolved("# W\n\n## 1 · A\n", 3, "x"), null);
 });
 
-test("allow refuses a goal with no command, and an id that does not exist", () => {
+test("allow refuses a goal with no command, and an id that does not exist", { tags: ["integration"] }, () => {
   const p = write(FIVE);
   assert.equal(quiet(() => allowCmd([p, "4"])).code, 2);
   assert.equal(quiet(() => allowCmd([p, "99"])).code, 2);
@@ -180,7 +180,7 @@ test("allow refuses a goal with no command, and an id that does not exist", () =
   assert.equal(readTrust().entries[0].sha256, commandHash("true"));
 });
 
-test("parked is its own status, never counted as open; Resolved wins over Parked", () => {
+test("parked is its own status, never counted as open; Resolved wins over Parked", { tags: ["integration"] }, () => {
   const p = write(FIVE + `
 ## 6 · Parked then met
 **Parked (cycle 1, 2026-11-13):** later.

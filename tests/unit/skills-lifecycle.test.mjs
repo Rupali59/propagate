@@ -41,7 +41,7 @@ function addSkill(root, tier, name, desc = "test skill") {
   return dir;
 }
 
-test("scanTier namespaces ids by plugin and joins both probes", () => {
+test("scanTier namespaces ids by plugin and joins both probes", { tags: ["unit"] }, () => {
   const root = market();
   try {
     addSkill(root, "quarantine", "alpha");
@@ -59,7 +59,7 @@ test("scanTier namespaces ids by plugin and joins both probes", () => {
   }
 });
 
-test("a directory without SKILL.md is not a skill", () => {
+test("a directory without SKILL.md is not a skill", { tags: ["unit"] }, () => {
   const root = market();
   try {
     mkdirSync(path.join(root, "quarantine", "skills", "junk"), { recursive: true });
@@ -69,7 +69,7 @@ test("a directory without SKILL.md is not a skill", () => {
   }
 });
 
-test("promotion needs the threshold, and EITHER probe can supply it", () => {
+test("promotion needs the threshold, and EITHER probe can supply it", { tags: ["unit"] }, () => {
   const rows = [
     { id: "quarantine:a", usageCount: PROMOTE_MIN_USES, transcriptCount: 0 },
     { id: "quarantine:b", usageCount: 0, transcriptCount: PROMOTE_MIN_USES },
@@ -79,7 +79,7 @@ test("promotion needs the threshold, and EITHER probe can supply it", () => {
   assert.deepEqual(promotable(rows).map((r) => r.id), ["quarantine:a", "quarantine:b"]);
 });
 
-test("reapable requires BOTH probes silent AND age past the threshold", () => {
+test("reapable requires BOTH probes silent AND age past the threshold", { tags: ["unit"] }, () => {
   const base = { neverInvoked: true, ageDays: REAP_AFTER_DAYS };
   const rows = [
     { id: "old-unused", ...base },
@@ -89,7 +89,7 @@ test("reapable requires BOTH probes silent AND age past the threshold", () => {
   assert.deepEqual(reapable(rows).map((r) => r.id), ["old-unused"]);
 });
 
-test("reap defaults to dry-run and touches nothing", async () => {
+test("reap defaults to dry-run and touches nothing", { tags: ["unit"] }, async () => {
   const root = market();
   try {
     const dir = addSkill(root, "quarantine", "doomed");
@@ -105,7 +105,7 @@ test("reap defaults to dry-run and touches nothing", async () => {
   }
 });
 
-test("reap --apply archives before deleting, and logs the archive path", async () => {
+test("reap --apply archives before deleting, and logs the archive path", { tags: ["unit"] }, async () => {
   const root = market();
   try {
     const dir = addSkill(root, "quarantine", "doomed");
@@ -128,7 +128,7 @@ test("reap --apply archives before deleting, and logs the archive path", async (
   }
 });
 
-test("the kill switch stops promote, demote and reap --apply", async () => {
+test("the kill switch stops promote, demote and reap --apply", { tags: ["unit"] }, async () => {
   const root = market();
   try {
     const off = path.join(root, "OFF");
@@ -154,7 +154,7 @@ test("the kill switch stops promote, demote and reap --apply", async () => {
   }
 });
 
-test("promote moves the directory between plugins and logs the rename", async () => {
+test("promote moves the directory between plugins and logs the rename", { tags: ["unit"] }, async () => {
   const root = market();
   try {
     addSkill(root, "quarantine", "alpha");
@@ -177,7 +177,7 @@ test("promote moves the directory between plugins and logs the rename", async ()
   }
 });
 
-test("promote refuses to overwrite an already-promoted skill of the same name", async () => {
+test("promote refuses to overwrite an already-promoted skill of the same name", { tags: ["unit"] }, async () => {
   // Overwriting would destroy a skill that earned its place, for one that
   // merely shares its name.
   const root = market();
@@ -194,7 +194,7 @@ test("promote refuses to overwrite an already-promoted skill of the same name", 
   }
 });
 
-test("demote is the inverse of promote", async () => {
+test("demote is the inverse of promote", { tags: ["unit"] }, async () => {
   const root = market();
   try {
     addSkill(root, "quarantine", "alpha");
@@ -209,7 +209,7 @@ test("demote is the inverse of promote", async () => {
   }
 });
 
-test("promote on a missing skill fails cleanly rather than throwing", async () => {
+test("promote on a missing skill fails cleanly rather than throwing", { tags: ["unit"] }, async () => {
   const root = market();
   try {
     const res = await promote("ghost", { marketplaceDir: root, logPath: path.join(root, "log.jsonl"), disarmFile: path.join(root, "nope") });
@@ -220,7 +220,7 @@ test("promote on a missing skill fails cleanly rather than throwing", async () =
   }
 });
 
-test("scanLifecycle reads both tiers and ages them from the same clock", () => {
+test("scanLifecycle reads both tiers and ages them from the same clock", { tags: ["unit"] }, () => {
   const root = market();
   try {
     const qdir = addSkill(root, "quarantine", "young");

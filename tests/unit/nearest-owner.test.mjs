@@ -26,7 +26,7 @@ import { nearestOwner } from "../../lib/core/discovery.mjs";
 //    "Keerti", not the portfolio.
 // ---------------------------------------------------------------------------
 
-test("nearestOwner: a path under nested workspaces is owned by the deepest one, not the hub", () => {
+test("nearestOwner: a path under nested workspaces is owned by the deepest one, not the hub", { tags: ["unit"] }, () => {
   const hub = { root: "/hub" };
   const keerti = { root: "/hub/Keerti" };
   const portfolio = { root: "/hub/Keerti/Keerti-portfolio" };
@@ -40,7 +40,7 @@ test("nearestOwner: a path under nested workspaces is owned by the deepest one, 
 // 2. A path exactly equal to a workspace root is owned by that workspace.
 // ---------------------------------------------------------------------------
 
-test("nearestOwner: a path exactly equal to a workspace root returns that workspace", () => {
+test("nearestOwner: a path exactly equal to a workspace root returns that workspace", { tags: ["unit"] }, () => {
   const ws = { root: "/hub/Keerti" };
   const owner = nearestOwner("/hub/Keerti", [ws]);
   assert.equal(owner.root, ws.root);
@@ -50,7 +50,7 @@ test("nearestOwner: a path exactly equal to a workspace root returns that worksp
 // 3. A path outside every root returns null, never throws.
 // ---------------------------------------------------------------------------
 
-test("nearestOwner: a path outside every workspace root returns null", () => {
+test("nearestOwner: a path outside every workspace root returns null", { tags: ["unit"] }, () => {
   const ws = { root: "/hub/Keerti" };
   const owner = nearestOwner("/hub/Elsewhere/x.md", [ws]);
   assert.equal(owner, null);
@@ -60,11 +60,11 @@ test("nearestOwner: a path outside every workspace root returns null", () => {
 // 4. Empty / undefined workspaces array returns null, never throws.
 // ---------------------------------------------------------------------------
 
-test("nearestOwner: an empty workspaces array returns null", () => {
+test("nearestOwner: an empty workspaces array returns null", { tags: ["unit"] }, () => {
   assert.equal(nearestOwner("/hub/Keerti/x.md", []), null);
 });
 
-test("nearestOwner: an absent path or absent workspaces list never throws", () => {
+test("nearestOwner: an absent path or absent workspaces list never throws", { tags: ["unit"] }, () => {
   assert.equal(nearestOwner("", [{ root: "/hub" }]), null);
   assert.equal(nearestOwner("/hub/x.md", undefined), null);
 });
@@ -75,7 +75,7 @@ test("nearestOwner: an absent path or absent workspaces list never throws", () =
 //    of "/hub/Keerti-other/x.md" but not a path-component ancestor of it.
 // ---------------------------------------------------------------------------
 
-test("nearestOwner: a string-prefix that is not a path-component match is not an owner", () => {
+test("nearestOwner: a string-prefix that is not a path-component match is not an owner", { tags: ["unit"] }, () => {
   const keerti = { root: "/hub/Keerti" };
   const owner = nearestOwner("/hub/Keerti-other/x.md", [keerti]);
   assert.equal(owner, null, "'/hub/Keerti' must not be treated as an ancestor of '/hub/Keerti-other'");
@@ -89,7 +89,7 @@ test("nearestOwner: a string-prefix that is not a path-component match is not an
 //    tests/unit/sidecar-dedup.test.mjs's coverage-invariant test.
 // ---------------------------------------------------------------------------
 
-test("nearestOwner: coverage invariant — every path is assigned to exactly one workspace, none double-counted", () => {
+test("nearestOwner: coverage invariant — every path is assigned to exactly one workspace, none double-counted", { tags: ["unit"] }, () => {
   const hub = { root: "/hub" };
   const keerti = { root: "/hub/Keerti" };
   const portfolio = { root: "/hub/Keerti/Keerti-portfolio" };
@@ -145,7 +145,7 @@ test("nearestOwner: coverage invariant — every path is assigned to exactly one
 //    same reasoning as assignSidecarsToWorkspaces's realpath keying.
 // ---------------------------------------------------------------------------
 
-test("nearestOwner: resolves through a symlink to the real workspace, falling back to the raw path only when realpath fails", async () => {
+test("nearestOwner: resolves through a symlink to the real workspace, falling back to the raw path only when realpath fails", { tags: ["unit"] }, async () => {
   const rawRoot = await mkdtemp(path.join(tmpdir(), "nearest-owner-realpath-"));
   // Resolve the tmp root itself first: on macOS, os.tmpdir() sits under a
   // symlink (/var -> /private/var), so a workspace root built from the raw

@@ -18,7 +18,7 @@ import { makeHub, opts, servicesYaml, ENVIRONMENTS_YAML } from "../helpers/servi
 const states = (r) => r.findings.map((f) => f.state + (f.cause ? `/${f.cause}` : ""));
 const svc = (r, id) => r.services.find((s) => s.id === id);
 
-test("fixture hub plus fixture units produce the expected unit x service matrix, with evidence kinds", () => {
+test("fixture hub plus fixture units produce the expected unit x service matrix, with evidence kinds", { tags: ["unit"] }, () => {
   const h = makeHub();
   try {
     const r = buildServicesReport(opts(h));
@@ -37,7 +37,7 @@ test("fixture hub plus fixture units produce the expected unit x service matrix,
   }
 });
 
-test("env names come from .env*.example only: a real .env.local is never opened", () => {
+test("env names come from .env*.example only: a real .env.local is never opened", { tags: ["unit"] }, () => {
   const h = makeHub();
   try {
     const r = buildServicesReport(opts(h));
@@ -49,7 +49,7 @@ test("env names come from .env*.example only: a real .env.local is never opened"
   }
 });
 
-test("every finding state has a fixture that produces it", () => {
+test("every finding state has a fixture that produces it", { tags: ["unit"] }, () => {
   const h = makeHub();
   try {
     const r = buildServicesReport(opts(h));
@@ -78,7 +78,7 @@ test("every finding state has a fixture that produces it", () => {
   }
 });
 
-test("unknown schema_version is could-not-run with the reason, never zero services", () => {
+test("unknown schema_version is could-not-run with the reason, never zero services", { tags: ["unit"] }, () => {
   const h = makeHub({ services: servicesYaml({ schema: 2 }) });
   try {
     const r = buildServicesReport(opts(h));
@@ -92,7 +92,7 @@ test("unknown schema_version is could-not-run with the reason, never zero servic
   }
 });
 
-test("a missing, unparseable or wrong-shape services.yml is could-not-run, each with its own reason", () => {
+test("a missing, unparseable or wrong-shape services.yml is could-not-run, each with its own reason", { tags: ["unit"] }, () => {
   const h = makeHub();
   try {
     const f = h.integrations.servicesFile;
@@ -109,7 +109,7 @@ test("a missing, unparseable or wrong-shape services.yml is could-not-run, each 
   }
 });
 
-test("environments: the four canonical keys load and are carried in the JSON; any other key is a schema problem", () => {
+test("environments: the four canonical keys load and are carried in the JSON; any other key is a schema problem", { tags: ["unit"] }, () => {
   const h = makeHub();
   try {
     const ok = buildServicesReport(opts(h));
@@ -128,7 +128,7 @@ test("environments: the four canonical keys load and are carried in the JSON; an
   }
 });
 
-test("schema problems are all reported, none dropped", () => {
+test("schema problems are all reported, none dropped", { tags: ["unit"] }, () => {
   const h = makeHub({ services: servicesYaml({ vercelFiles: "[a]", extra: "  Bad_Id:\n    status: maybe\n" }) });
   try {
     const l = loadServices(h.integrations.servicesFile);
@@ -141,7 +141,7 @@ test("schema problems are all reported, none dropped", () => {
   }
 });
 
-test("an empty root is a blind scan: could-not-run, exit 2, named as such", () => {
+test("an empty root is a blind scan: could-not-run, exit 2, named as such", { tags: ["unit"] }, () => {
   const h = makeHub();
   try {
     const r = buildServicesReport({ ...opts(h), workspaces: [], minUnits: 10 });
@@ -156,7 +156,7 @@ test("an empty root is a blind scan: could-not-run, exit 2, named as such", () =
   }
 });
 
-test("removing one detect rule turns that unit's file evidence off, for that reason only", () => {
+test("removing one detect rule turns that unit's file evidence off, for that reason only", { tags: ["unit"] }, () => {
   const h = makeHub({ services: servicesYaml({ vercelFiles: "[]" }) });
   try {
     const r = buildServicesReport(opts(h));
@@ -169,7 +169,7 @@ test("removing one detect rule turns that unit's file evidence off, for that rea
   }
 });
 
-test("--service and --workspace filter the output, and an unknown name is could-not-run, not empty", () => {
+test("--service and --workspace filter the output, and an unknown name is could-not-run, not empty", { tags: ["unit"] }, () => {
   const h = makeHub();
   try {
     const one = buildServicesReport(opts(h, { service: "telegram" }));
@@ -183,7 +183,7 @@ test("--service and --workspace filter the output, and an unknown name is could-
   }
 });
 
-test("derive is unit x service from units alone: a unit with no evidence has no row", () => {
+test("derive is unit x service from units alone: a unit with no evidence has no row", { tags: ["unit"] }, () => {
   const h = makeHub();
   try {
     const l = loadServices(h.integrations.servicesFile);
@@ -194,7 +194,7 @@ test("derive is unit x service from units alone: a unit with no evidence has no 
   }
 });
 
-test("manifest services column: ids per unit, and a gap for a credentialed service with no credentials: declared", () => {
+test("manifest services column: ids per unit, and a gap for a credentialed service with no credentials: declared", { tags: ["unit"] }, () => {
   const h = makeHub();
   try {
     const m = workspaceManifest(h.ws, { integrations: h.integrations });
@@ -220,7 +220,7 @@ test("manifest services column: ids per unit, and a gap for a credentialed servi
   }
 });
 
-test("doctor module: info when unconfigured, inconclusive when broken, one pass line when clean, warn on findings", async () => {
+test("doctor module: info when unconfigured, inconclusive when broken, one pass line when clean, warn on findings", { tags: ["unit"] }, async () => {
   const h = makeHub();
   try {
     const run = async (extra) => {
@@ -273,7 +273,7 @@ ${ENVIRONMENTS_YAML}`,
 
 // ── 2026-11-05 review fixes: absence is attributable, and registries join at the project root ──
 
-test("a workspace whose manifest throws is reported as skipped, never silently dropped", () => {
+test("a workspace whose manifest throws is reported as skipped, never silently dropped", { tags: ["unit"] }, () => {
   const skipped = [];
   const units = collectUnits([{ name: "Broken", root: "/x/Broken" }], {
     skipped,
@@ -283,7 +283,7 @@ test("a workspace whose manifest throws is reported as skipped, never silently d
   assert.deepEqual(skipped, [{ workspace: "Broken", reason: "sidecar unreadable" }]);
 });
 
-test("a declared project not on disk is reported, not counted as using no services (Sindhu sipl-tms, 2026-11-05)", () => {
+test("a declared project not on disk is reported, not counted as using no services (Sindhu sipl-tms, 2026-11-05)", { tags: ["unit"] }, () => {
   const notOnDisk = [];
   const m = {
     workspace: "Ws",
@@ -297,14 +297,14 @@ test("a declared project not on disk is reported, not counted as using no servic
   assert.deepEqual(notOnDisk, [{ workspace: "Ws", project: "app", repo_root: "Ws/app" }]);
 });
 
-test("a registry row keyed by the project root matches a unit below it (SSJK-astro-darpan/tools)", () => {
+test("a registry row keyed by the project root matches a unit below it (SSJK-astro-darpan/tools)", { tags: ["unit"] }, () => {
   const units = [{ workspace: "Ws", project: "site", rel: "site/tools", abs: "/nonexistent/Ws/site/tools" }];
   const services = [{ id: "cloudflare", detect: { deps: [], files: [], env: [], registries: [{ file: "deploy", field: "cloudflare_pages" }] } }];
   const rows = derive(units, services, { registryRows: { deploy: { "Ws/site": { cloudflare_pages: "site" } } } });
   assert.deepEqual(rows.map((r) => `${r.unit}:${r.service}:${r.evidence[0].detail}`), ["site/tools:cloudflare:deploy.yml:cloudflare_pages"]);
 });
 
-test("an ancestor row is ignored when the project has several units, and `none` is not a value (SSJK-mb/server, astro-darpan)", () => {
+test("an ancestor row is ignored when the project has several units, and `none` is not a value (SSJK-mb/server, astro-darpan)", { tags: ["unit"] }, () => {
   const svc = [{ id: "vercel", detect: { deps: [], files: [], env: [], registries: [{ file: "deploy", field: "vercel" }] } }];
   const multi = ["server", "ui"].map((n) => ({ workspace: "Ws", project: "mb", rel: `mb/${n}`, abs: `/nonexistent/Ws/mb/${n}` }));
   assert.deepEqual(derive(multi, svc, { registryRows: { deploy: { "Ws/mb": { vercel: "mb-ui" } } } }), [], "two units: the project row names neither");

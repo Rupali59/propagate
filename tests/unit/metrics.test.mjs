@@ -72,7 +72,7 @@ function cleanMetrics(overrides = {}) {
 // 1. A run appends exactly one record, with all declared keys present.
 // ─────────────────────────────────────────────────────────────────────────────
 
-test("appendMetricsRecord appends exactly one record with ts/run_id/metrics", async () => {
+test("appendMetricsRecord appends exactly one record with ts/run_id/metrics", { tags: ["integration"] }, async () => {
   const metricsPath = await tempMetricsPath();
   const metrics = cleanMetrics();
   const record = await appendMetricsRecord(metrics, { metricsPath });
@@ -93,7 +93,7 @@ test("appendMetricsRecord appends exactly one record with ts/run_id/metrics", as
   }
 });
 
-test("appendMetricsRecord called twice appends two distinct records", async () => {
+test("appendMetricsRecord called twice appends two distinct records", { tags: ["integration"] }, async () => {
   const metricsPath = await tempMetricsPath();
   await appendMetricsRecord(cleanMetrics({ "rows.open": 1 }), { metricsPath });
   await appendMetricsRecord(cleanMetrics({ "rows.open": 2 }), { metricsPath });
@@ -108,7 +108,7 @@ test("appendMetricsRecord called twice appends two distinct records", async () =
 // 2. The record lands under PROPAGATE_STATE_DIR when set (via `doctor`).
 // ─────────────────────────────────────────────────────────────────────────────
 
-test("doctor writes metrics.jsonl under PROPAGATE_STATE_DIR, not the production skill dir", async () => {
+test("doctor writes metrics.jsonl under PROPAGATE_STATE_DIR, not the production skill dir", { tags: ["integration"] }, async () => {
   const root = await mkdtemp(path.join(tmpdir(), "metrics-doctor-root-"));
   const stateDir = await mkdtemp(path.join(tmpdir(), "metrics-doctor-state-"));
   await writeFile(path.join(root, ".propagates.yml"), "workspace: true\nsources: {}\n", "utf8");
@@ -133,12 +133,12 @@ test("doctor writes metrics.jsonl under PROPAGATE_STATE_DIR, not the production 
 //    passes on a clean one.
 // ─────────────────────────────────────────────────────────────────────────────
 
-test("evaluateExpectations: clean metrics produce zero violations", () => {
+test("evaluateExpectations: clean metrics produce zero violations", { tags: ["integration"] }, () => {
   const violations = evaluateExpectations(cleanMetrics());
   assert.deepEqual(violations, []);
 });
 
-test("graph.cycles fires on a real cycle, with the pair named", () => {
+test("graph.cycles fires on a real cycle, with the pair named", { tags: ["integration"] }, () => {
   const violations = evaluateExpectations(cleanMetrics({ "graph.cycles": 1 }), undefined, {
     graphCycleMembers: ["a/spec.md <-> b/spec.md"],
   });
@@ -148,7 +148,7 @@ test("graph.cycles fires on a real cycle, with the pair named", () => {
   assert.match(hit.detail, /a\/spec\.md <-> b\/spec\.md/, "a bare count is not actionable — name the members");
 });
 
-test("a graph metric that did NOT run reads as a violation, not as clean", () => {
+test("a graph metric that did NOT run reads as a violation, not as clean", { tags: ["integration"] }, () => {
   // The whole point of null-instead-of-0 (rule:discernment-checks §2). If the
   // derivation never ran, "0 cycles" would be an assertion about a graph
   // nobody built.
@@ -164,7 +164,7 @@ test("a graph metric that did NOT run reads as a violation, not as clean", () =>
   }
 });
 
-test("evaluateExpectations: workspaces.discovered < 1 violates N7's expectation", () => {
+test("evaluateExpectations: workspaces.discovered < 1 violates N7's expectation", { tags: ["integration"] }, () => {
   const violations = evaluateExpectations(cleanMetrics({ "workspaces.discovered": 0 }));
   const hit = violations.find((v) => v.key === "workspaces.discovered");
   assert.ok(hit, "N7 expectation fires");
@@ -172,14 +172,14 @@ test("evaluateExpectations: workspaces.discovered < 1 violates N7's expectation"
   assert.match(hit.basis, /N7/);
 });
 
-test("evaluateExpectations: decisions.with_tokens != decisions.entries violates N12's expectation", () => {
+test("evaluateExpectations: decisions.with_tokens != decisions.entries violates N12's expectation", { tags: ["integration"] }, () => {
   const violations = evaluateExpectations(cleanMetrics({ "decisions.entries": 8, "decisions.with_tokens": 0 }));
   const hit = violations.find((v) => v.key === "decisions.with_tokens");
   assert.ok(hit, "N12 expectation fires");
   assert.match(hit.basis, /N12/);
 });
 
-test("evaluateExpectations: ledger.unknown_types > 0 violates N1's expectation", () => {
+test("evaluateExpectations: ledger.unknown_types > 0 violates N1's expectation", { tags: ["integration"] }, () => {
   const violations = evaluateExpectations(cleanMetrics({ "ledger.unknown_types": 3 }));
   const hit = violations.find((v) => v.key === "ledger.unknown_types");
   assert.ok(hit);
@@ -187,7 +187,7 @@ test("evaluateExpectations: ledger.unknown_types > 0 violates N1's expectation",
   assert.match(hit.basis, /N1/);
 });
 
-test("evaluateExpectations: sidecars.rejected > 0 violates N9's expectation", () => {
+test("evaluateExpectations: sidecars.rejected > 0 violates N9's expectation", { tags: ["integration"] }, () => {
   const violations = evaluateExpectations(cleanMetrics({ "sidecars.rejected": 1 }));
   const hit = violations.find((v) => v.key === "sidecars.rejected");
   assert.ok(hit);
@@ -206,7 +206,7 @@ test("evaluateExpectations: sidecars.rejected > 0 violates N9's expectation", ()
 // plist.watchpaths staying single-sourced via the inline check.
 // ─────────────────────────────────────────────────────────────────────────────
 
-test("evaluateExpectations: a metrics object violating every equality EXPECTATIONS entry at once returns exactly one violation per key", () => {
+test("evaluateExpectations: a metrics object violating every equality EXPECTATIONS entry at once returns exactly one violation per key", { tags: ["integration"] }, () => {
   const violations = evaluateExpectations(
     cleanMetrics({
       "workspaces.discovered": 0,
@@ -231,7 +231,7 @@ test("evaluateExpectations: a metrics object violating every equality EXPECTATIO
   ]);
 });
 
-test("evaluateExpectations: detail() carries the exact-offender context, matching what the retired inline check() used to print", () => {
+test("evaluateExpectations: detail() carries the exact-offender context, matching what the retired inline check() used to print", { tags: ["integration"] }, () => {
   const context = {
     searchRoots: ["/tmp/root-a", "/tmp/root-b"],
     decisionsPath: "/tmp/docs/DECISIONS.md",
@@ -260,7 +260,7 @@ test("evaluateExpectations: detail() carries the exact-offender context, matchin
   assert.match(byKey["sidecars.rejected"].detail, /trailing slash not allowed/);
 });
 
-test("evaluateExpectations: a missing detail() context degrades to an empty string, never throws", () => {
+test("evaluateExpectations: a missing detail() context degrades to an empty string, never throws", { tags: ["integration"] }, () => {
   const violations = evaluateExpectations(cleanMetrics({ "workspaces.discovered": 0 }));
   const hit = violations.find((v) => v.key === "workspaces.discovered");
   assert.ok(hit);
@@ -275,7 +275,7 @@ test("evaluateExpectations: a missing detail() context degrades to an empty stri
 // check. That check stayed inline and is exercised in tests/doctor.test.mjs,
 // not here.
 
-test("EXPECTATIONS table holds only sole-source assertions (no invented extras, no plist.watchpaths)", () => {
+test("EXPECTATIONS table holds only sole-source assertions (no invented extras, no plist.watchpaths)", { tags: ["integration"] }, () => {
   // The list is enumerated rather than counted so that ADDING an expectation is a
   // deliberate edit here, with a reason, instead of a number quietly incrementing.
   //
@@ -336,25 +336,25 @@ test("EXPECTATIONS table holds only sole-source assertions (no invented extras, 
 //    as a violation, distinct from an out-of-range value (R6).
 // ─────────────────────────────────────────────────────────────────────────────
 
-test("detectVanishedKeys: a key present before and missing now is reported", () => {
+test("detectVanishedKeys: a key present before and missing now is reported", { tags: ["integration"] }, () => {
   const previous = { "rows.open": 5, "sidecars.loaded": 3 };
   const current = { "rows.open": 5 };
   const vanished = detectVanishedKeys(current, previous);
   assert.deepEqual(vanished, ["sidecars.loaded"]);
 });
 
-test("detectVanishedKeys: identical key sets report nothing vanished", () => {
+test("detectVanishedKeys: identical key sets report nothing vanished", { tags: ["integration"] }, () => {
   const previous = { "rows.open": 5, "sidecars.loaded": 3 };
   const current = { "rows.open": 6, "sidecars.loaded": 3 };
   assert.deepEqual(detectVanishedKeys(current, previous), []);
 });
 
-test("detectVanishedKeys: no previous record (first run) reports nothing vanished, not a false alarm", () => {
+test("detectVanishedKeys: no previous record (first run) reports nothing vanished, not a false alarm", { tags: ["integration"] }, () => {
   assert.deepEqual(detectVanishedKeys({ "rows.open": 5 }, null), []);
   assert.deepEqual(detectVanishedKeys({ "rows.open": 5 }, undefined), []);
 });
 
-test("doctor reports a vanished metric distinctly from an out-of-range value", async () => {
+test("doctor reports a vanished metric distinctly from an out-of-range value", { tags: ["integration"] }, async () => {
   const metricsPath = await tempMetricsPath();
   // Seed a previous record with a key the current run will not emit.
   await appendMetricsRecord({ ...cleanMetrics(), "a.metric.that.will.vanish": 42 }, { metricsPath });
@@ -375,7 +375,7 @@ test("doctor reports a vanished metric distinctly from an out-of-range value", a
 //    false alert.
 // ─────────────────────────────────────────────────────────────────────────────
 
-test("UNCALIBRATED metrics are recorded (declared) but never asserted", () => {
+test("UNCALIBRATED metrics are recorded (declared) but never asserted", { tags: ["integration"] }, () => {
   assert.ok(UNCALIBRATED.length > 0, "at least one metric is explicitly deferred");
   const calibratedKeys = new Set(EXPECTATIONS.map((e) => e.key));
   for (const u of UNCALIBRATED) {
@@ -384,7 +384,7 @@ test("UNCALIBRATED metrics are recorded (declared) but never asserted", () => {
   }
 });
 
-test("an extreme value on an uncalibrated metric produces zero violations (no invented threshold)", () => {
+test("an extreme value on an uncalibrated metric produces zero violations (no invented threshold)", { tags: ["integration"] }, () => {
   // rows.open is uncalibrated — an enormous value must not fire anything,
   // because no basis for a threshold exists yet (G3/G16: an invented
   // threshold that false-positives is worse than none).
@@ -396,7 +396,7 @@ test("an extreme value on an uncalibrated metric produces zero violations (no in
 // 6. The file is trimmed at the cap and keeps the newest records.
 // ─────────────────────────────────────────────────────────────────────────────
 
-test("trimMetricsFile keeps only the newest `cap` records, dropping the oldest", async () => {
+test("trimMetricsFile keeps only the newest `cap` records, dropping the oldest", { tags: ["integration"] }, async () => {
   const metricsPath = await tempMetricsPath();
   const cap = 5;
   for (let i = 0; i < 8; i++) {
@@ -408,7 +408,7 @@ test("trimMetricsFile keeps only the newest `cap` records, dropping the oldest",
   assert.deepEqual(openValues, [3, 4, 5, 6, 7], "kept the newest records, dropped the oldest");
 });
 
-test("trimMetricsFile is a no-op under the cap", async () => {
+test("trimMetricsFile is a no-op under the cap", { tags: ["integration"] }, async () => {
   const metricsPath = await tempMetricsPath();
   await appendMetricsRecord(cleanMetrics(), { metricsPath, cap: 100 });
   await appendMetricsRecord(cleanMetrics(), { metricsPath, cap: 100 });
@@ -418,7 +418,7 @@ test("trimMetricsFile is a no-op under the cap", async () => {
   assert.equal(records.length, 2);
 });
 
-test("trimMetricsFile on a nonexistent file is a no-op, never throws", async () => {
+test("trimMetricsFile on a nonexistent file is a no-op, never throws", { tags: ["integration"] }, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "metrics-notrim-"));
   const dropped = await trimMetricsFile(path.join(dir, "does-not-exist.jsonl"), 10);
   assert.equal(dropped, 0);
@@ -428,7 +428,7 @@ test("trimMetricsFile on a nonexistent file is a no-op, never throws", async () 
 // readMetricsRecords tolerance
 // ─────────────────────────────────────────────────────────────────────────────
 
-test("readMetricsRecords skips malformed lines rather than throwing (same tolerance as ledger reads)", async () => {
+test("readMetricsRecords skips malformed lines rather than throwing (same tolerance as ledger reads)", { tags: ["integration"] }, async () => {
   const metricsPath = await tempMetricsPath();
   await writeFile(
     metricsPath,
@@ -439,7 +439,7 @@ test("readMetricsRecords skips malformed lines rather than throwing (same tolera
   assert.equal(records.length, 1);
 });
 
-test("readMetricsRecords on a nonexistent file returns an empty array, not a throw", async () => {
+test("readMetricsRecords on a nonexistent file returns an empty array, not a throw", { tags: ["integration"] }, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "metrics-noexist-"));
   const records = await readMetricsRecords(path.join(dir, "nope.jsonl"));
   assert.deepEqual(records, []);
@@ -447,7 +447,7 @@ test("readMetricsRecords on a nonexistent file returns an empty array, not a thr
 
 // ── instructions.unexcepted_over carries an action (Overview lane, 2026-10-16) ───────────────
 
-test("the instruction-budget red names the file to edit: the violation carries an open action, and no other violation grows the key", () => {
+test("the instruction-budget red names the file to edit: the violation carries an open action, and no other violation grows the key", { tags: ["integration"] }, () => {
   // The Health row for this check read "no action mapped" beside a sentence that names
   // scripts/execution/instruction-budget.yml. The fix lives in that file, so the expectation
   // carries it as data and evaluateExpectations passes it through to the renderer.

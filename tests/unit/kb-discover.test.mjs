@@ -43,7 +43,7 @@ function stub(routes) {
 const ok = (body) => ({ status: 200, body });
 const base = (extra = {}) => ({ io: io(), env: {}, stateDirPath: tmp(), sleep: async () => {}, now: () => Date.parse("2026-11-23T10:00:00Z"), ...extra });
 
-test("openalex: parses the works shape, strips ids, rebuilds the abstract, sets the peer-review hint", async () => {
+test("openalex: parses the works shape, strips ids, rebuilds the abstract, sets the peer-review hint", { tags: ["component"] }, async () => {
   const dir = tmp();
   const f = stub({ "api.openalex.org": [ok(fx("openalex.json"))] });
   const code = await discoverCmd([dir, "agents", "--engine", "openalex", "--lane", "L1"], base({ fetch: f, contact: "x@example.org" }));
@@ -62,7 +62,7 @@ test("openalex: parses the works shape, strips ids, rebuilds the abstract, sets 
   assert.match(f.calls[0].url, /mailto=x%40example\.org/);
 });
 
-test("s2: parses the paper shape; key goes in a header, never the URL", async () => {
+test("s2: parses the paper shape; key goes in a header, never the URL", { tags: ["component"] }, async () => {
   const dir = tmp();
   const f = stub({ "api.semanticscholar.org": [ok(fx("s2.json"))] });
   const code = await discoverCmd([dir, "agents", "--engine", "s2"], base({ fetch: f, env: { S2_API_KEY: "s2-key-value" } }));
@@ -79,7 +79,7 @@ test("s2: parses the paper shape; key goes in a header, never the URL", async ()
   assert.ok(!f.calls[0].url.includes("s2-key-value"));
 });
 
-test("arxiv: parses the Atom feed (entities, whitespace, pdf link, doi)", async () => {
+test("arxiv: parses the Atom feed (entities, whitespace, pdf link, doi)", { tags: ["component"] }, async () => {
   const dir = tmp();
   const f = stub({ "export.arxiv.org": [ok(fx("arxiv.xml"))] });
   assert.equal(await discoverCmd([dir, "agents", "--engine", "arxiv"], base({ fetch: f })), 0);
@@ -93,7 +93,7 @@ test("arxiv: parses the Atom feed (entities, whitespace, pdf link, doi)", async 
   assert.equal(d[0].is_peer_reviewed_hint, false);
 });
 
-test("arxiv: one all: term per token joined by AND, a quoted phrase stays one term, sorted by relevance (exact URLs)", async () => {
+test("arxiv: one all: term per token joined by AND, a quoted phrase stays one term, sorted by relevance (exact URLs)", { tags: ["component"] }, async () => {
   const cases = [
     ["systematic literature review", "https://export.arxiv.org/api/query?search_query=all%3Asystematic+AND+all%3Aliterature+AND+all%3Areview&max_results=5&sortBy=relevance"],
     ['"large language models" screening', "https://export.arxiv.org/api/query?search_query=all%3A%22large+language+models%22+AND+all%3Ascreening&max_results=5&sortBy=relevance"],
@@ -105,7 +105,7 @@ test("arxiv: one all: term per token joined by AND, a quoted phrase stays one te
   }
 });
 
-test("crossref: parses a work list, and a DOI query does a single-work lookup", async () => {
+test("crossref: parses a work list, and a DOI query does a single-work lookup", { tags: ["component"] }, async () => {
   const dir = tmp();
   const f = stub({ "api.crossref.org": [ok(fx("crossref.json"))] });
   assert.equal(await discoverCmd([dir, "reviews", "--engine", "crossref"], base({ fetch: f })), 0);
@@ -117,7 +117,7 @@ test("crossref: parses a work list, and a DOI query does a single-work lookup", 
   assert.match(f2.calls[0].url, /\/works\/10\.4000%2Fdelta/);
 });
 
-test("default engine order is openalex, s2, arxiv, crossref; one search-log row per engine", async () => {
+test("default engine order is openalex, s2, arxiv, crossref; one search-log row per engine", { tags: ["component"] }, async () => {
   const dir = tmp();
   const f = stub({
     "api.openalex.org": [ok(fx("openalex.json"))], "api.semanticscholar.org": [ok(fx("s2.json"))],
@@ -128,7 +128,7 @@ test("default engine order is openalex, s2, arxiv, crossref; one search-log row 
   assert.deepEqual(JSON.parse(readFileSync(path.join(dir, "searches.json"), "utf8")).map((r) => r.engine), ["openalex", "s2", "arxiv", "crossref"]);
 });
 
-test("a second run merges and de-duplicates on (engine, id) and appends to the log", async () => {
+test("a second run merges and de-duplicates on (engine, id) and appends to the log", { tags: ["component"] }, async () => {
   const dir = tmp();
   const f = stub({ "api.openalex.org": [ok(fx("openalex.json"))] });
   await discoverCmd([dir, "a", "--engine", "openalex"], base({ fetch: f }));
@@ -137,7 +137,7 @@ test("a second run merges and de-duplicates on (engine, id) and appends to the l
   assert.equal(JSON.parse(readFileSync(path.join(dir, "searches.json"), "utf8")).length, 2);
 });
 
-test("a daily-budget 429 is exit 2 with the reason, is not retried, and writes nothing", async () => {
+test("a daily-budget 429 is exit 2 with the reason, is not retried, and writes nothing", { tags: ["component"] }, async () => {
   const dir = tmp();
   const f = stub({ "api.openalex.org": [{ status: 429, body: fx("openalex-429-daily.json") }] });
   const b = base({ fetch: f });
@@ -147,7 +147,7 @@ test("a daily-budget 429 is exit 2 with the reason, is not retried, and writes n
   assert.deepEqual(readdirSync(dir), []);
 });
 
-test("a per-second 429 backs off by Retry-After, then succeeds", async () => {
+test("a per-second 429 backs off by Retry-After, then succeeds", { tags: ["component"] }, async () => {
   const dir = tmp();
   const f = stub({ "api.openalex.org": [{ status: 429, body: fx("openalex-429-persecond.json"), headers: { "retry-after": "3" } }, ok(fx("openalex.json"))] });
   const waits = [];
@@ -157,14 +157,14 @@ test("a per-second 429 backs off by Retry-After, then succeeds", async () => {
   assert.ok(waits.includes(3000), `expected a 3000ms back-off, got ${waits}`);
 });
 
-test("a per-second 429 that never clears gives up after the retry cap with exit 2", async () => {
+test("a per-second 429 that never clears gives up after the retry cap with exit 2", { tags: ["component"] }, async () => {
   const dir = tmp();
   const f = stub({ "api.openalex.org": [{ status: 429, body: fx("openalex-429-persecond.json") }] });
   assert.equal(await discoverCmd([dir, "agents", "--engine", "openalex"], base({ fetch: f })), 2);
   assert.equal(f.calls.length, 3);
 });
 
-test("a missing key degrades to the keyless rate with one stated line; no contact is stated, never guessed", async () => {
+test("a missing key degrades to the keyless rate with one stated line; no contact is stated, never guessed", { tags: ["component"] }, async () => {
   const dir = tmp();
   const f = stub({ "api.openalex.org": [ok(fx("openalex.json"))] });
   const b = base({ fetch: f });
@@ -177,7 +177,7 @@ test("a missing key degrades to the keyless rate with one stated line; no contac
   assert.ok(!("Authorization" in f.calls[0].headers));
 });
 
-test("the contact comes from PROPAGATE_KB_CONTACT and the no-contact line goes away", async () => {
+test("the contact comes from PROPAGATE_KB_CONTACT and the no-contact line goes away", { tags: ["component"] }, async () => {
   const dir = tmp();
   const f = stub({ "api.openalex.org": [ok(fx("openalex.json"))] });
   const b = base({ fetch: f, env: { PROPAGATE_KB_CONTACT: "lit@example.org", OPENALEX_API_KEY: "k" } });
@@ -186,7 +186,7 @@ test("the contact comes from PROPAGATE_KB_CONTACT and the no-contact line goes a
   assert.ok(!/no contact address/.test(b.io.err.join("\n")));
 });
 
-test("0 hits from every engine is exit 1 and says so per engine", async () => {
+test("0 hits from every engine is exit 1 and says so per engine", { tags: ["component"] }, async () => {
   const dir = tmp();
   const f = stub({
     "api.openalex.org": [ok(fx("openalex-empty.json"))], "api.semanticscholar.org": [ok(fx("s2-empty.json"))],
@@ -199,7 +199,7 @@ test("0 hits from every engine is exit 1 and says so per engine", async () => {
   assert.deepEqual(JSON.parse(readFileSync(path.join(dir, "searches.json"), "utf8")).map((r) => r.hits), [0, 0, 0, 0]);
 });
 
-test("a malformed response is exit 2 'could not understand', never 0 results", async () => {
+test("a malformed response is exit 2 'could not understand', never 0 results", { tags: ["component"] }, async () => {
   for (const [host, engine, body] of [
     ["api.openalex.org", "openalex", '{"unexpected":true}'],
     ["api.openalex.org", "openalex", "<html>gateway</html>"],
@@ -217,7 +217,7 @@ test("a malformed response is exit 2 'could not understand', never 0 results", a
   }
 });
 
-test("one engine failing does not hide the others' results, but the run is exit 2", async () => {
+test("one engine failing does not hide the others' results, but the run is exit 2", { tags: ["component"] }, async () => {
   const dir = tmp();
   const f = stub({ "api.openalex.org": [{ status: 429, body: fx("openalex-429-daily.json") }], "api.semanticscholar.org": [ok(fx("s2.json"))], "export.arxiv.org": [ok(fx("arxiv-empty.xml"))], "api.crossref.org": [ok(fx("crossref-empty.json"))] });
   const b = base({ fetch: f });
@@ -225,7 +225,7 @@ test("one engine failing does not hide the others' results, but the run is exit 
   assert.equal(JSON.parse(readFileSync(path.join(dir, "discovered.json"), "utf8")).length, 2);
 });
 
-test("KEY: a planted key appears in no stdout, stderr or written file, even when the server echoes it", async () => {
+test("KEY: a planted key appears in no stdout, stderr or written file, even when the server echoes it", { tags: ["component"] }, async () => {
   const KEY_OA = "FAKE-OA-KEY-9f3a71c2";
   const KEY_S2 = "FAKE-S2-KEY-b84d10e7";
   const dir = tmp();
@@ -252,11 +252,11 @@ test("KEY: a planted key appears in no stdout, stderr or written file, even when
   for (const c of f.calls) assert.ok(!c.url.includes(KEY_OA) && !c.url.includes(KEY_S2));
 });
 
-test("redact removes the longer secret whole and ignores empty values", () => {
+test("redact removes the longer secret whole and ignores empty values", { tags: ["component"] }, () => {
   assert.equal(redact("a abc b", ["ab", "abc", "", null]), "a [redacted] b");
 });
 
-test("usage errors are exit 2 with a stated Next", async () => {
+test("usage errors are exit 2 with a stated Next", { tags: ["component"] }, async () => {
   for (const argv of [[], ["only-dir"], [tmp(), "q", "--engine", "bing"], [tmp(), "q", "--limit", "0"], [tmp(), "q", "--nope"], ["/no/such/dir-xyz", "q"]]) {
     const b = base({ fetch: stub({}) });
     assert.equal(await discoverCmd(argv, b), 2, JSON.stringify(argv));
@@ -264,7 +264,7 @@ test("usage errors are exit 2 with a stated Next", async () => {
   }
 });
 
-test("an unreadable store is refused rather than overwritten", async () => {
+test("an unreadable store is refused rather than overwritten", { tags: ["component"] }, async () => {
   const dir = tmp();
   writeFileSync(path.join(dir, "discovered.json"), "{broken");
   const b = base({ fetch: stub({ "api.openalex.org": [ok(fx("openalex.json"))] }) });
@@ -273,7 +273,7 @@ test("an unreadable store is refused rather than overwritten", async () => {
   assert.ok(!existsSync(path.join(dir, "searches.json")));
 });
 
-test("kb discover is reachable through kbCmd and reads kbContact from integrations", async () => {
+test("kb discover is reachable through kbCmd and reads kbContact from integrations", { tags: ["component"] }, async () => {
   const dir = tmp();
   const f = stub({ "api.openalex.org": [ok(fx("openalex.json"))] });
   const code = await kbCmd(["discover", dir, "agents", "--engine", "openalex"], { io: io(), fetch: f, env: {}, stateDirPath: tmp(), sleep: async () => {}, integrations: { kbContact: "cfg@example.org" }, workspaces: [] });
@@ -298,7 +298,7 @@ function timed(f, c) {
 }
 const lastFile = (st) => path.join(st, "kb", "discover-last-request.json");
 
-test("arxiv: two invocations back to back are at least 3 s apart by the clock, because the last-request time is kept in state", async () => {
+test("arxiv: two invocations back to back are at least 3 s apart by the clock, because the last-request time is kept in state", { tags: ["component"] }, async () => {
   const st = tmp();
   const c = clock();
   const f = timed(stub({ "export.arxiv.org": [ok(fx("arxiv.xml"))] }), c);
@@ -313,7 +313,7 @@ test("arxiv: two invocations back to back are at least 3 s apart by the clock, b
   assert.deepEqual(Object.keys(JSON.parse(readFileSync(lastFile(st), "utf8"))), ["arxiv"]);
 });
 
-test("a gap already longer than the spacing waits nothing; other engines keep their own interval across runs", async () => {
+test("a gap already longer than the spacing waits nothing; other engines keep their own interval across runs", { tags: ["component"] }, async () => {
   const st = tmp();
   const c = clock();
   const f = timed(stub({ "export.arxiv.org": [ok(fx("arxiv.xml"))], "api.crossref.org": [ok(fx("crossref.json"))] }), c);
@@ -328,7 +328,7 @@ test("a gap already longer than the spacing waits nothing; other engines keep th
   assert.equal(f.times[3] - t1, 1000, "crossref's own 1 s spacing holds across runs");
 });
 
-test("a missing timestamp file means no wait and one stated note, not a crash", async () => {
+test("a missing timestamp file means no wait and one stated note, not a crash", { tags: ["component"] }, async () => {
   const st = tmp();
   const c = clock();
   const f = timed(stub({ "export.arxiv.org": [ok(fx("arxiv.xml"))] }), c);
@@ -341,7 +341,7 @@ test("a missing timestamp file means no wait and one stated note, not a crash", 
   assert.ok(existsSync(lastFile(st)), "the file is created for the next run");
 });
 
-test("a corrupt timestamp file gives a warning and no wait, and is repaired", async () => {
+test("a corrupt timestamp file gives a warning and no wait, and is repaired", { tags: ["component"] }, async () => {
   for (const junk of ["{broken", "[1,2]", '"text"']) {
     const st = tmp();
     mkdirSync(path.join(st, "kb"));
@@ -357,7 +357,7 @@ test("a corrupt timestamp file gives a warning and no wait, and is repaired", as
   }
 });
 
-test("an unwritable state dir is a stated note, never a crash", async () => {
+test("an unwritable state dir is a stated note, never a crash", { tags: ["component"] }, async () => {
   const st = tmp();
   writeFileSync(path.join(st, "kb"), "a file where the directory should be");
   const b = base({ fetch: stub({ "export.arxiv.org": [ok(fx("arxiv.xml"))] }), stateDirPath: st });
@@ -365,7 +365,7 @@ test("an unwritable state dir is a stated note, never a crash", async () => {
   assert.match(b.io.err.join("\n"), /could not record the last-request time/);
 });
 
-test("a timestamp from the future cannot stall the run for more than one interval", async () => {
+test("a timestamp from the future cannot stall the run for more than one interval", { tags: ["component"] }, async () => {
   const st = tmp();
   const c = clock();
   mkdirSync(path.join(st, "kb"));
@@ -376,7 +376,7 @@ test("a timestamp from the future cannot stall the run for more than one interva
   assert.equal(f.times[0] - t0, 3000);
 });
 
-test("every exit-2 line is one line, names its engine and a reason, and carries a word a coordinator filters on", async () => {
+test("every exit-2 line is one line, names its engine and a reason, and carries a word a coordinator filters on", { tags: ["component"] }, async () => {
   const FILTER = /hit|error|429|budget|could/i;
   const engineCases = [
     ["openalex", "api.openalex.org", { status: 429, body: fx("openalex-429-daily.json") }, /openalex: .*budget/],
@@ -421,7 +421,7 @@ const crBody = (items) => JSON.stringify({ status: "ok", "message-type": "work-l
 const crItem = (doi, extra = {}) => ({ DOI: doi, title: ["Shared paper"], issued: { "date-parts": [[2024]] }, type: "journal-article", ...extra });
 const readDiscovered = (dir) => JSON.parse(readFileSync(path.join(dir, "discovered.json"), "utf8"));
 
-test("one DOI from openalex and crossref is ONE row, engines in first-seen order, hit counts stay per engine", async () => {
+test("one DOI from openalex and crossref is ONE row, engines in first-seen order, hit counts stay per engine", { tags: ["component"] }, async () => {
   const dir = tmp();
   const f = stub({
     "api.openalex.org": [ok(oaBody([oaWork("W9", "https://doi.org/10.5555/Shared.1"), oaWork("W10", null)]))],
@@ -440,7 +440,7 @@ test("one DOI from openalex and crossref is ONE row, engines in first-seen order
   assert.deepEqual(s.map((r) => [r.engine, r.hits]), [["openalex", 2], ["crossref", 1]], "hits count what each engine returned");
 });
 
-test("the same DOI in one multi-engine run is one row too", async () => {
+test("the same DOI in one multi-engine run is one row too", { tags: ["component"] }, async () => {
   const dir = tmp();
   const f = stub({
     "api.openalex.org": [ok(oaBody([oaWork("W9", "10.5555/x.1")]))],
@@ -454,7 +454,7 @@ test("the same DOI in one multi-engine run is one row too", async () => {
   assert.deepEqual(d[0].engines, ["openalex", "crossref"]);
 });
 
-test("a later engine fills a null or missing field but never overwrites a value", async () => {
+test("a later engine fills a null or missing field but never overwrites a value", { tags: ["component"] }, async () => {
   const dir = tmp();
   const f = stub({
     "api.openalex.org": [ok(oaBody([oaWork("W9", "10.5555/fill.1", { display_name: "First title", primary_location: { source: { display_name: "Venue One", type: "journal" } } })]))],
@@ -469,7 +469,7 @@ test("a later engine fills a null or missing field but never overwrites a value"
   assert.equal(row.venue, "Venue One");
 });
 
-test("an old discovered.json with no key, engines or kind merges without duplicates", async () => {
+test("an old discovered.json with no key, engines or kind merges without duplicates", { tags: ["component"] }, async () => {
   const dir = tmp();
   const old = [
     { engine: "openalex", id: "W111", doi: "10.1000/alpha.1", title: "Screening with agents", year: 2024, venue: "Journal of Review Methods", is_peer_reviewed_hint: true, oa_url: "https://example.org/alpha.pdf" },
@@ -488,7 +488,7 @@ test("an old discovered.json with no key, engines or kind merges without duplica
   assert.equal(d[1].abstract, "S");
 });
 
-test("key normalisation: DOI case, URL prefix, doi: prefix, arXiv version suffix, engine fallback", () => {
+test("key normalisation: DOI case, URL prefix, doi: prefix, arXiv version suffix, engine fallback", { tags: ["component"] }, () => {
   assert.equal(recordKey({ engine: "openalex", id: "W1", doi: "10.1000/ABC.1" }), "doi:10.1000/abc.1");
   assert.equal(recordKey({ engine: "s2", id: "p", doi: "https://doi.org/10.1000/ABC.1" }), "doi:10.1000/abc.1");
   assert.equal(recordKey({ engine: "s2", id: "p", doi: "https://dx.doi.org/10.1000/abc.1" }), "doi:10.1000/abc.1");
@@ -499,7 +499,7 @@ test("key normalisation: DOI case, URL prefix, doi: prefix, arXiv version suffix
   assert.equal(recordKey({ engine: "openalex", id: "W2", doi: "" }), "openalex:W2");
 });
 
-test("every engine's rows carry kind, key and updated (an ISO date, or null)", async () => {
+test("every engine's rows carry kind, key and updated (an ISO date, or null)", { tags: ["component"] }, async () => {
   const dir = tmp();
   const f = stub({
     "api.openalex.org": [ok(oaBody([oaWork("W1", null, { updated_date: "2025-03-04T05:06:07.000000" })]))],
@@ -519,7 +519,7 @@ test("every engine's rows carry kind, key and updated (an ISO date, or null)", a
   assert.equal(d.find((r) => r.engine === "arxiv").key, "doi:10.3000/gamma", "an arXiv entry that states a DOI is keyed by it");
 });
 
-test("an arXiv hit folded into a DOI row is still found by its arXiv URL, through ids.arxiv", async () => {
+test("an arXiv hit folded into a DOI row is still found by its arXiv URL, through ids.arxiv", { tags: ["component"] }, async () => {
   const dir = tmp();
   const feed = `<feed><entry><id>http://arxiv.org/abs/2401.00009v1</id><title>Shared paper</title><summary>S</summary>
 <arxiv:doi>10.5555/Fold.1</arxiv:doi><link title="pdf" href="http://arxiv.org/pdf/2401.00009v1"/></entry></feed>`;

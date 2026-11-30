@@ -48,7 +48,7 @@ const NOW = new Date("2026-08-31T00:00:00Z");
 // Check 1 — expired dates
 // ─────────────────────────────────────────────────────────────────────────
 
-test("findExpiredDates: an arrow range whose end date has passed fires (the constitution doc known positive, shape)", () => {
+test("findExpiredDates: an arrow range whose end date has passed fires (the constitution doc known positive, shape)", { tags: ["integration"] }, () => {
   const text = "### Online-only window (2026-05-04 → ~2026-08-04)\n";
   const findings = findExpiredDates(text, { now: NOW });
   assert.equal(findings.length, 1);
@@ -58,12 +58,12 @@ test("findExpiredDates: an arrow range whose end date has passed fires (the cons
   assert.equal(findings[0].daysExpired, 27);
 });
 
-test("findExpiredDates: FIX — pushing the end date into the future clears the finding", () => {
+test("findExpiredDates: FIX — pushing the end date into the future clears the finding", { tags: ["integration"] }, () => {
   const stillOpen = "### Online-only window (2026-05-04 → ~2027-08-04)\n";
   assert.deepEqual(findExpiredDates(stillOpen, { now: NOW }), []);
 });
 
-test("findExpiredDates: a bare Month+Year after a marker expires at the end of that month (pricing.ts known positive, shape)", () => {
+test("findExpiredDates: a bare Month+Year after a marker expires at the end of that month (pricing.ts known positive, shape)", { tags: ["integration"] }, () => {
   const text = 'availabilityNote: "Resumes August 2026",\n';
   const findings = findExpiredDates(text, { now: NOW });
   assert.equal(findings.length, 1);
@@ -72,7 +72,7 @@ test("findExpiredDates: a bare Month+Year after a marker expires at the end of t
   assert.equal(findings[0].expiredISO, "2026-08-31");
 });
 
-test("findExpiredDates: FIX — a future Month+Year does not fire", () => {
+test("findExpiredDates: FIX — a future Month+Year does not fire", { tags: ["integration"] }, () => {
   const text = 'availabilityNote: "Resumes September 2026",\n';
   assert.deepEqual(findExpiredDates(text, { now: NOW }), []);
 });
@@ -83,7 +83,7 @@ test("findExpiredDates: FIX — a future Month+Year does not fire", () => {
 // `void suppressed`, so the printing half had nothing to print and 71 candidates
 // rendered as 71 defects. These pin the contract in both directions.
 
-test("findExpiredDates: a caller-supplied counters object receives the historical count", () => {
+test("findExpiredDates: a caller-supplied counters object receives the historical count", { tags: ["integration"] }, () => {
   const historical = "This line said 3120 until 2026-08-04, which was wrong.\n";
   const counters = { acknowledged: 0, historical: 0 };
   const findings = findExpiredDates(historical, { now: NOW, counters });
@@ -91,7 +91,7 @@ test("findExpiredDates: a caller-supplied counters object receives the historica
   assert.equal(counters.historical, 1, "and the caller learns it carries the past-tense shape");
 });
 
-test("findExpiredDates: a forward-looking window is a candidate that does NOT look historical", () => {
+test("findExpiredDates: a forward-looking window is a candidate that does NOT look historical", { tags: ["integration"] }, () => {
   const forward = "Online-only booking window through ~2026-08-04.\n";
   const counters = { acknowledged: 0, historical: 0 };
   const findings = findExpiredDates(forward, { now: NOW, counters });
@@ -99,7 +99,7 @@ test("findExpiredDates: a forward-looking window is a candidate that does NOT lo
   assert.equal(counters.historical, 0, "no past-tense verb, so it is real work rather than a record");
 });
 
-test("findExpiredDates: counters NEVER change what is returned — suppression stays impossible", () => {
+test("findExpiredDates: counters NEVER change what is returned — suppression stays impossible", { tags: ["integration"] }, () => {
   const text = "This line said 3120 until 2026-08-04.\nWindow through ~2026-08-04.\n";
   const withCounters = findExpiredDates(text, { now: NOW, counters: { acknowledged: 0, historical: 0 } });
   const without = findExpiredDates(text, { now: NOW });
@@ -113,7 +113,7 @@ test("findExpiredDates: counters NEVER change what is returned — suppression s
 // was 48. rule:discernment-checks §5 — compare like with like. These pin the
 // units so the subtraction cannot silently return.
 
-test("findExpiredDates: each finding carries its OWN historical flag, in finding units", () => {
+test("findExpiredDates: each finding carries its OWN historical flag, in finding units", { tags: ["integration"] }, () => {
   const text = [
     "This line said 3120 until 2026-08-04.",   // past-tense record
     "Window through ~2026-08-04.",              // forward-looking commitment
@@ -124,7 +124,7 @@ test("findExpiredDates: each finding carries its OWN historical flag, in finding
   assert.equal(findings[1].looksHistorical, false);
 });
 
-test("claimsCheck: total === looksHistorical + notHistorical, and the line counters are NOT part of that sum", async () => {
+test("claimsCheck: total === looksHistorical + notHistorical, and the line counters are NOT part of that sum", { tags: ["integration"] }, async () => {
   const dir = mkdtempSync(path.join(tmpdir(), "claims-units-"));
   try {
     // Many historical LINES, exactly one of which also produces a finding. If the
@@ -154,12 +154,12 @@ test("claimsCheck: total === looksHistorical + notHistorical, and the line count
   }
 });
 
-test("findExpiredDates: omitting counters still returns a BARE array (deepEqual [] must hold)", () => {
+test("findExpiredDates: omitting counters still returns a BARE array (deepEqual [] must hold)", { tags: ["integration"] }, () => {
   assert.deepEqual(findExpiredDates("nothing dated here\n", { now: NOW }), []);
   assert.deepEqual(findExpiredDates("nothing dated here\n", { now: NOW, counters: { acknowledged: 0, historical: 0 } }), []);
 });
 
-test("findExpiredDates: a through/until ISO date behaves the same as an arrow range (CLAUDE.md known positive, shape)", () => {
+test("findExpiredDates: a through/until ISO date behaves the same as an arrow range (CLAUDE.md known positive, shape)", { tags: ["integration"] }, () => {
   const text = "Online-only booking window through ~2026-08-04.\n";
   const findings = findExpiredDates(text, { now: NOW });
   assert.equal(findings.length, 1);
@@ -167,12 +167,12 @@ test("findExpiredDates: a through/until ISO date behaves the same as an arrow ra
   assert.equal(findings[0].daysExpired, 27);
 });
 
-test("findExpiredDates: a line already marked expired/superseded is suppressed, not flagged", () => {
+test("findExpiredDates: a line already marked expired/superseded is suppressed, not flagged", { tags: ["integration"] }, () => {
   const text = "Vastu superseded 2026-07-15 — the window through 2026-07-01 lapsed on schedule.\n";
   assert.deepEqual(findExpiredDates(text, { now: NOW }), []);
 });
 
-test("findExpiredDates: a marker word far from any date does not fire (arrow-adjacency regression)", () => {
+test("findExpiredDates: a marker word far from any date does not fire (arrow-adjacency regression)", { tags: ["integration"] }, () => {
   // The exact false positive this check used to produce: an arrow used as
   // UI copy ("Book a consultation →"), with an UNRELATED past date many
   // characters later in the same sentence.
@@ -185,25 +185,25 @@ test("findExpiredDates: a marker word far from any date does not fire (arrow-adj
 // Check 5 — dead concept tokens
 // ─────────────────────────────────────────────────────────────────────────
 
-test("findDeadConceptTokens: a token absent from its own source's text is dead (₹5,100 vs \"5100\", known positive shape)", () => {
+test("findDeadConceptTokens: a token absent from its own source's text is dead (₹5,100 vs \"5100\", known positive shape)", { tags: ["integration"] }, () => {
   const sourceText = "## Pricing\n\n| 15 min consultation | ₹5,100 | Online active. |\n";
   const concepts = { "§Pricing": ["pricing", "5100", "consultation"] };
   const findings = findDeadConceptTokens(sourceText, concepts);
   assert.deepEqual(findings, [{ section: "§Pricing", token: "5100" }]);
 });
 
-test("findDeadConceptTokens: FIX — writing the token literally (comma removed) clears the finding", () => {
+test("findDeadConceptTokens: FIX — writing the token literally (comma removed) clears the finding", { tags: ["integration"] }, () => {
   const sourceText = "## Pricing\n\n| 15 min consultation | Rs 5100 | Online active. |\n";
   const concepts = { "§Pricing": ["pricing", "5100", "consultation"] };
   assert.deepEqual(findDeadConceptTokens(sourceText, concepts), []);
 });
 
-test("findDeadConceptTokens: matching is case-insensitive (Title-Case label vs. lowercase declared token)", () => {
+test("findDeadConceptTokens: matching is case-insensitive (Title-Case label vs. lowercase declared token)", { tags: ["integration"] }, () => {
   const sourceText = "**Email:** contact@example.com\n";
   assert.deepEqual(findDeadConceptTokens(sourceText, { "§Identity": ["email"] }), []);
 });
 
-test("findDeadConceptTokens: no concepts block returns no findings, not a throw", () => {
+test("findDeadConceptTokens: no concepts block returns no findings, not a throw", { tags: ["integration"] }, () => {
   assert.deepEqual(findDeadConceptTokens("anything", null), []);
 });
 
@@ -211,7 +211,7 @@ test("findDeadConceptTokens: no concepts block returns no findings, not a throw"
 // Check 2 — literal claims vs. declared downstream (price table vs. code)
 // ─────────────────────────────────────────────────────────────────────────
 
-test("extractPriceTableLabels: reads the first column of a Service|Price table", () => {
+test("extractPriceTableLabels: reads the first column of a Service|Price table", { tags: ["integration"] }, () => {
   const doc = [
     "| Service | Price (INR) | Notes |",
     "|---------|-------------|-------|",
@@ -223,12 +223,12 @@ test("extractPriceTableLabels: reads the first column of a Service|Price table",
   assert.deepEqual(extractPriceTableLabels(doc), ["15 min consultation", "Complex Muhurta"]);
 });
 
-test("extractCodeTierKinds: reads every kind: \"...\" string literal", () => {
+test("extractCodeTierKinds: reads every kind: \"...\" string literal", { tags: ["integration"] }, () => {
   const code = 'consultation_15: { kind: "consultation_15" },\ndouble_kundli: { kind: "double_kundli" },\n';
   assert.deepEqual(extractCodeTierKinds(code), ["consultation_15", "double_kundli"]);
 });
 
-test("checkPriceLiteralsVsCode: a doc row with no match in code is flagged doc-not-in-code (Complex Muhurta known positive, shape)", () => {
+test("checkPriceLiteralsVsCode: a doc row with no match in code is flagged doc-not-in-code (Complex Muhurta known positive, shape)", { tags: ["integration"] }, () => {
   const doc = [
     "| Service | Price (INR) | Notes |",
     "|---------|-------------|-------|",
@@ -247,7 +247,7 @@ test("checkPriceLiteralsVsCode: a doc row with no match in code is flagged doc-n
   );
 });
 
-test("checkPriceLiteralsVsCode: FIX — adding the tier to code clears the doc-not-in-code finding", () => {
+test("checkPriceLiteralsVsCode: FIX — adding the tier to code clears the doc-not-in-code finding", { tags: ["integration"] }, () => {
   const doc = ["| Service | Price (INR) |", "|---|---|", "| Complex Muhurta | Variable |"].join("\n");
   const codeWithout = 'kind: "consultation",\n';
   const codeWith = 'kind: "consultation",\nkind: "complex_muhurta", // "complex muhurta" now literally present\n';
@@ -258,14 +258,14 @@ test("checkPriceLiteralsVsCode: FIX — adding the tier to code clears the doc-n
   );
 });
 
-test("checkPriceLiteralsVsCode: a code identifier with no match in the doc is flagged code-not-in-doc (double_kundli known positive, shape)", () => {
+test("checkPriceLiteralsVsCode: a code identifier with no match in the doc is flagged code-not-in-doc (double_kundli known positive, shape)", { tags: ["integration"] }, () => {
   const doc = "Consultation pricing is covered above. No other tiers are mentioned in this prose.\n";
   const code = 'kind: "double_kundli",\n';
   const findings = checkPriceLiteralsVsCode(doc, code);
   assert.deepEqual(findings, [{ direction: "code-not-in-doc", label: "double_kundli" }]);
 });
 
-test("checkPriceLiteralsVsCode: FIX — mentioning the deslugged phrase in the doc clears the code-not-in-doc finding", () => {
+test("checkPriceLiteralsVsCode: FIX — mentioning the deslugged phrase in the doc clears the code-not-in-doc finding", { tags: ["integration"] }, () => {
   const code = 'kind: "double_kundli",\n';
   const docWithout = "No mention of that tier here.\n";
   const docWith = "A Double Kundli reading covers both charts.\n";
@@ -273,7 +273,7 @@ test("checkPriceLiteralsVsCode: FIX — mentioning the deslugged phrase in the d
   assert.deepEqual(checkPriceLiteralsVsCode(docWith, code), []);
 });
 
-test("checkPriceLiteralsVsCode: hyphen/underscore normalization avoids a false positive (in_person vs. \"in-person\")", () => {
+test("checkPriceLiteralsVsCode: hyphen/underscore normalization avoids a false positive (in_person vs. \"in-person\")", { tags: ["integration"] }, () => {
   const doc = "In-person consultations resume later.\n";
   const code = 'kind: "in_person",\n';
   assert.deepEqual(checkPriceLiteralsVsCode(doc, code), []);
@@ -283,7 +283,7 @@ test("checkPriceLiteralsVsCode: hyphen/underscore normalization avoids a false p
 // Check 3 — footer date vs. newest inline date
 // ─────────────────────────────────────────────────────────────────────────
 
-test("checkFooterVsInline: a footer older than an inline amendment marker is stale (NORTH_STAR.md known positive, shape)", () => {
+test("checkFooterVsInline: a footer older than an inline amendment marker is stale (NORTH_STAR.md known positive, shape)", { tags: ["integration"] }, () => {
   const text = [
     "Some section.",
     "(Narrowed 2026-07-13 — corrected the earlier claim.)",
@@ -294,7 +294,7 @@ test("checkFooterVsInline: a footer older than an inline amendment marker is sta
   assert.deepEqual(result, { footer: "2026-03-19", newestInline: "2026-07-13", stale: true });
 });
 
-test("checkFooterVsInline: FIX — bumping the footer to the newest inline date clears staleness", () => {
+test("checkFooterVsInline: FIX — bumping the footer to the newest inline date clears staleness", { tags: ["integration"] }, () => {
   const text = [
     "(Narrowed 2026-07-13 — corrected the earlier claim.)",
     "*Last amended: 2026-07-13*",
@@ -303,7 +303,7 @@ test("checkFooterVsInline: FIX — bumping the footer to the newest inline date 
   assert.equal(result.stale, false);
 });
 
-test("checkFooterVsInline: no footer at all returns null, not a false 'not stale'", () => {
+test("checkFooterVsInline: no footer at all returns null, not a false 'not stale'", { tags: ["integration"] }, () => {
   const result = checkFooterVsInline("No footer marker anywhere in this file.\n");
   assert.deepEqual(result, { footer: null, newestInline: null, stale: false });
 });
@@ -312,7 +312,7 @@ test("checkFooterVsInline: no footer at all returns null, not a false 'not stale
 // Check 4a — self-line citations
 // ─────────────────────────────────────────────────────────────────────────
 
-test("findSelfLineCitations: citing a line that is a markdown table separator is rotted (the constitution doc known positive, shape)", () => {
+test("findSelfLineCitations: citing a line that is a markdown table separator is rotted (the constitution doc known positive, shape)", { tags: ["integration"] }, () => {
   const lines = [];
   lines[116] = "| Service | Price (INR) | Notes |"; // line 117
   lines[117] = "|---------|-------------|-------|"; // line 118 — the separator
@@ -331,12 +331,12 @@ test("findSelfLineCitations: citing a line that is a markdown table separator is
   ]);
 });
 
-test("findSelfLineCitations: FIX — citing a line that holds real prose is not flagged", () => {
+test("findSelfLineCitations: FIX — citing a line that holds real prose is not flagged", { tags: ["integration"] }, () => {
   const text = "real prose here\n".repeat(5) + "(see line 3) refers to real content.\n";
   assert.deepEqual(findSelfLineCitations(text), []);
 });
 
-test("findSelfLineCitations: a heading label like \"anchor line 2\" is not a citation (false-positive regression)", () => {
+test("findSelfLineCitations: a heading label like \"anchor line 2\" is not a citation (false-positive regression)", { tags: ["integration"] }, () => {
   const text = [
     "### What astrology is — anchor line 1 (page-epigraph candidate)",
     "",
@@ -346,12 +346,12 @@ test("findSelfLineCitations: a heading label like \"anchor line 2\" is not a cit
   assert.deepEqual(findSelfLineCitations(text), []);
 });
 
-test("findSelfLineCitations: a citation of another file's line ('pricing.ts:118') is out of scope, not flagged", () => {
+test("findSelfLineCitations: a citation of another file's line ('pricing.ts:118') is out of scope, not flagged", { tags: ["integration"] }, () => {
   const text = "\n".repeat(120) + "see pricing.ts:118 for the canonical values.\n";
   assert.deepEqual(findSelfLineCitations(text), []);
 });
 
-test("findSelfLineCitations: an out-of-range self-citation is flagged with its own reason", () => {
+test("findSelfLineCitations: an out-of-range self-citation is flagged with its own reason", { tags: ["integration"] }, () => {
   const text = "one line only\n(see line 999) does not exist in this short file.\n";
   const findings = findSelfLineCitations(text);
   assert.equal(findings.length, 1);
@@ -373,7 +373,7 @@ function makeTempGitRepo() {
   return dir;
 }
 
-test("findDeadBranchCitations: a cited branch absent from the repo is rotted (chore/correct-remedies-doctrine known positive, shape)", () => {
+test("findDeadBranchCitations: a cited branch absent from the repo is rotted (chore/correct-remedies-doctrine known positive, shape)", { tags: ["integration"] }, () => {
   const repo = makeTempGitRepo();
   try {
     const text = "queued for correction on branch `chore/correct-remedies-doctrine`.\n";
@@ -384,7 +384,7 @@ test("findDeadBranchCitations: a cited branch absent from the repo is rotted (ch
   }
 });
 
-test("findDeadBranchCitations: FIX — creating the branch clears the finding", () => {
+test("findDeadBranchCitations: FIX — creating the branch clears the finding", { tags: ["integration"] }, () => {
   const repo = makeTempGitRepo();
   try {
     const text = "queued for correction on branch `chore/correct-remedies-doctrine`.\n";
@@ -396,11 +396,11 @@ test("findDeadBranchCitations: FIX — creating the branch clears the finding", 
   }
 });
 
-test("findDeadBranchCitations: a null repoRoot (no repo found) returns no findings, never throws", () => {
+test("findDeadBranchCitations: a null repoRoot (no repo found) returns no findings, never throws", { tags: ["integration"] }, () => {
   assert.deepEqual(findDeadBranchCitations("branch `whatever`", null), []);
 });
 
-test("findDeadBranchCitations: the git runner is injectable for hermetic tests without spawning a real process", () => {
+test("findDeadBranchCitations: the git runner is injectable for hermetic tests without spawning a real process", { tags: ["integration"] }, () => {
   const calls = [];
   const refExists = (repoRoot, ref) => {
     calls.push(ref);
@@ -416,7 +416,7 @@ test("findDeadBranchCitations: the git runner is injectable for hermetic tests w
 // claimsCheck — see the module's own doc comment for why)
 // ─────────────────────────────────────────────────────────────────────────
 
-test("findDeadPathCitations: a backtick path that does not exist relative to baseDir is flagged", () => {
+test("findDeadPathCitations: a backtick path that does not exist relative to baseDir is flagged", { tags: ["integration"] }, () => {
   const dir = realpathSync(mkdtempSync(path.join(tmpdir(), "claims-check-paths-")));
   try {
     writeFileSync(path.join(dir, "real.md"), "exists\n");
@@ -428,7 +428,7 @@ test("findDeadPathCitations: a backtick path that does not exist relative to bas
   }
 });
 
-test("findDeadPathCitations: FIX — creating the file clears the finding", () => {
+test("findDeadPathCitations: FIX — creating the file clears the finding", { tags: ["integration"] }, () => {
   const dir = realpathSync(mkdtempSync(path.join(tmpdir(), "claims-check-paths-fix-")));
   try {
     const text = "See `nested/file.md` for details.\n";
@@ -520,7 +520,7 @@ writeFixture("docs/second/UNREADABLE.md", "placeholder — the interesting file 
 
 const FIXTURE_WORKSPACES = [{ root: FIXTURE_ROOT, name: "fixture" }];
 
-test("buildClaimsCorpus: resolves sources + non-glob downstreams, and records glob downstreams as skipped", async () => {
+test("buildClaimsCorpus: resolves sources + non-glob downstreams, and records glob downstreams as skipped", { tags: ["integration"] }, async () => {
   const corpus = await buildClaimsCorpus({ workspaces: FIXTURE_WORKSPACES });
   assert.equal(corpus.sidecarsChecked.length, 2);
   assert.equal(corpus.globsSkipped.length, 1);
@@ -533,7 +533,7 @@ test("buildClaimsCorpus: resolves sources + non-glob downstreams, and records gl
   assert.equal(vipinEdge.downstreams[0].kind, "code");
 });
 
-test("claimsCheck: three-outcome discipline — checked files are counted, unreadable files are named with a reason, never silently dropped", async () => {
+test("claimsCheck: three-outcome discipline — checked files are counted, unreadable files are named with a reason, never silently dropped", { tags: ["integration"] }, async () => {
   const result = await claimsCheck({ workspaces: FIXTURE_WORKSPACES, now: new Date("2026-08-31T00:00:00Z") });
 
   // 4 unique corpus files total (the constitution doc, pricing.ts, second/UNREADABLE.md,
@@ -549,7 +549,7 @@ test("claimsCheck: three-outcome discipline — checked files are counted, unrea
   assert.ok(result.findings.some((f) => f.check === "price-literal-drift" && f.label === "double_kundli" && f.direction === "code-not-in-doc"));
 });
 
-test("claimsCheck: a workspace with no declared sidecars at all reports zero sidecars, not an error", async () => {
+test("claimsCheck: a workspace with no declared sidecars at all reports zero sidecars, not an error", { tags: ["integration"] }, async () => {
   const emptyRoot = realpathSync(mkdtempSync(path.join(tmpdir(), "claims-check-empty-")));
   try {
     const result = await claimsCheck({ workspaces: [{ root: emptyRoot, name: "empty" }] });

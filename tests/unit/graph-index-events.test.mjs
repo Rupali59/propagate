@@ -83,7 +83,7 @@ async function cleanup({ stateDir, workDir }) {
   await rm(workDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
 }
 
-test("graph-index: event_id round-trips (RED against e.id ?? null)", async () => {
+test("graph-index: event_id round-trips (RED against e.id ?? null)", { tags: ["integration"] }, async () => {
   const ctx = await buildFixtureIndex();
   try {
     assert.ok(existsSync(ctx.dbPath), "index db must be written");
@@ -103,7 +103,7 @@ test("graph-index: event_id round-trips (RED against e.id ?? null)", async () =>
   }
 });
 
-test("graph-index: positional/provenance fields survive the round trip", async () => {
+test("graph-index: positional/provenance fields survive the round trip", { tags: ["integration"] }, async () => {
   const ctx = await buildFixtureIndex();
   try {
     const db = new DatabaseSync(ctx.dbPath);
@@ -129,7 +129,7 @@ test("graph-index: positional/provenance fields survive the round trip", async (
   }
 });
 
-test("graph-index: W1's newer fields (observed_at_commit etc.) are absent as SQL NULL, never fabricated", async () => {
+test("graph-index: W1's newer fields (observed_at_commit etc.) are absent as SQL NULL, never fabricated", { tags: ["integration"] }, async () => {
   // This fixture event predates W1's new fields entirely (like all 1250 live
   // events) — the columns must still exist and read back as NULL, not "" or
   // any other stand-in for absence (rule:discernment-checks §2).
@@ -150,7 +150,7 @@ test("graph-index: W1's newer fields (observed_at_commit etc.) are absent as SQL
   }
 });
 
-test("graph-index: forward-compat — a fixture event carrying W1's new fields round-trips them, absent stays NULL for others", async () => {
+test("graph-index: forward-compat — a fixture event carrying W1's new fields round-trips them, absent stays NULL for others", { tags: ["integration"] }, async () => {
   const ctx = await buildFixtureIndex({
     observed_at_commit: "deadbeef",
     observed_on_branch: "main",
@@ -174,7 +174,7 @@ test("graph-index: forward-compat — a fixture event carrying W1's new fields r
   }
 });
 
-test("graph-index: v_edge_history exposes event_id and provenance, not just edge_id", async () => {
+test("graph-index: v_edge_history exposes event_id and provenance, not just edge_id", { tags: ["integration"] }, async () => {
   const ctx = await buildFixtureIndex();
   try {
     const db = new DatabaseSync(ctx.dbPath);
@@ -191,7 +191,7 @@ test("graph-index: v_edge_history exposes event_id and provenance, not just edge
   }
 });
 
-test("graph-index: byte-identical rebuild is preserved after the schema change", async () => {
+test("graph-index: byte-identical rebuild is preserved after the schema change", { tags: ["integration"] }, async () => {
   const { createHash } = await import("node:crypto");
   const { readFile } = await import("node:fs/promises");
 

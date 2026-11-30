@@ -15,7 +15,7 @@ function rendered(o = { agreement: "reliable" }) {
   return { fx, check, brief: renderBrief(protocol, fx.brief, check, agreement), cand: renderCandidates(fx.brief, check) };
 }
 
-test("brief.md has the RQ heading, a Limitations section with a line per restriction, and the counts", () => {
+test("brief.md has the RQ heading, a Limitations section with a line per restriction, and the counts", { tags: ["unit"] }, () => {
   const { check, brief } = rendered();
   assert.match(brief, /^## RQ1: which method\?$/m);
   const lim = brief.split("## Limitations")[1].split("\n## ")[0];
@@ -26,21 +26,21 @@ test("brief.md has the RQ heading, a Limitations section with a line per restric
   }
 });
 
-test("each claim shows its quote linked to its source with a tier, and the literal quote_verified", () => {
+test("each claim shows its quote linked to its source with a tier, and the literal quote_verified", { tags: ["unit"] }, () => {
   const { brief } = rendered();
   assert.ok(brief.includes("quote_verified"));
   assert.ok(brief.includes(`"${QUOTE1}" ([https://example.com/a](https://example.com/a), tier 2: tier table)`));
   assert.match(brief, /tier 1: official docs/);
 });
 
-test("no line says verified without the quote_ prefix", () => {
+test("no line says verified without the quote_ prefix", { tags: ["unit"] }, () => {
   const { brief, cand } = rendered();
   for (const text of [brief, cand]) for (const line of text.split("\n")) {
     for (const m of line.matchAll(/verified/gi)) assert.equal(line.slice(m.index - 6, m.index), "quote_", line);
   }
 });
 
-test("the agreement and AI-use disclosure are present; an unsampled review says so", () => {
+test("the agreement and AI-use disclosure are present; an unsampled review says so", { tags: ["unit"] }, () => {
   const { brief } = rendered();
   assert.match(brief, /## Screening agreement[\s\S]*Verdict: reliable/);
   assert.match(brief, /- Rated by: fixture rater \(human\)/, "brief.md says who rated and of what kind");
@@ -48,7 +48,7 @@ test("the agreement and AI-use disclosure are present; an unsampled review says 
   assert.match(rendered({}).brief, /## Screening agreement\n\nNot sampled\./);
 });
 
-test("candidates.md carries the not-adopted heading and each standard-row claim, quote and tier-1 basis", () => {
+test("candidates.md carries the not-adopted heading and each standard-row claim, quote and tier-1 basis", { tags: ["unit"] }, () => {
   const { cand } = rendered();
   assert.match(cand, /Not adopted: a candidate becomes a row only through a PR the maintainer merges/);
   assert.match(cand, /Tier-1 basis: https:\/\/docs\.example\.org\/guide \(official docs\)/);

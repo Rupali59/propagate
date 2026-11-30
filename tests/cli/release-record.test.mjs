@@ -42,7 +42,7 @@ function sandbox() {
 
 const lines = (f) => readFileSync(f, "utf8").split("\n").filter(Boolean);
 
-test("release --check appends exactly one line with every gate, matching what it printed (--json), and a second run appends a second", () => {
+test("release --check appends exactly one line with every gate, matching what it printed (--json), and a second run appends a second", { tags: ["integration"] }, () => {
   const sb = sandbox();
   try {
     assert.equal(existsSync(sb.file), false, "nothing recorded before the run");
@@ -67,7 +67,7 @@ test("release --check appends exactly one line with every gate, matching what it
   } finally { rm(sb.root); }
 });
 
-test("a usage error (no --check) writes nothing to the state dir", () => {
+test("a usage error (no --check) writes nothing to the state dir", { tags: ["integration"] }, () => {
   const sb = sandbox();
   try {
     const before = readdirSync(sb.state).sort();
@@ -81,7 +81,7 @@ test("a usage error (no --check) writes nothing to the state dir", () => {
   } finally { rm(sb.root); }
 });
 
-test("a failed write warns and changes neither the exit code nor the printed verdict", () => {
+test("a failed write warns and changes neither the exit code nor the printed verdict", { tags: ["integration"] }, () => {
   const ok = sandbox();
   const bad = sandbox();
   try {
@@ -98,7 +98,7 @@ test("a failed write warns and changes neither the exit code nor the printed ver
   } finally { rm(ok.root); rm(bad.root); }
 });
 
-test("persistReleaseCheck: an unwritable dir is a warning and { ok:false }, never a throw; detail strings are stored whole", () => {
+test("persistReleaseCheck: an unwritable dir is a warning and { ok:false }, never a throw; detail strings are stored whole", { tags: ["integration"] }, () => {
   const root = mk("propagate-release-persist-");
   try {
     const result = { generatedAt: "2026-10-17T10:00:00.000Z", overall: "blocked", exitCode: 1,
@@ -124,7 +124,7 @@ test("persistReleaseCheck: an unwritable dir is a warning and { ok:false }, neve
   } finally { rm(root); }
 });
 
-test("readReleaseChecks: a missing file is exists:false; a corrupt or misshapen line is reported with its line number, never skipped; an unreadable file throws", () => {
+test("readReleaseChecks: a missing file is exists:false; a corrupt or misshapen line is reported with its line number, never skipped; an unreadable file throws", { tags: ["integration"] }, () => {
   const root = mk("propagate-release-read-");
   try {
     assert.deepEqual(readReleaseChecks({ stateDir: root }), { checks: [], bad: [], exists: false });
@@ -140,7 +140,7 @@ test("readReleaseChecks: a missing file is exists:false; a corrupt or misshapen 
   } finally { rm(root); }
 });
 
-test("cli.mjs records after runReleaseCheck and before it prints or exits; the recorder lives in the command layer", () => {
+test("cli.mjs records after runReleaseCheck and before it prints or exits; the recorder lives in the command layer", { tags: ["integration"] }, () => {
   const src = readFileSync(CLI, "utf8");
   const body = src.slice(src.indexOf("async function releaseCmd"));
   const i = body.indexOf("runReleaseCheck()"), j = body.indexOf("persistReleaseCheck("), k = body.indexOf("if (asJson)");

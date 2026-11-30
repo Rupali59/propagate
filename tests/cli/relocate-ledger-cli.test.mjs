@@ -50,13 +50,13 @@ async function makeWorkspace() {
   return root;
 }
 
-test("relocate-ledger: no --workspace prints usage and exits non-zero", (t) => {
+test("relocate-ledger: no --workspace prints usage and exits non-zero", { tags: ["integration"] }, (t) => {
   const r = runCli(["relocate-ledger"], process.cwd());
   assert.notEqual(r.status, 0);
   assert.match(r.stderr, /usage: node cli\.mjs relocate-ledger --workspace/);
 });
 
-test("relocate-ledger: dry-run (default) reports the move and writes nothing", async (t) => {
+test("relocate-ledger: dry-run (default) reports the move and writes nothing", { tags: ["integration"] }, async (t) => {
   const root = await makeWorkspace();
   t.after(() => rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }));
 
@@ -68,7 +68,7 @@ test("relocate-ledger: dry-run (default) reports the move and writes nothing", a
   assert.equal(existsSync(path.join(root, "propagation")), false, "dry-run must not create propagation/");
 });
 
-test("relocate-ledger --apply --json performs the move and reports JSON", async (t) => {
+test("relocate-ledger --apply --json performs the move and reports JSON", { tags: ["integration"] }, async (t) => {
   const root = await makeWorkspace();
   t.after(() => rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }));
 
@@ -81,7 +81,7 @@ test("relocate-ledger --apply --json performs the move and reports JSON", async 
   assert.equal(existsSync(path.join(root, "propagation", "ledger.jsonl")), true);
 });
 
-test("relocate-ledger --apply a second time refuses via JSON error, not a crash", async (t) => {
+test("relocate-ledger --apply a second time refuses via JSON error, not a crash", { tags: ["integration"] }, async (t) => {
   const root = await makeWorkspace();
   t.after(() => rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }));
 

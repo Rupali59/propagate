@@ -31,7 +31,7 @@ import { refsUncommittedForTest, mirrorProtectionForTest } from "../../digest.mj
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const DIGEST = readFileSync(path.join(REPO, "digest.mjs"), "utf8");
 
-test("digest never calls reap with a hardcoded apply:true", () => {
+test("digest never calls reap with a hardcoded apply:true", { tags: ["integration"] }, () => {
   const armed = DIGEST.match(/reap\([^)]*\{\s*apply:\s*true\s*\}/);
   assert.equal(
     armed,
@@ -40,7 +40,7 @@ test("digest never calls reap with a hardcoded apply:true", () => {
   );
 });
 
-test("reap is gated on the dryRun flag", () => {
+test("reap is gated on the dryRun flag", { tags: ["integration"] }, () => {
   assert.match(
     DIGEST,
     /lc\.reap\(candidates,\s*\{\s*apply:\s*!dryRun\s*\}\)/,
@@ -48,7 +48,7 @@ test("reap is gated on the dryRun flag", () => {
   );
 });
 
-test("dryRun reaches lifecycleSweep from the CLI entry point", () => {
+test("dryRun reaches lifecycleSweep from the CLI entry point", { tags: ["integration"] }, () => {
   // The three links in the chain that was broken. Each is asserted separately
   // so a failure names which link came apart, rather than just "wiring".
   assert.match(DIGEST, /async function buildSnapshot\([^)]*dryRun/, "buildSnapshot must accept dryRun");
@@ -57,7 +57,7 @@ test("dryRun reaches lifecycleSweep from the CLI entry point", () => {
   assert.match(DIGEST, /async function lifecycleSweep\(dryRun/, "lifecycleSweep must accept dryRun");
 });
 
-test("a preview-skipped reap is distinguishable from a disarmed one", () => {
+test("a preview-skipped reap is distinguishable from a disarmed one", { tags: ["integration"] }, () => {
   // Two different reasons for the same absence must not collapse into one
   // field, or a preview reads as the kill switch firing (G2).
   assert.match(DIGEST, /reapPreviewOnly/, "preview-skipped reaps need their own field");
@@ -66,7 +66,7 @@ test("a preview-skipped reap is distinguishable from a disarmed one", () => {
 
 /* ── the refs rider (ISSUES N55) ────────────────────────────────────────── */
 
-test("the refs refresh is gated on dryRun, and the flag reaches it", () => {
+test("the refs refresh is gated on dryRun, and the flag reaches it", { tags: ["integration"] }, () => {
   // Same three-link wiring assertion as lifecycleSweep above, for the same
   // reason: the 2026-08-14 bug was a parameter that did not reach its call
   // site, and this rider is a second write path added to the same file.
@@ -79,7 +79,7 @@ test("the refs refresh is gated on dryRun, and the flag reaches it", () => {
   );
 });
 
-test("the refs refresh is never hardcoded armed", () => {
+test("the refs refresh is never hardcoded armed", { tags: ["integration"] }, () => {
   // The negative control, mirroring the reap assertion at the top of this file.
   // `[^)]*` deliberately spans the options object so an armed call is caught
   // however its other fields are ordered.
@@ -88,7 +88,7 @@ test("the refs refresh is never hardcoded armed", () => {
     "migrateRefs is hardcoded armed — a --dry-run digest would write to every registry");
 });
 
-test("a workspace whose refresh FAILS is reported, never skipped", () => {
+test("a workspace whose refresh FAILS is reported, never skipped", { tags: ["integration"] }, () => {
   // N55 is a component that stopped running while nothing said so. A rider
   // that swallowed per-workspace errors would rebuild that exact silence
   // inside the fix.
@@ -98,7 +98,7 @@ test("a workspace whose refresh FAILS is reported, never skipped", () => {
     "and it must reach the rendered digest, not just the snapshot");
 });
 
-test("the adoption warning fires AFTER the write, not before it", () => {
+test("the adoption warning fires AFTER the write, not before it", { tags: ["integration"] }, () => {
   // Reported by the session working in obsidian-vk-publish, from a real
   // incident: the refresh created propagation/refs/* while its repo had
   // uncommitted work, and its next `git add -A` swept those files into an
@@ -132,7 +132,7 @@ test("the adoption warning fires AFTER the write, not before it", () => {
     "could-not-read must be distinguishable from clean (rule:discernment-checks §2)");
 });
 
-test("refsUncommitted RUNS, and tells the cases apart — including a MODIFIED tracked file", () => {
+test("refsUncommitted RUNS, and tells the cases apart — including a MODIFIED tracked file", { tags: ["integration"] }, () => {
   // Behavioural, unlike its neighbours above, and deliberately so: those are
   // source assertions because executing reap() would delete real skills. This
   // is a read-only `git ls-files`, so there is no excuse for not running it --
@@ -195,14 +195,14 @@ test("refsUncommitted RUNS, and tells the cases apart — including a MODIFIED t
 // real one is cheap.
 // ─────────────────────────────────────────────────────────────────────────────
 
-test("the backup is gated on dryRun, and the flag reaches it", () => {
+test("the backup is gated on dryRun, and the flag reaches it", { tags: ["integration"] }, () => {
   assert.match(DIGEST, /eventsBackupSnapshot\(dryRun\)/,
     "the rider must receive the flag, not re-derive it — that was the 2026-08-14 reap() bug exactly");
   assert.match(DIGEST, /if \(dryRun\) \{\s*\n\s*results\.push\(\{ file: src\.rel, action: "would-copy"/,
     "a dry run must report what it WOULD copy and copy nothing");
 });
 
-test("the backup never writes unconditionally — every copy is behind the flag", () => {
+test("the backup never writes unconditionally — every copy is behind the flag", { tags: ["integration"] }, () => {
   // The shape of the original defect: a write reachable on a path the flag does
   // not cover. There is exactly one copyFileSync, and the dryRun branch returns
   // before it.
@@ -214,7 +214,7 @@ test("the backup never writes unconditionally — every copy is behind the flag"
   assert.ok(flagAt < copyAt, "the dryRun return must precede the copy");
 });
 
-test("the backup never stages or commits in the destination repo", () => {
+test("the backup never stages or commits in the destination repo", { tags: ["integration"] }, () => {
   // N104: `migrate --apply` staged into another repo's index and the owner's next
   // commit adopted 189 of its lines 40 seconds later. A scheduled job writing
   // into someone else's working tree does not touch their index.
@@ -229,7 +229,7 @@ test("the backup never stages or commits in the destination repo", () => {
   }
 });
 
-test("freshness and protection are reported as SEPARATE facts", () => {
+test("freshness and protection are reported as SEPARATE facts", { tags: ["integration"] }, () => {
   // The whole reason this rider is not a copy of refsSnapshot. The refs
   // registries were fresh and uncommitted for days; for a backup that is total
   // failure, because only the remote survives a lost disk.
@@ -240,7 +240,7 @@ test("freshness and protection are reported as SEPARATE facts", () => {
     "untracked-only is too narrow: after the first adoption every refresh MODIFIES a tracked file");
 });
 
-test("mirrorProtection RUNS, and tells committed-not-pushed apart from pushed", () => {
+test("mirrorProtection RUNS, and tells committed-not-pushed apart from pushed", { tags: ["integration"] }, () => {
   // The case refsUncommitted() cannot see at all, and the reason T2 exists.
   const tmp = mkdtempSync(path.join(tmpdir(), "mirror-protect-"));
   try {
@@ -306,7 +306,7 @@ test("mirrorProtection RUNS, and tells committed-not-pushed apart from pushed", 
   }
 });
 
-test("mirrorProtection reports UNREADABLE git state as null, never as protected", () => {
+test("mirrorProtection reports UNREADABLE git state as null, never as protected", { tags: ["integration"] }, () => {
   // rule:discernment-checks §2. Claiming protection because the check failed is
   // the reassuring silence this digest is otherwise full of warnings about.
   const notARepo = mkdtempSync(path.join(tmpdir(), "mirror-nogit-"));
@@ -319,7 +319,7 @@ test("mirrorProtection reports UNREADABLE git state as null, never as protected"
   }
 });
 
-test("an unconfigured hub is a NAMED refusal, not an empty result", () => {
+test("an unconfigured hub is a NAMED refusal, not an empty result", { tags: ["integration"] }, () => {
   // G24: HUB_ROOT has no built-in default and resolves to null, deliberately,
   // because a plausible-but-wrong hub finds zero workspaces and reports healthy.
   // An empty `results` array would render as "nothing to back up" — the exact

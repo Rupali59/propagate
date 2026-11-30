@@ -92,7 +92,7 @@ const SCENARIOS = {
   "held-unknown-tag": { items: [HELD_UNKNOWN], seed: null },
 };
 
-test("every SCENARIO key matches DISPOSITIONS exactly -- the loop below is not silently short", () => {
+test("every SCENARIO key matches DISPOSITIONS exactly -- the loop below is not silently short", { tags: ["unit"] }, () => {
   assert.deepEqual(Object.keys(SCENARIOS).sort(), [...DISPOSITIONS].sort());
 });
 
@@ -126,7 +126,7 @@ for (const [disposition, { items, seed }] of Object.entries(SCENARIOS)) {
   });
 }
 
-test("F2 dry-run: an INCONCLUSIVE read never writes either, regardless of apply", async () => {
+test("F2 dry-run: an INCONCLUSIVE read never writes either, regardless of apply", { tags: ["unit"] }, async () => {
   const stateDir = await freshStateDir();
   try {
     const inconclusive = async () => ({ ok: false, reason: "tcc-denied", reasonDetail: "(-1743)", code: "-1743" });
@@ -154,7 +154,7 @@ test("F2 dry-run: an INCONCLUSIVE read never writes either, regardless of apply"
 // makes the dry-run assertions meaningful.
 // ---------------------------------------------------------------------------
 
-test("positive control: apply:true actually writes the identity map AND the reconciliation log", async () => {
+test("positive control: apply:true actually writes the identity map AND the reconciliation log", { tags: ["unit"] }, async () => {
   const stateDir = await freshStateDir();
   try {
     const before = fullStateSnapshot(stateDir);
@@ -173,7 +173,7 @@ test("positive control: apply:true actually writes the identity map AND the reco
   }
 });
 
-test("writesToRegister is always false -- this reconciler does not yet mutate a project's TODO register", async () => {
+test("writesToRegister is always false -- this reconciler does not yet mutate a project's TODO register", { tags: ["unit"] }, async () => {
   const stateDir = await freshStateDir();
   try {
     const dry = await reconcileReminders({ readRemindersFn: fixtureFor([ROUTED()]), stateDir, apply: false });
@@ -185,7 +185,7 @@ test("writesToRegister is always false -- this reconciler does not yet mutate a 
   }
 });
 
-test("held items never mint an identity", async () => {
+test("held items never mint an identity", { tags: ["unit"] }, async () => {
   const stateDir = await freshStateDir();
   try {
     await reconcileReminders({ readRemindersFn: fixtureFor([HELD_UNTAGGED, HELD_UNKNOWN]), stateDir, apply: true });

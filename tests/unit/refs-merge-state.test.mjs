@@ -53,7 +53,7 @@ async function squashMergedRepo(t) {
   return root;
 }
 
-test("a SQUASH-merged branch reads `merged` — the case --merged gets wrong", async (t) => {
+test("a SQUASH-merged branch reads `merged` — the case --merged gets wrong", { tags: ["integration"] }, async (t) => {
   const root = await squashMergedRepo(t);
 
   // Prove the fixture really is the hard case: ancestry does NOT see it.
@@ -66,7 +66,7 @@ test("a SQUASH-merged branch reads `merged` — the case --merged gets wrong", a
   assert.ok(merged.has("feature"), "git cherry compares patch-ids and must see the squashed work");
 });
 
-test("a genuinely unmerged branch still reads unmerged", async (t) => {
+test("a genuinely unmerged branch still reads unmerged", { tags: ["integration"] }, async (t) => {
   // The other half of the gate: a check that calls everything merged is as
   // useless as one that calls nothing merged.
   const root = await squashMergedRepo(t);
@@ -81,14 +81,14 @@ test("a genuinely unmerged branch still reads unmerged", async (t) => {
   assert.ok(merged.has("feature"), "…while the squashed one still is");
 });
 
-test("an absent base is UNMEASURED, and says so — never 'not merged'", async (t) => {
+test("an absent base is UNMEASURED, and says so — never 'not merged'", { tags: ["integration"] }, async (t) => {
   const root = await squashMergedRepo(t);
   const r = await mergedInto(root, "origin/does-not-exist");
   assert.ok(r.error, `an unresolvable base must carry a reason, got ${JSON.stringify(r)}`);
   assert.equal(r.merged.size, 0, "and claim nothing");
 });
 
-test("a ref further than MAX_CHERRY from base is UNMEASURED, not silently green", async (t) => {
+test("a ref further than MAX_CHERRY from base is UNMEASURED, not silently green", { tags: ["integration"] }, async (t) => {
   // ref-resolver.sh caps this deliberately: "a ref more than MAX_CHERRY commits
   // from base reports `unmeasured` rather than costing a minute — attributed,
   // never silently green." Reporting `merged` because we gave up looking is the

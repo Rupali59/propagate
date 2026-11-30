@@ -35,7 +35,7 @@ function run(h, argv, extraEnv = {}, root = h.hub) {
   });
 }
 
-test("services --json: exit 1 on findings, one JSON shape, per-service unit counts", () => {
+test("services --json: exit 1 on findings, one JSON shape, per-service unit counts", { tags: ["integration"] }, () => {
   const h = makeHub();
   try {
     const r = run(h, ["services", "--json"]);
@@ -50,7 +50,7 @@ test("services --json: exit 1 on findings, one JSON shape, per-service unit coun
   }
 });
 
-test("services --service/--workspace narrow the output; text output lists units then findings", () => {
+test("services --service/--workspace narrow the output; text output lists units then findings", { tags: ["integration"] }, () => {
   const h = makeHub();
   try {
     const j = JSON.parse(run(h, ["services", "--json", "--service", "vercel", "--workspace", "Ws"]).stdout);
@@ -66,7 +66,7 @@ test("services --service/--workspace narrow the output; text output lists units 
   }
 });
 
-test("an empty root exits 2 with the blind-scan message, in text and JSON", () => {
+test("an empty root exits 2 with the blind-scan message, in text and JSON", { tags: ["integration"] }, () => {
   const h = makeHub();
   const empty = mkdtempSync(path.join(tmpdir(), "services-empty-"));
   try {
@@ -82,7 +82,7 @@ test("an empty root exits 2 with the blind-scan message, in text and JSON", () =
   }
 });
 
-test("a missing services.yml exits 2 with the reason", () => {
+test("a missing services.yml exits 2 with the reason", { tags: ["integration"] }, () => {
   const h = makeHub();
   try {
     const r = run(h, ["services"], { PROPAGATE_SERVICES_FILE: path.join(h.hub, "nope.yml") });
@@ -93,7 +93,7 @@ test("a missing services.yml exits 2 with the reason", () => {
   }
 });
 
-test("manifest prints the services column and the credential gap, and is unchanged without services.yml", () => {
+test("manifest prints the services column and the credential gap, and is unchanged without services.yml", { tags: ["integration"] }, () => {
   const h = makeHub();
   try {
     const on = run(h, ["manifest", h.ws]);

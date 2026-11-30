@@ -155,7 +155,7 @@ async function cleanup({ searchRoot, stateDir }) {
 // RED #2 — disposition changes only, --all shows everything.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("why: five identical dispositions render as one entry; --all renders five", async () => {
+test("why: five identical dispositions render as one entry; --all renders five", { tags: ["integration"] }, async () => {
   const fx = await makeFixtureWorkspace();
   try {
     let edgeId;
@@ -180,7 +180,7 @@ test("why: five identical dispositions render as one entry; --all renders five",
   }
 });
 
-test("why: a disposition change is a new entry, not collapsed", async () => {
+test("why: a disposition change is a new entry, not collapsed", { tags: ["integration"] }, async () => {
   const fx = await makeFixtureWorkspace();
   try {
     pinEvent({ ...fx, disposition: "no-change-needed" });
@@ -202,7 +202,7 @@ test("why: a disposition change is a new entry, not collapsed", async () => {
 // RED #3 — three distinguishable absence messages.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("why: an edge with no events (but currently declared) reports 'no-events', not blank", async () => {
+test("why: an edge with no events (but currently declared) reports 'no-events', not blank", { tags: ["integration"] }, async () => {
   const fx = await makeFixtureWorkspace();
   try {
     // Compute the real edge_id without writing any event for it.
@@ -228,7 +228,7 @@ console.log(edgeIdFor(nodeId, ${JSON.stringify(path.join(fx.wsRoot, "b.txt"))}, 
   }
 });
 
-test("why: an edge id that is neither declared nor has events reports 'unknown-edge'", async () => {
+test("why: an edge id that is neither declared nor has events reports 'unknown-edge'", { tags: ["integration"] }, async () => {
   const fx = await makeFixtureWorkspace();
   try {
     const run = runCli(["why", "deadbeef", "--json"], env(fx.searchRoot, fx.stateDir));
@@ -242,7 +242,7 @@ test("why: an edge id that is neither declared nor has events reports 'unknown-e
   }
 });
 
-test("why: 'no-events' and 'unknown-edge' render genuinely different messages", async () => {
+test("why: 'no-events' and 'unknown-edge' render genuinely different messages", { tags: ["integration"] }, async () => {
   const fx = await makeFixtureWorkspace();
   try {
     const script = `
@@ -273,7 +273,7 @@ console.log(edgeIdFor(nodeId, ${JSON.stringify(path.join(fx.wsRoot, "b.txt"))}, 
 // pre-provenance events — "position not recorded", never blank or invented.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("why: an event with no observed_at_commit/observed_on_branch renders 'position not recorded', never a guess", async () => {
+test("why: an event with no observed_at_commit/observed_on_branch renders 'position not recorded', never a guess", { tags: ["integration"] }, async () => {
   const fx = await makeFixtureWorkspace();
   try {
     const { edge_id } = pinPreProvenanceEvent(fx);
@@ -297,7 +297,7 @@ test("why: an event with no observed_at_commit/observed_on_branch renders 'posit
   }
 });
 
-test("why: a post-wedge event with a recorded position never renders 'position not recorded'", async () => {
+test("why: a post-wedge event with a recorded position never renders 'position not recorded'", { tags: ["integration"] }, async () => {
   const fx = await makeFixtureWorkspace();
   try {
     // appendEvent itself does not stamp observed_at_commit (that's the

@@ -71,7 +71,7 @@ async function orphan(f, { disposition = "propagated", beforeReword } = {}) {
 
 // ── the five refusals, each its own reason and exit code ────────────────────
 
-test("refusal 1: --to is not a declared edge (exit 11)", async () => {
+test("refusal 1: --to is not a declared edge (exit 11)", { tags: ["integration"] }, async () => {
   const f = await makeRepo();
   try {
     const { oldId } = await orphan(f);
@@ -81,7 +81,7 @@ test("refusal 1: --to is not a declared edge (exit 11)", async () => {
   } finally { await cleanup(f.searchRoot, f.stateDir); }
 });
 
-test("refusal 2: --to already has events (exit 12), and nothing is written", async () => {
+test("refusal 2: --to already has events (exit 12), and nothing is written", { tags: ["integration"] }, async () => {
   const f = await makeRepo();
   try {
     const { oldId, newId } = await orphan(f);
@@ -94,7 +94,7 @@ test("refusal 2: --to already has events (exit 12), and nothing is written", asy
   } finally { await cleanup(f.searchRoot, f.stateDir); }
 });
 
-test("refusal 3: --from is still declared, so it is not a rename (exit 13)", async () => {
+test("refusal 3: --from is still declared, so it is not a rename (exit 13)", { tags: ["integration"] }, async () => {
   // HOSTILE LITERAL: two live edges X->Y and X->Z. Y has history, Z has none.
   // Do not refactor this onto orphan(): the point is that BOTH ids are declared.
   const f = await makeRepo([["Y.md", "why for y"], ["Z.md", "why for z"]]);
@@ -110,7 +110,7 @@ test("refusal 3: --from is still declared, so it is not a rename (exit 13)", asy
   } finally { await cleanup(f.searchRoot, f.stateDir); }
 });
 
-test("refusal 4: --from has nothing to carry, only deferred events (exit 14)", async () => {
+test("refusal 4: --from has nothing to carry, only deferred events (exit 14)", { tags: ["integration"] }, async () => {
   const f = await makeRepo();
   try {
     const { oldId, newId } = await orphan(f, { disposition: "deferred" });
@@ -121,7 +121,7 @@ test("refusal 4: --from has nothing to carry, only deferred events (exit 14)", a
   } finally { await cleanup(f.searchRoot, f.stateDir); }
 });
 
-test("refusal 5: --from was already rekeyed onward (exit 15)", async () => {
+test("refusal 5: --from was already rekeyed onward (exit 15)", { tags: ["integration"] }, async () => {
   const f = await makeRepo();
   try {
     const { oldId, newId } = await orphan(f);
@@ -139,7 +139,7 @@ test("refusal 5: --from was already rekeyed onward (exit 15)", async () => {
 
 // ── listing and the dry run ─────────────────────────────────────────────────
 
-test("without --from it lists the orphan, newest first, and writes nothing", async () => {
+test("without --from it lists the orphan, newest first, and writes nothing", { tags: ["integration"] }, async () => {
   const f = await makeRepo();
   try {
     const { oldId, newId } = await orphan(f);
@@ -154,7 +154,7 @@ test("without --from it lists the orphan, newest first, and writes nothing", asy
   } finally { await cleanup(f.searchRoot, f.stateDir); }
 });
 
-test("with no candidate it refuses with its own code (16), not an empty list", async () => {
+test("with no candidate it refuses with its own code (16), not an empty list", { tags: ["integration"] }, async () => {
   const f = await makeRepo();
   try {
     const nu = rowFor(f, "Y.md").edge_id;
@@ -164,7 +164,7 @@ test("with no candidate it refuses with its own code (16), not an empty list", a
   } finally { await cleanup(f.searchRoot, f.stateDir); }
 });
 
-test("DRY RUN: every byte of the store is identical before and after, and it predicts the state", async () => {
+test("DRY RUN: every byte of the store is identical before and after, and it predicts the state", { tags: ["integration"] }, async () => {
   const f = await makeRepo();
   try {
     const { oldId, newId } = await orphan(f);
@@ -234,7 +234,7 @@ for (const [label, edit, expected] of [
   });
 }
 
-test("the carried pair is the LATEST pinning event, not the first", async () => {
+test("the carried pair is the LATEST pinning event, not the first", { tags: ["integration"] }, async () => {
   // Two verdicts with different content: the second is the pair the edge was last judged at.
   const f = await makeRepo();
   try {
@@ -262,7 +262,7 @@ test("the carried pair is the LATEST pinning event, not the first", async () => 
 
 // ── rekeyed is not a verdict ────────────────────────────────────────────────
 
-test("verify --disposition rekeyed is refused, points at rekey, and writes nothing", async () => {
+test("verify --disposition rekeyed is refused, points at rekey, and writes nothing", { tags: ["integration"] }, async () => {
   const f = await makeRepo();
   try {
     const id = rowFor(f, "Y.md").edge_id;
@@ -275,7 +275,7 @@ test("verify --disposition rekeyed is refused, points at rekey, and writes nothi
   } finally { await cleanup(f.searchRoot, f.stateDir); }
 });
 
-test("allowedDispositions never lists rekeyed, in any state, blocked or not", () => {
+test("allowedDispositions never lists rekeyed, in any state, blocked or not", { tags: ["integration"] }, () => {
   assert.ok(DISPOSITIONS.includes("rekeyed"), "appendEvent must validate it");
   assert.ok(!VERIFY_DISPOSITIONS.includes("rekeyed"));
   let cells = 0;
@@ -289,7 +289,7 @@ test("allowedDispositions never lists rekeyed, in any state, blocked or not", ()
   assert.equal(cells, 12, "every cell visited");
 });
 
-test("appendEvent validation: rekeyed needs from_edge_id, a reason, content, and cannot continue itself", () => {
+test("appendEvent validation: rekeyed needs from_edge_id, a reason, content, and cannot continue itself", { tags: ["integration"] }, () => {
   const base = {
     edge_id: "aaaaaaaa", node_id: "r:X.md", disposition: "rekeyed", from_edge_id: "bbbbbbbb", reason: "r",
     source_content: "s", downstream_content: "d", observed_on_ref: null, downstream_on_ref: null,
@@ -303,7 +303,7 @@ test("appendEvent validation: rekeyed needs from_edge_id, a reason, content, and
 
 // ── history follows the link ────────────────────────────────────────────────
 
-test("why <new> includes the old edge's events, labelled; judged count includes predecessors", async () => {
+test("why <new> includes the old edge's events, labelled; judged count includes predecessors", { tags: ["integration"] }, async () => {
   const f = await makeRepo();
   try {
     const { oldId, newId } = await orphan(f);
@@ -320,7 +320,7 @@ test("why <new> includes the old edge's events, labelled; judged count includes 
   } finally { await cleanup(f.searchRoot, f.stateDir); }
 });
 
-test("historyFromEvents: a two-hop chain adds each hop once, and a cycle terminates", () => {
+test("historyFromEvents: a two-hop chain adds each hop once, and a cycle terminates", { tags: ["integration"] }, () => {
   const ev = (edge_id, disposition, extra = {}, ts = "2026-10-01T00:00:00.000Z") => ({ edge_id, disposition, ts, ...extra });
   const hop = [
     ev("aaaaaaaa", "propagated", {}, "2026-10-01T00:00:01.000Z"),
@@ -343,7 +343,7 @@ test("historyFromEvents: a two-hop chain adds each hop once, and a cycle termina
   assert.equal(cyc.get("bbbbbbbb").total, 2);
 });
 
-test("why <new> terminates on a store with a cycle and says where it stopped", async () => {
+test("why <new> terminates on a store with a cycle and says where it stopped", { tags: ["integration"] }, async () => {
   // HOSTILE LITERAL: a hand-written store, A rekeyed from B and B from A.
   const f = await makeRepo();
   try {

@@ -40,7 +40,7 @@ const GOOD = { sections: [{ name: "State", pass: 1, warn: 0, fail: 0, info: 0, n
 
 // ── the three absences, each named ─────────────────────────────────────────
 
-test("a missing snapshot says so, and says the monitor has not run", async () => {
+test("a missing snapshot says so, and says the monitor has not run", { tags: ["unit"] }, async () => {
   await withDir(async (file) => {
     const r = await readSnapshot(file);
     assert.equal(r.ok, false);
@@ -49,7 +49,7 @@ test("a missing snapshot says so, and says the monitor has not run", async () =>
   });
 });
 
-test("a corrupt snapshot is NOT read as 'no problems'", async () => {
+test("a corrupt snapshot is NOT read as 'no problems'", { tags: ["unit"] }, async () => {
   await withDir(async (file) => {
     writeFileSync(file, "{ this is not json");
     const r = await readSnapshot(file);
@@ -58,7 +58,7 @@ test("a corrupt snapshot is NOT read as 'no problems'", async () => {
   });
 });
 
-test("a snapshot whose doctor failed reports the failure, not a clean tree", async () => {
+test("a snapshot whose doctor failed reports the failure, not a clean tree", { tags: ["unit"] }, async () => {
   await withDir(async (file) => {
     await writeSnapshot({ file, runDoctor: async () => { throw new Error("git exploded"); } });
     const r = await readSnapshot(file);
@@ -70,7 +70,7 @@ test("a snapshot whose doctor failed reports the failure, not a clean tree", asy
 
 // ── the failure mode this module exists to prevent ─────────────────────────
 
-test("a FAILED refresh carries the previous good timestamp forward", async () => {
+test("a FAILED refresh carries the previous good timestamp forward", { tags: ["unit"] }, async () => {
   // The whole point. Leaving the old file in place shows plausible numbers with
   // no reason to doubt them; deleting it loses the last good answer. Writing an
   // error that remembers when things last worked is the only honest option.
@@ -86,7 +86,7 @@ test("a FAILED refresh carries the previous good timestamp forward", async () =>
   });
 });
 
-test("a failed refresh does not leave the old PAYLOAD readable as current", async () => {
+test("a failed refresh does not leave the old PAYLOAD readable as current", { tags: ["unit"] }, async () => {
   await withDir(async (file) => {
     await writeSnapshot({ file, runDoctor: async () => ({ ...GOOD, problems: 0 }) });
     assert.equal((await readSnapshot(file)).ok, true);
@@ -98,7 +98,7 @@ test("a failed refresh does not leave the old PAYLOAD readable as current", asyn
 
 // ── the happy path, and freshness ──────────────────────────────────────────
 
-test("a good snapshot round-trips and reports its age", async () => {
+test("a good snapshot round-trips and reports its age", { tags: ["unit"] }, async () => {
   await withDir(async (file) => {
     await writeSnapshot({ file, runDoctor: async () => ({ ...GOOD }) });
     const r = await readSnapshot(file);
@@ -110,7 +110,7 @@ test("a good snapshot round-trips and reports its age", async () => {
   });
 });
 
-test("generatedAt is stamped when the runner omits it", async () => {
+test("generatedAt is stamped when the runner omits it", { tags: ["unit"] }, async () => {
   await withDir(async (file) => {
     await writeSnapshot({ file, runDoctor: async () => ({ ...GOOD }) });
     const raw = JSON.parse(await readFile(file, "utf8"));
@@ -118,7 +118,7 @@ test("generatedAt is stamped when the runner omits it", async () => {
   });
 });
 
-test("the write is atomic — no .tmp is left behind", async () => {
+test("the write is atomic — no .tmp is left behind", { tags: ["unit"] }, async () => {
   await withDir(async (file) => {
     await writeSnapshot({ file, runDoctor: async () => ({ ...GOOD }) });
     assert.equal(existsSync(`${file}.tmp`), false);

@@ -24,7 +24,7 @@ function frontmatter(src) {
 
 const agents = readdirSync(DIR).filter((f) => f.endsWith(".md")).map((f) => ({ file: f, src: readFileSync(path.join(DIR, f), "utf8") }));
 
-test(`agents/ holds at least ${FLOOR} agent (a blind scan is not an empty pass)`, () => {
+test(`agents/ holds at least ${FLOOR} agent (a blind scan is not an empty pass)`, { tags: ["unit"] }, () => {
   assert.ok(agents.length >= FLOOR, `only ${agents.length} agent files found in ${DIR}: the scan has gone blind`);
 });
 
@@ -63,7 +63,7 @@ for (const { file, src } of agents) {
   });
 }
 
-test("every READ_ONLY name the guard protects is either a shipped agent or still to land (no stale names after #251)", () => {
+test("every READ_ONLY name the guard protects is either a shipped agent or still to land (no stale names after #251)", { tags: ["unit"] }, () => {
   const shipped = new Set(agents.map((a) => a.file.replace(/\.md$/, "")));
   const pending = [...READ_ONLY, ...RESEARCH_READ_ONLY].filter((n) => !shipped.has(n));
   assert.deepEqual(pending, [], `READ_ONLY names with no agent file (stale guard entries): ${pending.join(", ")}`);
@@ -71,7 +71,7 @@ test("every READ_ONLY name the guard protects is either a shipped agent or still
 
 // literature-researcher (#327): one tool, Read; the guard confines it (tests/hooks/agent-guard-research.test.mjs).
 const researcher = agents.find((a) => a.file === "literature-researcher.md");
-test("literature-researcher: exists, one tool (Read), sonnet, 'Use when', and states the contract the gate checks", () => {
+test("literature-researcher: exists, one tool (Read), sonnet, 'Use when', and states the contract the gate checks", { tags: ["unit"] }, () => {
   assert.ok(researcher, "agents/literature-researcher.md is missing");
   const fm = frontmatter(researcher.src);
   assert.match(fm.description, /^Use when a literature-review coordinator hands one lane a research question and a list of saved source files to screen and quote from/);
@@ -88,7 +88,7 @@ test("literature-researcher: exists, one tool (Read), sonnet, 'Use when', and st
 
 // literature-rater (#412): the model second rater. One tool, Read, opus, and it never sees the lanes' decisions.
 const rater = agents.find((a) => a.file === "literature-rater.md");
-test("literature-rater: exists, one tool (Read), opus, 'Use when', per-criterion quotes, and no access to the lanes' decisions", () => {
+test("literature-rater: exists, one tool (Read), opus, 'Use when', per-criterion quotes, and no access to the lanes' decisions", { tags: ["unit"] }, () => {
   assert.ok(rater, "agents/literature-rater.md is missing");
   const fm = frontmatter(rater.src);
   assert.match(fm.description, /^Use when /);

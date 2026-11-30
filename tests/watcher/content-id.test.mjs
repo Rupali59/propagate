@@ -46,7 +46,7 @@ async function makeTempRepo(prefix = "content-id-") {
 // -----------------------------------------------------------------------
 // 1. same file, working tree vs {ref} at a commit where it is unchanged
 // -----------------------------------------------------------------------
-test("working tree and {ref} agree when the file is unchanged since that commit", async () => {
+test("working tree and {ref} agree when the file is unchanged since that commit", { tags: ["integration"] }, async () => {
   const repo = await makeTempRepo();
   const filePath = path.join(repo, "file.txt");
   await writeFile(filePath, "hello\n");
@@ -67,7 +67,7 @@ test("working tree and {ref} agree when the file is unchanged since that commit"
 // -----------------------------------------------------------------------
 // 2. file changed since a commit -> ids differ between working tree and ref
 // -----------------------------------------------------------------------
-test("working tree and {ref} disagree once the file changes after that commit", async () => {
+test("working tree and {ref} disagree once the file changes after that commit", { tags: ["integration"] }, async () => {
   const repo = await makeTempRepo();
   const filePath = path.join(repo, "file.txt");
   await writeFile(filePath, "hello\n");
@@ -90,7 +90,7 @@ test("working tree and {ref} disagree once the file changes after that commit", 
 // -----------------------------------------------------------------------
 // 3. gitBlob present for a tracked clean file; null for a dirty file
 // -----------------------------------------------------------------------
-test("gitBlob is populated for a tracked clean file and null for a dirty one", async () => {
+test("gitBlob is populated for a tracked clean file and null for a dirty one", { tags: ["integration"] }, async () => {
   const repo = await makeTempRepo();
   const cleanPath = path.join(repo, "clean.txt");
   const dirtyPath = path.join(repo, "dirty.txt");
@@ -118,7 +118,7 @@ test("gitBlob is populated for a tracked clean file and null for a dirty one", a
 // -----------------------------------------------------------------------
 // 4. our sha256 differs from the git blob sha — different address spaces
 // -----------------------------------------------------------------------
-test("our sha256 content id differs from git's own blob sha (different address spaces)", async () => {
+test("our sha256 content id differs from git's own blob sha (different address spaces)", { tags: ["integration"] }, async () => {
   const repo = await makeTempRepo();
   const filePath = path.join(repo, "file.txt");
   await writeFile(filePath, "hello\n");
@@ -145,7 +145,7 @@ test("our sha256 content id differs from git's own blob sha (different address s
 // -----------------------------------------------------------------------
 // 5. file outside any repo -> unresolvable: "no-repo", no throw
 // -----------------------------------------------------------------------
-test("hashMany makes ZERO git spawns by default, and exactly two per repo when the hint is asked for", async () => {
+test("hashMany makes ZERO git spawns by default, and exactly two per repo when the hint is asked for", { tags: ["integration"] }, async () => {
   // R2/D11 — the durable guard for the change that removed 48 git subprocesses
   // (2,905ms of summed `git` time) from `reconcile()` on the real tree. It
   // asserts the SPAWN COUNT, not a duration, for two reasons: a timing
@@ -206,7 +206,7 @@ test("hashMany makes ZERO git spawns by default, and exactly two per repo when t
   await rm(repo, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
 });
 
-test("a file outside any git repo resolves to unresolvable: no-repo, never throws", async () => {
+test("a file outside any git repo resolves to unresolvable: no-repo, never throws", { tags: ["integration"] }, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "content-id-orphan-"));
   const filePath = path.join(dir, "not-in-a-repo.txt");
   await writeFile(filePath, "orphan\n");
@@ -222,7 +222,7 @@ test("a file outside any git repo resolves to unresolvable: no-repo, never throw
 // -----------------------------------------------------------------------
 // 6. missing file -> "not-found"; directory -> "is-directory"
 // -----------------------------------------------------------------------
-test("a missing path resolves to not-found; a directory resolves to is-directory", async () => {
+test("a missing path resolves to not-found; a directory resolves to is-directory", { tags: ["integration"] }, async () => {
   const repo = await makeTempRepo();
   await writeFile(path.join(repo, "placeholder.txt"), "x\n");
   git(["add", "."], repo);
@@ -239,7 +239,7 @@ test("a missing path resolves to not-found; a directory resolves to is-directory
   assert.equal(dirResult.id, null);
 });
 
-test("a directory declared as a downstream at a ref also resolves to is-directory, not a throw", async () => {
+test("a directory declared as a downstream at a ref also resolves to is-directory, not a throw", { tags: ["integration"] }, async () => {
   const repo = await makeTempRepo();
   await mkdir(path.join(repo, "adir"));
   await writeFile(path.join(repo, "adir", "inner.txt"), "inner\n");
@@ -252,7 +252,7 @@ test("a directory declared as a downstream at a ref also resolves to is-director
   assert.equal(result.id, null);
 });
 
-test("a path that never existed at a given ref resolves to not-found at that ref", async () => {
+test("a path that never existed at a given ref resolves to not-found at that ref", { tags: ["integration"] }, async () => {
   const repo = await makeTempRepo();
   await writeFile(path.join(repo, "file.txt"), "hello\n");
   git(["add", "."], repo);
@@ -267,7 +267,7 @@ test("a path that never existed at a given ref resolves to not-found at that ref
 // -----------------------------------------------------------------------
 // 7. LFS pointer -> "lfs-pointer"
 // -----------------------------------------------------------------------
-test("a git-lfs pointer file resolves to unresolvable: lfs-pointer, in the working tree and at a ref", async () => {
+test("a git-lfs pointer file resolves to unresolvable: lfs-pointer, in the working tree and at a ref", { tags: ["integration"] }, async () => {
   const repo = await makeTempRepo();
   const filePath = path.join(repo, "asset.bin");
   const pointerBody =
@@ -293,7 +293,7 @@ test("a git-lfs pointer file resolves to unresolvable: lfs-pointer, in the worki
 // -----------------------------------------------------------------------
 // 8. cold vs warm cache -> identical ids
 // -----------------------------------------------------------------------
-test("a cold hash cache and a warm one produce identical content ids — deleting the cache costs time, not correctness", async () => {
+test("a cold hash cache and a warm one produce identical content ids — deleting the cache costs time, not correctness", { tags: ["integration"] }, async () => {
   const repo = await makeTempRepo();
   const filePath = path.join(repo, "file.txt");
   await writeFile(filePath, "hello\n");
@@ -315,7 +315,7 @@ test("a cold hash cache and a warm one produce identical content ids — deletin
 // -----------------------------------------------------------------------
 // 9. batching: hashing N files performs O(1) git spawns, not O(N)
 // -----------------------------------------------------------------------
-test("hashMany over N files in one repo spawns git a bounded number of times, not once per file", async () => {
+test("hashMany over N files in one repo spawns git a bounded number of times, not once per file", { tags: ["integration"] }, async () => {
   const repo = await makeTempRepo();
   const N = 25;
   const paths = [];
@@ -352,7 +352,7 @@ test("hashMany over N files in one repo spawns git a bounded number of times, no
   );
 });
 
-test("hashMany across two repos spawns git a bounded number of times per repo, not per file", async () => {
+test("hashMany across two repos spawns git a bounded number of times per repo, not per file", { tags: ["integration"] }, async () => {
   const repoA = await makeTempRepo("content-id-a-");
   const repoB = await makeTempRepo("content-id-b-");
   const pathsA = [];
@@ -389,7 +389,7 @@ test("hashMany across two repos spawns git a bounded number of times per repo, n
 // -----------------------------------------------------------------------
 // batchTrackedBlobs — direct coverage of the exported batching primitive
 // -----------------------------------------------------------------------
-test("batchTrackedBlobs returns every tracked file's blob sha from one ls-files call", async () => {
+test("batchTrackedBlobs returns every tracked file's blob sha from one ls-files call", { tags: ["integration"] }, async () => {
   const repo = await makeTempRepo();
   await writeFile(path.join(repo, "one.txt"), "1\n");
   await writeFile(path.join(repo, "two.txt"), "2\n");
@@ -403,7 +403,7 @@ test("batchTrackedBlobs returns every tracked file's blob sha from one ls-files 
   assert.equal(map.get("two.txt"), gitBlobSha(repo, "two.txt"));
 });
 
-test("resolveRepo walks up from a nested file to the repo root", async () => {
+test("resolveRepo walks up from a nested file to the repo root", { tags: ["integration"] }, async () => {
   const repo = await makeTempRepo();
   const nestedDir = path.join(repo, "a", "b", "c");
   await mkdir(nestedDir, { recursive: true });

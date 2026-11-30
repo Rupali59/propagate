@@ -78,7 +78,7 @@ function run(argv, f, extra = {}) {
 
 const bytes = (f) => readFileSync(f.sidecarFile, "utf8");
 
-test("adopt dry run leaves the sidecar bytes identical and prints the rows and the checks it would run", async () => {
+test("adopt dry run leaves the sidecar bytes identical and prints the rows and the checks it would run", { tags: ["component"] }, async () => {
   const f = fixture();
   const before = bytes(f);
   const r = await run(["adopt", "acme-tool", "p0"], f);
@@ -91,7 +91,7 @@ test("adopt dry run leaves the sidecar bytes identical and prints the rows and t
   assert.match(r.out, /u0/);
 });
 
-test("adopt --apply writes kb.adopted[0] and leaves credentials: byte for byte", async () => {
+test("adopt --apply writes kb.adopted[0] and leaves credentials: byte for byte", { tags: ["component"] }, async () => {
   const f = fixture();
   const r = await run(["adopt", "acme-tool", "p0", "--evidence", "t:waits exit 0", "--apply"], f);
   assert.equal(r.code, 0, r.err);
@@ -109,7 +109,7 @@ test("adopt --apply writes kb.adopted[0] and leaves credentials: byte for byte",
   assert.deepEqual(doc.credentials, yaml.parse(SIDECAR).credentials);
 });
 
-test("adopting again is idempotent: one entry, refreshed verified_on, other keys untouched", async () => {
+test("adopting again is idempotent: one entry, refreshed verified_on, other keys untouched", { tags: ["component"] }, async () => {
   const f = fixture();
   await run(["adopt", "acme-tool", "p0", "--apply"], f);
   const first = yaml.parse(bytes(f)).kb.adopted[0];
@@ -129,13 +129,13 @@ test("adopting again is idempotent: one entry, refreshed verified_on, other keys
   assert.match(r.out, /refresh/);
 });
 
-test("--units overrides the detected units", async () => {
+test("--units overrides the detected units", { tags: ["component"] }, async () => {
   const f = fixture();
   await run(["adopt", "acme-tool", "p0", "--units", "u0,u5", "--apply"], f);
   assert.deepEqual(yaml.parse(bytes(f)).kb.adopted[0].units, ["u0", "u5"]);
 });
 
-test("adopt --apply with no gh identity is exit 2 STANDARDS_IDENTITY_UNKNOWN and writes nothing", async () => {
+test("adopt --apply with no gh identity is exit 2 STANDARDS_IDENTITY_UNKNOWN and writes nothing", { tags: ["component"] }, async () => {
   const f = fixture();
   const before = bytes(f);
   const r = await run(["adopt", "acme-tool", "p0", "--apply", "--json"], f, { by: () => null });
@@ -176,7 +176,7 @@ for (const verb of ["decline", "remove"]) {
   });
 }
 
-test("readAdoptions: a malformed standards: block is {error}; no block is empty; a good block is read", () => {
+test("readAdoptions: a malformed standards: block is {error}; no block is empty; a good block is read", { tags: ["component"] }, () => {
   const f = fixture({ sidecar: `${SIDECAR}standards: [oops]\n` });
   const bad = readAdoptions(f.sidecarFile);
   assert.ok(bad.error, JSON.stringify(bad));
@@ -190,7 +190,7 @@ test("readAdoptions: a malformed standards: block is {error}; no block is empty;
   assert.equal(ok.local_page, "docs/x.md");
 });
 
-test("adopt on a project with a malformed standards: block refuses and writes nothing", async () => {
+test("adopt on a project with a malformed standards: block refuses and writes nothing", { tags: ["component"] }, async () => {
   const f = fixture({ sidecar: `${SIDECAR}standards: [oops]\n` });
   const before = bytes(f);
   const r = await run(["adopt", "acme-tool", "p0", "--apply", "--json"], f);
@@ -199,7 +199,7 @@ test("adopt on a project with a malformed standards: block refuses and writes no
   assert.equal(bytes(f), before);
 });
 
-test("a project with no sidecar is exit 2 STANDARDS_PROJECT_UNKNOWN naming the expected path", async () => {
+test("a project with no sidecar is exit 2 STANDARDS_PROJECT_UNKNOWN naming the expected path", { tags: ["component"] }, async () => {
   const f = fixture({ sidecar: null });
   const r = await run(["adopt", "acme-tool", "p0", "--json"], f);
   assert.equal(r.code, 2);
@@ -208,14 +208,14 @@ test("a project with no sidecar is exit 2 STANDARDS_PROJECT_UNKNOWN naming the e
   assert.ok(j.what.includes(f.sidecarFile), j.what);
 });
 
-test("an unknown standard, a missing argument and an unknown flag are exit 2", async () => {
+test("an unknown standard, a missing argument and an unknown flag are exit 2", { tags: ["component"] }, async () => {
   const f = fixture();
   assert.equal(JSON.parse((await run(["adopt", "nope", "p0", "--json"], f)).out).code, "STANDARDS_UNKNOWN");
   assert.equal(JSON.parse((await run(["adopt", "acme-tool", "--json"], f)).out).code, "STANDARDS_USAGE");
   assert.equal(JSON.parse((await run(["adopt", "acme-tool", "p0", "--bogus", "--json"], f)).out).code, "STANDARDS_USAGE");
 });
 
-test("only the standards: block is rewritten: keys before and after it keep their bytes", async () => {
+test("only the standards: block is rewritten: keys before and after it keep their bytes", { tags: ["component"] }, async () => {
   const tail = "after_key:   {a: 1,   b: 2}   # trailing\n";
   const f = fixture({ sidecar: `${SIDECAR}standards:\n  adopted: []\n  local_page: docs/x.md\n${tail}` });
   const r = await run(["adopt", "acme-tool", "p0", "--apply"], f);
@@ -228,14 +228,14 @@ test("only the standards: block is rewritten: keys before and after it keep thei
   assert.equal(doc.kb.local_page, "docs/x.md");
 });
 
-test("decline of an adopted standard, and remove of one never adopted, are exit 2", async () => {
+test("decline of an adopted standard, and remove of one never adopted, are exit 2", { tags: ["component"] }, async () => {
   const adopted = fixture({ sidecar: `${SIDECAR}standards:\n  adopted:\n    - {standard: acme-tool, units: [u0]}\n` });
   assert.equal(JSON.parse((await run(["decline", "acme-tool", "p0", "--reason", "x", "--json"], adopted)).out).code, "STANDARDS_ALREADY_ADOPTED");
   const none = fixture();
   assert.equal(JSON.parse((await run(["remove", "acme-tool", "p0", "--reason", "x", "--json"], none)).out).code, "STANDARDS_NOT_ADOPTED");
 });
 
-test("a reviews: list beside adopted is read, and survives an adopt --apply (Task 6b needs no schema change)", async () => {
+test("a reviews: list beside adopted is read, and survives an adopt --apply (Task 6b needs no schema change)", { tags: ["component"] }, async () => {
   const rev = "  reviews:\n    - {row: acme-tool-002, by: tester, on: 2026-11-10}\n";
   const f = fixture({ sidecar: `${SIDECAR}standards:\n  adopted: []\n${rev}` });
   assert.equal(readAdoptions(f.sidecarFile).reviews[0].row, "acme-tool-002");
@@ -273,7 +273,7 @@ function twoWorkspaces() {
 }
 const snapshot = (f) => f.allSidecars.map((x) => readFileSync(x, "utf8")).join("\n--\n");
 
-test("an ambiguous bare project name is refused with exit 2 and writes no sidecar at all", async () => {
+test("an ambiguous bare project name is refused with exit 2 and writes no sidecar at all", { tags: ["component"] }, async () => {
   const f = twoWorkspaces();
   const before = snapshot(f);
   for (const argv of [["adopt", "acme-tool", "shared"], ["adopt", "acme-tool", "shared", "--apply"], ["decline", "acme-tool", "shared", "--reason", "r"], ["remove", "acme-tool", "shared", "--reason", "r"]]) {
@@ -286,7 +286,7 @@ test("an ambiguous bare project name is refused with exit 2 and writes no sideca
   }
 });
 
-test("a qualified <workspace>/<project> targets that workspace's sidecar and its units only", async () => {
+test("a qualified <workspace>/<project> targets that workspace's sidecar and its units only", { tags: ["component"] }, async () => {
   const f = twoWorkspaces();
   const r = await run(["adopt", "acme-tool", "ws-b/shared", "--apply"], f);
   assert.equal(r.code, 0, r.err);
@@ -298,7 +298,7 @@ test("a qualified <workspace>/<project> targets that workspace's sidecar and its
   assert.equal(readFileSync(f.sidecarFile, "utf8"), SIDECAR);
 });
 
-test("a project resolves by the sidecar's `project:` field, not by its directory name", async () => {
+test("a project resolves by the sidecar's `project:` field, not by its directory name", { tags: ["component"] }, async () => {
   const f = twoWorkspaces();
   const r = await run(["adopt", "acme-tool", "renamed", "--apply"], f);
   assert.equal(r.code, 0, r.err);
@@ -309,7 +309,7 @@ test("a project resolves by the sidecar's `project:` field, not by its directory
   assert.match(r2.err, /STANDARDS_PROJECT_UNKNOWN/);
 });
 
-test("adopt --apply into a legacy standards: sidecar leaves only kb:, and every other line byte-identical", async () => {
+test("adopt --apply into a legacy standards: sidecar leaves only kb:, and every other line byte-identical", { tags: ["component"] }, async () => {
   const tail = "after_key:   {a: 1,   b: 2}   # trailing\n";
   const f = fixture({ sidecar: `${SIDECAR}standards:\n  adopted: []\n${tail}` });
   const r = await run(["adopt", "acme-tool", "p0", "--apply"], f);
@@ -322,7 +322,7 @@ test("adopt --apply into a legacy standards: sidecar leaves only kb:, and every 
   assert.equal(doc.kb.adopted[0].standard, "acme-tool");
 });
 
-test("adopt on a sidecar carrying both keys is refused with the both-keys message and writes nothing", async () => {
+test("adopt on a sidecar carrying both keys is refused with the both-keys message and writes nothing", { tags: ["component"] }, async () => {
   const f = fixture({ sidecar: `${SIDECAR}kb:\n  adopted: []\nstandards:\n  adopted: []\n` });
   const before = bytes(f);
   const r = await run(["adopt", "acme-tool", "p0", "--apply"], f);

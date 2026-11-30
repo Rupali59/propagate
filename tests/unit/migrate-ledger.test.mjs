@@ -37,7 +37,7 @@ async function makeWorkspaces() {
   return { root, subRoot, fromPath, intoPath };
 }
 
-test("ids are renumbered on collision — both rows survive independently", async () => {
+test("ids are renumbered on collision — both rows survive independently", { tags: ["unit"] }, async () => {
   const { fromPath, intoPath } = await makeWorkspaces();
 
   await writeFixture(fromPath, [
@@ -81,7 +81,7 @@ test("ids are renumbered on collision — both rows survive independently", asyn
   assert.equal(preExisting.id, "001", "pre-existing destination row keeps its original id");
 });
 
-test("source and downstream paths are rewritten relative to the destination root", async () => {
+test("source and downstream paths are rewritten relative to the destination root", { tags: ["unit"] }, async () => {
   const { fromPath, intoPath } = await makeWorkspaces();
 
   await writeFixture(fromPath, [
@@ -112,7 +112,7 @@ test("source and downstream paths are rewritten relative to the destination root
   );
 });
 
-test("status_change follows its row to the new id; folded final status is unchanged", async () => {
+test("status_change follows its row to the new id; folded final status is unchanged", { tags: ["unit"] }, async () => {
   const { fromPath, intoPath } = await makeWorkspaces();
 
   await writeFixture(fromPath, [
@@ -147,7 +147,7 @@ test("status_change follows its row to the new id; folded final status is unchan
   assert.equal(row.migrated_from.id, "001");
 });
 
-test("dry-run writes nothing — destination file is byte-identical before and after", async () => {
+test("dry-run writes nothing — destination file is byte-identical before and after", { tags: ["unit"] }, async () => {
   const { fromPath, intoPath } = await makeWorkspaces();
 
   await writeFixture(fromPath, [
@@ -183,7 +183,7 @@ test("dry-run writes nothing — destination file is byte-identical before and a
   assert.equal(result.manifestPath, null, "dry-run writes no manifest");
 });
 
-test("dry-run against a not-yet-existing destination creates no file", async () => {
+test("dry-run against a not-yet-existing destination creates no file", { tags: ["unit"] }, async () => {
   const { fromPath, intoPath } = await makeWorkspaces();
   await writeFixture(fromPath, [
     {
@@ -202,7 +202,7 @@ test("dry-run against a not-yet-existing destination creates no file", async () 
   assert.equal(existsSync(intoPath), false, "dry-run must not create the destination file");
 });
 
-test("re-running --apply is idempotent — no duplicated rows", async () => {
+test("re-running --apply is idempotent — no duplicated rows", { tags: ["unit"] }, async () => {
   const { fromPath, intoPath } = await makeWorkspaces();
 
   await writeFixture(fromPath, [
@@ -251,7 +251,7 @@ test("re-running --apply is idempotent — no duplicated rows", async () => {
   );
 });
 
-test("the manifest round-trips: every new id maps to exactly one old id, every source row appears once", async () => {
+test("the manifest round-trips: every new id maps to exactly one old id, every source row appears once", { tags: ["unit"] }, async () => {
   const { fromPath, intoPath } = await makeWorkspaces();
 
   await writeFixture(fromPath, [
@@ -300,7 +300,7 @@ test("the manifest round-trips: every new id maps to exactly one old id, every s
   assert.equal(new Set(newIds).size, 3, "every new id is distinct");
 });
 
-test("row conservation across drift + code_drift + manual, mixed with pre-existing destination rows", async () => {
+test("row conservation across drift + code_drift + manual, mixed with pre-existing destination rows", { tags: ["unit"] }, async () => {
   const { fromPath, intoPath } = await makeWorkspaces();
 
   await writeFixture(fromPath, [
@@ -338,7 +338,7 @@ test("row conservation across drift + code_drift + manual, mixed with pre-existi
 // 6 of ~/.claude/plans/status-temporal-plum.md's verification list.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("migrate-ledger --from X --into X is REFUSED, not silently no-op'd", async () => {
+test("migrate-ledger --from X --into X is REFUSED, not silently no-op'd", { tags: ["unit"] }, async () => {
   const { fromPath } = await makeWorkspaces();
   await writeFixture(fromPath, [
     { type: "drift", id: "001", timestamp: "2026-01-01T00:00:00.000Z", source: "a.ts", change: "c", downstream: [], status: "open" },
@@ -358,7 +358,7 @@ test("migrate-ledger --from X --into X is REFUSED, not silently no-op'd", async 
   assert.equal(after, before, "a refused same-path migration must not touch the source file");
 });
 
-test("migrate-ledger refuses when --from and --into resolve to the same workspace root via different candidate basenames", async () => {
+test("migrate-ledger refuses when --from and --into resolve to the same workspace root via different candidate basenames", { tags: ["unit"] }, async () => {
   const root = await mkdtemp(path.join(tmpdir(), "migledger-sameroot-"));
   const docsJsonl = path.join(root, "docs", "PROPAGATION_LEDGER.jsonl");
   const legacyJsonl = path.join(root, ".propagation", "ledger.jsonl");

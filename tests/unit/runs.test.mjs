@@ -50,7 +50,7 @@ function baseRun(overrides = {}) {
 // appends a second.
 // ---------------------------------------------------------------------------
 
-test("appendRun: one call appends exactly one run record", async () => {
+test("appendRun: one call appends exactly one run record", { tags: ["integration"] }, async () => {
   await withScopedStore(async (stateDir) => {
     const out = runInSubprocess(
       `
@@ -68,7 +68,7 @@ test("appendRun: one call appends exactly one run record", async () => {
   });
 });
 
-test("appendRun: a second run appends a second record, not overwriting the first", async () => {
+test("appendRun: a second run appends a second record, not overwriting the first", { tags: ["integration"] }, async () => {
   await withScopedStore(async (stateDir) => {
     const out = runInSubprocess(
       `
@@ -93,7 +93,7 @@ test("appendRun: a second run appends a second record, not overwriting the first
   });
 });
 
-test("appendRun: every stamped record carries run_id and ts", async () => {
+test("appendRun: every stamped record carries run_id and ts", { tags: ["integration"] }, async () => {
   await withScopedStore(async (stateDir) => {
     const out = runInSubprocess(
       `
@@ -112,7 +112,7 @@ test("appendRun: every stamped record carries run_id and ts", async () => {
 // RED #4 — a malformed line in the run store does not crash a read.
 // ---------------------------------------------------------------------------
 
-test("readRuns: a malformed line is counted, not thrown, and does not hide the good rows", async () => {
+test("readRuns: a malformed line is counted, not thrown, and does not hide the good rows", { tags: ["integration"] }, async () => {
   await withScopedStore(async (stateDir) => {
     const out = runInSubprocess(
       `
@@ -135,7 +135,7 @@ test("readRuns: a malformed line is counted, not thrown, and does not hide the g
   });
 });
 
-test("appendRun: rejects a record missing roots/refs/edge_counts", async () => {
+test("appendRun: rejects a record missing roots/refs/edge_counts", { tags: ["integration"] }, async () => {
   await withScopedStore(async (stateDir) => {
     const result = spawnSync(
       process.execPath,

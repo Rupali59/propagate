@@ -43,11 +43,11 @@ const reports = (f) => REPORTS_RE.test(readFileSync(new URL(f, DIR), "utf8"));
 const modules = allFiles.filter((f) => f !== "reporter.mjs" && reports(f));
 const helpers = allFiles.filter((f) => f !== "reporter.mjs" && !reports(f));
 
-test("the module corpus is not empty — a coverage test that finds nothing reports perfect coverage", () => {
+test("the module corpus is not empty — a coverage test that finds nothing reports perfect coverage", { tags: ["unit"] }, () => {
   assert.ok(modules.length >= 7, `only ${modules.length} doctor modules found: ${modules.join(", ")}`);
 });
 
-test("every doctor section declares a severity, and it is one of S1/S2/S3", async () => {
+test("every doctor section declares a severity, and it is one of S1/S2/S3", { tags: ["unit"] }, async () => {
   const missing = [];
   const invalid = [];
   for (const f of modules) {
@@ -62,7 +62,7 @@ test("every doctor section declares a severity, and it is one of S1/S2/S3", asyn
   assert.deepEqual(invalid, [], `these declare something that is not S1/S2/S3: ${invalid.join(", ")}`);
 });
 
-test("modules that report NOTHING are exempt, and are NAMED rather than silently skipped", () => {
+test("modules that report NOTHING are exempt, and are NAMED rather than silently skipped", { tags: ["unit"] }, () => {
   // "Found nothing to grade" and "graded everything" must not render alike.
   assert.ok(helpers.length > 0, "if this is 0, the reporting-detection regex has stopped matching");
   for (const h of helpers) {
@@ -71,7 +71,7 @@ test("modules that report NOTHING are exempt, and are NAMED rather than silently
   console.log(`    exempt helpers (no reporter calls): ${helpers.join(", ")}`);
 });
 
-test("reporter.mjs is deliberately exempt — it is the contract, not a section", async () => {
+test("reporter.mjs is deliberately exempt — it is the contract, not a section", { tags: ["unit"] }, async () => {
   // Named rather than silently skipped: an exemption nobody states is
   // indistinguishable from an omission.
   const m = await import(new URL("reporter.mjs", DIR));

@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { appendRowWithId, readLedger } from "../../lib/edges/ledger.mjs";
 
-test("appendRowWithId mints unique sequential ids under concurrency", async () => {
+test("appendRowWithId mints unique sequential ids under concurrency", { tags: ["unit"] }, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "ledatomic-"));
   const jsonl = path.join(dir, "cross.jsonl");
   const ids = await Promise.all(

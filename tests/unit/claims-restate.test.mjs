@@ -62,7 +62,7 @@ const NO_CLAIMS = async () => ({ claims: [], storeExists: false });
 
 // ── failing input 1 (required): a drifted copy still gets paired ───────────
 
-test("a restatement whose copy has DRIFTED from the rule still pairs, so the caller can judge it", async () => {
+test("a restatement whose copy has DRIFTED from the rule still pairs, so the caller can judge it", { tags: ["unit"] }, async () => {
   const f = fixture();
   try {
     f.rule(
@@ -109,7 +109,7 @@ test("a restatement whose copy has DRIFTED from the rule still pairs, so the cal
 
 // ── failing input 2 (required): citation exists, no restatement nearby ─────
 
-test("a corpus entry pointing at a citation with no restatement is UNPAIRED, never silently dropped", async () => {
+test("a corpus entry pointing at a citation with no restatement is UNPAIRED, never silently dropped", { tags: ["unit"] }, async () => {
   const f = fixture();
   try {
     const ruleFile = f.rule("tool-priority", "purpose-built tool", "Always use a purpose-built tool before Grep.");
@@ -144,7 +144,7 @@ test("a corpus entry pointing at a citation with no restatement is UNPAIRED, nev
 
 // ── other ways a pair cannot be formed — each must be reported, not dropped ─
 
-test("a fingerprint hit inside a heading is structure, not a claim — UNPAIRED", async () => {
+test("a fingerprint hit inside a heading is structure, not a claim — UNPAIRED", { tags: ["unit"] }, async () => {
   // The exact shape found live against the real tree: `## MCP: code-review-graph`
   // matches `tool-priority`'s fingerprint by bare substring, but a section title
   // naming a tool is not a restatement of the rule about using it.
@@ -163,7 +163,7 @@ test("a fingerprint hit inside a heading is structure, not a claim — UNPAIRED"
   }
 });
 
-test("a corpus entry naming an unknown rule is UNPAIRED with a reason, not a throw", () => {
+test("a corpus entry naming an unknown rule is UNPAIRED with a reason, not a throw", { tags: ["unit"] }, () => {
   const f = fixture();
   try {
     const file = f.claudeMd("orphan", "# X\nsomething\n");
@@ -177,7 +177,7 @@ test("a corpus entry naming an unknown rule is UNPAIRED with a reason, not a thr
   }
 });
 
-test("an unreadable restating file is UNPAIRED with a reason, not a throw", () => {
+test("an unreadable restating file is UNPAIRED with a reason, not a throw", { tags: ["unit"] }, () => {
   const f = fixture();
   try {
     const ruleFile = f.rule("tool-priority", "purpose-built tool", "Use a purpose-built tool.");
@@ -192,7 +192,7 @@ test("an unreadable restating file is UNPAIRED with a reason, not a throw", () =
   }
 });
 
-test("an unreadable rule file is UNPAIRED with a reason, not a throw", () => {
+test("an unreadable rule file is UNPAIRED with a reason, not a throw", { tags: ["unit"] }, () => {
   const f = fixture();
   try {
     const file = f.claudeMd("x", "# X\nsomething\n");
@@ -209,7 +209,7 @@ test("an unreadable rule file is UNPAIRED with a reason, not a throw", () => {
 
 // ── the exhaustive-partition invariant the plan's verification asks for ────
 
-test("every corpus entry lands in exactly one of pairs/unpaired — the partition is exhaustive", async () => {
+test("every corpus entry lands in exactly one of pairs/unpaired — the partition is exhaustive", { tags: ["unit"] }, async () => {
   const f = fixture();
   try {
     const ruleFile = f.rule("tool-priority", "purpose-built tool", "Use a purpose-built tool before Grep.");
@@ -232,7 +232,7 @@ test("every corpus entry lands in exactly one of pairs/unpaired — the partitio
 
 // ── verdict lookup, keyed by (file, block_sha, against) ─────────────────────
 
-test("an existing verdict for the exact (file, claim, fact) triple reads as judged", async () => {
+test("an existing verdict for the exact (file, claim, fact) triple reads as judged", { tags: ["unit"] }, async () => {
   const f = fixture();
   try {
     const ruleFile = f.rule("tool-priority", "purpose-built tool", "Use a purpose-built tool before Grep.");
@@ -255,7 +255,7 @@ test("an existing verdict for the exact (file, claim, fact) triple reads as judg
   }
 });
 
-test("a verdict recorded for a DIFFERENT file with the same block/fact hashes does not count", async () => {
+test("a verdict recorded for a DIFFERENT file with the same block/fact hashes does not count", { tags: ["unit"] }, async () => {
   // Guards the reason `file` is part of the key: two files could carry
   // byte-identical restated text (same block_sha) against the same rule (same
   // fact sha), and a verdict about one must not silently cover the other.
@@ -285,7 +285,7 @@ test("a verdict recorded for a DIFFERENT file with the same block/fact hashes do
 
 // ── identity ─────────────────────────────────────────────────────────────
 
-test("pairSha changes when either the claim or the fact changes", () => {
+test("pairSha changes when either the claim or the fact changes", { tags: ["unit"] }, () => {
   const f = fixture();
   try {
     const ruleFile = f.rule("tool-priority", "purpose-built tool", "Use a purpose-built tool.");
@@ -305,14 +305,14 @@ test("pairSha changes when either the claim or the fact changes", () => {
   }
 });
 
-test("deriveRuleFact returns null, not a throw, for an unreadable rule file", () => {
+test("deriveRuleFact returns null, not a throw, for an unreadable rule file", { tags: ["unit"] }, () => {
   const fact = deriveRuleFact({ id: "ghost", __file: "/definitely/not/here.md" });
   assert.equal(fact, null);
 });
 
 // ── the unpaired drain: identity existed, nothing consumed it ──────────────
 
-test("an unpaired entry carrying a verdict moves OUT of awaiting — the lane converges", async () => {
+test("an unpaired entry carrying a verdict moves OUT of awaiting — the lane converges", { tags: ["unit"] }, async () => {
   // THE DEFECT THIS PINS. `unpairedSha` was added so an unpairable entry could
   // be dispositioned, and `claims-verdict.test.mjs` asserts it yields "a valid
   // block_sha, so a verdict can key to it" — but `restateStatus` built
@@ -344,7 +344,7 @@ test("an unpaired entry carrying a verdict moves OUT of awaiting — the lane co
   }
 });
 
-test("the same entry with an EMPTY store stays awaiting — proving the test above measures something", async () => {
+test("the same entry with an EMPTY store stays awaiting — proving the test above measures something", { tags: ["unit"] }, async () => {
   // Without this, the assertion above would also pass on a build where every
   // unpaired entry was classed judged regardless of the store.
   // `rule:discernment-checks` §1.
@@ -363,7 +363,7 @@ test("the same entry with an EMPTY store stays awaiting — proving the test abo
 
 // ── N72: the forward walk from a structure anchor to the next judgeable block ──
 
-test("N72: a heading anchor followed by a paragraph that RESTATES the rule PAIRS, and the paired block is the paragraph, not the heading", async () => {
+test("N72: a heading anchor followed by a paragraph that RESTATES the rule PAIRS, and the paired block is the paragraph, not the heading", { tags: ["unit"] }, async () => {
   const f = fixture();
   try {
     const ruleFile = f.rule(
@@ -394,7 +394,7 @@ test("N72: a heading anchor followed by a paragraph that RESTATES the rule PAIRS
   }
 });
 
-test("N72: a heading anchor followed by a BARE pointer with no restated content stays UNPAIRED — the walk must not manufacture a pair out of a citation", async () => {
+test("N72: a heading anchor followed by a BARE pointer with no restated content stays UNPAIRED — the walk must not manufacture a pair out of a citation", { tags: ["unit"] }, async () => {
   const f = fixture();
   try {
     f.rule("tool-priority", "code-review-graph", "Run code-review-graph status first.");
@@ -414,7 +414,7 @@ test("N72: a heading anchor followed by a BARE pointer with no restated content 
   }
 });
 
-test("N72: the forward walk is BOUNDED — a heading followed by two structure blocks then unrelated prose must not reach that prose", async () => {
+test("N72: the forward walk is BOUNDED — a heading followed by two structure blocks then unrelated prose must not reach that prose", { tags: ["unit"] }, async () => {
   const f = fixture();
   try {
     f.rule("tool-priority", "code-review-graph", "Run code-review-graph status first.");
@@ -442,7 +442,7 @@ test("N72: the forward walk is BOUNDED — a heading followed by two structure b
   }
 });
 
-test("an entry with no derived fact is UNDISPOSITIONABLE, not awaiting — a broken rule is not pending work", async () => {
+test("an entry with no derived fact is UNDISPOSITIONABLE, not awaiting — a broken rule is not pending work", { tags: ["unit"] }, async () => {
   // `validateClaim` refuses a `finding` without an `against`, and there is no
   // fact to be against when the rule is missing. Folding these into "awaiting
   // judgment" would advertise work that cannot be done — the two-states-worn-

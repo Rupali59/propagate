@@ -53,7 +53,7 @@ function runCli(args, { searchRoot, stateDir }, extraEnv = {}) {
   });
 }
 
-test("init --workspace writes `workspace: true` and is discoverable (N15)", async () => {
+test("init --workspace writes `workspace: true` and is discoverable (N15)", { tags: ["integration"] }, async () => {
   const roots = await scopedRoots();
   const target = path.join(roots.searchRoot, "new-project");
   await mkdir(target, { recursive: true });
@@ -71,7 +71,7 @@ test("init --workspace writes `workspace: true` and is discoverable (N15)", asyn
   }
 });
 
-test("init --edges-only writes today's template and does NOT claim to be a workspace", async () => {
+test("init --edges-only writes today's template and does NOT claim to be a workspace", { tags: ["integration"] }, async () => {
   const roots = await scopedRoots();
   const target = path.join(roots.searchRoot, "edges-only-project");
   await mkdir(target, { recursive: true });
@@ -90,7 +90,7 @@ test("init --edges-only writes today's template and does NOT claim to be a works
   }
 });
 
-test("init defaults to --workspace when no flag is given", async () => {
+test("init defaults to --workspace when no flag is given", { tags: ["integration"] }, async () => {
   const roots = await scopedRoots();
   const target = path.join(roots.searchRoot, "default-flag-project");
   await mkdir(target, { recursive: true });
@@ -105,7 +105,7 @@ test("init defaults to --workspace when no flag is given", async () => {
   }
 });
 
-test("init --workspace exits non-zero when discovery still cannot see the new directory (N15)", async () => {
+test("init --workspace exits non-zero when discovery still cannot see the new directory (N15)", { tags: ["integration"] }, async () => {
   const roots = await scopedRoots();
   // Deliberately OUTSIDE searchRoot, so discovery (scoped to searchRoot) can
   // never find it no matter what the marker says -- this is the "created but
@@ -127,7 +127,7 @@ test("init --workspace exits non-zero when discovery still cannot see the new di
   }
 });
 
-test("init never touches the plist (N14) — no plist file appears under the scoped state dir", async () => {
+test("init never touches the plist (N14) — no plist file appears under the scoped state dir", { tags: ["integration"] }, async () => {
   const roots = await scopedRoots();
   const target = path.join(roots.searchRoot, "no-plist-project");
   await mkdir(target, { recursive: true });
@@ -144,7 +144,7 @@ test("init never touches the plist (N14) — no plist file appears under the sco
   }
 });
 
-test("source wiring: init's body never calls regeneratePlist/reloadLaunchd; reload's body calls both", async () => {
+test("source wiring: init's body never calls regeneratePlist/reloadLaunchd; reload's body calls both", { tags: ["integration"] }, async () => {
   // init and reload moved out of cli.mjs to cli/ledger.mjs (#163).
   const src = await readFile(fileURLToPath(new URL("../../cli/ledger.mjs", import.meta.url)), "utf8");
 
@@ -161,7 +161,7 @@ test("source wiring: init's body never calls regeneratePlist/reloadLaunchd; relo
   assert.match(reloadBody, /reloadLaunchd\(/, "reload must call reloadLaunchd");
 });
 
-test("`reload` is wired into the mode dispatch chain", async () => {
+test("`reload` is wired into the mode dispatch chain", { tags: ["integration"] }, async () => {
   const src = await readFile(CLI_PATH, "utf8");
   assert.match(src, /mode === "reload"/);
 });
@@ -181,7 +181,7 @@ test("`reload` is wired into the mode dispatch chain", async () => {
 // happy path leaves exactly the check N24 asked for unverified.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("init --workspace creates the CANONICAL propagation/ pair and says so", async () => {
+test("init --workspace creates the CANONICAL propagation/ pair and says so", { tags: ["integration"] }, async () => {
   const roots = await scopedRoots();
   const target = path.join(roots.searchRoot, "canon-project");
   await mkdir(target, { recursive: true });
@@ -202,7 +202,7 @@ test("init --workspace creates the CANONICAL propagation/ pair and says so", asy
   }
 });
 
-test("init --workspace REFUSES to print `init complete.` when the ledger pair cannot be created", async () => {
+test("init --workspace REFUSES to print `init complete.` when the ledger pair cannot be created", { tags: ["integration"] }, async () => {
   const roots = await scopedRoots();
   const target = path.join(roots.searchRoot, "readonly-project");
   await mkdir(target, { recursive: true });
