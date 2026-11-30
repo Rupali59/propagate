@@ -6,6 +6,7 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { kbCmd } from "../../cli/kb.mjs";
+import { makeReview } from "../helpers/kb-protocol-fixture.mjs";
 import { canonicalUrl, landedOnLoginPage, parseRobots, resolveSource, robotsAllows } from "../../lib/research/fetch.mjs";
 import { findQuote } from "../../lib/research/quotes.mjs";
 
@@ -86,7 +87,7 @@ after(() => new Promise((r) => server.close(r)));
 
 /** Run `kb fetch --json`; returns {code, j, err, dir, state}. */
 async function run(urls, o = {}) {
-  const dir = o.dir ?? path.join(tmp(), "review");
+  const dir = makeReview(o.dir ?? path.join(tmp(), "review"));
   const state = o.state ?? tmp("kbf-state-");
   const out = [];
   const err = [];
@@ -347,7 +348,7 @@ test("SAFETY: bodies land only under $STATE/kb/fetched; <dir> holds fetched.json
   const repoBefore = JSON.stringify(snapshot(repo));
   const r = await run([`${base}/page`, `${base}/md`]);
   assert.equal(r.code, 0);
-  assert.deepEqual(readdirSync(r.dir), ["fetched.json"], "<dir> may hold only fetched.json");
+  assert.deepEqual(readdirSync(r.dir).filter((f) => f !== ".git" && f !== "protocol.md"), ["fetched.json"], "<dir> may hold only fetched.json beside its protocol");
   assert.equal(readFileSync(path.join(r.dir, "fetched.json"), "utf8").includes(BODY_MARKER), false, "fetched.json must not carry the body");
   assert.equal(JSON.stringify(snapshot(repo)), repoBefore);
   const files = readdirSync(path.join(r.state, "kb", "fetched"));
@@ -356,16 +357,18 @@ test("SAFETY: bodies land only under $STATE/kb/fetched; <dir> holds fetched.json
 });
 
 test("SAFETY: a store inside <dir>, or <dir> inside the store, is refused before any byte is written", { tags: ["integration"] }, async () => {
-  const dir = tmp("kbf-dir-");
+  const dir = makeReview(tmp("kbf-dir-"));
   const before = JSON.stringify(snapshot(dir));
   const inside = await run([`${base}/page`], { dir, state: path.join(dir, "state") });
   assert.equal(inside.code, 2);
   assert.equal(inside.j.code, "FETCH_STORE_UNSAFE");
   assert.equal(JSON.stringify(snapshot(dir)), before, "the refused run wrote something");
   const state = tmp("kbf-state-");
-  const around = await run([`${base}/page`], { dir: path.join(state, "kb", "fetched", "review"), state });
+  const nested = makeReview(path.join(state, "kb", "fetched", "review"));
+  const stateBefore = JSON.stringify(snapshot(state));
+  const around = await run([`${base}/page`], { dir: nested, state });
   assert.equal(around.code, 2);
-  assert.equal(JSON.stringify(snapshot(state)), JSON.stringify({}), "the refused run wrote something into the store");
+  assert.equal(JSON.stringify(snapshot(state)), stateBefore, "the refused run wrote something into the store");
 });
 
 test("SAFETY: a store inside a git work tree is refused, and nothing is written", { tags: ["integration"] }, async () => {
