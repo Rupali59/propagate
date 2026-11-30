@@ -76,7 +76,20 @@ jobs:
         # test:propagate, not test: root `test` now chains BOTH suites so a local
         # `npm test` covers the whole repo, but curate-docs has its own job below and
         # running it twice per node version would only slow the matrix down.
-        run: npm run test:propagate
+        #
+        # TAP goes to a file beside the human-readable spec output so the next step can list every skipped test
+        # (#511): the hosted runner skips what needs macOS or the author's workspace tree, and a skip is never silent.
+        run: |
+          npm run test:propagate -- --test-reporter=spec --test-reporter-destination=stdout --test-reporter=tap --test-reporter-destination="$RUNNER_TEMP/suite.tap"
+
+      - name: tests skipped on this runner, with reasons
+        if: always()
+        run: |
+          if [ -s "$RUNNER_TEMP/suite.tap" ]; then
+            node scripts/ci-skip-summary.mjs "$RUNNER_TEMP/suite.tap" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::no TAP file was written, so skips cannot be listed"
+          fi
 
       - name: fresh-machine install reaches doctor-clean
         # The stranger simulation: a HOME with nothing in it, the documented setup

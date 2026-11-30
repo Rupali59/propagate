@@ -33,6 +33,7 @@ import { normalizeRecord } from "../../lib/reminders/normalize.mjs";
 import { saveIdentityMap, loadIdentityMap, identityMapPath } from "../../lib/reminders/identity-map.mjs";
 import { insertLogPath, readInsertLog } from "../../lib/reminders/insert-log.mjs";
 import { fullStateSnapshot } from "../helpers/full-state-snapshot.mjs";
+import { needsWorkspaceTree } from "../helpers/skip-off-platform.mjs";
 
 async function freshDir(prefix) {
   return mkdtemp(path.join(tmpdir(), prefix));
@@ -158,7 +159,7 @@ test("codeToDisposition maps every insert.mjs refusal code onto the lane's vocab
 // Full-flow: dry run writes NOTHING, across a mix of dispositions.
 // ---------------------------------------------------------------------------
 
-test("dry run: writes nothing -- register, identity map and insert log are all byte-identical before/after, across new + both real refusal shapes", { tags: ["unit"] }, async (t) => {
+test("dry run: writes nothing -- register, identity map and insert log are all byte-identical before/after, across new + both real refusal shapes", { tags: ["unit"], skip: needsWorkspaceTree }, async (t) => {
   const stateDir = await freshDir("sync-state-");
   const githubRoot = await freshDir("sync-gh-");
   t.after(() => cleanup(stateDir, githubRoot));
@@ -200,7 +201,7 @@ test("dry run: writes nothing -- register, identity map and insert log are all b
 // Full-flow: --apply performs the real insert, in order.
 // ---------------------------------------------------------------------------
 
-test("apply: inserts the new entry into the register, records insertedAt/insertedInto, and appends one insert-log row", { tags: ["unit"] }, async (t) => {
+test("apply: inserts the new entry into the register, records insertedAt/insertedInto, and appends one insert-log row", { tags: ["unit"], skip: needsWorkspaceTree }, async (t) => {
   const stateDir = await freshDir("sync-state-");
   const githubRoot = await freshDir("sync-gh-");
   t.after(() => cleanup(stateDir, githubRoot));
@@ -248,7 +249,7 @@ test("apply: inserts the new entry into the register, records insertedAt/inserte
 // Idempotency -- the load-bearing guarantee.
 // ---------------------------------------------------------------------------
 
-test("idempotency: a second apply run against the same reminder reports already-inserted and never inserts twice", { tags: ["unit"] }, async (t) => {
+test("idempotency: a second apply run against the same reminder reports already-inserted and never inserts twice", { tags: ["unit"], skip: needsWorkspaceTree }, async (t) => {
   const stateDir = await freshDir("sync-state-");
   const githubRoot = await freshDir("sync-gh-");
   t.after(() => cleanup(stateDir, githubRoot));
@@ -292,7 +293,7 @@ test("idempotency: a second apply run against the same reminder reports already-
 // must be unreachable by construction.
 // ---------------------------------------------------------------------------
 
-test("R3: if the identity-map save fails, the register line is present and insertedAt is absent -- never the reverse", { tags: ["unit"] }, async (t) => {
+test("R3: if the identity-map save fails, the register line is present and insertedAt is absent -- never the reverse", { tags: ["unit"], skip: needsWorkspaceTree }, async (t) => {
   const stateDir = await freshDir("sync-state-");
   const githubRoot = await freshDir("sync-gh-");
   t.after(() => cleanup(stateDir, githubRoot));
@@ -333,7 +334,7 @@ test("R3: if the identity-map save fails, the register line is present and inser
   assert.equal(existsSync(insertLogPath(stateDir)), false, "no insert-log row may exist for an insertion the map does not know happened");
 });
 
-test("R3 confirmed the RIGHT way round: a healthy save leaves the map AND the log consistent with the register", { tags: ["unit"] }, async (t) => {
+test("R3 confirmed the RIGHT way round: a healthy save leaves the map AND the log consistent with the register", { tags: ["unit"], skip: needsWorkspaceTree }, async (t) => {
   // The mutation's mirror: undo the failure and confirm the guard goes
   // green again for the stated reason, not for an unrelated one.
   const stateDir = await freshDir("sync-state-");
@@ -367,7 +368,7 @@ test("R3 confirmed the RIGHT way round: a healthy save leaves the map AND the lo
 // it, asserting the reason string, never a bare zero.
 // ---------------------------------------------------------------------------
 
-test("held-no-register: a resolvable tag with no TODOS.md anywhere reachable", { tags: ["unit"] }, async (t) => {
+test("held-no-register: a resolvable tag with no TODOS.md anywhere reachable", { tags: ["unit"], skip: needsWorkspaceTree }, async (t) => {
   const stateDir = await freshDir("sync-state-");
   const githubRoot = await freshDir("sync-gh-"); // deliberately empty -- no register anywhere
   t.after(() => cleanup(stateDir, githubRoot));
@@ -388,7 +389,7 @@ test("held-no-register: a resolvable tag with no TODOS.md anywhere reachable", {
   assert.match(result.rows[0].reason, /no TODOS.md found/);
 });
 
-test("held-ambiguous-register: canonical location empty, a differently-shaped legacy register exists", { tags: ["unit"] }, async (t) => {
+test("held-ambiguous-register: canonical location empty, a differently-shaped legacy register exists", { tags: ["unit"], skip: needsWorkspaceTree }, async (t) => {
   const stateDir = await freshDir("sync-state-");
   const githubRoot = await freshDir("sync-gh-");
   t.after(() => cleanup(stateDir, githubRoot));
@@ -411,7 +412,7 @@ test("held-ambiguous-register: canonical location empty, a differently-shaped le
   assert.match(result.rows[0].reason, /decision about the tree/);
 });
 
-test("held-unrecognized-shape: the canonical register exists but has no staging heading", { tags: ["unit"] }, async (t) => {
+test("held-unrecognized-shape: the canonical register exists but has no staging heading", { tags: ["unit"], skip: needsWorkspaceTree }, async (t) => {
   const stateDir = await freshDir("sync-state-");
   const githubRoot = await freshDir("sync-gh-");
   t.after(() => cleanup(stateDir, githubRoot));
@@ -435,7 +436,7 @@ test("held-unrecognized-shape: the canonical register exists but has no staging 
   assert.match(result.rows[0].reason, /no staging heading/);
 });
 
-test("held-illegal-boundary: a race between resolving the anchor and writing it (simulated) refuses rather than guessing", { tags: ["unit"] }, async (t) => {
+test("held-illegal-boundary: a race between resolving the anchor and writing it (simulated) refuses rather than guessing", { tags: ["unit"], skip: needsWorkspaceTree }, async (t) => {
   const stateDir = await freshDir("sync-state-");
   const githubRoot = await freshDir("sync-gh-");
   t.after(() => cleanup(stateDir, githubRoot));
@@ -495,7 +496,7 @@ test("held-illegal-boundary: a race between resolving the anchor and writing it 
 // generates its insert text and picks its anchor with no knowledge of that
 // field, this is exactly the kind of promise-in-one-file-the-other-cannot-
 // keep coupling `rule:adversarial-review-reads-the-ledger` warns about.
-test("integration with R1's proposed state: a legal insert under the staging heading is read back as proposed, not open", { tags: ["unit"] }, async (t) => {
+test("integration with R1's proposed state: a legal insert under the staging heading is read back as proposed, not open", { tags: ["unit"], skip: needsWorkspaceTree }, async (t) => {
   const stateDir = await freshDir("sync-state-");
   const githubRoot = await freshDir("sync-gh-");
   t.after(() => cleanup(stateDir, githubRoot));
@@ -560,7 +561,7 @@ test("held-untagged and held-unknown-tag rows pass through unaffected -- never t
 // through, per reconcile.mjs's own F2 discipline.
 // ---------------------------------------------------------------------------
 
-test("an inconclusive read is passed straight through -- never treated as zero reminders / nothing to sync", { tags: ["unit"] }, async (t) => {
+test("an inconclusive read is passed straight through -- never treated as zero reminders / nothing to sync", { tags: ["unit"], skip: needsWorkspaceTree }, async (t) => {
   const stateDir = await freshDir("sync-state-");
   t.after(() => cleanup(stateDir));
 
@@ -611,7 +612,7 @@ async function runSyncAgainst(registerText, { apply }) {
 }
 
 for (const apply of [false, true]) {
-  test(`held-delegated (apply=${apply}): register, identity map and insert log are byte-identical, and the row names the tracker`, async (t) => {
+  test(`held-delegated (apply=${apply}): register, identity map and insert log are byte-identical, and the row names the tracker`, { skip: needsWorkspaceTree }, async (t) => {
     const r = await runSyncAgainst(DELEGATED_REGISTER, { apply });
     t.after(() => cleanup(r.stateDir, r.githubRoot));
     assert.equal(r.result.ok, true, JSON.stringify(r.result));
@@ -625,7 +626,7 @@ for (const apply of [false, true]) {
   });
 }
 
-test("held-delegated control: the same register WITHOUT the delegated head inserts", { tags: ["unit"] }, async (t) => {
+test("held-delegated control: the same register WITHOUT the delegated head inserts", { tags: ["unit"], skip: needsWorkspaceTree }, async (t) => {
   const r = await runSyncAgainst(PLAIN_REGISTER, { apply: true });
   t.after(() => cleanup(r.stateDir, r.githubRoot));
   assert.equal(r.result.rows[0].disposition, "new", JSON.stringify(r.result.rows[0]));

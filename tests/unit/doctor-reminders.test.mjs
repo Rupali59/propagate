@@ -22,6 +22,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 
 import { checkReminders, bridgeDeployment } from "../../lib/report/doctor/reminders.mjs";
+import { needsPlutil } from "../helpers/skip-off-platform.mjs";
 
 const OK_RESULT = {
   ok: true,
@@ -127,7 +128,7 @@ test("gate: no installed plist is NOT-INSTALLED, and is not a problem", { tags: 
   assert.match(d.why, /no digest plist/i, "absence must be attributable, not a bare false");
 });
 
-test("gate: a ONE-entry plist is not deployed — the reminders slot is the second entry", { tags: ["unit"] }, async () => {
+test("gate: a ONE-entry plist is not deployed — the reminders slot is the second entry", { tags: ["unit"], skip: needsPlutil }, async () => {
   const dir = mkdtempSync(path.join(tmpdir(), "rem-gate-"));
   const f = path.join(dir, "one.plist");
   writeFileSync(
@@ -143,7 +144,7 @@ test("gate: a ONE-entry plist is not deployed — the reminders slot is the seco
   assert.match(d.why, /1 schedule entry/, "the reason must NAME the count, not just say no");
 });
 
-test("gate: a TWO-entry plist IS deployed — proving the gate can say yes", { tags: ["unit"] }, async () => {
+test("gate: a TWO-entry plist IS deployed — proving the gate can say yes", { tags: ["unit"], skip: needsPlutil }, async () => {
   const dir = mkdtempSync(path.join(tmpdir(), "rem-gate-"));
   const f = path.join(dir, "two.plist");
   writeFileSync(
@@ -160,7 +161,7 @@ test("gate: a TWO-entry plist IS deployed — proving the gate can say yes", { t
   assert.equal(d.why, null);
 });
 
-test("gate: a CORRUPT plist is not-deployed and says so — never read as healthy", { tags: ["unit"] }, async () => {
+test("gate: a CORRUPT plist is not-deployed and says so — never read as healthy", { tags: ["unit"], skip: needsPlutil }, async () => {
   const dir = mkdtempSync(path.join(tmpdir(), "rem-gate-"));
   const f = path.join(dir, "bad.plist");
   writeFileSync(f, `["\\/bin\\/bash","sample.sh"]`); // the exact G-O truncation shape

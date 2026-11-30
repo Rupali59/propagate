@@ -19,6 +19,7 @@ import { extractTags, splitLines } from "../../lib/reminders/parse.mjs";
 import { resolveTag, validateTagTable, tagTableStatus } from "../../lib/reminders/tags.mjs";
 import { normalizeRecord } from "../../lib/reminders/normalize.mjs";
 import { readReminders } from "../../lib/reminders/read.mjs";
+import { needsWorkspaceTree } from "../helpers/skip-off-platform.mjs";
 
 // ---------------------------------------------------------------------------
 // F1 — found nothing vs could not look, distinguished by EXIT CODE
@@ -228,7 +229,7 @@ test("extractTags: an untagged body yields no tags", { tags: ["unit"] }, () => {
 // F4 — the tag table fails loudly
 // ---------------------------------------------------------------------------
 
-test("F4: every DISCOVERED tag resolves to a directory that exists on disk", { tags: ["unit"] }, () => {
+test("F4: every DISCOVERED tag resolves to a directory that exists on disk", { tags: ["unit"], skip: needsWorkspaceTree }, () => {
   const rows = validateTagTable();
   assert.ok(rows.length > 0, "the table must not be empty, or this assertion is vacuous");
   const broken = rows.filter((r) => !r.exists);
@@ -274,7 +275,7 @@ test("F4: an unresolvable tag surfaces through the full read path, not silently 
   assert.equal(result.summary.heldUnknownTag, 1);
 });
 
-test("resolveTag: a known tag resolves to the project whose sidecar declared it", { tags: ["unit"] }, () => {
+test("resolveTag: a known tag resolves to the project whose sidecar declared it", { tags: ["unit"], skip: needsWorkspaceTree }, () => {
   // The table is DERIVED from `.sidecar.yml` files since 2026-09-25, so the
   // assertion is against the declaration itself rather than a literal in
   // tags.mjs. `declaredIn` is what makes that checkable: it names the file, so
@@ -288,7 +289,7 @@ test("resolveTag: a known tag resolves to the project whose sidecar declared it"
   assert.equal(resolveTag("#ccusage").project, r.project, "a leading # is stripped");
 });
 
-test("the tag table is USABLE, and says over what population — not a bare zero", { tags: ["unit"] }, () => {
+test("the tag table is USABLE, and says over what population — not a bare zero", { tags: ["unit"], skip: needsWorkspaceTree }, () => {
   // rule:enforcement-watches-itself §4: "found nothing" and "looked at nothing"
   // must be different outputs. Before this, an empty table was indistinguishable
   // from a tree where every tag was simply undeclared.

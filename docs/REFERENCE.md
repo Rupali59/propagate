@@ -65,6 +65,8 @@ This repo has no `CLAUDE.md`, so the tiers live here. Three tiers, cheapest firs
 | release | `npm test`, `release --check` | before a release or merge: everything, `curate-docs` included |
 | CI | `.github/workflows/test.yml` | every push, across the node matrix |
 
+CI runs on a hosted Linux runner, a pilot (#511): local gates stay the authority. A test that needs macOS or the author's workspace tree skips there with a stated reason (`tests/helpers/skip-off-platform.mjs`), and the job summary lists each skip (`scripts/ci-skip-summary.mjs`). Node 20 is expected to fail.
+
 `test:affected` reads `tests/impact-map.json` (static imports plus a recorded preload,
 `scripts/test-impact/`; why: DECISIONS 2026-10-17). `--files a,b` names the changes, `--base <ref>` diffs against a
 ref, `--all` runs everything, `--large` includes the `// @size large` tests it skips by default. It runs the FULL
