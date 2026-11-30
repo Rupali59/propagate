@@ -156,6 +156,7 @@ const EXEMPT = [
     "report/doctor/kb.mjs::checkStandards",
     "report/doctor/backlog.mjs::checkBacklog",
     "report/doctor/delivery.mjs::checkDelivery",
+    "report/doctor/config-paths.mjs::checkConfigPaths",
     "edges/cited-commits.mjs::checkCitedCommits",
     "glance/acks.mjs::checkIds",
     "claims/check.mjs::checkPriceLiteralsVsCode",

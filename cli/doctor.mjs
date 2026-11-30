@@ -712,6 +712,15 @@ export async function doctor({ exitProcess = true } = {}) {
     problems += reporter.problems;
   }
 
+  // # Config paths — every path config.yml supplied, present or named missing (#485). Warns, never votes.
+  {
+    const { checkConfigPaths } = await import("../lib/report/doctor/config-paths.mjs");
+    const reporter = new Reporter();
+    await checkConfigPaths({ reporter });
+    renderDoctorEntries(reporter.drain());
+    problems += reporter.problems;
+  }
+
   // # Services — offline only (no network call). One line when clean; findings warn, never fail.
   {
     try {
