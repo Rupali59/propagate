@@ -15,7 +15,10 @@
  *   - the map was recorded on a commit that is not an ancestor of HEAD
  *   - a changed file is unknown to the map (no test depends on it, and it is not a
  *     test): a new source file, package.json, a test helper nobody imports yet
- *   - a changed test file is not in the map
+
+ * A test file the map has not seen (new on a branch, which does not re-record the map: #452) is not a
+ * reason for the full suite: it is always selected itself, with its own size, and the rest is selected from
+ * the map as usual.
  * Known gap, stated in docs/GOTCHAS: a branch no recorded run exercised, and a test
  * that clears its env, are the two ways a real dependency can be missing. The latter is
  * marked `partial` in the map and selected on any source change.
@@ -26,7 +29,7 @@ import { spawnSync, execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { REPO, MAP_PATH, TEST_ROOTS } from "./lib.mjs";
+import { REPO, MAP_PATH, TEST_ROOTS, listTestFiles, readSize } from "./lib.mjs";
 import { TEST_GLOBS } from "./map.mjs";
 
 // Changed paths that no test reads and that cannot change a test's outcome. This is an
@@ -62,7 +65,7 @@ function depKind(dep) {
  * Pure selection. `map` is the parsed impact map, `changed` repo-relative paths.
  * Returns { mode: "full"|"subset", reason, selected: [{test, why}], skippedLarge: [{test, why}], exempt: [] }.
  */
-export function selectTests({ map, changed, includeLarge = false, ancestor = true, all = false }) {
+export function selectTests({ map, changed, includeLarge = false, ancestor = true, all = false, unmapped = [] }) {
   const full = (reason) => ({ mode: "full", reason, selected: [], skippedLarge: [], exempt: [] });
   if (all) return full("--all requested");
   if (!map || !map.tests || typeof map.tests !== "object" || Object.keys(map.tests).length === 0) {
@@ -80,10 +83,13 @@ export function selectTests({ map, changed, includeLarge = false, ancestor = tru
     if (!pulled.has(t)) pulled.set(t, why);
   };
 
+  // Test files on disk that the map does not know, committed earlier on the branch or untracked.
+  for (const f of unmapped) if (!tests[f]) pullWhy(f, "new test file, not in the map (always run)");
+
   for (const f of changed) {
     if (isTestFile(f) && !tests[f]) {
-      // A deleted test is not a risk; an existing one the map has not seen is.
-      if (existsSync(path.join(REPO, f))) return full(`changed test file ${f} is not in the map`);
+      // A deleted test is not a risk; an existing one the map has not seen is selected itself (#452).
+      if (existsSync(path.join(REPO, f))) pullWhy(f, "new test file, not in the map (always run)");
       continue;
     }
     let hit = false;
@@ -119,7 +125,7 @@ export function selectTests({ map, changed, includeLarge = false, ancestor = tru
   const selected = [];
   const skippedLarge = [];
   for (const [t, why] of [...pulled].sort((a, b) => a[0].localeCompare(b[0]))) {
-    if (tests[t].size === "large" && !includeLarge) skippedLarge.push({ test: t, why });
+    if ((tests[t]?.size ?? readSize(t)) === "large" && !includeLarge) skippedLarge.push({ test: t, why });
     else selected.push({ test: t, why });
   }
   return { mode: "subset", reason: "", selected, skippedLarge, exempt };
@@ -155,6 +161,12 @@ function run(files) {
   return r.status ?? 1;
 }
 
+/** Test files on disk that the map does not list. A blind walk throws (floor), which must not hide a map. */
+function unmappedTests(map) {
+  if (!map?.tests) return [];
+  return listTestFiles().filter((f) => !map.tests[f]);
+}
+
 function main() {
   const a = process.argv.slice(2);
   const val = (n) => (a.includes(n) ? a[a.indexOf(n) + 1] : undefined);
@@ -168,6 +180,7 @@ function main() {
     includeLarge: a.includes("--large"),
     all: a.includes("--all"),
     ancestor: map ? isAncestor(map.header?.commit) : false,
+    unmapped: unmappedTests(map),
   });
 
   const total = map?.tests && typeof map.tests === "object" ? Object.keys(map.tests).length : 0;
@@ -179,7 +192,10 @@ function main() {
   }
 
   const bySize = {};
-  for (const s of sel.selected) bySize[map.tests[s.test].size] = (bySize[map.tests[s.test].size] || 0) + 1;
+  for (const s of sel.selected) {
+    const size = map.tests[s.test]?.size ?? readSize(s.test);
+    bySize[size] = (bySize[size] || 0) + 1;
+  }
   const sizes = Object.entries(bySize).map(([k, v]) => `${k} ${v}`).join(", ") || "none";
   console.log(`selected ${sel.selected.length} of ${total} · ${sizes} · ${changed.length} changed file(s)${sel.exempt.length ? `, ${sel.exempt.length} exempt` : ""}`);
   for (const s of sel.selected) console.log(`  ${s.test}  <- ${s.why}`);
