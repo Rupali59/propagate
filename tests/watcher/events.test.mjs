@@ -58,8 +58,8 @@ function runInSubprocess(script, env) {
 
 function baseEvent(overrides = {}) {
   return {
-    edge_id: edgeId("VipinKaushik:lib/pricing.ts", "app/pricing/page.tsx", "pricing table"),
-    node_id: "VipinKaushik:lib/pricing.ts",
+    edge_id: edgeId("astro-platform:lib/pricing.ts", "app/pricing/page.tsx", "pricing table"),
+    node_id: "astro-platform:lib/pricing.ts",
     source_content: "d9231e2a".repeat(8),
     downstream_content: "7f3c9b41".repeat(8),
     source_git_blob: "5d8d5f09".repeat(5),
@@ -104,26 +104,26 @@ test("mintEventId — is a 26-char Crockford base32 string", { tags: ["integrati
 // ---------------------------------------------------------------------------
 
 test("edgeId — stable across calls with the same inputs", { tags: ["integration"] }, () => {
-  const a = edgeId("VipinKaushik:lib/pricing.ts", "app/pricing/page.tsx", "pricing table");
-  const b = edgeId("VipinKaushik:lib/pricing.ts", "app/pricing/page.tsx", "pricing table");
+  const a = edgeId("astro-platform:lib/pricing.ts", "app/pricing/page.tsx", "pricing table");
+  const b = edgeId("astro-platform:lib/pricing.ts", "app/pricing/page.tsx", "pricing table");
   assert.equal(a, b);
 });
 
 test("edgeId — differs when node_id differs", { tags: ["integration"] }, () => {
-  const a = edgeId("VipinKaushik:lib/pricing.ts", "app/pricing/page.tsx", "pricing table");
-  const b = edgeId("VipinKaushik:lib/contact.ts", "app/pricing/page.tsx", "pricing table");
+  const a = edgeId("astro-platform:lib/pricing.ts", "app/pricing/page.tsx", "pricing table");
+  const b = edgeId("astro-platform:lib/contact.ts", "app/pricing/page.tsx", "pricing table");
   assert.notEqual(a, b);
 });
 
 test("edgeId — differs when downstream differs", { tags: ["integration"] }, () => {
-  const a = edgeId("VipinKaushik:lib/pricing.ts", "app/pricing/page.tsx", "pricing table");
-  const b = edgeId("VipinKaushik:lib/pricing.ts", "app/checkout/page.tsx", "pricing table");
+  const a = edgeId("astro-platform:lib/pricing.ts", "app/pricing/page.tsx", "pricing table");
+  const b = edgeId("astro-platform:lib/pricing.ts", "app/checkout/page.tsx", "pricing table");
   assert.notEqual(a, b);
 });
 
 test("edgeId — differs when why differs", { tags: ["integration"] }, () => {
-  const a = edgeId("VipinKaushik:lib/pricing.ts", "app/pricing/page.tsx", "pricing table");
-  const b = edgeId("VipinKaushik:lib/pricing.ts", "app/pricing/page.tsx", "consultation copy");
+  const a = edgeId("astro-platform:lib/pricing.ts", "app/pricing/page.tsx", "pricing table");
+  const b = edgeId("astro-platform:lib/pricing.ts", "app/pricing/page.tsx", "consultation copy");
   assert.notEqual(a, b);
 });
 

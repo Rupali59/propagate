@@ -36,7 +36,7 @@ test("a legacy-path pointer stub is SKIPPED, never a passing line count", { tags
 });
 
 test("a SHORT REAL file is not mistaken for a stub", { tags: ["unit"] }, () => {
-  // Astroclarity (93 lines) and VipinKaushik-mb (38) genuinely pass. If short
+  // astro-instrument (93 lines) and astro-platform-mb (38) genuinely pass. If short
   // meant stub, those two would vanish from the report and the accidental-pass
   // problem would just move.
   const real = "# STATE\n\n## Now\n\n### A thing\nbody\n";
@@ -56,7 +56,7 @@ test("scope is depth: hub root and workspace root are workspace-scope, deeper is
 test("without a hub root, in-repo scope degrades to project — and that must be REPORTED", { tags: ["unit"] }, () => {
   // G24: an unconfigured value resolving to null reads as "not configured"
   // rather than "configured wrong". Here it silently judges a workspace file
-  // at the project cap, which is how `Vipin Kaushik/CLAUDE.md` read as over.
+  // at the project cap, which is how `astro-platform/CLAUDE.md` read as over.
   assert.equal(classifyPath("/hub/W/CLAUDE.md", "x\n", null).scope, "project");
   const r = capsReport({
     discover: () => ({ stateMd: [], todosMd: [], issuesMd: [], handoverMd: [], claudeMd: ["/hub/W/CLAUDE.md"], gotchasMd: [], memoryMd: [] }),

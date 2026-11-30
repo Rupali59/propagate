@@ -1,5 +1,5 @@
 /**
- * N9 fix (docs/ISSUES.md N9, the live SSJK-mb outage 2026-08-13): a schema
+ * N9 fix (docs/ISSUES.md N9, the live astro-practice-mb outage 2026-08-13): a schema
  * violation confined to one downstream entry
  * (`/sources/<key>/propagates_to/<i>/...`) must prune that entry and report
  * it — never fail the whole sidecar. Structural damage (malformed YAML,

@@ -195,7 +195,7 @@ test("F3: the live fixture — CR before the tag — is not invisible", { tags: 
 });
 
 test("F3: CR, LF and CRLF bodies with the same content yield the same tags", { tags: ["unit"] }, () => {
-  const content = ["a section of per day", "#vipinkaushik", "trailing note"];
+  const content = ["a section of per day", "#astro-platform", "trailing note"];
   const cr = content.join("\r");
   const lf = content.join("\n");
   const crlf = content.join("\r\n");
@@ -204,14 +204,14 @@ test("F3: CR, LF and CRLF bodies with the same content yield the same tags", { t
   const tagsLf = extractTags(lf);
   const tagsCrlf = extractTags(crlf);
 
-  assert.deepEqual(tagsCr, ["vipinkaushik"]);
-  assert.deepEqual(tagsLf, ["vipinkaushik"]);
-  assert.deepEqual(tagsCrlf, ["vipinkaushik"]);
+  assert.deepEqual(tagsCr, ["astro-platform"]);
+  assert.deepEqual(tagsLf, ["astro-platform"]);
+  assert.deepEqual(tagsCrlf, ["astro-platform"]);
 });
 
 test("F3: mixed line endings within one body still find every tag", { tags: ["unit"] }, () => {
-  const body = "line one\r#ccusage\nline three\r\n#vipinkaushik";
-  assert.deepEqual(extractTags(body), ["ccusage", "vipinkaushik"]);
+  const body = "line one\r#ccusage\nline three\r\n#astro-platform";
+  assert.deepEqual(extractTags(body), ["ccusage", "astro-platform"]);
 });
 
 test("splitLines: empty and non-string bodies return no lines, not a throw", { tags: ["unit"] }, () => {
@@ -259,7 +259,7 @@ test("F4: an unresolvable tag is reported as held-unknown-tag, never dropped and
   assert.equal(item.route.tag, "doesnotexist");
 
   // FAILING INPUT: a "nearest match" fallback would route this to `ccusage`
-  // or `vipinkaushik` by some similarity heuristic. Assert explicitly that
+  // or `astro-platform` by some similarity heuristic. Assert explicitly that
   // it did NOT.
   assert.notEqual(item.route.kind, "routed");
 });
@@ -315,7 +315,7 @@ test("F5: a body edit that bumps modificationDate with no completion change is N
   const raw = {
     id: "x2",
     name: "Add upcoming purnima and amavasya dates",
-    body: "note\r#vipinkaushik",
+    body: "note\r#astro-platform",
     completed: false,
     completionDate: null,
     modificationDate: "2026-09-25T15:36:00.000Z", // bumped by the tag edit

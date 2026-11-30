@@ -75,7 +75,7 @@ test("topological order never places a node before one of its sources", { tags: 
 
 test("a cycle is condensed, reported, and does not break layering or topo order", { tags: ["unit"] }, () => {
   // W -> X, X <-> Y, Y -> Z. The tree has exactly this shape today, between
-  // two SSJK-mb plan specs that declare each other.
+  // two astro-practice-mb plan specs that declare each other.
   //
   // FAILING INPUT: a naive recursive DFS with no on-stack check either
   // stack-overflows here or silently drops the back-edge, which would make the
@@ -287,7 +287,7 @@ test("roots, leaves and interior partition the node set", { tags: ["unit"] }, ()
 });
 
 test("workspace attribution prefers the NEAREST enclosing root", { tags: ["unit"] }, () => {
-  // Keerti-portfolio sits inside the hub; a file in it belongs to the closest
+  // design-studio-portfolio sits inside the hub; a file in it belongs to the closest
   // workspace, not the outermost. Same nearest-ancestor rule
   // findAllSidecarsRecursive already applies to sidecars.
   //

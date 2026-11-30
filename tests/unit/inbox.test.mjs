@@ -28,13 +28,13 @@ const edge = (id, from, to, state, extra = {}) => ({
 });
 
 const ROWS = [
-  edge("e-ab", "rules/a.md", "Tathya/b.md", "DRIFTED"),        // root, crosses
-  edge("e-bc", "Tathya/b.md", "Tathya/c.md", "REVERSED"),      // blocked by e-ab
+  edge("e-ab", "rules/a.md", "the-consultancy/b.md", "DRIFTED"),        // root, crosses
+  edge("e-bc", "the-consultancy/b.md", "the-consultancy/c.md", "REVERSED"),      // blocked by e-ab
   edge("e-hub", "rules/x.md", "scripts/y.md", "DIVERGED"),     // hub-internal
-  edge("e-park", "Keerti/p.md", "Keerti/q.md", "DEFERRED", {
+  edge("e-park", "design-studio/p.md", "design-studio/q.md", "DEFERRED", {
     deferred: { ts: "2026-09-01T00:00:00Z", reason: "waiting on the upstream rename", by: "rupali" },
   }),
-  edge("e-nv", "Keerti/r.md", "Keerti/s.md", "NEVER_VERIFIED"),
+  edge("e-nv", "design-studio/r.md", "design-studio/s.md", "NEVER_VERIFIED"),
   edge("e-clean", "Rupali/h.md", "Rupali/i.md", "CLEAN"),
 ];
 
@@ -139,14 +139,14 @@ test("every edge row carries side and boundary from the server", { tags: ["unit"
   assert.ok(rows.every((r) => typeof r.boundary === "string"));
   assert.equal(rows.find((r) => r.edge_id === "e-ab").boundary, "crosses the line");
   assert.equal(rows.find((r) => r.edge_id === "e-hub").boundary, "hub-internal");
-  assert.equal(rows.find((r) => r.edge_id === "e-bc").boundary, "Tathya");
-  assert.equal(p.divisions.parked.items[0].boundary, "Keerti", "PARKED is stamped too");
+  assert.equal(rows.find((r) => r.edge_id === "e-bc").boundary, "the-consultancy");
+  assert.equal(p.divisions.parked.items[0].boundary, "design-studio", "PARKED is stamped too");
 });
 
 test("boundaryOf: a contract that has not reached its instances is the interesting case", { tags: ["unit"] }, () => {
-  assert.equal(boundaryOf(abs("rules/a.md"), abs("Tathya/b.md"), ROOT), "crosses the line");
+  assert.equal(boundaryOf(abs("rules/a.md"), abs("the-consultancy/b.md"), ROOT), "crosses the line");
   assert.equal(boundaryOf(abs("rules/a.md"), abs("scripts/b.md"), ROOT), "hub-internal");
-  assert.equal(boundaryOf(abs("Tathya/a.md"), abs("Tathya/b.md"), ROOT), "Tathya");
+  assert.equal(boundaryOf(abs("the-consultancy/a.md"), abs("the-consultancy/b.md"), ROOT), "the-consultancy");
 });
 
 // ── helpers, directly ──────────────────────────────────────────────────────

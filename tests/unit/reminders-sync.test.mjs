@@ -70,7 +70,7 @@ function fakeResolveTagFn(githubRoot) {
 // ---------------------------------------------------------------------------
 // resolveRegisterCandidates / resolveRegisterTarget -- reproduces the two
 // REAL measured outcomes on the live tree (ccusage -> held-no-register,
-// vipinkaushik -> held-ambiguous-register), against injected `exists`.
+// astro-platform -> held-ambiguous-register), against injected `exists`.
 // ---------------------------------------------------------------------------
 
 test("resolveRegisterTarget: workspace root with neither canonical nor legacy register -> held-no-register (the real #ccusage shape)", { tags: ["unit"] }, () => {
@@ -80,10 +80,10 @@ test("resolveRegisterTarget: workspace root with neither canonical nor legacy re
   assert.equal(r.code, "held-no-register");
 });
 
-test("resolveRegisterTarget: no canonical, a differently-shaped legacy register exists -> held-ambiguous-register (the real #vipinkaushik shape)", { tags: ["unit"] }, () => {
-  const routePath = "/gh/Vipin Kaushik";
-  const canonical = "/gh/Vipin Kaushik/propagation/state/workspace/TODOS.md";
-  const legacy = "/gh/Vipin Kaushik/TODOS.md";
+test("resolveRegisterTarget: no canonical, a differently-shaped legacy register exists -> held-ambiguous-register (the real #astro-platform shape)", { tags: ["unit"] }, () => {
+  const routePath = "/gh/astro-platform";
+  const canonical = "/gh/astro-platform/propagation/state/workspace/TODOS.md";
+  const legacy = "/gh/astro-platform/TODOS.md";
   const r = resolveRegisterTarget({ routePath }, { githubRoot: "/gh", exists: (p) => p === legacy && p !== canonical });
   assert.equal(r.ok, false);
   assert.equal(r.code, "held-ambiguous-register");

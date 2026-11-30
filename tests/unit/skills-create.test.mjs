@@ -29,7 +29,7 @@ function fixture() {
   const root = mkdtempSync(path.join(tmpdir(), "screate-"));
   const quarantineDir = path.join(root, "quarantine", "skills");
   mkdirSync(quarantineDir, { recursive: true });
-  const promotedDir = path.join(root, "tathya", "skills");
+  const promotedDir = path.join(root, "the-consultancy", "skills");
   mkdirSync(promotedDir, { recursive: true });
   return { root, quarantineDir, promotedDir, logPath: path.join(root, "log.jsonl"), disarmFile: path.join(root, "OFF") };
 }

@@ -24,6 +24,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { fullStateSnapshot } from "../helpers/full-state-snapshot.mjs";
+import { realWorkspace } from "../helpers/real-workspace.mjs";
 
 const CLI_PATH = fileURLToPath(new URL("../../cli.mjs", import.meta.url));
 
@@ -59,8 +60,14 @@ async function writeFixture(dir, name, content) {
   return p;
 }
 
+// The tag must resolve against the operator's real workspaces, so it is read from the
+// operator-local identity map at run time; tests that need it skip when it is absent (#486).
+const REAL = realWorkspace("astro-platform");
+const REAL_TAG = REAL.skip ? "unresolved-here" : (REAL.names.find((n) => !/\s/.test(n)) ?? REAL.name).toLowerCase();
+const SKIP_REAL = REAL.skip ?? false;
+
 const OK_RECORDS = [
-  { id: "id-1", name: "Add upcoming purnima and amavasya dates", body: "note\r#vipinkaushik", completed: false, completionDate: null, modificationDate: "2026-09-20T00:00:00.000Z" },
+  { id: "id-1", name: "Add upcoming purnima and amavasya dates", body: `note\r#${REAL_TAG}`, completed: false, completionDate: null, modificationDate: "2026-09-20T00:00:00.000Z" },
   { id: "id-2", name: "ccusage — spawnSync npx ETIMEDOUT, stale 38h", body: "#ccusage", completed: true, completionDate: "2026-09-18T00:00:00.000Z", modificationDate: "2026-09-18T00:00:00.000Z" },
   { id: "id-3", name: "US$236.00 / View invoice", body: "", completed: false, completionDate: null, modificationDate: null },
   { id: "id-4", name: "unresolvable project", body: "#nosuchproject", completed: false, completionDate: null, modificationDate: null },
@@ -181,7 +188,7 @@ test("CLI text mode: inconclusive output never reads as zero reminders", { tags:
 // F4 at the CLI boundary — unknown tag reported, not dropped
 // ---------------------------------------------------------------------------
 
-test("CLI --json: an unresolvable tag is present in items, never silently dropped", { tags: ["integration"] }, async (t) => {
+test("CLI --json: an unresolvable tag is present in items, never silently dropped", { tags: ["integration"], skip: SKIP_REAL }, async (t) => {
   const stateDir = await setup();
   t.after(() => cleanup(stateDir));
   const fixturePath = await writeFixture(stateDir, "fixture-ok.json", { status: 0, stdout: JSON.stringify(OK_RECORDS), stderr: "" });
@@ -195,14 +202,14 @@ test("CLI --json: an unresolvable tag is present in items, never silently droppe
   assert.equal(payload.summary.heldUnknownTag, 1);
 });
 
-test("CLI text mode: routes known tags under their project, and reports held items separately", { tags: ["integration"] }, async (t) => {
+test("CLI text mode: routes known tags under their project, and reports held items separately", { tags: ["integration"], skip: SKIP_REAL }, async (t) => {
   const stateDir = await setup();
   t.after(() => cleanup(stateDir));
   const fixturePath = await writeFixture(stateDir, "fixture-ok.json", { status: 0, stdout: JSON.stringify(OK_RECORDS), stderr: "" });
 
   const r = runCli(["reminders"], { stateDir, fixturePath });
   assert.equal(r.status, 0, r.stderr);
-  assert.match(r.stdout, /Vipin Kaushik/);
+  assert.ok(r.stdout.includes(REAL.name), "the tag routes under its real project");
   assert.match(r.stdout, /Rupali\/claude-usage-widget/);
   assert.match(r.stdout, /HELD — unresolvable tag/);
   assert.match(r.stdout, /HELD — untagged/);

@@ -8,8 +8,8 @@
  * resolved relative to the working directory, found nothing, and reported
  * success:
  *
- *   migrate-refs "Vipin Kaushik"    -> previous: absent, 0 projects, 0 refs, exit 0
- *   migrate-refs "/Users/…/Vipin Kaushik" -> previous: v2, 9 projects, 38 refs
+ *   migrate-refs "astro-platform"    -> previous: absent, 0 projects, 0 refs, exit 0
+ *   migrate-refs "/Users/…/astro-platform" -> previous: v2, 9 projects, 38 refs
  *
  * `cli/manifest.mjs` had already solved this correctly. Rather than a
  * second copy, the resolution moved here and BOTH commands use it — the same
@@ -25,20 +25,20 @@ import assert from "node:assert/strict";
 import { resolveWorkspace } from "../../lib/core/discovery.mjs";
 
 const WS = [
-  { name: "Vipin Kaushik", root: "/hub/Vipin Kaushik" },
-  { name: "Tathya", root: "/hub/Tathya" },
+  { name: "astro-platform", root: "/hub/astro-platform" },
+  { name: "the-consultancy", root: "/hub/the-consultancy" },
 ];
 
 test("a bare NAME resolves — the form the usage string documents", { tags: ["unit"] }, () => {
-  const r = resolveWorkspace("Vipin Kaushik", WS);
+  const r = resolveWorkspace("astro-platform", WS);
   assert.equal(r.ok, true, JSON.stringify(r));
-  assert.equal(r.workspace.root, "/hub/Vipin Kaushik");
+  assert.equal(r.workspace.root, "/hub/astro-platform");
 });
 
 test("an absolute ROOT still resolves — the form that accidentally worked", { tags: ["unit"] }, () => {
-  const r = resolveWorkspace("/hub/Tathya", WS);
+  const r = resolveWorkspace("/hub/the-consultancy", WS);
   assert.equal(r.ok, true);
-  assert.equal(r.workspace.name, "Tathya");
+  assert.equal(r.workspace.name, "the-consultancy");
 });
 
 test("an unknown name is REFUSED, and the refusal names what was found", { tags: ["unit"] }, () => {
@@ -46,7 +46,7 @@ test("an unknown name is REFUSED, and the refusal names what was found", { tags:
   const r = resolveWorkspace("NoSuchThing", WS);
   assert.equal(r.ok, false);
   assert.match(r.reason, /NoSuchThing/);
-  assert.match(r.reason, /Vipin Kaushik/, "the refusal must list the known workspaces");
+  assert.match(r.reason, /astro-platform/, "the refusal must list the known workspaces");
 });
 
 test("NO workspaces at all reads differently from an unknown name", { tags: ["unit"] }, () => {

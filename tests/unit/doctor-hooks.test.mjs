@@ -8,7 +8,7 @@
  *
  * THE LIVE TREE CANNOT TEST THIS, and that is exactly the trap this repo spent
  * 2026-09-28 naming. Measured that day: every propagate hook in the tree resolves
- * — the six in `Vipin Kaushik` were hardened on 2026-08-20 to try a candidate list
+ * — the six in `astro-platform` were hardened on 2026-08-20 to try a candidate list
  * ending in the legacy path, propagate's own uses `$(git rev-parse --show-toplevel)`,
  * and the one genuinely dead hook #22 found has since been repaired. So a probe
  * validated only against reality would report `0 dead` and never once have

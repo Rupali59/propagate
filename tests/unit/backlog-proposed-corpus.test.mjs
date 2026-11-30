@@ -47,7 +47,7 @@
  * hub-only walk finds the identical file set, because `discoverBacklogFiles`
  * has no shared "walked" set the way `discoverWorkspacesSync` does, and
  * `Rupali/Experiments` sits well inside MAX_WALK_DEPTH from the hub root.
- * Verified directly (both HandReader/TODOS.md and obsidian-vk-publish/
+ * Verified directly (both palm-instrument/TODOS.md and obsidian-vk-publish/
  * TODOS.md -- the two sharpest fixtures in the corpus -- are present in the
  * hub-only walk).
  */
@@ -396,12 +396,12 @@ test("R4 sharp case, DISCHARGED: both formerly-unparsed registers now parse, eac
   // different correct classification, so asserting against the old path would
   // quietly change what this test measures while still passing.
   const EXPECTED_FORMAT = {
-    // HandReader moved id-keyed -> delegated 2026-10-18: the R2 pilot exported HR-001 to
-    // Rupali59/HandReader#1 and rewrote the head (`tasks export --apply`, commit 36a3265 there).
+    // palm-instrument moved id-keyed -> delegated 2026-10-18: the R2 pilot exported HR-001 to
+    // Rupali59/palm-instrument#1 and rewrote the head (`tasks export --apply`, commit 36a3265 there).
     // Same story as obsidian-vk-publish below: the file changed shape deliberately, and the pin
     // follows the content. A regression to id-keyed or unrecognised still fails here.
-    "Rupali/Experiments/HandReader/TODOS.md": "delegated",
-    "Vipin Kaushik/obsidian-vk-publish/propagation/state/workspace/TODOS.md": "delegated",
+    "Rupali/Experiments/palm-instrument/TODOS.md": "delegated",
+    "astro-platform/obsidian-vk-publish/propagation/state/workspace/TODOS.md": "delegated",
   };
   const targets = Object.keys(EXPECTED_FORMAT);
 
@@ -424,7 +424,7 @@ test("R4 sharp case, DISCHARGED: both formerly-unparsed registers now parse, eac
     // and what replaces it pins the NEW classification so a regression in either
     // is still caught here.
     //
-    //   HandReader/TODOS.md            its single item gained an ID (`HR-001`).
+    //   palm-instrument/TODOS.md            its single item gained an ID (`HR-001`).
     //                                  It was the only file in the tree using a
     //                                  bare prose heading, which the reader has
     //                                  no branch for and should not grow one:

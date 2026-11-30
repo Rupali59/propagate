@@ -62,7 +62,7 @@ async function makeTreeWithUnownedLedger() {
 
   // Unowned: nested deeper than DEFAULT_MAX_DEPTH, and its sidecar never opts in
   // with `workspace: true` — exactly the real
-  // PanditPawanKaushik/.claude/worktrees/client-answers-propagation case.
+  // astro-practice/.claude/worktrees/client-answers-propagation case.
   const orphan = path.join(ws, ".claude", "worktrees", "feature-x");
   await mkdir(path.join(orphan, "docs"), { recursive: true });
   await writeFile(path.join(orphan, ".propagates.yml"), "sources: {}\n", "utf8");

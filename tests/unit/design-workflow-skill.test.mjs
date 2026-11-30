@@ -92,5 +92,5 @@ test("the ten steps and the definition of done are present", { tags: ["unit"] },
 test("the router points at the skill, and the public repo carries no personal names", { tags: ["unit"] }, () => {
   assert.match(readFileSync(path.join(ROOT, "skills", "propagate", "sections", "routing.md"), "utf8"), /design-workflow/);
   const all = WHOLE;
-  assert.doesNotMatch(all, /Rupali|Kirti|Sindhu|@[a-z0-9.-]+\.(com|in)\b/);
+  assert.doesNotMatch(all, /Rupali|Kirti|trip-ops|@[a-z0-9.-]+\.(com|in)\b/);
 });

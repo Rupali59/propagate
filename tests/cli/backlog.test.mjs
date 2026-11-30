@@ -94,7 +94,7 @@ test("parseTodoLikeFile recognises the bullet-style ID-keyed variant (- **TM-010
   const text = [
     "# TODOS",
     "## Cross-cutting",
-    "- **TM-010** — Public read-only API at api.astroclarity.org (V2)",
+    "- **TM-010** — Public read-only API at api.astro-instrument.org (V2)",
     "- ~~**TM-018** — Reconcile BUILD.md~~ — **Closed 2026-06-20.** done",
     "- **TM-030** — Claim approved handles across platforms",
   ].join("\n");
@@ -352,7 +352,7 @@ test("backlog(): never touches disk for writes — the input tree is byte-identi
 });
 
 // --- closed sections (added 2026-08-14) ------------------------------------
-// `Vipin Kaushik/TODOS.md:56` is "## Archived directly (resolved / done /
+// `astro-platform/TODOS.md:56` is "## Archived directly (resolved / done /
 // cancelled — no cherry-pick needed)" and its body says the rows under it were
 // "already closed ... but stayed in TODOS.md as historical rows." Nine of them
 // were reported as OPEN backlog: item-level matching missed "CANCELLED" and
@@ -490,12 +490,12 @@ test("a heading WITH bullets is a group — the bullets are the items, the label
     "- **Homepage build** against the brief",
     "",
     "### P2 — Deferred", "",
-    "- **Kundli renderer port** from VipinKaushik",
+    "- **Kundli renderer port** from astro-platform",
   ].join("\n");
   const { items } = parseStateLiveSections(md, "/tmp/STATE.md");
   assert.deepEqual(
     items.map((i) => i.text),
-    ["**Rebuild the app shell** — no `app/` exists", "**Homepage build** against the brief", "**Kundli renderer port** from VipinKaushik"],
+    ["**Rebuild the app shell** — no `app/` exists", "**Homepage build** against the brief", "**Kundli renderer port** from astro-platform"],
   );
   assert.ok(!items.some((i) => /^P[0-9]/.test(i.text)), "a bucket label must never be an item");
   assert.equal(items[0].group, "P1 — Rebuild", "the bucket is carried as context, not discarded");
@@ -564,7 +564,7 @@ test("dedupe keys on id when present — rewording an entry does not mint a new 
   // 2026-08-26 dedupe keyed on normalized TEXT for every format, so the `id` the
   // parser had just extracted was thrown away.
   const a = { file: "/x/TODOS.md", line: 3, id: "TM-010", text: "Public read-only API" };
-  const b = { file: "/x/TODOS.md", line: 3, id: "TM-010", text: "Public read-only API at api.astroclarity.org" };
+  const b = { file: "/x/TODOS.md", line: 3, id: "TM-010", text: "Public read-only API at api.astro-instrument.org" };
   const { items, mergedCount } = dedupeItems([a, b]);
   assert.equal(items.length, 1, "same id, reworded text, is ONE item");
   assert.equal(mergedCount, 1);
@@ -658,7 +658,7 @@ test("an empty handover file is not a defect, and does not throw", { tags: ["uni
 // --affects <scope> — the scoped index
 //
 // The load-bearing case is BODY matching. A title-only reader reported 2
-// cross-filed items for `Vipin Kaushik` where bodies find 24, because an issue
+// cross-filed items for `astro-platform` where bodies find 24, because an issue
 // titled "N53 · The size-cap check reads STATE.md at the pre-move path" never
 // names the repo it is entirely about. A small plausible wrong number is the
 // failure here, not a crash — rule:discernment-checks §6.
@@ -667,18 +667,18 @@ test("an empty handover file is not a defect, and does not throw", { tags: ["uni
 import { repoSegments, affectsMatcher, bodiesByItem, filterByAffects } from "../../lib/report/backlog.mjs";
 
 test("affectsMatcher: inPath matches a path SEGMENT, never a substring of one", { tags: ["unit"] }, () => {
-  const m = affectsMatcher("Keerti");
-  assert.equal(m.inPath("/hub/Keerti/propagation/x.md"), true);
-  assert.equal(m.inPath("Keerti/x.md"), true, "leading segment counts");
-  // The bug this guards: `Keerti` must not swallow `Keerti-portfolio`, which is
+  const m = affectsMatcher("design-studio");
+  assert.equal(m.inPath("/hub/design-studio/propagation/x.md"), true);
+  assert.equal(m.inPath("design-studio/x.md"), true, "leading segment counts");
+  // The bug this guards: `design-studio` must not swallow `design-studio-portfolio`, which is
   // a DIFFERENT repo. A hyphen is not a path separator.
-  assert.equal(m.inPath("/hub/Keerti-portfolio/x.md"), false);
+  assert.equal(m.inPath("/hub/design-studio-portfolio/x.md"), false);
 });
 
 test("affectsMatcher is case-insensitive on both axes", { tags: ["unit"] }, () => {
-  const m = affectsMatcher("vipin kaushik");
-  assert.equal(m.inPath("/hub/Vipin Kaushik/TODOS.md"), true);
-  assert.equal(m.inText("about VIPIN KAUSHIK's checker"), true);
+  const m = affectsMatcher("astro-platform");
+  assert.equal(m.inPath("/hub/astro-platform/TODOS.md"), true);
+  assert.equal(m.inText("about ASTRO-PLATFORM's checker"), true);
 });
 
 test("bodiesByItem reconstructs a body from its own line to the next item's", { tags: ["unit"] }, () => {
@@ -714,7 +714,7 @@ test("filterByAffects finds an item whose BODY names the scope but whose TITLE d
     "# Issues",
     "",
     "### N53 · The size-cap check reads STATE.md at the pre-move path",
-    "`Vipin Kaushik/scripts/hygiene/lib/size-caps.sh` still measures proj_files",
+    "`astro-platform/scripts/hygiene/lib/size-caps.sh` still measures proj_files",
     "",
     "### N60 · Something unrelated",
     "nothing to see",
@@ -724,7 +724,7 @@ test("filterByAffects finds an item whose BODY names the scope but whose TITLE d
     { file, line: 6, text: "N60 · Something unrelated" },
   ];
   const result = { ranked, handovers: { files: [] } };
-  const stats = filterByAffects(result, "Vipin Kaushik", () => text);
+  const stats = filterByAffects(result, "astro-platform", () => text);
 
   assert.equal(stats.filedElsewhere, 1, "N53 must be found via its BODY — its title never names the repo");
   assert.equal(stats.filedHere, 0);
@@ -733,10 +733,10 @@ test("filterByAffects finds an item whose BODY names the scope but whose TITLE d
 });
 
 test("filterByAffects splits filed-here from filed-elsewhere, and elsewhere leads", { tags: ["unit"] }, () => {
-  const own = { file: "/hub/Vipin Kaushik/TODOS.md", line: 1, text: "my own item" };
-  const foreign = { file: "/hub/propagate/ISSUES.md", line: 1, text: "about Vipin Kaushik" };
+  const own = { file: "/hub/astro-platform/TODOS.md", line: 1, text: "my own item" };
+  const foreign = { file: "/hub/propagate/ISSUES.md", line: 1, text: "about astro-platform" };
   const result = { ranked: [own, foreign], handovers: { files: [] } };
-  const stats = filterByAffects(result, "Vipin Kaushik", (f) => f.includes("propagate") ? "about Vipin Kaushik" : "my own item");
+  const stats = filterByAffects(result, "astro-platform", (f) => f.includes("propagate") ? "about astro-platform" : "my own item");
 
   assert.equal(stats.filedHere, 1);
   assert.equal(stats.filedElsewhere, 1);
@@ -753,10 +753,10 @@ test("filterByAffects on a scope nothing mentions returns 0 elsewhere — and sa
 
 test("repoSegments excludes .md filenames so a scope can never be a file", { tags: ["unit"] }, () => {
   const segs = repoSegments({
-    stateFiles: [{ file: "/hub/Keerti/propagation/state/x/STATE.md" }],
+    stateFiles: [{ file: "/hub/design-studio/propagation/state/x/STATE.md" }],
     todoFiles: [], issueFiles: [], handovers: { files: [] },
   });
-  assert.equal(segs.has("Keerti"), true);
+  assert.equal(segs.has("design-studio"), true);
   assert.equal(segs.has("STATE.md"), false);
 });
 
@@ -917,13 +917,13 @@ test("pointerStubTarget reads all five phrasings the tree actually uses", { tags
     ["the hub's STATE.md (markdown link)",
       "**This file now lives at [`propagation/state/workspace/STATE.md`](propagation/state/workspace/STATE.md).**",
       "propagation/state/workspace/STATE.md"],
-    ["Tathya/STATE.md (no 'now', newline before the path)",
+    ["the-consultancy/STATE.md (no 'now', newline before the path)",
       "This is a **pointer stub**, not the state. The file lives at\n`propagation/state/workspace/STATE.md`, with `.sidecar.yml` beside it.",
       "propagation/state/workspace/STATE.md"],
-    ["Tathya/WorkTracker/STATE.md ('is at', not 'lives at')",
-      "This is a **pointer stub**, not the content. The file is at\n`propagation/state/WorkTracker/STATE.md` in the `Tathya` workspace.",
+    ["the-consultancy/WorkTracker/STATE.md ('is at', not 'lives at')",
+      "This is a **pointer stub**, not the content. The file is at\n`propagation/state/WorkTracker/STATE.md` in the `the-consultancy` workspace.",
       "propagation/state/WorkTracker/STATE.md"],
-    ["VipinKaushik/TODOS.md (bold-wrapped, sibling target)",
+    ["astro-platform/TODOS.md (bold-wrapped, sibling target)",
       "This file moved to **`STATE.md`** on 2026-06-08 as part of the convention.",
       "STATE.md"],
   ];
@@ -957,7 +957,7 @@ test("an explicit `| target |` row beats prose in the same stub", { tags: ["unit
 });
 
 test("a `## Finished` heading closes its section — the word two TODOS headers already promise", { tags: ["unit"] }, () => {
-  // Found 2026-09-24. Both propagate's and Keerti's TODOS.md headers tell the
+  // Found 2026-09-24. Both propagate's and design-studio's TODOS.md headers tell the
   // reader "Finished entries move to a `## Finished` heading at the bottom, which
   // the reader treats as a closed section wholesale." CLOSED_SECTION_RE matched
   // archiv|resolved|done|cancelled|closed|complete|shipped|superseded|landed —

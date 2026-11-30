@@ -136,7 +136,7 @@ test("findLedgersUnder — a ledger inside .claude/worktrees/<n>/docs/ is found 
   const root = await mkdtemp(path.join(tmpdir(), "refs-test-findledgers-"));
   const nestedDocs = path.join(
     root,
-    "PanditPawanKaushik",
+    "astro-practice",
     ".claude",
     "worktrees",
     "client-answers-propagation",
@@ -281,7 +281,7 @@ test("branch entries carry upstreamTrack and lastCommitIso", { tags: ["integrati
 test("includeRemoteOnly adds branches that exist only on origin", { tags: ["integration"] }, async (t) => {
   // THE DEFECT THIS CLOSES. `enumerateRefs` read refs/heads only, so a branch
   // pushed and then deleted locally — or never checked out on this machine —
-  // was invisible. Measured on Vipin Kaushik 2026-08-24: 24 local heads against
+  // was invisible. Measured on astro-platform 2026-08-24: 24 local heads against
   // the shell registry's 36. The missing 12 were all remote-only, and the
   // branch registry reported every one of them as PRUNED, classifying 5 as
   // "recoverable" work that had been lost. Nothing had been deleted.

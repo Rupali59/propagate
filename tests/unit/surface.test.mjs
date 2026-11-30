@@ -153,7 +153,7 @@ test("sideOf puts contracts in the hub and everything else in its workspace", { 
   assert.equal(sideOf("/h/.templates/PLAN.md", R), "hub");
   assert.equal(sideOf("/h/propagate/docs/REFERENCE.md", R), "hub", "propagate's docs are contracts, per the architecture note");
   assert.equal(sideOf("/h/CLAUDE.md", R), "hub", "a loose root file is found by walking up — that is the contract");
-  assert.equal(sideOf("/h/Tathya/WorkTracker/STATE.md", R), "Tathya");
+  assert.equal(sideOf("/h/the-consultancy/WorkTracker/STATE.md", R), "the-consultancy");
   assert.equal(sideOf("/h/propagate/lib/report/surface.mjs", R), "propagate", "code is an instance");
 });
 
@@ -165,20 +165,20 @@ test("boundarySplit separates the edges that CROSS the line", { tags: ["unit"] }
   const e = (s, d) => ({ source: s, downstream: d });
   const b = boundarySplit([
     e("/h/rules/a.md", "/h/rules/b.md"),
-    e("/h/rules/a.md", "/h/Tathya/CLAUDE.md"),
-    e("/h/Tathya/x.md", "/h/Tathya/y.md"),
-    e("/h/Keerti/x.md", "/h/Keerti/y.md"),
-    e("/h/Tathya/p.md", "/h/Tathya/q.md"),
+    e("/h/rules/a.md", "/h/the-consultancy/CLAUDE.md"),
+    e("/h/the-consultancy/x.md", "/h/the-consultancy/y.md"),
+    e("/h/design-studio/x.md", "/h/design-studio/y.md"),
+    e("/h/the-consultancy/p.md", "/h/the-consultancy/q.md"),
   ], R);
   assert.equal(b.hubInternal, 1);
   assert.equal(b.crossing, 1);
   assert.equal(b.workspaceLocal, 3);
-  assert.deepEqual(b.byWorkspace, { Tathya: 2, Keerti: 1 });
+  assert.deepEqual(b.byWorkspace, { "the-consultancy": 2, "design-studio": 1 });
 });
 
 test("the crossing count reaches the card", { tags: ["unit"] }, () => {
   const row = buildEdgeRows(
-    { items: [{ edge_id: "a", state: "DRIFTED", source: "/h/rules/a.md", downstream: "/h/Tathya/b.md", last: null }],
+    { items: [{ edge_id: "a", state: "DRIFTED", source: "/h/rules/a.md", downstream: "/h/the-consultancy/b.md", last: null }],
       summary: { total: 1, byState: { DRIFTED: 1 } }, declared: 1, expanded: 1 },
     { now: NOW, root: "/h/" },
   )[0];
@@ -796,7 +796,7 @@ test("leverage cascade: nothing blocked is an empty cascade, not a NaN bar", { t
 
 test("pathParts keeps the whole file name and the first + immediate folder, so two ends tell apart", { tags: ["unit"] }, () => {
   assert.deepEqual(pathParts("/r/rules/conventions/CONTEXT-BUDGET.md", "/r"), { name: "CONTEXT-BUDGET.md", dir: "rules/conventions" });
-  assert.deepEqual(pathParts("/r/Vipin Kaushik/astro/docs/conventions/CONTEXT-BUDGET.md", "/r/"), { name: "CONTEXT-BUDGET.md", dir: "Vipin Kaushik/\u2026/conventions" });
+  assert.deepEqual(pathParts("/r/astro-platform/astro/docs/conventions/CONTEXT-BUDGET.md", "/r/"), { name: "CONTEXT-BUDGET.md", dir: "astro-platform/\u2026/conventions" });
   assert.deepEqual(pathParts("/r/CLAUDE.md", "/r"), { name: "CLAUDE.md", dir: "hub" });
 });
 
@@ -913,8 +913,8 @@ test("headroom: read from the snapshot's instruction-budget line; thin only unde
     ok: true,
     payload: { sections: [{ name: "Instruction budget", entries: [{ kind: "info", label: "instruction budget", detail }] }] },
   });
-  const thin = buildHeadroom(snapOf("worst unexcepted: Vipin Kaushik/VipinKaushik 144,765 / 145,000 (235 headroom) · biggest in chain: x"));
-  assert.deepEqual(thin, { status: "ok", reason: null, directory: "Vipin Kaushik/VipinKaushik", total: 144765, limit: 145000, headroom: 235, thin: true });
+  const thin = buildHeadroom(snapOf("worst unexcepted: astro-platform/astro-platform 144,765 / 145,000 (235 headroom) · biggest in chain: x"));
+  assert.deepEqual(thin, { status: "ok", reason: null, directory: "astro-platform/astro-platform", total: 144765, limit: 145000, headroom: 235, thin: true });
   const roomy = buildHeadroom(snapOf("worst unexcepted: A/B 100,000 / 145,000 (45,000 headroom)"));
   assert.equal(roomy.thin, false);
   const over = buildHeadroom(snapOf("worst unexcepted: A/B 146,000 / 145,000 (+1,000 OVER)"));

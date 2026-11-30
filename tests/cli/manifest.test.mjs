@@ -60,8 +60,8 @@ const gapKinds = (m) => m.gaps.map((g) => g.kind).sort();
 test("toolchain comes from the LOCKFILE, and an absent packageManager is never npm", { tags: ["integration"] }, () => {
   // The revision that made this command worth building. Measured on the real
   // tree: `packageManager` resolves 1 of 6 units, the lockfile resolves 6.
-  // Worse, `Astroclarity` and `marketing-intel` have a package.json and NO
-  // field — rendering those as npm reproduces the break Vipin Kaushik/CLAUDE.md
+  // Worse, `astro-instrument` and `marketing-intel` have a package.json and NO
+  // field — rendering those as npm reproduces the break astro-platform/CLAUDE.md
   // records: "npm install in a pnpm project breaks CI silently".
   const root = fixture({
     sidecars: { a: { remote: "https://x/a.git" }, b: { remote: "https://x/b.git" }, c: { remote: "https://x/c.git" } },
@@ -84,7 +84,7 @@ test("toolchain comes from the LOCKFILE, and an absent packageManager is never n
 });
 
 test("a project with sub-packages yields one unit per lockfile", { tags: ["integration"] }, () => {
-  // VipinKaushik-mb has no root package.json; it is server(3152) + ui(3153).
+  // astro-platform-mb has no root package.json; it is server(3152) + ui(3153).
   // A per-project row cannot express that, so units are the unit of report.
   const root = fixture({
     sidecars: { mb: { remote: "https://x/mb.git" } },
@@ -171,7 +171,7 @@ test("no remote in the sidecar but a real one on disk => remote-undeclared, with
 });
 
 test("`git -C` walks UP, so a non-repo subdir must not inherit the parent's remote", { tags: ["integration"] }, () => {
-  // Measured 2026-08-26: `Keerti/Keerti-mb` reported `keerti-workspace.git`
+  // Measured 2026-08-26: `design-studio/design-studio-mb` reported `design-studio-workspace.git`
   // because it has no .git of its own. Believing that would have turned two
   // genuinely-unclonable projects into "declared, all fine".
   const root = fixture({ sidecars: { child: {} }, dirs: { child: ["package.json"] }, gitRepos: ["."] });
@@ -250,7 +250,7 @@ test("a state dir with NO .sidecar.yml is a GAP, not a silent skip", { tags: ["i
   // whose .sidecar.yml was missing. The effect was not a smaller manifest — it
   // was a manifest that omitted the WORKSPACE REPO ITSELF, the one you must
   // clone before any of this is readable, while reporting the workspace clean.
-  // Measured on the live tree: two workspaces (Anushka, Rupali) reported zero
+  // Measured on the live tree: two workspaces (research-app, Rupali) reported zero
   // gaps in exactly this state.
   const root = fixture({ sidecars: { declared: { remote: "https://x/d.git" } }, bareStateDirs: ["workspace"] });
   try {
@@ -268,9 +268,9 @@ test("a state dir with NO .sidecar.yml is a GAP, not a silent skip", { tags: ["i
 
 test("a remote already claimed by another project is a SHARED remote, never advice to declare it", { tags: ["integration"] }, () => {
   // Regression, and the dangerous kind: the tool told you to add a `remote:`
-  // that a sibling project already declared. `Tushar/Youvan-legacy` shares
-  // `Youvan.git` with `Tushar/Youvan`. Following that advice yields a manifest
-  // that clones one repo into two directories — and Youvan-legacy carries a
+  // that a sibling project already declared. `publishing/publishing-legacy` shares
+  // `publishing.git` with `publishing/publishing`. Following that advice yields a manifest
+  // that clones one repo into two directories — and publishing-legacy carries a
   // 29-file unpushed overhaul that exists nowhere else, so the second clone
   // silently replaces real work with a copy of its sibling.
   const root = fixture({
@@ -294,7 +294,7 @@ test("a remote already claimed by another project is a SHARED remote, never advi
 
 test("cannot-clone distinguishes `no remote configured` from `not a git repo`", { tags: ["integration"] }, () => {
   // The reader used to emit one explanation for two different causes.
-  // `Tushar/texts` IS a git repo with no remote; being told it is "not a git
+  // `publishing/texts` IS a git repo with no remote; being told it is "not a git
   // repo of its own" sends you to fix something that is not broken.
   const root = fixture({
     sidecars: { norem: { repo_root: "norem" }, plain: { repo_root: "plain" } },

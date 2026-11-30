@@ -112,11 +112,11 @@ branch refs/remotes/origin/main
 // ─────────────────────────────────────────────────────────────────────────
 
 function fixtureWorktreeMap() {
-  // Mirrors the real Vipin Kaushik topology shape so tests reflect reality.
+  // Mirrors the real astro-platform topology shape so tests reflect reality.
   const map = new Map();
-  map.set("/Vipin Kaushik/VipinKaushik", [
+  map.set("/astro-platform/astro-platform", [
     {
-      path: "/Vipin Kaushik/VipinKaushik",
+      path: "/astro-platform/astro-platform",
       branch: "main",
       commit: "aaaaaaaaaaaaaaaa",
       isCanonical: true,
@@ -124,7 +124,7 @@ function fixtureWorktreeMap() {
       isBare: false,
     },
     {
-      path: "/Vipin Kaushik/VipinKaushik-location-shape",
+      path: "/astro-platform/astro-platform-location-shape",
       branch: "fix/location",
       commit: "bbbbbbbbbbbbbbbb",
       isCanonical: false,
@@ -132,10 +132,10 @@ function fixtureWorktreeMap() {
       isBare: false,
     },
   ]);
-  // A NESTED worktree (the VipinKaushik-mb pattern).
-  map.set("/Vipin Kaushik/VipinKaushik-mb", [
+  // A NESTED worktree (the astro-platform-mb pattern).
+  map.set("/astro-platform/astro-platform-mb", [
     {
-      path: "/Vipin Kaushik/VipinKaushik-mb",
+      path: "/astro-platform/astro-platform-mb",
       branch: "main",
       commit: "cccccccccccccccc",
       isCanonical: true,
@@ -143,7 +143,7 @@ function fixtureWorktreeMap() {
       isBare: false,
     },
     {
-      path: "/Vipin Kaushik/VipinKaushik-mb/.worktrees/real-sky",
+      path: "/astro-platform/astro-platform-mb/.worktrees/real-sky",
       branch: "feature/real-sky",
       commit: "dddddddddddddddd",
       isCanonical: false,
@@ -161,10 +161,10 @@ test("expandWorktreePaths — path not under any repo returns [] when file missi
   assert.deepEqual(result, []);
 });
 
-test("expandWorktreePaths — uses longest-prefix match (VipinKaushik-mb wins over VipinKaushik)", { tags: ["unit"] }, () => {
-  // CRITICAL ADVERSARIAL FIX (C2): "VipinKaushik" is a prefix of
-  // "VipinKaushik-mb". Without longest-prefix logic, a path under
-  // VipinKaushik-mb would match the shorter key and produce wrong worktree
+test("expandWorktreePaths — uses longest-prefix match (astro-platform-mb wins over astro-platform)", { tags: ["unit"] }, () => {
+  // CRITICAL ADVERSARIAL FIX (C2): "astro-platform" is a prefix of
+  // "astro-platform-mb". Without longest-prefix logic, a path under
+  // astro-platform-mb would match the shorter key and produce wrong worktree
   // expansion. This test pins the behaviour.
   const map = fixtureWorktreeMap();
 
@@ -173,11 +173,11 @@ test("expandWorktreePaths — uses longest-prefix match (VipinKaushik-mb wins ov
   // didn't crash AND that the resolver picked the right repo. Test the
   // resolver via correlationKey instead, which doesn't filter on
   // existsSync.
-  const k1 = correlationKey("/Vipin Kaushik/VipinKaushik-mb/lib/x.ts", map);
-  assert.equal(k1, "VipinKaushik-mb:lib/x.ts");
+  const k1 = correlationKey("/astro-platform/astro-platform-mb/lib/x.ts", map);
+  assert.equal(k1, "astro-platform-mb:lib/x.ts");
 
-  const k2 = correlationKey("/Vipin Kaushik/VipinKaushik/lib/x.ts", map);
-  assert.equal(k2, "VipinKaushik:lib/x.ts");
+  const k2 = correlationKey("/astro-platform/astro-platform/lib/x.ts", map);
+  assert.equal(k2, "astro-platform:lib/x.ts");
 });
 
 test("expandWorktreePaths — empty map returns [] for non-existent files", { tags: ["unit"] }, () => {
@@ -192,29 +192,29 @@ test("expandWorktreePaths — empty map returns [] for non-existent files", { ta
 test("correlationKey — canonical and sibling worktree share the same key", { tags: ["unit"] }, () => {
   const map = fixtureWorktreeMap();
   const canonical = correlationKey(
-    "/Vipin Kaushik/VipinKaushik/lib/pricing.ts",
+    "/astro-platform/astro-platform/lib/pricing.ts",
     map,
   );
   const sibling = correlationKey(
-    "/Vipin Kaushik/VipinKaushik-location-shape/lib/pricing.ts",
+    "/astro-platform/astro-platform-location-shape/lib/pricing.ts",
     map,
   );
   assert.equal(canonical, sibling);
-  assert.equal(canonical, "VipinKaushik:lib/pricing.ts");
+  assert.equal(canonical, "astro-platform:lib/pricing.ts");
 });
 
 test("correlationKey — nested worktree shares key with canonical", { tags: ["unit"] }, () => {
   const map = fixtureWorktreeMap();
   const canonical = correlationKey(
-    "/Vipin Kaushik/VipinKaushik-mb/services/api.ts",
+    "/astro-platform/astro-platform-mb/services/api.ts",
     map,
   );
   const nested = correlationKey(
-    "/Vipin Kaushik/VipinKaushik-mb/.worktrees/real-sky/services/api.ts",
+    "/astro-platform/astro-platform-mb/.worktrees/real-sky/services/api.ts",
     map,
   );
   assert.equal(canonical, nested);
-  assert.equal(canonical, "VipinKaushik-mb:services/api.ts");
+  assert.equal(canonical, "astro-platform-mb:services/api.ts");
 });
 
 test("correlationKey — path outside any repo returns null", { tags: ["unit"] }, () => {
@@ -224,8 +224,8 @@ test("correlationKey — path outside any repo returns null", { tags: ["unit"] }
 
 test("correlationKey — repo root itself returns sentinel relative", { tags: ["unit"] }, () => {
   const map = fixtureWorktreeMap();
-  const k = correlationKey("/Vipin Kaushik/VipinKaushik", map);
-  assert.equal(k, "VipinKaushik:.");
+  const k = correlationKey("/astro-platform/astro-platform", map);
+  assert.equal(k, "astro-platform:.");
 });
 
 // ─────────────────────────────────────────────────────────────────────────

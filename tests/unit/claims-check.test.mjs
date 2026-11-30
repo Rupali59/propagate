@@ -17,7 +17,7 @@
  * 2. The LIVE-CORPUS acceptance tests for the five known positives live in
  *    `tests/cli/claims-check-known-positives.test.mjs` (a separate file —
  *    those run the real CLI as a subprocess against the real
- *    `Vipin Kaushik` tree, which is slow and machine-specific; keeping
+ *    `astro-platform` tree, which is slow and machine-specific; keeping
  *    them apart means this file stays fast and hermetic).
  */
 
@@ -526,11 +526,11 @@ test("buildClaimsCorpus: resolves sources + non-glob downstreams, and records gl
   assert.equal(corpus.globsSkipped.length, 1);
   assert.equal(corpus.globsSkipped[0].path, "glob/**/*.md");
 
-  const vipinEdge = corpus.sourceEdges.find((e) => e.sourceKey === "the constitution doc");
-  assert.ok(vipinEdge, "expected a source edge for the constitution doc");
-  assert.deepEqual(vipinEdge.concepts, { "§Pricing": ["pricing", "9999"] });
-  assert.equal(vipinEdge.downstreams.length, 1); // the glob one is excluded from this list
-  assert.equal(vipinEdge.downstreams[0].kind, "code");
+  const constitutionEdge = corpus.sourceEdges.find((e) => e.sourceKey === "the constitution doc");
+  assert.ok(constitutionEdge, "expected a source edge for the constitution doc");
+  assert.deepEqual(constitutionEdge.concepts, { "§Pricing": ["pricing", "9999"] });
+  assert.equal(constitutionEdge.downstreams.length, 1); // the glob one is excluded from this list
+  assert.equal(constitutionEdge.downstreams[0].kind, "code");
 });
 
 test("claimsCheck: three-outcome discipline — checked files are counted, unreadable files are named with a reason, never silently dropped", { tags: ["integration"] }, async () => {

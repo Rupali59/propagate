@@ -130,7 +130,7 @@ test("shortFile keeps enough path to tell two registers apart", { tags: ["unit"]
   // 53 files in this tree are named CLAUDE.md; the registers collide the same
   // way, and `ISSUES.md` alone names four different files.
   const a = shortFile("/Users/x/GitHub/propagate/propagation/state/workspace/ISSUES.md");
-  const b = shortFile("/Users/x/GitHub/Divyansh/propagation/state/AuroraV3/ISSUES.md");
+  const b = shortFile("/Users/x/GitHub/trading-system/propagation/state/AuroraV3/ISSUES.md");
   assert.notEqual(a, b, "two ISSUES.md must not render identically");
   assert.match(b, /AuroraV3/);
 });

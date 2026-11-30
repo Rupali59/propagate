@@ -7,10 +7,10 @@
  *   a map with no names     FAIL: "could not check", never a pass
  *   a name in a tracked file FAIL, naming the file and how many names, never the name
  *
- * `tests/**` is allowlisted until Q2 of plan Q rewrites the test files, after #473 lands.
- * Q2 deletes the ALLOW entry below, and then the check covers every tracked file.
+ * It scans EVERY tracked file, tests included: there is no allowlist. A test that must read
+ * the operator's real workspace resolves it at run time (tests/helpers/real-workspace.mjs).
  */
-import { describe, test } from "node:test";
+import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
@@ -20,7 +20,7 @@ import { fileURLToPath } from "node:url";
 import { normalizeMap, findIdentityHits } from "../../lib/core/public-scrub.mjs";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
-const ALLOW = [{ prefix: "tests/", why: "Q2, after #473" }];
+const ALLOW = []; // deliberately empty: exemptions are a visible edit here, never a default
 
 function mapPath() {
   // The suite runs with PROPAGATE_STATE_DIR pointed at a temp dir, so look past it to the real one.
@@ -46,31 +46,30 @@ function readText(rel) {
   }
 }
 
-describe("no real client or workspace names in tracked files (#486)", { tags: ["config"] }, () => {
-  test("every tracked file outside the allowlist is free of identity-map names", (t) => {
-    const mp = mapPath();
-    if (!mp) {
-      t.skip("could not check: no identity map (set PROPAGATE_IDENTITY_MAP or create ~/.propagate/identity-map.json)");
-      return;
-    }
-    const { names } = normalizeMap(JSON.parse(readFileSync(mp, "utf8")));
-    assert.ok(Object.keys(names).length >= 1, "could not check: the identity map holds no names, so this scan has gone blind, it has not found nothing");
-    const all = trackedFiles();
-    assert.ok(all.length >= 300, `only ${all.length} tracked files: the scan has gone blind`);
-    const files = all.filter((f) => !ALLOW.some((a) => f.startsWith(a.prefix)));
-    assert.ok(files.length >= 100, `only ${files.length} files left after the allowlist: the scan has gone blind`);
-    const hits = findIdentityHits(files, names, readText);
-    assert.deepEqual(
-      hits,
-      [],
-      `${hits.length} tracked file(s) name a real client or workspace; run: node scripts/scrub-identity.mjs <file> --apply\n` +
-        hits.map((h) => `  ${h.file} (${h.terms} name${h.terms === 1 ? "" : "s"})`).join("\n"),
-    );
-  });
+test("no real client or workspace name in any tracked file (#486)", { tags: ["config"] }, (t) => {
+  const mp = mapPath();
+  if (!mp) {
+    t.skip("could not check: no identity map (set PROPAGATE_IDENTITY_MAP or create ~/.propagate/identity-map.json)");
+    return;
+  }
+  const { names } = normalizeMap(JSON.parse(readFileSync(mp, "utf8")));
+  assert.ok(Object.keys(names).length >= 1, "could not check: the identity map holds no names, so this scan has gone blind, it has not found nothing");
+  const all = trackedFiles();
+  assert.ok(all.length >= 300, `only ${all.length} tracked files: the scan has gone blind`);
+  const files = all.filter((f) => !ALLOW.some((a) => f.startsWith(a.prefix)));
+  assert.ok(files.some((f) => f.startsWith("tests/")), "no test file was scanned: the scan has gone blind");
+  assert.ok(files.length >= 300, `only ${files.length} files scanned: the scan has gone blind`);
+  const hits = findIdentityHits(files, names, readText);
+  assert.deepEqual(
+    hits,
+    [],
+    `${hits.length} tracked file(s) name a real client or workspace; run: node scripts/scrub-identity.mjs <file> --apply\n` +
+      hits.map((h) => `  ${h.file} (${h.terms} name${h.terms === 1 ? "" : "s"})`).join("\n"),
+  );
+});
 
-  test("the scan itself can fail: a name in a file is found, and reported without the name", () => {
-    const hits = findIdentityHits(["a.txt", "b.txt"], { "Secret Corp": "alias-x" }, (f) => (f === "a.txt" ? "we met secret corp today" : "clean"));
-    assert.deepEqual(hits, [{ file: "a.txt", terms: 1 }]);
-    assert.ok(!JSON.stringify(hits).toLowerCase().includes("secret"));
-  });
+test("the scan itself can fail: a name in a file is found, and reported without the name", { tags: ["config"] }, () => {
+  const hits = findIdentityHits(["a.txt", "b.txt"], { "Secret Corp": "alias-x" }, (f) => (f === "a.txt" ? "we met secret corp today" : "clean"));
+  assert.deepEqual(hits, [{ file: "a.txt", terms: 1 }]);
+  assert.ok(!JSON.stringify(hits).toLowerCase().includes("secret"));
 });
