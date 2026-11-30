@@ -14,13 +14,13 @@ const HOOK = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..",
 const worklist = (n, extra = {}) => JSON.stringify({ file: "/w/r/a.md", fileShort: "a.md", items: Array.from({ length: n }, (_, i) => ({ edge_id: `e${i}` })), ...extra });
 const payload = (stdout, extra = {}) => ({ tool_name: "Bash", tool_input: { command: "node cli.mjs settle a.md --json" }, tool_response: { stdout }, ...extra });
 
-test(`${NUDGE_AT}+ edges in the main session: the nudge names the agent and the --check gate`, () => {
+test(`${NUDGE_AT}+ edges in the main session: the nudge names the agent and the --check gate`, { tags: ["integration"] }, () => {
   const line = nudge(payload(worklist(NUDGE_AT)));
   assert.match(line, /propagate:edge-settler/);
   assert.match(line, /settle '\/w\/r\/a\.md' --check/);
 });
 
-test("no nudge: fewer edges, all NEVER_VERIFIED, inside a subagent, a --check run, non-JSON, another command", () => {
+test("no nudge: fewer edges, all NEVER_VERIFIED, inside a subagent, a --check run, non-JSON, another command", { tags: ["integration"] }, () => {
   assert.equal(nudge(payload(worklist(NUDGE_AT - 1))), null);
   assert.equal(nudge(payload(worklist(5, { allNeverVerified: true }))), null);
   assert.equal(nudge(payload(worklist(5), { agent_type: "propagate:edge-settler" })), null);
@@ -29,7 +29,7 @@ test("no nudge: fewer edges, all NEVER_VERIFIED, inside a subagent, a --check ru
   assert.equal(nudge({ ...payload(worklist(5)), tool_input: { command: "git log --json" } }), null);
 });
 
-test("the real hook process: JSON additionalContext when it nudges, silent exit 0 otherwise", () => {
+test("the real hook process: JSON additionalContext when it nudges, silent exit 0 otherwise", { tags: ["integration"] }, () => {
   const run = (p) => spawnSync(process.execPath, [HOOK], { input: typeof p === "string" ? p : JSON.stringify(p), encoding: "utf8" });
   const yes = run(payload(worklist(4)));
   assert.equal(yes.status, 0);
@@ -41,7 +41,7 @@ test("the real hook process: JSON additionalContext when it nudges, silent exit 
   }
 });
 
-test("a large output: truncated stdout plus persistedOutputPath is read from the file (the first live run)", () => {
+test("a large output: truncated stdout plus persistedOutputPath is read from the file (the first live run)", { tags: ["integration"] }, () => {
   const dir = mkdtempSync(path.join(tmpdir(), "nudge-"));
   const full = worklist(10);
   const file = path.join(dir, "out.txt");
@@ -66,7 +66,7 @@ const withState = () => {
 };
 const bash = (command, extra = {}) => ({ session_id: "sess-1", tool_name: "Bash", tool_input: { command }, tool_response: { stdout: "ok" }, cwd: tmpdir(), ...extra });
 
-test("a gh issue close payload appends one derived association", () => {
+test("a gh issue close payload appends one derived association", { tags: ["integration"] }, () => {
   const s = withState();
   const r = s.run(bash("gh issue close 5 -R o/r"));
   assert.equal(r.status, 0);
@@ -82,7 +82,7 @@ test("a gh issue close payload appends one derived association", () => {
   assert.equal(l[0].goal_source, "not in today's snapshot");
 });
 
-test("the same item again appends nothing; a different item appends a second line", () => {
+test("the same item again appends nothing; a different item appends a second line", { tags: ["integration"] }, () => {
   const s = withState();
   s.run(bash("gh issue comment 5 -R o/r --body x"));
   s.run(bash("gh issue close 5 -R o/r"));
@@ -91,7 +91,7 @@ test("the same item again appends nothing; a different item appends a second lin
   assert.deepEqual(s.lines().map((e) => e.item), ["o/r#5", "o/r#9"]);
 });
 
-test("reads, a subagent payload and a payload with no session id append nothing", () => {
+test("reads, a subagent payload and a payload with no session id append nothing", { tags: ["integration"] }, () => {
   const s = withState();
   s.run(bash("gh issue view 5 -R o/r"));
   s.run(bash("gh issue list -R o/r"));
@@ -100,7 +100,7 @@ test("reads, a subagent payload and a payload with no session id append nothing"
   assert.deepEqual(s.lines(), []);
 });
 
-test("a derive that fails stays silent and exits 0", () => {
+test("a derive that fails stays silent and exits 0", { tags: ["integration"] }, () => {
   const s = withState();
   const r = s.run({ session_id: "x", tool_name: "Bash", tool_input: { command: 7 }, tool_response: 3, cwd: null });
   assert.equal(r.status, 0);

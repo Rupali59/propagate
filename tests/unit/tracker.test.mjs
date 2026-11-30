@@ -67,7 +67,7 @@ function scriptGh(dir, body) {
 
 /* -- the REST shape ----------------------------------------------------------- */
 
-test("the read goes through REST (`gh api … --paginate`), never `gh issue list`, which spends the GraphQL budget", () => {
+test("the read goes through REST (`gh api … --paginate`), never `gh issue list`, which spends the GraphQL budget", { tags: ["unit"] }, () => {
   assert.deepEqual(ghArgsFor({ repo: "o/r" }), ["api", "repos/o/r/issues?state=open&per_page=100", "--paginate"]);
   assert.deepEqual(
     ghArgsFor({ repo: "o/r", labels: ["project:propagate", "two words"] }),
@@ -77,7 +77,7 @@ test("the read goes through REST (`gh api … --paginate`), never `gh issue list
   for (const a of ghArgsFor({ repo: "o/r" })) assert.doesNotMatch(a, /^(issue|list|graphql)$/);
 });
 
-test("gh --paginate prints one array per page; the parser takes `[..][..]` and refuses anything that is not arrays", () => {
+test("gh --paginate prints one array per page; the parser takes `[..][..]` and refuses anything that is not arrays", { tags: ["unit"] }, () => {
   assert.deepEqual(parsePaginatedArrays('[{"a":1}]\n[{"a":2},{"a":3}]'), [{ a: 1 }, { a: 2 }, { a: 3 }]);
   assert.deepEqual(parsePaginatedArrays('[{"t":"has ][ in a string"}][{"t":"and \\" a quote ]"}]').map((x) => x.t), ["has ][ in a string", 'and " a quote ]']);
   assert.deepEqual(parsePaginatedArrays("[]"), []);
@@ -89,7 +89,7 @@ test("gh --paginate prints one array per page; the parser takes `[..][..]` and r
 
 /* -- refreshTrackers: the four states, never 0 --------------------------------- */
 
-test("counted / unreadable / unsupported are recorded per tracker, and `not-fetched` is what backlog() says before any refresh", async () => {
+test("counted / unreadable / unsupported are recorded per tracker, and `not-fetched` is what backlog() says before any refresh", { tags: ["unit"] }, async () => {
   const stateDir = tmp("tracker-state-");
   const root = delegatingTree({ a: ISSUES, b: "https://github.com/other/repo/issues", c: "https://github.com/users/x/projects/3" });
   try {
@@ -121,7 +121,7 @@ test("counted / unreadable / unsupported are recorded per tracker, and `not-fetc
   } finally { done(stateDir, root); }
 });
 
-test("a gh that never answers is killed: the tracker reads `unreadable: timed out`, and the refresh returns long before the child would have", async () => {
+test("a gh that never answers is killed: the tracker reads `unreadable: timed out`, and the refresh returns long before the child would have", { tags: ["unit"] }, async () => {
   const stateDir = tmp("tracker-state-");
   const dir = tmp("tracker-gh-");
   try {
@@ -141,7 +141,7 @@ test("a gh that never answers is killed: the tracker reads `unreadable: timed ou
   } finally { done(stateDir, dir); }
 });
 
-test("the TOTAL deadline bounds the whole refresh: a tracker not reached is `not attempted`, and its previous rows stay (stale)", async () => {
+test("the TOTAL deadline bounds the whole refresh: a tracker not reached is `not attempted`, and its previous rows stay (stale)", { tags: ["unit"] }, async () => {
   const stateDir = tmp("tracker-state-");
   const dir = tmp("tracker-gh-");
   try {
@@ -169,7 +169,7 @@ test("the TOTAL deadline bounds the whole refresh: a tracker not reached is `not
   } finally { done(stateDir, dir); }
 });
 
-test("pagination: two pages (100 + 30) are one tracker of 130, and the request asks for 100 per page with --paginate", async () => {
+test("pagination: two pages (100 + 30) are one tracker of 130, and the request asks for 100 per page with --paginate", { tags: ["unit"] }, async () => {
   const stateDir = tmp("tracker-state-");
   try {
     const page1 = Array.from({ length: 100 }, (_, i) => issue(i + 1));
@@ -184,7 +184,7 @@ test("pagination: two pages (100 + 30) are one tracker of 130, and the request a
   } finally { done(stateDir); }
 });
 
-test("pull requests are not issues: the REST list includes them, and they are filtered out of the count and the rows", async () => {
+test("pull requests are not issues: the REST list includes them, and they are filtered out of the count and the rows", { tags: ["unit"] }, async () => {
   const stateDir = tmp("tracker-state-");
   try {
     const { gh } = recordingGh({ "o/r": ok([issue(1), issue(2, { pull_request: { url: "x" } }), issue(3)]) });
@@ -195,7 +195,7 @@ test("pull requests are not issues: the REST list includes them, and they are fi
   } finally { done(stateDir); }
 });
 
-test("dedupe per (repo, labels): three registers on two trackers run gh twice, and a tracker shared by two registers counts once", async () => {
+test("dedupe per (repo, labels): three registers on two trackers run gh twice, and a tracker shared by two registers counts once", { tags: ["unit"] }, async () => {
   const stateDir = tmp("tracker-state-");
   const urls = { a: `${ISSUES}?q=label:project:p`, b: `${ISSUES}?q=label%3Aproject%3Ap`, c: `${ISSUES}?q=label:project:q` };
   const root = delegatingTree(urls);
@@ -210,7 +210,7 @@ test("dedupe per (repo, labels): three registers on two trackers run gh twice, a
   } finally { done(stateDir, root); }
 });
 
-test("partial failure: a tracker that fails is recorded as such and the others' rows are untouched", async () => {
+test("partial failure: a tracker that fails is recorded as such and the others' rows are untouched", { tags: ["unit"] }, async () => {
   const stateDir = tmp("tracker-state-");
   try {
     const delegated = [{ file: "a", delegatedTo: "https://github.com/o/good/issues" }, { file: "b", delegatedTo: "https://github.com/o/bad/issues" }];
@@ -226,7 +226,7 @@ test("partial failure: a tracker that fails is recorded as such and the others' 
   } finally { done(stateDir); }
 });
 
-test("a failed refresh keeps the previous rows and marks them stale; they come back through backlog() as stale rows, not as 0", async () => {
+test("a failed refresh keeps the previous rows and marks them stale; they come back through backlog() as stale rows, not as 0", { tags: ["unit"] }, async () => {
   const stateDir = tmp("tracker-state-");
   const root = delegatingTree({ a: ISSUES });
   try {
@@ -245,7 +245,7 @@ test("a failed refresh keeps the previous rows and marks them stale; they come b
   } finally { done(stateDir, root); }
 });
 
-test("the cache is written atomically (tmp + rename): the directory holds only the cache afterwards, and an unwritable directory is reported, not thrown", async () => {
+test("the cache is written atomically (tmp + rename): the directory holds only the cache afterwards, and an unwritable directory is reported, not thrown", { tags: ["unit"] }, async () => {
   const stateDir = tmp("tracker-state-");
   try {
     const delegated = [{ file: "f", delegatedTo: ISSUES }];
@@ -262,7 +262,7 @@ test("the cache is written atomically (tmp + rename): the directory holds only t
   } finally { done(stateDir); }
 });
 
-test("a corrupt cache is `unreadable cache`, reported with its reason -- not an empty cache, and every tracker is not-fetched rather than 0", () => {
+test("a corrupt cache is `unreadable cache`, reported with its reason -- not an empty cache, and every tracker is not-fetched rather than 0", { tags: ["unit"] }, () => {
   const stateDir = tmp("tracker-state-");
   const root = delegatingTree({ a: ISSUES });
   try {
@@ -276,7 +276,7 @@ test("a corrupt cache is `unreadable cache`, reported with its reason -- not an 
 
 /* -- backlog(): offline, and what it merges ----------------------------------- */
 
-test("backlog() never spawns gh: with a populated cache and a recording gh on PROPAGATE_GH_BIN, the recorder is never called", async () => {
+test("backlog() never spawns gh: with a populated cache and a recording gh on PROPAGATE_GH_BIN, the recorder is never called", { tags: ["unit"] }, async () => {
   const stateDir = tmp("tracker-state-");
   const dir = tmp("tracker-gh-");
   const root = delegatingTree({ a: ISSUES });
@@ -297,7 +297,7 @@ test("backlog() never spawns gh: with a populated cache and a recording gh on PR
   }
 });
 
-test("ranked rows for GitHub issues carry id, repo, url, text, the delegating register, line:null, kind:github and a priority from the label", async () => {
+test("ranked rows for GitHub issues carry id, repo, url, text, the delegating register, line:null, kind:github and a priority from the label", { tags: ["unit"] }, async () => {
   const stateDir = tmp("tracker-state-");
   const root = delegatingTree({ a: ISSUES });
   try {
@@ -323,7 +323,7 @@ test("ranked rows for GitHub issues carry id, repo, url, text, the delegating re
   } finally { done(stateDir, root); }
 });
 
-test("kind:handover issues stay OUT of ranked and are counted in the handover summary instead", async () => {
+test("kind:handover issues stay OUT of ranked and are counted in the handover summary instead", { tags: ["unit"] }, async () => {
   const stateDir = tmp("tracker-state-");
   const root = delegatingTree({ a: ISSUES });
   try {
@@ -337,7 +337,7 @@ test("kind:handover issues stay OUT of ranked and are counted in the handover su
   } finally { done(stateDir, root); }
 });
 
-test("a bare repo link and a filtered link on one repo overlap: each issue is ONE row, whichever register it is attributed to", async () => {
+test("a bare repo link and a filtered link on one repo overlap: each issue is ONE row, whichever register it is attributed to", { tags: ["unit"] }, async () => {
   const stateDir = tmp("tracker-state-");
   const urls = { bare: ISSUES, filt: `${ISSUES}?q=label:project:p` };
   const root = delegatingTree(urls);
@@ -352,7 +352,7 @@ test("a bare repo link and a filtered link on one repo overlap: each issue is ON
   } finally { done(stateDir, root); }
 });
 
-test("a GitHub row's brief text leads with its number, and --affects matches it on repo and labels without reading a register file", () => {
+test("a GitHub row's brief text leads with its number, and --affects matches it on repo and labels without reading a register file", { tags: ["unit"] }, () => {
   const row = { id: "#5", repo: "o/r", url: "u", text: "do the thing", priority: null, file: "/x/ws/TODOS.md", line: null, kind: "github", labels: ["project:alpha"], sources: [{ file: "/x/ws/TODOS.md", line: null }] };
   const { groups } = groupForBrief([row], { workspaceOf: () => "ws" });
   assert.equal(groups.get("ws")[0].briefText, "#5 do the thing");
@@ -362,13 +362,13 @@ test("a GitHub row's brief text leads with its number, and --affects matches it 
   assert.equal(stats.bodylessItems, 0);
 });
 
-test("mergeTrackerCache: an issue without a number is its own row, never collapsed into its neighbours", () => {
+test("mergeTrackerCache: an issue without a number is its own row, never collapsed into its neighbours", { tags: ["unit"] }, () => {
   const cache = { path: "p", present: true, error: null, writtenAt: null, ageMs: 0, entries: { "o/r|": { status: "counted", issues: [{ title: "a" }, { title: "b" }], fetchedAt: "2026-10-19T00:00:00Z" } } };
   const m = mergeTrackerCache([{ file: "/x/TODOS.md", delegatedTo: ISSUES }], cache);
   assert.equal(m.rows.length, 2);
 });
 
-test("mergeTrackerCache: when no tracker was read, openIssues is null — 'nobody answered' never reads as '0 open'", () => {
+test("mergeTrackerCache: when no tracker was read, openIssues is null — 'nobody answered' never reads as '0 open'", { tags: ["unit"] }, () => {
   // Found by the R4 network-off check (2026-10-19): with every tracker unreadable the summary summed nothing and
   // said 0, which doctor printed as "0 across 0 tracker(s)". A counted tracker still sums normally.
   const unread = { path: "p", present: true, error: null, writtenAt: null, ageMs: 0, entries: { "o/r|": { status: "unreadable", reason: "gh exited 1", issues: [{ number: 1, title: "a" }], stale: true, fetchedAt: "2026-10-19T00:00:00Z" } } };
@@ -380,7 +380,7 @@ test("mergeTrackerCache: when no tracker was read, openIssues is null — 'nobod
   assert.equal(mergeTrackerCache([], none).summary.openIssues, 0, "no delegated register at all is a real 0");
 });
 
-test("formatAge words an age the same way for every reader, and says so when there is none", () => {
+test("formatAge words an age the same way for every reader, and says so when there is none", { tags: ["unit"] }, () => {
   assert.equal(formatAge(5_000), "5 s ago");
   assert.equal(formatAge(10 * 60_000), "10 min ago");
   assert.equal(formatAge(2 * 3_600_000), "2 h ago");

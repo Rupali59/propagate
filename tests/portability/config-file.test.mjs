@@ -73,7 +73,7 @@ const markedTree = (rel) => (home) => {
   writeFileSync(path.join(ws, ".propagates.yml"), "workspace: true\nsources: {}\n");
 };
 
-test("config.yml supplies searchRoots when the env var is unset", () => {
+test("config.yml supplies searchRoots when the env var is unset", { tags: ["integration"] }, () => {
   const r = loadConfig({
     configYml: "searchRoots:\n  - ~/code\n",
     mkTree: markedTree("code/myrepo"),
@@ -83,7 +83,7 @@ test("config.yml supplies searchRoots when the env var is unset", () => {
   assert.equal(r.diagnostic, "ok");
 });
 
-test("`~` in a configured path is expanded, not taken literally", () => {
+test("`~` in a configured path is expanded, not taken literally", { tags: ["integration"] }, () => {
   // A config file is hand-written, so `~/code` is what a person will type. Left
   // unexpanded it becomes a literal "./~/code" that exists nowhere, and the
   // failure would present as "root does not exist" — pointing the reader at the
@@ -96,7 +96,7 @@ test("`~` in a configured path is expanded, not taken literally", () => {
   assert.deepEqual(r.workspaces, ["myrepo"]);
 });
 
-test("env beats file — existing invocations keep their behaviour", () => {
+test("env beats file — existing invocations keep their behaviour", { tags: ["integration"] }, () => {
   const r = loadConfig({
     configYml: "searchRoots: [~/from-file]\n",
     env: {}, // set below, needs the home path
@@ -134,7 +134,7 @@ test("env beats file — existing invocations keep their behaviour", () => {
   }
 });
 
-test("a malformed config.yml degrades to defaults and does NOT throw", () => {
+test("a malformed config.yml degrades to defaults and does NOT throw", { tags: ["integration"] }, () => {
   // STATE.md known hazards: a throw here bricks watcher, CLI and UI at once.
   const r = loadConfig({ configYml: "searchRoots: [unclosed\n  bad: : :\n" });
   assert.ok(r.ok, `module load threw on malformed YAML — this bricks every entry point:\n${r.stderr}`);
@@ -145,7 +145,7 @@ test("a malformed config.yml degrades to defaults and does NOT throw", () => {
   );
 });
 
-test("no config.yml discovers NOTHING — the built-in default was the hazard, not the feature", () => {
+test("no config.yml discovers NOTHING — the built-in default was the hazard, not the feature", { tags: ["integration"] }, () => {
   // INVERTED 2026-08-23, deliberately. This asserted that an unconfigured machine
   // silently used `~/Documents/GitHub`. That default is exactly what `hubRoot`
   // removed: it is a PLAUSIBLE WRONG ANSWER, so on any machine that is not this
@@ -165,7 +165,7 @@ test("no config.yml discovers NOTHING — the built-in default was the hazard, n
   );
 });
 
-test("maxDepth is configurable — a workspace deeper than the default is found", () => {
+test("maxDepth is configurable — a workspace deeper than the default is found", { tags: ["integration"] }, () => {
   // DEFAULT_MAX_DEPTH is 2 and was reachable only as a function argument, so any
   // tree that nests deeper than this author's was invisible with no way to say so.
   const deep = "code/team/group/myrepo"; // depth 4 under HOME, 3 under the root

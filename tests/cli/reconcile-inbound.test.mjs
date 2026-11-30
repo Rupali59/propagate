@@ -43,7 +43,7 @@ function row(sourcePath, downstreamPath, state = "DRIFTED") {
 // 1. Selects edges whose downstream is in the repo and source is not.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("inboundRows — selects edges whose downstream is under repoRoot and whose source is not", () => {
+test("inboundRows — selects edges whose downstream is under repoRoot and whose source is not", { tags: ["unit"] }, () => {
   const repoRoot = "/fake/downstream-repo";
   const rows = [
     row("/fake/upstream-repo/persona/profile.yaml", "/fake/downstream-repo/lib/content.ts"),
@@ -61,7 +61,7 @@ test("inboundRows — selects edges whose downstream is under repoRoot and whose
 // 2. Excludes same-repo edges — both sides inside repoRoot is not "inbound".
 // ─────────────────────────────────────────────────────────────────────────
 
-test("inboundRows — excludes edges whose source is ALSO under repoRoot (same-repo drift is not inbound)", () => {
+test("inboundRows — excludes edges whose source is ALSO under repoRoot (same-repo drift is not inbound)", { tags: ["unit"] }, () => {
   const repoRoot = "/fake/downstream-repo";
   const rows = [
     row("/fake/downstream-repo/SPEC.md", "/fake/downstream-repo/lib/engine.ts"), // same repo
@@ -73,13 +73,13 @@ test("inboundRows — excludes edges whose source is ALSO under repoRoot (same-r
   assert.equal(inbound[0].source.path, "/fake/upstream-repo/persona/profile.yaml");
 });
 
-test("inboundRows — a row whose downstream is outside repoRoot entirely is excluded", () => {
+test("inboundRows — a row whose downstream is outside repoRoot entirely is excluded", { tags: ["unit"] }, () => {
   const repoRoot = "/fake/downstream-repo";
   const rows = [row("/fake/downstream-repo/SPEC.md", "/fake/unrelated-repo/lib/engine.ts")];
   assert.deepEqual(inboundRows(rows, repoRoot), []);
 });
 
-test("inboundRows — a row with a null downstream (e.g. UNMATCHED glob) is excluded, not thrown on", () => {
+test("inboundRows — a row with a null downstream (e.g. UNMATCHED glob) is excluded, not thrown on", { tags: ["unit"] }, () => {
   const repoRoot = "/fake/downstream-repo";
   const rows = [row("/fake/upstream/src.txt", null, "UNMATCHED")];
   assert.deepEqual(inboundRows(rows, repoRoot), []);
@@ -89,7 +89,7 @@ test("inboundRows — a row with a null downstream (e.g. UNMATCHED glob) is excl
 // 3. realpath: a repo reachable via a symlink still matches.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("inboundRows — a repo reached through a symlinked path still matches its real downstream rows", async () => {
+test("inboundRows — a repo reached through a symlinked path still matches its real downstream rows", { tags: ["unit"] }, async () => {
   const parent = await mkdtemp(path.join(tmpdir(), "inbound-realpath-"));
   try {
     const realRepo = path.join(parent, "real-downstream-repo");
@@ -120,7 +120,7 @@ test("inboundRows — a repo reached through a symlinked path still matches its 
   }
 });
 
-test("inboundRows — repoRoot itself (not a subpath) still counts as under it", () => {
+test("inboundRows — repoRoot itself (not a subpath) still counts as under it", { tags: ["unit"] }, () => {
   const rows = [row("/fake/upstream/src.txt", "/fake/downstream-repo")];
   const inbound = inboundRows(rows, "/fake/downstream-repo");
   assert.equal(inbound.length, 1);

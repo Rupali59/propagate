@@ -51,7 +51,7 @@ const rel = (f) => path.relative(ROOT, f);
 // 1 · Every relative link resolves
 // ─────────────────────────────────────────────────────────────────────────────
 
-test("every relative markdown link resolves on disk", () => {
+test("every relative markdown link resolves on disk", { tags: ["config"] }, () => {
   const broken = [];
   for (const file of docFiles()) {
     const dir = path.dirname(file);
@@ -75,7 +75,7 @@ test("every relative markdown link resolves on disk", () => {
 // 2 · Launchd labels named in prose are actually installed
 // ─────────────────────────────────────────────────────────────────────────────
 
-test("every launchd label named in the docs is installed", (t) => {
+test("every launchd label named in the docs is installed", { tags: ["config"] }, (t) => {
   const agentsDir = path.join(os.homedir(), "Library", "LaunchAgents");
   if (os.platform() !== "darwin" || !existsSync(agentsDir)) {
     // Announce, do not swallow. See DESIGN NOTE at the top of this file.
@@ -176,7 +176,7 @@ function documentedCommands() {
   return found;
 }
 
-test("every CLI command the docs name is registered in cli.mjs", () => {
+test("every CLI command the docs name is registered in cli.mjs", { tags: ["config"] }, () => {
   const registered = registeredCommands();
   const bogus = documentedCommands()
     .filter(({ cmd }) => !registered.has(cmd))
@@ -190,7 +190,7 @@ test("every CLI command the docs name is registered in cli.mjs", () => {
   );
 });
 
-test("declare is never presented as a CLI command", () => {
+test("declare is never presented as a CLI command", { tags: ["config"] }, () => {
   // `declare` is a prose procedure an agent walks through -- there is no
   // `cli.mjs declare`, and documenting one would send a reader to a command
   // that does not exist.
@@ -231,7 +231,7 @@ function extractPremise(file) {
     : null;
 }
 
-test("SKILL.md carries the canonical premise and SPEC.md quotes it verbatim", () => {
+test("SKILL.md carries the canonical premise and SPEC.md quotes it verbatim", { tags: ["config"] }, () => {
   const skill = extractPremise(path.join(ROOT, "SKILL.md"));
   const spec = extractPremise(path.join(ROOT, "docs", "SPEC.md"));
 
@@ -244,7 +244,7 @@ test("SKILL.md carries the canonical premise and SPEC.md quotes it verbatim", ()
 // 6 · No hardcoded test counts
 // ─────────────────────────────────────────────────────────────────────────────
 
-test("no doc hardcodes an unqualified test count", () => {
+test("no doc hardcodes an unqualified test count", { tags: ["config"] }, () => {
   // STATE.md said "116/116 tests pass" against an actual 194. Rather than
   // chase the number, forbid the shape: a count with no date is a claim that
   // rots by construction. Historical notes must carry their date, e.g.

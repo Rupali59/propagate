@@ -45,7 +45,7 @@ function fixture(ghBody) {
 }
 const GOOD = `printf '[{"number":1,"title":"t","html_url":"https://github.com/o/r/issues/1","labels":[]}]'`;
 
-test("monitor --dry-run runs no gh and writes no tracker cache; a real run does both (the control)", () => {
+test("monitor --dry-run runs no gh and writes no tracker cache; a real run does both (the control)", { tags: ["integration"] }, () => {
   const f = fixture(GOOD);
   try {
     const before = readdirSync(f.state).sort();
@@ -63,7 +63,7 @@ test("monitor --dry-run runs no gh and writes no tracker cache; a real run does 
   } finally { rmSync(f.dir, { recursive: true, force: true }); }
 });
 
-test("a gh that fails does not fail the monitor and is not a notification: exit 0, nothing recorded as notified, the log line says incomplete", () => {
+test("a gh that fails does not fail the monitor and is not a notification: exit 0, nothing recorded as notified, the log line says incomplete", { tags: ["integration"] }, () => {
   const f = fixture(`echo "HTTP 502" >&2\nexit 1`);
   try {
     const r = f.run([]);

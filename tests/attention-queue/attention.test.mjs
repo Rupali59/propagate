@@ -40,7 +40,7 @@ const cli = (args, env, dir) =>
 const entry = (id, tty) => ({ session_id: id, tty, cwd: "/w/proj", message: "needs input" });
 const at = (n) => new Date(Date.UTC(2026, 0, 1, 0, 0, n));
 
-test("queue: A, B, C come out in the order they were queued, a repeat does not duplicate, handled stays in the file", () => {
+test("queue: A, B, C come out in the order they were queued, a repeat does not duplicate, handled stays in the file", { tags: ["integration"] }, () => {
   const f = queueFile(tmp());
   append(f, entry("a", "ttys001"), at(1));
   append(f, entry("b", "ttys002"), at(2));
@@ -60,13 +60,13 @@ test("queue: A, B, C come out in the order they were queued, a repeat does not d
   assert.equal(append(f, entry("a", "ttys001"), at(20)), true, "a handled session queues again");
 });
 
-test("queue: pop skips an entry whose tty is not live and reports it", () => {
+test("queue: pop skips an entry whose tty is not live and reports it", { tags: ["integration"] }, () => {
   const { entry: e, skipped } = pop([entry("a", "ttys001"), entry("b", "ttys002")], ["/dev/ttys002"]);
   assert.equal(e.session_id, "b");
   assert.deepEqual(skipped.map((s) => s.session_id), ["a"]);
 });
 
-test("hook: a Notification payload appends one entry with the tty from ps; agent_type and garbage append nothing", () => {
+test("hook: a Notification payload appends one entry with the tty from ps; agent_type and garbage append nothing", { tags: ["integration"] }, () => {
   const dir = tmp();
   const env = { ...process.env, PROPAGATE_STATE_DIR: dir, PROPAGATE_PS_BIN: psStub(dir, "ttys007") };
   const run = (stdin) => spawnSync("node", [HOOK], { input: stdin, encoding: "utf8", env, timeout: 15000 });
@@ -83,7 +83,7 @@ test("hook: a Notification payload appends one entry with the tty from ps; agent
   assert.equal(readEvents(queueFile(dir)).length, 1, "the subagent payload and the garbage appended nothing");
 });
 
-test("next: skips a closed tab with the stated reason, focuses the next live one, and records both", () => {
+test("next: skips a closed tab with the stated reason, focuses the next live one, and records both", { tags: ["integration"] }, () => {
   const dir = tmp();
   const f = queueFile(dir);
   append(f, entry("a", "ttys001"), at(1));
@@ -96,14 +96,14 @@ test("next: skips a closed tab with the stated reason, focuses the next live one
   assert.deepEqual(handled.map((e) => [e.session_id, e.reason]), [["a", "stale"], ["b", "focused"]]);
 });
 
-test("next: empty queue exits 1 and says so, without running osascript", () => {
+test("next: empty queue exits 1 and says so, without running osascript", { tags: ["integration"] }, () => {
   const dir = tmp();
   const r = cli(["next"], { PROPAGATE_OSASCRIPT_BIN: path.join(dir, "absent") }, dir);
   assert.equal(r.status, 1);
   assert.match(r.stdout, /nothing waiting/);
 });
 
-test("next: a missing osascript exits 2 with the reason", () => {
+test("next: a missing osascript exits 2 with the reason", { tags: ["integration"] }, () => {
   const dir = tmp();
   append(queueFile(dir), entry("a", "ttys001"), at(1));
   const r = cli(["next"], { PROPAGATE_OSASCRIPT_BIN: path.join(dir, "absent") }, dir);
@@ -112,7 +112,7 @@ test("next: a missing osascript exits 2 with the reason", () => {
   assert.equal(pending(readEvents(queueFile(dir))).length, 1, "the entry stays queued");
 });
 
-test("next: osascript failing (Automation denied) exits 2 and prints its stderr", () => {
+test("next: osascript failing (Automation denied) exits 2 and prints its stderr", { tags: ["integration"] }, () => {
   const dir = tmp();
   append(queueFile(dir), entry("a", "ttys001"), at(1));
   const r = cli(["next"], { PROPAGATE_OSASCRIPT_BIN: osaStub(dir, [], { fail: "Not authorized to send Apple events" }) }, dir);
@@ -120,7 +120,7 @@ test("next: osascript failing (Automation denied) exits 2 and prints its stderr"
   assert.match(r.stderr, /Not authorized to send Apple events/);
 });
 
-test("list is oldest first; clear without --apply leaves the queue file byte-identical", () => {
+test("list is oldest first; clear without --apply leaves the queue file byte-identical", { tags: ["integration"] }, () => {
   const dir = tmp();
   const f = queueFile(dir);
   append(f, entry("a", "ttys001"), at(1));

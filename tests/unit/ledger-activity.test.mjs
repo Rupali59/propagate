@@ -11,7 +11,7 @@ import {
   readLedgerWithStats,
 } from "../../lib/edges/ledger.mjs";
 
-test("lastActivityAt returns the last physical line's timestamp even when a status_change postdates every drift row", async () => {
+test("lastActivityAt returns the last physical line's timestamp even when a status_change postdates every drift row", { tags: ["unit"] }, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "ledactivity-"));
   const jsonl = path.join(dir, "cross.jsonl");
   // Mirrors the real cross-ledger shape: drift rows stamped early, then a
@@ -34,20 +34,20 @@ test("lastActivityAt returns the last physical line's timestamp even when a stat
   assert.notEqual(activity, rows[rows.length - 1].timestamp);
 });
 
-test("lastActivityAt returns null for a missing file", async () => {
+test("lastActivityAt returns null for a missing file", { tags: ["unit"] }, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "ledactivity-"));
   const jsonl = path.join(dir, "does-not-exist.jsonl");
   assert.equal(await lastActivityAt(jsonl), null);
 });
 
-test("lastActivityAt returns null for an empty file", async () => {
+test("lastActivityAt returns null for an empty file", { tags: ["unit"] }, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "ledactivity-"));
   const jsonl = path.join(dir, "empty.jsonl");
   await writeFile(jsonl, "");
   assert.equal(await lastActivityAt(jsonl), null);
 });
 
-test("lastActivityAt tolerates a trailing malformed line and returns the last good one", async () => {
+test("lastActivityAt tolerates a trailing malformed line and returns the last good one", { tags: ["unit"] }, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "ledactivity-"));
   const jsonl = path.join(dir, "trailing-bad.jsonl");
   const good = { type: "drift", id: "001", status: "open", timestamp: "2026-07-13T06:55:15.057Z" };
@@ -56,7 +56,7 @@ test("lastActivityAt tolerates a trailing malformed line and returns the last go
   assert.equal(await lastActivityAt(jsonl), "2026-07-13T06:55:15.057Z");
 });
 
-test("markStatus with notes persists them; the fold NOW carries notes onto the Event (inverted from prior lossy behaviour — see docs/DATA_MODEL.md §4-§6)", async () => {
+test("markStatus with notes persists them; the fold NOW carries notes onto the Event (inverted from prior lossy behaviour — see docs/DATA_MODEL.md §4-§6)", { tags: ["unit"] }, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "ledactivity-"));
   const jsonl = path.join(dir, "notes.jsonl");
   await appendRow(jsonl, {
@@ -91,7 +91,7 @@ test("markStatus with notes persists them; the fold NOW carries notes onto the E
   assert.equal(rows[0].wontfix_reason, "blocked on migration manifest");
 });
 
-test("markStatus without notes still works (backward compat) — terminal close requires closed_by", async () => {
+test("markStatus without notes still works (backward compat) — terminal close requires closed_by", { tags: ["unit"] }, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "ledactivity-"));
   const jsonl = path.join(dir, "no-notes.jsonl");
   await appendRow(jsonl, {
@@ -114,7 +114,7 @@ test("markStatus without notes still works (backward compat) — terminal close 
   assert.equal(rows[0].closed_by, "drain");
 });
 
-test("markStatus: wontfix without wontfix_reason throws, naming the row id", async () => {
+test("markStatus: wontfix without wontfix_reason throws, naming the row id", { tags: ["unit"] }, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "ledactivity-"));
   const jsonl = path.join(dir, "wontfix-no-reason.jsonl");
   await appendRow(jsonl, { type: "drift", id: "001", source: "a.md", status: "open" });
@@ -136,7 +136,7 @@ test("markStatus: wontfix without wontfix_reason throws, naming the row id", asy
   );
 });
 
-test("markStatus: terminal close without closed_by throws; invalid closed_by throws", async () => {
+test("markStatus: terminal close without closed_by throws; invalid closed_by throws", { tags: ["unit"] }, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "ledactivity-"));
   const jsonl = path.join(dir, "no-closed-by.jsonl");
   await appendRow(jsonl, { type: "drift", id: "001", source: "a.md", status: "open" });
@@ -162,7 +162,7 @@ test("markStatus: terminal close without closed_by throws; invalid closed_by thr
   assert.equal(rows[0].status, "open");
 });
 
-test("markStatus: legacy string 4th arg still works for non-terminal statuses", async () => {
+test("markStatus: legacy string 4th arg still works for non-terminal statuses", { tags: ["unit"] }, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "ledactivity-"));
   const jsonl = path.join(dir, "legacy-string.jsonl");
   await appendRow(jsonl, { type: "drift", id: "001", source: "a.md", status: "open" });
@@ -173,7 +173,7 @@ test("markStatus: legacy string 4th arg still works for non-terminal statuses", 
   assert.equal(rows[0].notes, "waiting on review");
 });
 
-test("markStatus: unknown id throws, naming both the id and the ledger path (N4)", async () => {
+test("markStatus: unknown id throws, naming both the id and the ledger path (N4)", { tags: ["unit"] }, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "ledactivity-"));
   const jsonl = path.join(dir, "unknown-id.jsonl");
   await appendRow(jsonl, { type: "drift", id: "001", source: "a.md", status: "open" });
@@ -195,7 +195,7 @@ test("markStatus: unknown id throws, naming both the id and the ledger path (N4)
   assert.equal(rows[0].status, "open");
 });
 
-test("markStatus: known id still works after the N4 existence check (regression)", async () => {
+test("markStatus: known id still works after the N4 existence check (regression)", { tags: ["unit"] }, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "ledactivity-"));
   const jsonl = path.join(dir, "known-id.jsonl");
   await appendRow(jsonl, { type: "drift", id: "001", source: "a.md", status: "open" });
@@ -206,7 +206,7 @@ test("markStatus: known id still works after the N4 existence check (regression)
   assert.equal(rows[0].status, "done");
 });
 
-test("fold carries closed_by, wontfix_reason, notes, and closed_at onto the Event", async () => {
+test("fold carries closed_by, wontfix_reason, notes, and closed_at onto the Event", { tags: ["unit"] }, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "fold-fixture-"));
   const jsonl = path.join(dir, "ledger.jsonl");
   const lines = [
@@ -236,7 +236,7 @@ test("fold carries closed_by, wontfix_reason, notes, and closed_at onto the Even
   assert.notEqual(rows[0].closed_at, rows[0].timestamp);
 });
 
-test("fold: a Transition with both note (singular) and notes yields both, neither dropped", async () => {
+test("fold: a Transition with both note (singular) and notes yields both, neither dropped", { tags: ["unit"] }, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "fold-note-"));
   const jsonl = path.join(dir, "ledger.jsonl");
   const lines = [
@@ -259,7 +259,7 @@ test("fold: a Transition with both note (singular) and notes yields both, neithe
   assert.match(rows[0].notes, /legacy singular note/);
 });
 
-test("fold: a later transition wins over an earlier one for the same id", async () => {
+test("fold: a later transition wins over an earlier one for the same id", { tags: ["unit"] }, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "fold-later-wins-"));
   const jsonl = path.join(dir, "ledger.jsonl");
   const lines = [
@@ -289,7 +289,7 @@ test("fold: a later transition wins over an earlier one for the same id", async 
   assert.equal(rows[0].closed_at, "2026-08-03T00:00:00.000Z");
 });
 
-test("readLedgerWithStats counts malformed lines and unknown types", async () => {
+test("readLedgerWithStats counts malformed lines and unknown types", { tags: ["unit"] }, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "ledactivity-"));
   const jsonl = path.join(dir, "mixed.jsonl");
   const lines = [
@@ -308,7 +308,7 @@ test("readLedgerWithStats counts malformed lines and unknown types", async () =>
   assert.equal(stats.rows[0].status, "done");
 });
 
-test("a `manual` row is known, is NOT folded as drift, and is returned separately", async () => {
+test("a `manual` row is known, is NOT folded as drift, and is returned separately", { tags: ["unit"] }, async () => {
   // Regression for docs/ISSUES.md N1 + N2. `manual` is a terminal-only
   // hand-authored annotation. Two things must hold at once, and the second
   // is the one that is easy to get wrong:
@@ -349,7 +349,7 @@ test("a `manual` row is known, is NOT folded as drift, and is returned separatel
   }
 });
 
-test("readLedgerWithStats on a healthy file reports zero malformed and no unknown types", async () => {
+test("readLedgerWithStats on a healthy file reports zero malformed and no unknown types", { tags: ["unit"] }, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "ledactivity-"));
   const jsonl = path.join(dir, "clean.jsonl");
   await appendRow(jsonl, { type: "drift", id: "001", source: "a.md", status: "open" });

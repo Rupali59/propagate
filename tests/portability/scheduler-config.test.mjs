@@ -41,7 +41,7 @@ function loadWith(configYml, env = {}) {
   }
 }
 
-test("scheduler defaults to launchd on darwin and none elsewhere", () => {
+test("scheduler defaults to launchd on darwin and none elsewhere", { tags: ["integration"] }, () => {
   const r = loadWith(undefined);
   assert.ok(r.ok, r.stderr);
   const expected = process.platform === "darwin" ? "launchd" : "none";
@@ -53,7 +53,7 @@ test("scheduler defaults to launchd on darwin and none elsewhere", () => {
   );
 });
 
-test("config.yml can select none, and env beats file", () => {
+test("config.yml can select none, and env beats file", { tags: ["integration"] }, () => {
   assert.equal(loadWith("scheduler: none\n").scheduler, "none");
   assert.equal(
     loadWith("scheduler: none\n", { PROPAGATE_SCHEDULER: "launchd" }).scheduler,
@@ -62,7 +62,7 @@ test("config.yml can select none, and env beats file", () => {
   );
 });
 
-test("an unknown scheduler falls back to none rather than throwing", () => {
+test("an unknown scheduler falls back to none rather than throwing", { tags: ["integration"] }, () => {
   // config.mjs must never throw at module load — STATE.md known hazards: a throw here
   // bricks watcher, CLI and UI simultaneously. A typo is a typo, not an outage.
   const r = loadWith("scheduler: nonsense\n");

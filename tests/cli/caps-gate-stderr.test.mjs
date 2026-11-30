@@ -19,7 +19,7 @@ import path from "node:path";
 
 const CLI = path.join(import.meta.dirname, "../../cli.mjs");
 
-test("#69: caps --gate on a staged deletion prints no git fatal and still allows it", () => {
+test("#69: caps --gate on a staged deletion prints no git fatal and still allows it", { tags: ["integration"] }, () => {
   const dir = mkdtempSync(path.join(tmpdir(), "caps-gate-"));
   try {
     const git = (...a) => execFileSync("git", ["-C", dir, ...a], { stdio: "ignore" });

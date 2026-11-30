@@ -59,7 +59,7 @@ async function withDoc(text, fn) {
   }
 }
 
-test("splits on ## sections and ignores the preamble", async () => {
+test("splits on ## sections and ignores the preamble", { tags: ["unit"] }, async () => {
   await withDoc(DOC, (p) => {
     const r = parseHandovers(p);
     assert.equal(r.sections.length, 3, "three ## sections, and the intro prose is not one");
@@ -70,7 +70,7 @@ test("splits on ## sections and ignores the preamble", async () => {
   });
 });
 
-test("a `Done when:` section is OPEN and carries its condition verbatim", async () => {
+test("a `Done when:` section is OPEN and carries its condition verbatim", { tags: ["unit"] }, async () => {
   await withDoc(DOC, (p) => {
     const s = parseHandovers(p).sections.find((x) => x.date === "2026-08-17");
     assert.equal(s.status, "open");
@@ -78,7 +78,7 @@ test("a `Done when:` section is OPEN and carries its condition verbatim", async 
   });
 });
 
-test("a `Resolved:` section is CLOSED", async () => {
+test("a `Resolved:` section is CLOSED", { tags: ["unit"] }, async () => {
   await withDoc(DOC, (p) => {
     const s = parseHandovers(p).sections.find((x) => x.date === "2026-08-14");
     assert.equal(s.status, "closed");
@@ -86,7 +86,7 @@ test("a `Resolved:` section is CLOSED", async () => {
   });
 });
 
-test("a section with NEITHER marker is `unknown` — never closed", async () => {
+test("a section with NEITHER marker is `unknown` — never closed", { tags: ["unit"] }, async () => {
   // The load-bearing assertion. A reader that defaulted to "closed" would
   // report 1,085 lines of unscoped prose as finished work; one that defaulted
   // to "open" would claim every historical note is outstanding. Neither is
@@ -99,7 +99,7 @@ test("a section with NEITHER marker is `unknown` — never closed", async () => 
   });
 });
 
-test("totals count all three states, and they sum to the section count", async () => {
+test("totals count all three states, and they sum to the section count", { tags: ["unit"] }, async () => {
   await withDoc(DOC, (p) => {
     const r = parseHandovers(p);
     assert.deepEqual(r.totals, { open: 1, closed: 1, unknown: 1, moved: 0 });
@@ -108,7 +108,7 @@ test("totals count all three states, and they sum to the section count", async (
   });
 });
 
-test("NUMBERED sections parse too, and inherit the file's date", async () => {
+test("NUMBERED sections parse too, and inherit the file's date", { tags: ["unit"] }, async () => {
   // The dated HANDOVER-*.md files number their sections instead of dating
   // them. The first version of SECTION_RE required a date and therefore
   // reported 0 sections for Motherboard/HANDOVER-2026-08-14.md, which has 7 —
@@ -133,14 +133,14 @@ test("NUMBERED sections parse too, and inherit the file's date", async () => {
   }
 });
 
-test("an unreadable file is attributable, never an empty success", async () => {
+test("an unreadable file is attributable, never an empty success", { tags: ["unit"] }, async () => {
   const r = parseHandovers("/definitely/not/here/HANDOVERS.md");
   assert.equal(r.sections.length, 0);
   assert.ok(r.error, "must report WHY there are no sections");
   assert.notDeepEqual(r.totals, { open: 0, closed: 0, unknown: 0, moved: 0 }, "totals must be null on error, not zeroes");
 });
 
-test("a file with no ## sections at all is distinguishable from an unreadable one", async () => {
+test("a file with no ## sections at all is distinguishable from an unreadable one", { tags: ["unit"] }, async () => {
   await withDoc("# Handovers\n\nNothing but prose.\n", (p) => {
     const r = parseHandovers(p);
     assert.equal(r.error, null, "readable");
@@ -149,7 +149,7 @@ test("a file with no ## sections at all is distinguishable from an unreadable on
   });
 });
 
-test("a `Resolved:` deep in the BODY does not close the section — found in the real file", async () => {
+test("a `Resolved:` deep in the BODY does not close the section — found in the real file", { tags: ["unit"] }, async () => {
   // Both "closed" results on the live 1,085-line HANDOVERS.md were this: one
   // matched a SUB-ITEM's resolution inside the body, the other matched the
   // word mid-sentence in flowing prose. A section-level marker belongs
@@ -191,7 +191,7 @@ More discussion.
 
 /* -- `moved` (R1, 2026-10-17): work that left is not work that finished ------- */
 
-test("a section with **Moved:** <date> → <url> reads `moved`, and moved is never counted closed", async () => {
+test("a section with **Moved:** <date> → <url> reads `moved`, and moved is never counted closed", { tags: ["unit"] }, async () => {
   const doc = `# Handovers
 
 ## 2026-10-01 · Went to the tracker
@@ -212,7 +212,7 @@ Body.
   });
 });
 
-test("Moved vs Done when vs Resolved: Resolved > Moved > Done when, in either line order", async () => {
+test("Moved vs Done when vs Resolved: Resolved > Moved > Done when, in either line order", { tags: ["unit"] }, async () => {
   const mv = "**Moved:** 2026-10-17 → https://github.com/o/r/issues/12";
   const dw = "**Done when:** the thing is clean.";
   const rs = "**Resolved:** 2026-10-18 — finished.";
@@ -223,7 +223,7 @@ test("Moved vs Done when vs Resolved: Resolved > Moved > Done when, in either li
   assert.equal(await status([dw]), "open");
 });
 
-test("a Moved line without a date and destination is prose, not a marker", async () => {
+test("a Moved line without a date and destination is prose, not a marker", { tags: ["unit"] }, async () => {
   await withDoc("## 2026-10-01 · T\n\n**Moved:** to the other repo\n", (p) => {
     assert.equal(parseHandovers(p).sections[0].status, "unknown");
   });
@@ -232,7 +232,7 @@ test("a Moved line without a date and destination is prose, not a marker", async
   });
 });
 
-test("a FENCED **Moved:** line does not count, and a Moved line past the window does not either", async () => {
+test("a FENCED **Moved:** line does not count, and a Moved line past the window does not either", { tags: ["unit"] }, async () => {
   const fence = "```";
   const fenced = `## 2026-10-01 · T\n\n${fence}\n**Moved:** 2026-10-17 → https://github.com/o/r/issues/12\n${fence}\n`;
   const late = "## 2026-10-01 · T\n\nl1\n\nl2\n\nl3\n\n**Moved:** 2026-10-17 → https://github.com/o/r/issues/12\n";

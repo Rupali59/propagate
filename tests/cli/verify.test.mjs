@@ -95,7 +95,7 @@ async function withFixture(fn) {
 //    correctly-shaped event.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("verify --edge — each disposition writes one correctly-shaped event", async () => {
+test("verify --edge — each disposition writes one correctly-shaped event", { tags: ["integration"] }, async () => {
   await withFixture(async (env) => {
     const ws = await makeWorkspace(env.searchRoot, "ws1");
     const dispositions = ["propagated", "no-change-needed", "source-corrected", "deferred", "wontfix", "baselined"];
@@ -139,7 +139,7 @@ test("verify --edge — each disposition writes one correctly-shaped event", asy
 //    edge.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("verify --node — selects every edge sharing that node_id, one event each", async () => {
+test("verify --node — selects every edge sharing that node_id, one event each", { tags: ["integration"] }, async () => {
   await withFixture(async (env) => {
     const ws = await makeWorkspace(env.searchRoot, "ws2");
     await writeFile(path.join(ws, "src.txt"), "src v1\n");
@@ -181,7 +181,7 @@ sources:
 // 3. --glob selects every expansion; one reason applies to all.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("verify --glob — selects every expanded match; one reason applies to all", async () => {
+test("verify --glob — selects every expanded match; one reason applies to all", { tags: ["integration"] }, async () => {
   await withFixture(async (env) => {
     const ws = await makeWorkspace(env.searchRoot, "ws3");
     await mkdir(path.join(ws, "sub"), { recursive: true });
@@ -226,7 +226,7 @@ sources:
 // 4. --state narrows the selection.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("verify --node --state — narrows to only the matching state within the node", async () => {
+test("verify --node --state — narrows to only the matching state within the node", { tags: ["integration"] }, async () => {
   await withFixture(async (env) => {
     const ws = await makeWorkspace(env.searchRoot, "ws4");
     await writeFile(path.join(ws, "src.txt"), "src v1\n");
@@ -292,7 +292,7 @@ sources:
 // 5. A DIVERGED edge refuses everything except both-reconciled.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("verify — a DIVERGED edge refuses everything except both-reconciled, with a clear message", async () => {
+test("verify — a DIVERGED edge refuses everything except both-reconciled, with a clear message", { tags: ["integration"] }, async () => {
   await withFixture(async (env) => {
     const ws = await makeWorkspace(env.searchRoot, "ws5");
     await writeFile(path.join(ws, "src.txt"), "src v1\n");
@@ -358,7 +358,7 @@ sources:
 // 6. wontfix without --reason exits non-zero with events.mjs's message.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("verify — wontfix without --reason exits non-zero with events.mjs's message, not a stack trace", async () => {
+test("verify — wontfix without --reason exits non-zero with events.mjs's message, not a stack trace", { tags: ["integration"] }, async () => {
   await withFixture(async (env) => {
     const ws = await makeWorkspace(env.searchRoot, "ws6");
     await writeFile(path.join(ws, "src.txt"), "src v1\n");
@@ -396,7 +396,7 @@ sources:
 //    needed to synthesize the "didn't land" case deterministically).
 // ─────────────────────────────────────────────────────────────────────────
 
-test("computeVerifyAfterWrite — flags an edge whose state did not reach the expected value", () => {
+test("computeVerifyAfterWrite — flags an edge whose state did not reach the expected value", { tags: ["integration"] }, () => {
   const applied = [
     { edge_id: "e1", node_id: "n1", disposition: "propagated", priorState: "DRIFTED", event_id: "ev1" },
     { edge_id: "e2", node_id: "n2", disposition: "deferred", priorState: "DRIFTED", event_id: "ev2" },
@@ -413,7 +413,7 @@ test("computeVerifyAfterWrite — flags an edge whose state did not reach the ex
   assert.match(failed[0].error, /expected state CLEAN.*got DRIFTED/);
 });
 
-test("computeVerifyAfterWrite — an edge missing from the re-reconcile is a failure, not a silent pass", () => {
+test("computeVerifyAfterWrite — an edge missing from the re-reconcile is a failure, not a silent pass", { tags: ["integration"] }, () => {
   const applied = [{ edge_id: "e1", node_id: "n1", disposition: "propagated", priorState: "DRIFTED", event_id: "ev1" }];
   const { confirmed, failed } = computeVerifyAfterWrite(applied, []);
   assert.equal(confirmed.length, 0);
@@ -421,7 +421,7 @@ test("computeVerifyAfterWrite — an edge missing from the re-reconcile is a fai
   assert.match(failed[0].error, /vanished/);
 });
 
-test("expectedStateAfter — every disposition re-pins to CLEAN except deferred, which keeps a pinned state and parks an unpinned one", () => {
+test("expectedStateAfter — every disposition re-pins to CLEAN except deferred, which keeps a pinned state and parks an unpinned one", { tags: ["integration"] }, () => {
   assert.equal(expectedStateAfter("propagated", "DRIFTED"), "CLEAN");
   assert.equal(expectedStateAfter("no-change-needed", "REVERSED"), "CLEAN");
   assert.equal(expectedStateAfter("both-reconciled", "DIVERGED"), "CLEAN");
@@ -432,7 +432,7 @@ test("expectedStateAfter — every disposition re-pins to CLEAN except deferred,
   assert.equal(expectedStateAfter("deferred", "DEFERRED"), "DEFERRED");
 });
 
-test("selectVerifyRows / divergedGuard — pure selection and guard logic", () => {
+test("selectVerifyRows / divergedGuard — pure selection and guard logic", { tags: ["integration"] }, () => {
   const rows = [
     { edge_id: "e1", node_id: "n1", glob: null, state: "DRIFTED" },
     { edge_id: "e2", node_id: "n1", glob: "sub/*.md", state: "CLEAN" },
@@ -456,7 +456,7 @@ test("selectVerifyRows / divergedGuard — pure selection and guard logic", () =
 // 8/9. decoupled — print-by-default, --apply writes and names the change.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("verify --disposition decoupled — without --apply prints the edit and does NOT modify the sidecar", async () => {
+test("verify --disposition decoupled — without --apply prints the edit and does NOT modify the sidecar", { tags: ["integration"] }, async () => {
   await withFixture(async (env) => {
     const ws = await makeWorkspace(env.searchRoot, "ws8");
     await writeFile(path.join(ws, "src.txt"), "src v1\n");
@@ -497,7 +497,7 @@ sources:
   });
 });
 
-test("verify --disposition decoupled --apply — performs the edit and names what changed", async () => {
+test("verify --disposition decoupled --apply — performs the edit and names what changed", { tags: ["integration"] }, async () => {
   await withFixture(async (env) => {
     const ws = await makeWorkspace(env.searchRoot, "ws9");
     await writeFile(path.join(ws, "src.txt"), "src v1\n");
@@ -553,7 +553,7 @@ sources:
 //     counts, and the default output is unchanged.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("reconcile --group-by glob|node — groups render with member counts and states; default is unchanged", async () => {
+test("reconcile --group-by glob|node — groups render with member counts and states; default is unchanged", { tags: ["integration"] }, async () => {
   await withFixture(async (env) => {
     const ws = await makeWorkspace(env.searchRoot, "ws10");
     await mkdir(path.join(ws, "sub"), { recursive: true });
@@ -601,7 +601,7 @@ sources:
   });
 });
 
-test("verify --json — parses and matches the disposition-batch envelope", async () => {
+test("verify --json — parses and matches the disposition-batch envelope", { tags: ["integration"] }, async () => {
   await withFixture(async (env) => {
     const ws = await makeWorkspace(env.searchRoot, "ws11");
     await writeFile(path.join(ws, "src.txt"), "src v1\n");
@@ -638,7 +638,7 @@ sources:
 // Basic argument validation.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("verify — requires at least one selector", async () => {
+test("verify — requires at least one selector", { tags: ["integration"] }, async () => {
   await withFixture(async (env) => {
     await makeWorkspace(env.searchRoot, "ws-empty");
     const r = runCli(["verify", "--disposition", "propagated"], env);
@@ -647,7 +647,7 @@ test("verify — requires at least one selector", async () => {
   });
 });
 
-test("verify — requires --disposition", async () => {
+test("verify — requires --disposition", { tags: ["integration"] }, async () => {
   await withFixture(async (env) => {
     await makeWorkspace(env.searchRoot, "ws-empty2");
     const r = runCli(["verify", "--edge", "deadbeef"], env);
@@ -656,7 +656,7 @@ test("verify — requires --disposition", async () => {
   });
 });
 
-test("verify — no edges matched exits non-zero", async () => {
+test("verify — no edges matched exits non-zero", { tags: ["integration"] }, async () => {
   await withFixture(async (env) => {
     await makeWorkspace(env.searchRoot, "ws-empty3");
     const r = runCli(["verify", "--edge", "doesnotexist", "--disposition", "propagated"], env);
@@ -674,7 +674,7 @@ test("verify — no edges matched exits non-zero", async () => {
 // "working-tree"` inline expression.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("verify --disposition propagated — the written event carries provenance: working-tree ref, real commit position, clean tree, by_kind human", async () => {
+test("verify --disposition propagated — the written event carries provenance: working-tree ref, real commit position, clean tree, by_kind human", { tags: ["integration"] }, async () => {
   await withFixture(async (env) => {
     const ws = await makeWorkspace(env.searchRoot, "ws-prov1");
     await writeFile(path.join(ws, "src.txt"), "src v1\n");
@@ -715,7 +715,7 @@ sources:
 // workspace has an uncommitted change must set observed_dirty: true on the
 // written event — a dirty tree means the commit recorded does NOT attribute
 // the content that was actually hashed and pinned.
-test("verify --disposition no-change-needed — a dirty working tree at write time sets observed_dirty: true", async () => {
+test("verify --disposition no-change-needed — a dirty working tree at write time sets observed_dirty: true", { tags: ["integration"] }, async () => {
   await withFixture(async (env) => {
     const ws = await makeWorkspace(env.searchRoot, "ws-prov2");
     await writeFile(path.join(ws, "src.txt"), "src v1\n");
@@ -749,7 +749,7 @@ sources:
   });
 });
 
-test("verify --disposition decoupled --apply — the event also carries provenance, routed through the same helper", async () => {
+test("verify --disposition decoupled --apply — the event also carries provenance, routed through the same helper", { tags: ["integration"] }, async () => {
   await withFixture(async (env) => {
     const ws = await makeWorkspace(env.searchRoot, "ws-prov3");
     await writeFile(path.join(ws, "src.txt"), "src v1\n");
@@ -806,7 +806,7 @@ sources:
 // privacy check (tests/portability/make-public-watchlist.test.mjs) for
 // every future public build. Nothing about the "still validates and still
 // folds" claim depends on WHOSE name is in that field.
-test("readEvents: an old 11-key event (verbatim from the live store, less the real username) still parses cleanly with the new fields simply absent", async () => {
+test("readEvents: an old 11-key event (verbatim from the live store, less the real username) still parses cleanly with the new fields simply absent", { tags: ["integration"] }, async () => {
   await withFixture(async (env) => {
     const eventsDir = path.join(env.stateDir, "events");
     await mkdir(eventsDir, { recursive: true });

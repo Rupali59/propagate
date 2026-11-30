@@ -44,7 +44,7 @@ function runHelper(helperAbsPath, stateDir, workspaces) {
   return JSON.parse(result.stdout.trim().split("\n").pop());
 }
 
-test("generated plists never contain a version-pinned Homebrew Cellar node path", async () => {
+test("generated plists never contain a version-pinned Homebrew Cellar node path", { tags: ["integration"] }, async () => {
   const stateDir = await freshStateDir("plist-relocation-cellar-");
   const wsRoot = await mkdtemp(path.join(tmpdir(), "plist-relocation-ws-"));
   try {
@@ -63,7 +63,7 @@ test("generated plists never contain a version-pinned Homebrew Cellar node path"
   }
 });
 
-test("regenerating from a relocated copy of the skill produces the relocated path, not the original", async () => {
+test("regenerating from a relocated copy of the skill produces the relocated path, not the original", { tags: ["integration"] }, async () => {
   const stateDir = await freshStateDir("plist-relocation-move-");
   const wsRoot = await mkdtemp(path.join(tmpdir(), "plist-relocation-ws-"));
   const skillCopy = await mkdtemp(path.join(tmpdir(), "plist-relocation-skillcopy-"));

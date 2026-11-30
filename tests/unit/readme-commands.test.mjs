@@ -8,7 +8,7 @@ import { spliceCommands, START, END } from "../../scripts/readme-commands.mjs";
 
 const README = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "..", "README.md"), "utf8");
 
-test("README command section equals the text generated from COMMANDS", () => {
+test("README command section equals the text generated from COMMANDS", { tags: ["unit"] }, () => {
   const generated = renderReadmeCommands();
   assert.ok(generated.split("\n").filter((l) => l.startsWith("- `propagate ")).length >= Object.keys(COMMANDS).length,
     "the generator emitted fewer lines than COMMANDS has entries: it has gone blind");
@@ -16,7 +16,7 @@ test("README command section equals the text generated from COMMANDS", () => {
     "README.md's command section is stale. Regenerate it with: npm run readme:commands");
 });
 
-test("README names every command group in its intro", () => {
+test("README names every command group in its intro", { tags: ["unit"] }, () => {
   const intro = README.slice(0, README.indexOf(START));
   const titles = commandGroupTitles();
   assert.ok(titles.length >= 5, "only " + titles.length + " groups found: the scan has gone blind");

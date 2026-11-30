@@ -55,7 +55,7 @@ function stubDiscover(ledgerPaths) {
   });
 }
 
-test("rebuild is idempotent: two rebuilds produce identical query output", async () => {
+test("rebuild is idempotent: two rebuilds produce identical query output", { tags: ["unit"] }, async () => {
   const { root, skillDir } = await makeFixture();
   const wsDir = path.join(root, "ws1", "docs");
   await writeLedger(wsDir, [
@@ -79,7 +79,7 @@ test("rebuild is idempotent: two rebuilds produce identical query output", async
   assert.equal(rows1[0].id, "002");
 });
 
-test("a malformed ledger line lands in ledger_unknown rather than breaking the build", async () => {
+test("a malformed ledger line lands in ledger_unknown rather than breaking the build", { tags: ["unit"] }, async () => {
   const { root, skillDir } = await makeFixture();
   const wsDir = path.join(root, "ws1", "docs");
   await mkdir(wsDir, { recursive: true });
@@ -110,7 +110,7 @@ test("a malformed ledger line lands in ledger_unknown rather than breaking the b
   assert.ok(unknownRows.some((r) => r.raw_type === "not-a-real-type"));
 });
 
-test("a decision with multiple Affects targets produces multiple decision_affects rows", async () => {
+test("a decision with multiple Affects targets produces multiple decision_affects rows", { tags: ["unit"] }, async () => {
   const { root, skillDir } = await makeFixture();
   const decisionsPath = path.join(root, "ws1", "docs", "DECISIONS.md");
   await writeDecisions(
@@ -158,7 +158,7 @@ test("a decision with multiple Affects targets produces multiple decision_affect
   assert.equal(forSecond[0].target, "repoA");
 });
 
-test("header_last_updated and file_mtime are stored independently and can disagree", async () => {
+test("header_last_updated and file_mtime are stored independently and can disagree", { tags: ["unit"] }, async () => {
   const { root, skillDir } = await makeFixture();
   const statePath = path.join(root, "ws1", "STATE.md");
   await writeState(statePath, `# State\n\nLast updated: 2026-01-01\n\nsome content\n`);
@@ -177,7 +177,7 @@ test("header_last_updated and file_mtime are stored independently and can disagr
   assert.notEqual(rows[0].file_mtime.slice(0, 10), rows[0].header_last_updated);
 });
 
-test("the sweep finds a ledger that a stubbed discovery misses and records a coverage_gap", async () => {
+test("the sweep finds a ledger that a stubbed discovery misses and records a coverage_gap", { tags: ["unit"] }, async () => {
   const { root, skillDir } = await makeFixture();
   const wsDir = path.join(root, "ws1", "docs");
   await writeLedger(wsDir, [
@@ -198,7 +198,7 @@ test("the sweep finds a ledger that a stubbed discovery misses and records a cov
   assert.equal(gaps[0].reason, "found-by-sweep-not-discovery");
 });
 
-test("worktree-copy ledgers under dot-directories are excluded from the sweep", async () => {
+test("worktree-copy ledgers under dot-directories are excluded from the sweep", { tags: ["unit"] }, async () => {
   const { root, skillDir } = await makeFixture();
   // A real ledger.
   const wsDir = path.join(root, "ws1", "docs");
@@ -220,7 +220,7 @@ test("worktree-copy ledgers under dot-directories are excluded from the sweep", 
   assert.ok(!ledgerPaths[0].ledger_path.includes(".claude"));
 });
 
-test(".propagation/ledger.jsonl (a dot-directory) IS indexed — the one allowed exception", async () => {
+test(".propagation/ledger.jsonl (a dot-directory) IS indexed — the one allowed exception", { tags: ["unit"] }, async () => {
   const { root, skillDir } = await makeFixture();
   const dotDir = path.join(root, "ws1", ".propagation");
   await mkdir(dotDir, { recursive: true });
@@ -240,7 +240,7 @@ test(".propagation/ledger.jsonl (a dot-directory) IS indexed — the one allowed
   assert.equal(rows[0].ledger_path, ledgerPath);
 });
 
-test("--sql rejects a write statement", async () => {
+test("--sql rejects a write statement", { tags: ["unit"] }, async () => {
   const { root, skillDir } = await makeFixture();
   const discover = stubDiscover([]);
   const result = rebuildIndex({ dbPath: ":memory:", roots: [root], skillDir, discover });
@@ -265,7 +265,7 @@ test("--sql rejects a write statement", async () => {
   result.db.close();
 });
 
-test("canned queries: open-drift, decisions-since, affects, stale-state", async () => {
+test("canned queries: open-drift, decisions-since, affects, stale-state", { tags: ["unit"] }, async () => {
   const { root, skillDir } = await makeFixture();
   const wsDir = path.join(root, "ws1", "docs");
   await writeLedger(wsDir, [
@@ -302,7 +302,7 @@ test("canned queries: open-drift, decisions-since, affects, stale-state", async 
   result.db.close();
 });
 
-test("tableCounts reflects rebuild output", async () => {
+test("tableCounts reflects rebuild output", { tags: ["unit"] }, async () => {
   const { root, skillDir } = await makeFixture();
   const wsDir = path.join(root, "ws1", "docs");
   await writeLedger(wsDir, [
@@ -317,7 +317,7 @@ test("tableCounts reflects rebuild output", async () => {
   assert.equal(counts.decision, 0);
 });
 
-test("skill sweep is opt-in: rebuildIndex does not touch global state by default", async () => {
+test("skill sweep is opt-in: rebuildIndex does not touch global state by default", { tags: ["unit"] }, async () => {
   // The skill sweep reads ~/.claude/skills, ~/.claude.json and 861 MB of
   // transcripts -- all outside `roots`. Defaulting it on would make every test
   // in this file depend on whatever is installed on the machine running it.
@@ -338,7 +338,7 @@ test("skill sweep is opt-in: rebuildIndex does not touch global state by default
   assert.equal(on.counts.skill, 0);
 });
 
-test("skill rows carry both probes and the derived never_invoked flag", async () => {
+test("skill rows carry both probes and the derived never_invoked flag", { tags: ["unit"] }, async () => {
   const { root, skillDir } = await makeFixture();
   const discover = () => ({ workspaces: [], markersSeen: 0, degraded: false });
   const scanSkillsFn = ({ transcripts }) => ({

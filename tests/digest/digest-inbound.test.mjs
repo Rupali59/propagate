@@ -55,7 +55,7 @@ function priorFrom(snapshot) {
 // 6. Renders when inbound drift exists.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("inbound: renders an INBOUND section listing the drifted cross-repo edge", () => {
+test("inbound: renders an INBOUND section listing the drifted cross-repo edge", { tags: ["unit"] }, () => {
   const snapshot = baseSnapshot({
     inbound: {
       available: true,
@@ -79,7 +79,7 @@ test("inbound: renders an INBOUND section listing the drifted cross-repo edge", 
   assert.match(text, /Keerti-portfolio: \.\.\/persona\/profile\.yaml → lib\/content\.ts   DRIFTED/);
 });
 
-test("inbound: a DIVERGED edge also renders; multiple workspaces each get a line", () => {
+test("inbound: a DIVERGED edge also renders; multiple workspaces each get a line", { tags: ["unit"] }, () => {
   const snapshot = baseSnapshot({
     inbound: {
       available: true,
@@ -97,7 +97,7 @@ test("inbound: a DIVERGED edge also renders; multiple workspaces each get a line
   assert.match(text, /WsB:.*DIVERGED/);
 });
 
-test("inbound: an unavailable reconciliation (post-error) reports the vanished-signal line, not silence", () => {
+test("inbound: an unavailable reconciliation (post-error) reports the vanished-signal line, not silence", { tags: ["unit"] }, () => {
   const snapshot = baseSnapshot({ inbound: { available: false, error: "reconcile threw: boom" } });
   const diff = computeDiff(snapshot, priorFrom(snapshot));
   assert.equal(diff.inboundLines.length, 1);
@@ -110,7 +110,7 @@ test("inbound: an unavailable reconciliation (post-error) reports the vanished-s
 //    quiet day with nothing else changed collapses to the one-line form.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("inbound: no cross-repo drift produces zero inbound lines and no INBOUND heading", () => {
+test("inbound: no cross-repo drift produces zero inbound lines and no INBOUND heading", { tags: ["unit"] }, () => {
   const snapshot = baseSnapshot({ inbound: { available: true, byWorkspace: [] } });
   const diff = computeDiff(snapshot, priorFrom(snapshot));
   assert.deepEqual(diff.inboundLines, []);
@@ -119,21 +119,21 @@ test("inbound: no cross-repo drift produces zero inbound lines and no INBOUND he
   assert.doesNotMatch(text, /INBOUND/);
 });
 
-test("inbound: absent from the snapshot entirely (older buildSnapshot, or a synthetic fixture) is treated as no drift, not an error", () => {
+test("inbound: absent from the snapshot entirely (older buildSnapshot, or a synthetic fixture) is treated as no drift, not an error", { tags: ["unit"] }, () => {
   const snapshot = baseSnapshot(); // no `inbound` key at all
   const diff = computeDiff(snapshot, priorFrom(snapshot));
   assert.deepEqual(diff.inboundLines, []);
   assert.doesNotMatch(formatDigest(diff), /INBOUND/);
 });
 
-test("inbound: quiet day (no inbound drift, nothing else changed) still collapses to the one-line quiet form", () => {
+test("inbound: quiet day (no inbound drift, nothing else changed) still collapses to the one-line quiet form", { tags: ["unit"] }, () => {
   const snapshot = baseSnapshot({ inbound: { available: true, byWorkspace: [] } });
   const diff = computeDiff(snapshot, priorFrom(snapshot));
   const text = formatDigest(diff);
   assert.match(text, /^propagate: no change, watcher: retired \(v2 reconcile ok\).*0 open$/);
 });
 
-test("inbound: drift present is enough on its own to break the quiet-day collapse", () => {
+test("inbound: drift present is enough on its own to break the quiet-day collapse", { tags: ["unit"] }, () => {
   const snapshot = baseSnapshot({
     inbound: {
       available: true,

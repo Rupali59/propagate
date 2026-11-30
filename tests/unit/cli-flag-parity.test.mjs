@@ -100,7 +100,7 @@ function handlersByMode() {
   return out;
 }
 
-test("every flag a command's handler reads is accepted by its allowlist (derived, N120)", () => {
+test("every flag a command's handler reads is accepted by its allowlist (derived, N120)", { tags: ["unit"] }, () => {
   const handlers = handlersByMode();
   const checked = [...handlers.keys()].filter((m) => COMMANDS[m] && COMMANDS[m].flags !== null);
   // THE FLOOR. A scan that matches nothing passes by finding nothing; that is a
@@ -120,7 +120,7 @@ test("every flag a command's handler reads is accepted by its allowlist (derived
   assert.deepEqual([...new Set(refused)], [], [...new Set(refused)].join("\n"));
 });
 
-test("every EXEMPT entry is still read by its handler — a stale exemption fails", () => {
+test("every EXEMPT entry is still read by its handler — a stale exemption fails", { tags: ["unit"] }, () => {
   const handlers = handlersByMode();
   const stale = [];
   for (const [mode, byFlag] of Object.entries(EXEMPT)) {
@@ -132,7 +132,7 @@ test("every EXEMPT entry is still read by its handler — a stale exemption fail
 
 /* -- negative controls (GOTCHAS G71): the scan must read the RIGHT thing -- */
 
-test("each handler body is exactly one top-level function — the scan does not run on into its neighbours", () => {
+test("each handler body is exactly one top-level function — the scan does not run on into its neighbours", { tags: ["unit"] }, () => {
   const overlong = [];
   for (const [mode, hs] of handlersByMode()) {
     for (const h of hs) {
@@ -143,7 +143,7 @@ test("each handler body is exactly one top-level function — the scan does not 
   assert.deepEqual(overlong, [], overlong.join("\n"));
 });
 
-test("the two false positives of the first probes cannot recur", () => {
+test("the two false positives of the first probes cannot recur", { tags: ["unit"] }, () => {
   const h = handlersByMode();
   // Probe 1 ran graphIndexCmd (the last function in cli.mjs) into the dispatch block
   // and reported `graph-index --since` — doctor's flag. N120 said so; it was wrong.

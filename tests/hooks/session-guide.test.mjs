@@ -63,7 +63,7 @@ const ctxOf = (r) => {
 const assocLine = (sessionId, extra = {}) =>
   JSON.stringify({ ts: "2026-11-14T01:00:00Z", event: "associate", rowKey: `interactive:${sessionId}:1`, goal: "G3", item: "acme-org/web#42", row: { sessionId }, ...extra }) + "\n";
 
-test("associated session: one block with goal, item, repos and guidance", () => {
+test("associated session: one block with goal, item, repos and guidance", { tags: ["integration"] }, () => {
   const f = fixture();
   writeFileSync(f.assocFile, assocLine("sess-aaaa-1111"));
   const r = hook(f, { session_id: "sess-aaaa-1111", cwd: path.join(f.ws, "web"), source: "startup" });
@@ -76,7 +76,7 @@ test("associated session: one block with goal, item, repos and guidance", () => 
   assert.ok(!text.includes("unassociated"));
 });
 
-test("every SessionStart source (startup, resume, clear, compact, fork) gets the block", () => {
+test("every SessionStart source (startup, resume, clear, compact, fork) gets the block", { tags: ["integration"] }, () => {
   const f = fixture();
   for (const source of ["startup", "resume", "clear", "compact", "fork"]) {
     const r = hook(f, { session_id: "s1", cwd: path.join(f.ws, "web"), source });
@@ -84,7 +84,7 @@ test("every SessionStart source (startup, resume, clear, compact, fork) gets the
   }
 });
 
-test("unassociated session: folder, repos and the assoc hint", () => {
+test("unassociated session: folder, repos and the assoc hint", { tags: ["integration"] }, () => {
   const f = fixture();
   const r = hook(f, { session_id: "sess-bbbb-2222", cwd: path.join(f.ws, "web") });
   assert.equal(r.status, 0);
@@ -92,13 +92,13 @@ test("unassociated session: folder, repos and the assoc hint", () => {
   assert.match(ctxOf(r), /repos: acme-org\/web/);
 });
 
-test("a forgotten association reads as unassociated", () => {
+test("a forgotten association reads as unassociated", { tags: ["integration"] }, () => {
   const f = fixture();
   writeFileSync(f.assocFile, assocLine("s9") + JSON.stringify({ ts: "2026-11-14T02:00:00Z", event: "forgotten", rowKey: "interactive:s9:1" }) + "\n");
   assert.match(ctxOf(hook(f, { session_id: "s9", cwd: path.join(f.ws, "web") })), /unassociated/);
 });
 
-test("unplaced cwd: only the glance line (ruling 2026-11-16, never silent), exit 0, nothing logged", () => {
+test("unplaced cwd: only the glance line (ruling 2026-11-16, never silent), exit 0, nothing logged", { tags: ["integration"] }, () => {
   const f = fixture();
   const r = hook(f, { session_id: "s1", cwd: f.root });
   assert.equal(r.status, 0);
@@ -106,14 +106,14 @@ test("unplaced cwd: only the glance line (ruling 2026-11-16, never silent), exit
   assert.ok(!existsSync(f.errLog));
 });
 
-test("missing cache: only the glance line, exit 0", () => {
+test("missing cache: only the glance line, exit 0", { tags: ["integration"] }, () => {
   const f = fixture();
   const r = hook({ ...f, state: path.join(f.root, "empty-state") }, { session_id: "s1", cwd: path.join(f.ws, "web") });
   assert.equal(r.status, 0);
   assert.equal(rawCtx(r), "glance: not computed yet; run propagate glance");
 });
 
-test("corrupt cache: only the glance line, exit 0, ONE errors.log line", () => {
+test("corrupt cache: only the glance line, exit 0, ONE errors.log line", { tags: ["integration"] }, () => {
   const f = fixture();
   writeFileSync(path.join(f.state, "sessions", "checkouts.json"), "{not json");
   const r = hook(f, { session_id: "s1", cwd: path.join(f.ws, "web") });
@@ -124,13 +124,13 @@ test("corrupt cache: only the glance line, exit 0, ONE errors.log line", () => {
   assert.match(lines[0], /session-guide/);
 });
 
-test("corrupt assoc lines are skipped; the rest of the log still applies", () => {
+test("corrupt assoc lines are skipped; the rest of the log still applies", { tags: ["integration"] }, () => {
   const f = fixture();
   writeFileSync(f.assocFile, "garbage\n" + assocLine("s1"));
   assert.match(ctxOf(hook(f, { session_id: "s1", cwd: path.join(f.ws, "web") })), /goal G3/);
 });
 
-test("an unreadable assoc log (a directory) fails open: only the glance line, exit 0, one errors.log line", () => {
+test("an unreadable assoc log (a directory) fails open: only the glance line, exit 0, one errors.log line", { tags: ["integration"] }, () => {
   const f = fixture();
   mkdirSync(f.assocFile); // readFileSync -> EISDIR, which is not ENOENT
   const r = hook(f, { session_id: "s1", cwd: path.join(f.ws, "web") });
@@ -139,14 +139,14 @@ test("an unreadable assoc log (a directory) fails open: only the glance line, ex
   assert.equal(readFileSync(f.errLog, "utf8").trim().split("\n").length, 1);
 });
 
-test("garbage on stdin: exit 0, only the glance line", () => {
+test("garbage on stdin: exit 0, only the glance line", { tags: ["integration"] }, () => {
   const f = fixture();
   const r = hook(f, "this is not json");
   assert.equal(r.status, 0);
   assert.equal(rawCtx(r), "glance: not computed yet; run propagate glance");
 });
 
-test("a 30-repo workspace: the block is 2,000 characters or fewer and ends with the +N more pointer", () => {
+test("a 30-repo workspace: the block is 2,000 characters or fewer and ends with the +N more pointer", { tags: ["integration"] }, () => {
   const f = fixture(30);
   const r = hook(f, { session_id: "sess-cccc-3333", cwd: f.ws });
   const text = ctxOf(r);
@@ -157,7 +157,7 @@ test("a 30-repo workspace: the block is 2,000 characters or fewer and ends with 
   assert.match(text, /Read first: /);
 });
 
-test("a worktree cwd resolves to its main checkout", () => {
+test("a worktree cwd resolves to its main checkout", { tags: ["integration"] }, () => {
   const f = fixture();
   const main = path.join(f.ws, "web");
   const git = (...a) => spawnSync("git", ["-C", main, ...a], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
@@ -175,14 +175,14 @@ function rmGitStub(dir) {
   spawnSync("rm", ["-rf", path.join(dir, ".git")]);
 }
 
-test("the hook never calls claude (stub PROPAGATE_CLAUDE_BIN records every invocation)", () => {
+test("the hook never calls claude (stub PROPAGATE_CLAUDE_BIN records every invocation)", { tags: ["integration"] }, () => {
   const f = fixture();
   hook(f, { session_id: "s1", cwd: path.join(f.ws, "web") });
   hook(f, { session_id: "s2", cwd: f.root });
   assert.ok(!existsSync(f.log), `the hook invoked the claude binary: ${existsSync(f.log) ? readFileSync(f.log, "utf8") : ""}`);
 });
 
-test("parity: the hook's placement, guidance and association agree with resolve.folderOf, guidanceFor and fold", () => {
+test("parity: the hook's placement, guidance and association agree with resolve.folderOf, guidanceFor and fold", { tags: ["integration"] }, () => {
   const f = fixture();
   writeFileSync(f.assocFile, assocLine("s1"));
   const ctx = { workspaces: [{ root: f.ws, name: "Acme" }], checkouts: readCheckouts(f.state).checkouts, hubRoot: null };
@@ -199,7 +199,7 @@ test("parity: the hook's placement, guidance and association agree with resolve.
   assert.match(runHook({ session_id: "s1", cwd: path.join(f.ws, "web") }, f.state), new RegExp(`goal ${a.goal} · item ${a.item.replace(/[#/]/g, "\\$&")}`));
 });
 
-test("timing: the median of 10 process runs (the measured number is printed)", () => {
+test("timing: the median of 10 process runs (the measured number is printed)", { tags: ["integration"] }, () => {
   const f = fixture(5);
   writeFileSync(f.assocFile, assocLine("s1"));
   const baseline = [];
@@ -242,7 +242,7 @@ const shownRows = (f) => {
 const RETRO = { "acme-org/hub#7": { title: "Retro and size calibration", children: [kid("acme-org/web", 11), kid("acme-org/svc-with-a-deliberately-long-repository-name-number-1", 12), kid("acme-org/elsewhere", 13)] } };
 const payload = (f, over = {}) => ({ session_id: "sess-dddd-4444", cwd: f.ws, source: "startup", ...over });
 
-test("a workspace root with two repos sees ONE grouped line, only its own children, and a row per covered child", () => {
+test("a workspace root with two repos sees ONE grouped line, only its own children, and a row per covered child", { tags: ["integration"] }, () => {
   const f = fixture(2);
   writeIdx(f, RETRO);
   const text = ctxOf(hook(f, payload(f), { CLAUDE_CODE_SESSION_ATTENDED: "1", CLAUDE_CODE_ENTRYPOINT: "cli" }));
@@ -255,7 +255,7 @@ test("a workspace root with two repos sees ONE grouped line, only its own childr
   assert.deepEqual({ sid: rows[0].session_id, src: rows[0].source, att: rows[0].attended, ep: rows[0].entrypoint, listed: rows[0].listed }, { sid: "sess-dddd-4444", src: "startup", att: true, ep: "cli", listed: true });
 });
 
-test("one repo sees only its own children", () => {
+test("one repo sees only its own children", { tags: ["integration"] }, () => {
   const f = fixture(2);
   writeIdx(f, RETRO);
   const text = ctxOf(hook(f, payload(f, { cwd: path.join(f.ws, "web") })));
@@ -263,13 +263,13 @@ test("one repo sees only its own children", () => {
   assert.ok(!text.includes("#12"));
 });
 
-test("repo case differs between the index and the checkout and still matches", () => {
+test("repo case differs between the index and the checkout and still matches", { tags: ["integration"] }, () => {
   const f = fixture(1);
   writeIdx(f, { "Acme-Org/hub#7": { title: "T", children: [kid("ACME-ORG/WEB", 11)] } });
   assert.match(ctxOf(hook(f, payload(f, { cwd: path.join(f.ws, "web") }))), /→ 1 here: WEB#11/);
 });
 
-test("a worktree sees its main checkout's broadcast children", () => {
+test("a worktree sees its main checkout's broadcast children", { tags: ["integration"] }, () => {
   const f = fixture(1);
   writeIdx(f, RETRO);
   const main = path.join(f.ws, "web");
@@ -282,7 +282,7 @@ test("a worktree sees its main checkout's broadcast children", () => {
   assert.match(ctxOf(hook(f, payload(f, { cwd: wt }))), /→ 1 here: web#11/);
 });
 
-test("the hub session gets one summary line and records NO rows", () => {
+test("the hub session gets one summary line and records NO rows", { tags: ["integration"] }, () => {
   const f = fixture(2);
   writeIdx(f, RETRO);
   const hubRoot = f.root;
@@ -292,7 +292,7 @@ test("the hub session gets one summary line and records NO rows", () => {
   assert.deepEqual(shownRows(f), []);
 });
 
-test("no index: no broadcast line and no rows, but the session line still prints", () => {
+test("no index: no broadcast line and no rows, but the session line still prints", { tags: ["integration"] }, () => {
   const f = fixture(2);
   const text = ctxOf(hook(f, payload(f)));
   assert.match(text, /^Session: /);
@@ -301,7 +301,7 @@ test("no index: no broadcast line and no rows, but the session line still prints
   assert.ok(!existsSync(f.errLog), "an absent index is not an error");
 });
 
-test("a corrupt index drops only the broadcast line: the session line prints and ONE errors.log line is written", () => {
+test("a corrupt index drops only the broadcast line: the session line prints and ONE errors.log line is written", { tags: ["integration"] }, () => {
   const f = fixture(2);
   mkdirSync(path.join(f.state, "broadcast"), { recursive: true });
   writeFileSync(path.join(f.state, "broadcast", "index.json"), "{not json");
@@ -315,7 +315,7 @@ test("a corrupt index drops only the broadcast line: the session line prints and
   assert.match(lines[0], /broadcast/);
 });
 
-test("an index 25 hours old says may be stale; one 8 days old shows the pointer only and records no rows", () => {
+test("an index 25 hours old says may be stale; one 8 days old shows the pointer only and records no rows", { tags: ["integration"] }, () => {
   const f = fixture(2);
   writeIdx(f, RETRO, 25 * HOURS);
   assert.match(ctxOf(hook(f, payload(f))), /→ 2 here: .* may be stale \(1d\) · propagate broadcast status$/);
@@ -327,7 +327,7 @@ test("an index 25 hours old says may be stale; one 8 days old shows the pointer 
   assert.deepEqual(shownRows(g), []);
 });
 
-test("the cap: 12 children are cut items first, then the whole line; the block stays within 2,000 characters and each pointer ends its line", () => {
+test("the cap: 12 children are cut items first, then the whole line; the block stays within 2,000 characters and each pointer ends its line", { tags: ["integration"] }, () => {
   const f = fixture(2);
   const big = { "acme-org/hub#7": { title: "T".repeat(80), children: Array.from({ length: 12 }, (_, i) => kid("acme-org/web", 100 + i)) } };
   writeIdx(f, big);
@@ -345,7 +345,7 @@ test("the cap: 12 children are cut items first, then the whole line; the block s
   if (line[1]) assert.match(line[1], /^Broadcast: .* · propagate broadcast status$/, "and so does the broadcast line");
 });
 
-test("cut order, exact: items first (counts stay, level 1), then the whole line (level -1), THEN repos and guidance", () => {
+test("cut order, exact: items first (counts stay, level 1), then the whole line (level -1), THEN repos and guidance", { tags: ["integration"] }, () => {
   const folder = { workspace: "Acme", project: "web", repos: ["acme-org/web"], workspaceRoot: "/tmp/acme", cwd: "/tmp/acme/web" };
   const index = { generatedAt: new Date().toISOString(), truncated: false, parents: { "acme-org/hub#7": { title: "T", children: [kid("acme-org/web", 1), kid("acme-org/web", 2)] } } };
   const bc = broadcastFor(folder, index);
@@ -370,7 +370,7 @@ test("cut order, exact: items first (counts stay, level 1), then the whole line 
   assert.ok(!lvlN.text.includes("Broadcast"));
 });
 
-test("startup then compact: 2 rows for the same session id, 1 context and 2 showings; clear with a new id is 2 contexts", () => {
+test("startup then compact: 2 rows for the same session id, 1 context and 2 showings; clear with a new id is 2 contexts", { tags: ["integration"] }, () => {
   const f = fixture(1);
   writeIdx(f, { "acme-org/hub#7": { title: "T", children: [kid("acme-org/web", 11)] } });
   const cwd = path.join(f.ws, "web");
@@ -383,7 +383,7 @@ test("startup then compact: 2 rows for the same session id, 1 context and 2 show
   assert.deepEqual({ s: c.showings, c: c.contexts }, { s: 3, c: 2 });
 });
 
-test("a covered-but-unlisted child still gets a row, with listed:false", () => {
+test("a covered-but-unlisted child still gets a row, with listed:false", { tags: ["integration"] }, () => {
   const f = fixture(1);
   writeIdx(f, { "acme-org/hub#7": { title: "T", children: Array.from({ length: 5 }, (_, i) => kid("acme-org/web", 100 + i)) } });
   hook(f, payload(f, { cwd: path.join(f.ws, "web") }));
@@ -392,7 +392,7 @@ test("a covered-but-unlisted child still gets a row, with listed:false", () => {
   assert.deepEqual(rows.map((r) => r.listed), [true, true, true, false, false]);
 });
 
-test("shown rows go to the file of the row's UTC month, in ONE append, and a failed append does not lose the session line", () => {
+test("shown rows go to the file of the row's UTC month, in ONE append, and a failed append does not lose the session line", { tags: ["integration"] }, () => {
   const f = fixture(1);
   writeIdx(f, { "acme-org/hub#7": { title: "T", children: [kid("acme-org/web", 11), kid("acme-org/web", 12)] } });
   hook(f, payload(f, { cwd: path.join(f.ws, "web") }));
@@ -407,7 +407,7 @@ test("shown rows go to the file of the row's UTC month, in ONE append, and a fai
   assert.match(readFileSync(g.errLog, "utf8"), /broadcast shown record/);
 });
 
-test("parity: the hook's readIndexCopy agrees with lib/broadcast/index.mjs readIndex (value, absent, and corrupt)", () => {
+test("parity: the hook's readIndexCopy agrees with lib/broadcast/index.mjs readIndex (value, absent, and corrupt)", { tags: ["integration"] }, () => {
   const f = fixture(1);
   assert.equal(readIndexCopy(f.state), null);
   assert.equal(readIndex(f.state), null);
@@ -420,7 +420,7 @@ test("parity: the hook's readIndexCopy agrees with lib/broadcast/index.mjs readI
   }
 });
 
-test("two parents differing only in case are ONE group and write ONE row per child", () => {
+test("two parents differing only in case are ONE group and write ONE row per child", { tags: ["integration"] }, () => {
   const f = fixture(1);
   writeIdx(f, { "acme-org/hub#7": { title: "T", children: [kid("acme-org/web", 11)] }, "Acme-Org/Hub#7": { title: "T", children: [kid("Acme-Org/Web", 11)] } });
   const text = ctxOf(hook(f, payload(f, { cwd: path.join(f.ws, "web") })));
@@ -429,7 +429,7 @@ test("two parents differing only in case are ONE group and write ONE row per chi
   assert.equal(shownRows(f).length, 1);
 });
 
-test("a child whose board has no Goal says `goal not set` in the line; an unknown goal says nothing", () => {
+test("a child whose board has no Goal says `goal not set` in the line; an unknown goal says nothing", { tags: ["integration"] }, () => {
   const f = fixture(1);
   writeIdx(f, { "acme-org/hub#7": { title: "T", children: [{ ...kid("acme-org/web", 11), goal: null }, { ...kid("acme-org/web", 12), goal: "G3" }, kid("acme-org/web", 13)] } });
   const b = ctxOf(hook(f, payload(f, { cwd: path.join(f.ws, "web") }))).split("\n").find((l) => l.startsWith("Broadcast:"));
@@ -453,7 +453,7 @@ const glanceFile = (over = {}) => ({
   ...over,
 });
 
-test("T-S1 parity: the hook's readGlanceCopy agrees with lib/glance/store.mjs readGlance (value, absent, malformed, newer)", () => {
+test("T-S1 parity: the hook's readGlanceCopy agrees with lib/glance/store.mjs readGlance (value, absent, malformed, newer)", { tags: ["integration"] }, () => {
   const f = fixture(1);
   assert.equal(readGlanceCopy(f.state), null);
   assert.equal(readGlance(f.state), null);
@@ -469,7 +469,7 @@ test("T-S1 parity: the hook's readGlanceCopy agrees with lib/glance/store.mjs re
   assert.throws(() => readGlanceCopy(f.state), /glance format newer than this reader/);
 });
 
-test("T-S4 the session line: at most 3 items plus the age, free text clipped, at most 140 characters, ending Run: propagate glance", () => {
+test("T-S4 the session line: at most 3 items plus the age, free text clipped, at most 140 characters, ending Run: propagate glance", { tags: ["integration"] }, () => {
   const f = fixture(1);
   writeGlance(glanceFile(), f.state);
   const line = glanceLine(f.state, G_NOW);
@@ -483,7 +483,7 @@ test("T-S4 the session line: at most 3 items plus the age, free text clipped, at
   assert.doesNotMatch(line, /\x1b/, "the session line is plain: read by Claude, not a terminal");
 });
 
-test("T-S3 the age is shown: past 1 h as Nh ago, past stale_after_s as stale; all clear names the signals", () => {
+test("T-S3 the age is shown: past 1 h as Nh ago, past stale_after_s as stale; all clear names the signals", { tags: ["integration"] }, () => {
   const f = fixture(1);
   writeGlance(glanceFile({ generatedAt: new Date(G_NOW - 4 * 3600000).toISOString() }), f.state);
   assert.match(glanceLine(f.state, G_NOW), /^Glance 4h ago: /);
@@ -497,7 +497,7 @@ test("T-S3 the age is shown: past 1 h as Nh ago, past stale_after_s as stale; al
   assert.equal(glanceLine(f.state, G_NOW), "glance format newer than this reader; run propagate glance");
 });
 
-test("T-S2 the glance line is last to be cut: with long broadcast and file lists the block stays within CAP and keeps it", () => {
+test("T-S2 the glance line is last to be cut: with long broadcast and file lists the block stays within CAP and keeps it", { tags: ["integration"] }, () => {
   const f = fixture(1);
   const folder = placeOf(path.join(f.ws, "web"), JSON.parse(readFileSync(path.join(f.state, "sessions", "checkouts.json"), "utf8")), f.state);
   const g = "Glance as of 10:42: ! doctor: needs a person; x edges: 3 broken. Run: propagate glance";
@@ -521,7 +521,7 @@ test("T-S2 the glance line is last to be cut: with long broadcast and file lists
   }
 });
 
-test("the hook prints the real glance line from a written glance.json, in a placed folder", () => {
+test("the hook prints the real glance line from a written glance.json, in a placed folder", { tags: ["integration"] }, () => {
   const f = fixture(1);
   const t = glanceFile({ generatedAt: new Date(Date.now() - 60000).toISOString() });
   writeGlance(t, f.state);
@@ -532,7 +532,7 @@ test("the hook prints the real glance line from a written glance.json, in a plac
   assert.ok(existsSync(glancePath(f.state)));
 });
 
-test("parity: the hook's GLANCE_SOURCE_RANK equals lib/glance/render.mjs SOURCE_RANK", async () => {
+test("parity: the hook's GLANCE_SOURCE_RANK equals lib/glance/render.mjs SOURCE_RANK", { tags: ["integration"] }, async () => {
   const { SOURCE_RANK } = await import("../../lib/glance/render.mjs");
   const { GLANCE_SOURCE_RANK } = await import("../../hooks/session-guide.mjs");
   assert.deepEqual(GLANCE_SOURCE_RANK, SOURCE_RANK);

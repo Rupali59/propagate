@@ -26,7 +26,7 @@ async function rendered(build) {
   return { out, entries: toSections(out)[0].entries };
 }
 
-test("T-D1: human and check_id survive render -> parse, with and without an action", async () => {
+test("T-D1: human and check_id survive render -> parse, with and without an action", { tags: ["unit"] }, async () => {
   const { entries } = await rendered((r) => {
     r.check("token expires soon", false, "rotate it by hand", undefined, { human: true, check_id: "auth.token" });
     r.check("ledger readable", false, "2 rows", { kind: "command", target: "propagate doctor --full" }, { check_id: "ledger.read" });
@@ -46,14 +46,14 @@ test("T-D1: human and check_id survive render -> parse, with and without an acti
   assert.deepEqual(Object.keys(by["plain"]).sort(), ["detail", "kind", "label"], "an unmarked entry keeps its old shape");
 });
 
-test("T-D1: an entry with no marks renders byte-identically to before (no suffix)", async () => {
+test("T-D1: an entry with no marks renders byte-identically to before (no suffix)", { tags: ["unit"] }, async () => {
   const { out } = await rendered((r) => r.check("plain", false, "detail"));
   assert.ok(!out.join("\n").includes(MARK.trim()), out.join("\n"));
   assert.equal(marksSuffix(undefined), "");
   assert.equal(marksSuffix({}), "");
 });
 
-test("T-D1: marker-like text mid-line, or an unknown token, is not misread", () => {
+test("T-D1: marker-like text mid-line, or an unknown token, is not misread", { tags: ["unit"] }, () => {
   const mid = classifyLine(`  ✗ label  some detail${MARK}human and then more words`);
   assert.equal(mid.human, undefined);
   assert.match(mid.detail, /and then more words$/);
@@ -66,7 +66,7 @@ test("T-D1: marker-like text mid-line, or an unknown token, is not misread", () 
   assert.equal(ok.detail, "detail");
 });
 
-test("T-D1: the Reporter refuses a malformed check_id rather than rendering a marker the parser cannot read back", () => {
+test("T-D1: the Reporter refuses a malformed check_id rather than rendering a marker the parser cannot read back", { tags: ["unit"] }, () => {
   const r = new Reporter();
   assert.throws(() => r.check("x", false, "", undefined, { check_id: "has space" }), /check_id/);
   assert.throws(() => r.check("x", false, "", undefined, { check_id: "" }), /check_id/);

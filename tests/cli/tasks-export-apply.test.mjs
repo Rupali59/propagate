@@ -148,7 +148,7 @@ function parsed(file) {
   return JSON.parse(r.stdout);
 }
 
-test("CONTROL: --apply on a 2-item register creates 2 issues, adds 2 project items, journals 2 lines, delegates the register", () => {
+test("CONTROL: --apply on a 2-item register creates 2 issues, adds 2 project items, journals 2 lines, delegates the register", { tags: ["integration"] }, () => {
   const s = scenario({ registers: { [REG]: TWO_ITEMS } });
   try {
     const r = s.run(["export", "--file", path.join(s.hub, REG), "--apply"]);
@@ -183,7 +183,7 @@ test("CONTROL: --apply on a 2-item register creates 2 issues, adds 2 project ite
   }
 });
 
-test("RERUN: a second --apply creates nothing and writes nothing", () => {
+test("RERUN: a second --apply creates nothing and writes nothing", { tags: ["integration"] }, () => {
   const s = scenario({ registers: { [REG]: TWO_ITEMS } });
   try {
     assert.equal(s.run(["export", "--all", "--apply"]).status, 0);
@@ -201,7 +201,7 @@ test("RERUN: a second --apply creates nothing and writes nothing", () => {
   }
 });
 
-test("PARTIAL FAILURE: issue create fails on the 2nd item -> register byte-identical, journal has exactly 1 issue; a fixed rerun creates only the 2nd, then rewrites", () => {
+test("PARTIAL FAILURE: issue create fails on the 2nd item -> register byte-identical, journal has exactly 1 issue; a fixed rerun creates only the 2nd, then rewrites", { tags: ["integration"] }, () => {
   const s = scenario({ registers: { [REG]: TWO_ITEMS }, control: { failIssueCreateAtCall: 2 } });
   try {
     const before = s.read(REG);
@@ -225,7 +225,7 @@ test("PARTIAL FAILURE: issue create fails on the 2nd item -> register byte-ident
   }
 });
 
-test("BUDGET: a budget smaller than needed stops BEFORE exceeding it, leaves the register, and a rerun completes", () => {
+test("BUDGET: a budget smaller than needed stops BEFORE exceeding it, leaves the register, and a rerun completes", { tags: ["integration"] }, () => {
   const s = scenario({ registers: { [REG]: TWO_ITEMS } });
   try {
     const before = s.read(REG);
@@ -245,7 +245,7 @@ test("BUDGET: a budget smaller than needed stops BEFORE exceeding it, leaves the
   }
 });
 
-test("HELD: a file with any held item creates NOTHING, even for its clean siblings", () => {
+test("HELD: a file with any held item creates NOTHING, even for its clean siblings", { tags: ["integration"] }, () => {
   const dup = ["# TODOS", "", "### PR-001 · Fine", "", "ok", "", "### PR-002 · Dup open", "", "x", "", "### PR-002 · Dup done — RESOLVED", "", "y", ""].join("\n");
   const s = scenario({ registers: { [REG]: dup, "propagation/state/beta/TODOS.md": "# TODOS\n\n### PR-050 · Clean elsewhere\n\nbody\n" } });
   try {
@@ -263,7 +263,7 @@ test("HELD: a file with any held item creates NOTHING, even for its clean siblin
   }
 });
 
-test("ROUTE: an other-owner repo with a config route lands on the routed repo, project label from the ORIGINAL file", () => {
+test("ROUTE: an other-owner repo with a config route lands on the routed repo, project label from the ORIGINAL file", { tags: ["integration"] }, () => {
   const nested = { dir: "astro-studio", origin: "https://github.com/someoneelse/astro-studio.git", registers: { "TODOS.md": "# TODOS\n\n### AS-001 · Routed item\n\nbody\n" } };
   const config = "tasks:\n  routes:\n    someoneelse/astro-studio: hubowner/content\n";
   const s = scenario({ registers: {}, nested, config, control: { projects: { "hubowner/content": { number: 23, owner: "hubowner" } } } });
@@ -291,7 +291,7 @@ test("ROUTE: an other-owner repo with a config route lands on the routed repo, p
   }
 });
 
-test("ROUTE: without a route entry the other-owner hold stays", () => {
+test("ROUTE: without a route entry the other-owner hold stays", { tags: ["integration"] }, () => {
   const nested = { dir: "astro-studio", origin: "https://github.com/someoneelse/astro-studio.git", registers: { "TODOS.md": "# TODOS\n\n### AS-001 · Item\n\nbody\n" } };
   const s = scenario({ registers: {}, nested });
   try {
@@ -303,7 +303,7 @@ test("ROUTE: without a route entry the other-owner hold stays", () => {
   }
 });
 
-test("a malformed tasks.routes table is refused with exit 2, before planning", () => {
+test("a malformed tasks.routes table is refused with exit 2, before planning", { tags: ["integration"] }, () => {
   const s = scenario({ registers: { [REG]: TWO_ITEMS }, config: "tasks:\n  routes:\n    notarepo: alsonot\n" });
   try {
     const r = s.run(["export", "--all"]);
@@ -314,7 +314,7 @@ test("a malformed tasks.routes table is refused with exit 2, before planning", (
   }
 });
 
-test("FENCE: a heading quoted inside a fence is not an entry and survives the rewrite byte-identical", () => {
+test("FENCE: a heading quoted inside a fence is not an entry and survives the rewrite byte-identical", { tags: ["integration"] }, () => {
   const fenceBlock = ["```md", "### X-001 · fake, inside a fence", "```"].join("\n");
   const text = ["# TODOS", "", "How an entry looks:", "", fenceBlock, "", "### PR-001 · Real one", "", "Quotes a heading:", "", "```", "## D16 · quoted, not a boundary", "```", "", "tail of PR-001", "", "### PR-002 · Real two", "", "two", ""].join("\n");
   const s = scenario({ registers: { [REG]: text } });
@@ -353,7 +353,7 @@ function hoParse(file) {
 }
 const creates = (s) => s.calls().filter((c) => c[0] === "issue" && c[1] === "create").length;
 
-test("HANDOVER CONTROL: 2 open + 1 unknown + 1 closed -> 2 issues (kind:handover), 2 Moved lines, unknown/closed untouched, statuses re-parse", () => {
+test("HANDOVER CONTROL: 2 open + 1 unknown + 1 closed -> 2 issues (kind:handover), 2 Moved lines, unknown/closed untouched, statuses re-parse", { tags: ["integration"] }, () => {
   const s = scenario({ registers: { [HO]: HO_TEXT } });
   try {
     const r = s.run(["export", "--all", "--apply"]);
@@ -379,7 +379,7 @@ test("HANDOVER CONTROL: 2 open + 1 unknown + 1 closed -> 2 issues (kind:handover
   }
 });
 
-test("HANDOVER RERUN: a second --apply writes nothing (moved sections are not exported again)", () => {
+test("HANDOVER RERUN: a second --apply writes nothing (moved sections are not exported again)", { tags: ["integration"] }, () => {
   const s = scenario({ registers: { [HO]: HO_TEXT } });
   try {
     assert.equal(s.run(["export", "--all", "--apply"]).status, 0);
@@ -394,7 +394,7 @@ test("HANDOVER RERUN: a second --apply writes nothing (moved sections are not ex
   }
 });
 
-test("HANDOVER PARTIAL: create fails on the 2nd -> exactly 1 marker, journal 1; a fixed rerun completes the 2nd", () => {
+test("HANDOVER PARTIAL: create fails on the 2nd -> exactly 1 marker, journal 1; a fixed rerun completes the 2nd", { tags: ["integration"] }, () => {
   const s = scenario({ registers: { [HO]: HO_TEXT }, control: { failIssueCreateAtCall: 2 } });
   try {
     const r = s.run(["export", "--all", "--apply"]);
@@ -415,7 +415,7 @@ test("HANDOVER PARTIAL: create fails on the 2nd -> exactly 1 marker, journal 1; 
   }
 });
 
-test("HANDOVER FENCE: a heading-looking line inside a fence is no section, creates no issue and survives byte-identical", () => {
+test("HANDOVER FENCE: a heading-looking line inside a fence is no section, creates no issue and survives byte-identical", { tags: ["integration"] }, () => {
   const fenceBlock = ["```", "## 2026-01-01 · x", "**Done when:** quoted", "```"].join("\n");
   const text = ["# Handovers", "", "## 2026-10-01 · Real", "", "**Done when:** it works", "", "Example:", "", fenceBlock, "", "end", ""].join("\n");
   const s = scenario({ registers: { [HO]: text } });
@@ -430,7 +430,7 @@ test("HANDOVER FENCE: a heading-looking line inside a fence is no section, creat
   }
 });
 
-test("HANDOVER WINDOW: a section opening with a long Done-when paragraph still reads moved after the insert", () => {
+test("HANDOVER WINDOW: a section opening with a long Done-when paragraph still reads moved after the insert", { tags: ["integration"] }, () => {
   const text = ["# H", "", "## 2026-10-01 · Long", "", "**Done when:** condition line one", "line two", "line three", "line four", "", "tail", ""].join("\n");
   const s = scenario({ registers: { [HO]: text } });
   try {
@@ -443,7 +443,7 @@ test("HANDOVER WINDOW: a section opening with a long Done-when paragraph still r
   }
 });
 
-test("HANDOVER ROUTED: a handover in an other-owner repo with a route lands on the routed repo", () => {
+test("HANDOVER ROUTED: a handover in an other-owner repo with a route lands on the routed repo", { tags: ["integration"] }, () => {
   const nested = { dir: "AuroraV3", origin: "https://github.com/someoneelse/AuroraV3.git", registers: { "HANDOVER-2026-10-02.md": "# H\n\n## 1 · Do it\n\n**Done when:** done\n\nbody\n" } };
   const config = "tasks:\n  routes:\n    someoneelse/AuroraV3: hubowner/aurora\n";
   const s = scenario({ registers: {}, nested, config, control: { projects: { "hubowner/aurora": { number: 9, owner: "hubowner" } } } });
@@ -462,7 +462,7 @@ test("HANDOVER ROUTED: a handover in an other-owner repo with a route lands on t
   }
 });
 
-test("HANDOVER CONCURRENT EDIT: a file changed while its issues were being created gets no Moved line; the issues stay journaled", () => {
+test("HANDOVER CONCURRENT EDIT: a file changed while its issues were being created gets no Moved line; the issues stay journaled", { tags: ["integration"] }, () => {
   const s = scenario({ registers: { [HO]: HO_TEXT } });
   try {
     s.setControl({ appendOnCreate: path.join(s.hub, HO) });
@@ -477,7 +477,7 @@ test("HANDOVER CONCURRENT EDIT: a file changed while its issues were being creat
   }
 });
 
-test("HANDOVER HELD-ONLY: a file whose only sections are unknown-status is held, byte-identical, and creates nothing", () => {
+test("HANDOVER HELD-ONLY: a file whose only sections are unknown-status is held, byte-identical, and creates nothing", { tags: ["integration"] }, () => {
   // The verify guards themselves are pinned in tests/unit/tasks-export-handover.test.mjs with hand-written hostile outputs.
   const only = "# H\n\n## 2026-10-01 · Prose\n\njust prose\n";
   const s = scenario({ registers: { [HO]: only } });
@@ -492,7 +492,7 @@ test("HANDOVER HELD-ONLY: a file whose only sections are unknown-status is held,
   }
 });
 
-test("a repo with no linked project still gets its issues, noted 'no board'", () => {
+test("a repo with no linked project still gets its issues, noted 'no board'", { tags: ["integration"] }, () => {
   const s = scenario({ registers: { [REG]: TWO_ITEMS }, control: { projects: {} } });
   try {
     const r = s.run(["export", "--file", path.join(s.hub, REG), "--apply"]);
@@ -506,7 +506,7 @@ test("a repo with no linked project still gets its issues, noted 'no board'", ()
   }
 });
 
-test("resume by key: an issue already in the repo (journal lost) is matched, not duplicated", () => {
+test("resume by key: an issue already in the repo (journal lost) is matched, not duplicated", { tags: ["integration"] }, () => {
   const s = scenario({ registers: { [REG]: TWO_ITEMS } });
   try {
     // first run creates both but we pretend the register rewrite never happened and the journal was lost
@@ -526,7 +526,7 @@ test("resume by key: an issue already in the repo (journal lost) is matched, not
   }
 });
 
-test("--budget without --apply, and a bad --budget, are usage errors", () => {
+test("--budget without --apply, and a bad --budget, are usage errors", { tags: ["integration"] }, () => {
   const s = scenario({ registers: { [REG]: TWO_ITEMS } });
   try {
     assert.equal(s.run(["export", "--all", "--budget", "5"]).status, 2);
@@ -538,7 +538,7 @@ test("--budget without --apply, and a bad --budget, are usage errors", () => {
   }
 });
 
-test("JOURNAL BEFORE REGISTER: when the board add fails after the issues exist, the journal names every issue, the register is untouched, and a rerun only retries the board", () => {
+test("JOURNAL BEFORE REGISTER: when the board add fails after the issues exist, the journal names every issue, the register is untouched, and a rerun only retries the board", { tags: ["integration"] }, () => {
   const s = scenario({ registers: { [REG]: TWO_ITEMS }, control: { failItemAdd: true } });
   try {
     const before = s.read(REG);

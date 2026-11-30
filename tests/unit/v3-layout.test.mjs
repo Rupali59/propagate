@@ -47,7 +47,7 @@ async function makeWorkspace(present = []) {
   return root;
 }
 
-test("V3_REQUIRED names every item the layout section specifies, and nothing else", () => {
+test("V3_REQUIRED names every item the layout section specifies, and nothing else", { tags: ["unit"] }, () => {
   // Guards against the list quietly growing a requirement that no workspace can
   // satisfy, which would make the check unpassable rather than useful.
   assert.deepEqual(
@@ -56,7 +56,7 @@ test("V3_REQUIRED names every item the layout section specifies, and nothing els
   );
 });
 
-test("a bare propagation/ reports EVERY missing item by name, never a bare false", async () => {
+test("a bare propagation/ reports EVERY missing item by name, never a bare false", { tags: ["unit"] }, async () => {
   const root = await makeWorkspace([]);
   try {
     const r = conformance(root);
@@ -67,7 +67,7 @@ test("a bare propagation/ reports EVERY missing item by name, never a bare false
   }
 });
 
-test("a fully-populated propagation/ conforms and reports nothing missing", async () => {
+test("a fully-populated propagation/ conforms and reports nothing missing", { tags: ["unit"] }, async () => {
   const root = await makeWorkspace([...V3_REQUIRED]);
   try {
     const r = conformance(root);
@@ -78,7 +78,7 @@ test("a fully-populated propagation/ conforms and reports nothing missing", asyn
   }
 });
 
-test("a PARTIAL workspace names only what it lacks — the common case during migration", async () => {
+test("a PARTIAL workspace names only what it lacks — the common case during migration", { tags: ["unit"] }, async () => {
   // This is the shape every workspace passes through in Phase E, so the
   // predicate has to be useful mid-migration, not only at the endpoints.
   const root = await makeWorkspace(["state/", "README.md"]);
@@ -92,7 +92,7 @@ test("a PARTIAL workspace names only what it lacks — the common case during mi
   }
 });
 
-test("state/ requires an actual project directory, not just the folder", async () => {
+test("state/ requires an actual project directory, not just the folder", { tags: ["unit"] }, async () => {
   const root = await makeWorkspace([...V3_REQUIRED]);
   try {
     await rm(path.join(root, "propagation", "state", "someproject"), { recursive: true, force: true });
@@ -104,7 +104,7 @@ test("state/ requires an actual project directory, not just the folder", async (
   }
 });
 
-test("a workspace with no propagation/ at all is attributable, not a crash", async () => {
+test("a workspace with no propagation/ at all is attributable, not a crash", { tags: ["unit"] }, async () => {
   const root = await mkdtemp(path.join(tmpdir(), "v3-layout-none-"));
   try {
     assert.doesNotThrow(() => conformance(root));
@@ -118,7 +118,7 @@ test("a workspace with no propagation/ at all is attributable, not a crash", asy
 
 /* ── N82: "present but empty" is its own fact ───────────────────────────── */
 
-test("N82: a project directory that EXISTS and is EMPTY does not conform", async () => {
+test("N82: a project directory that EXISTS and is EMPTY does not conform", { tags: ["unit"] }, async () => {
   // THE LIVE SYMPTOM. `hasProjectDir` was documented as "exists and holds at
   // least one subdirectory", and an empty subdirectory satisfied that. Measured
   // on the real tree: Khushboo and Rishabh each hold all four other required
@@ -138,7 +138,7 @@ test("N82: a project directory that EXISTS and is EMPTY does not conform", async
   }
 });
 
-test("N82: EMPTY and MISSING are different words — neither borrows the other's", async () => {
+test("N82: EMPTY and MISSING are different words — neither borrows the other's", { tags: ["unit"] }, async () => {
   // The root of N82 is that the census had no vocabulary for absence: three
   // silences rendered identically. Flipping a boolean would fix the symptom and
   // leave the root, so the two facts must be separately reportable.
@@ -163,7 +163,7 @@ test("N82: EMPTY and MISSING are different words — neither borrows the other's
   }
 });
 
-test("N82 positive control: one file inside the project dir conforms", async () => {
+test("N82 positive control: one file inside the project dir conforms", { tags: ["unit"] }, async () => {
   // Without this the test above passes by making everything non-conformant.
   const root = await makeWorkspace([...V3_REQUIRED]);
   try {
@@ -183,7 +183,7 @@ test("N82 positive control: one file inside the project dir conforms", async () 
 const REFS = ["refs/snapshot.json", "refs/lifecycle.jsonl"];
 const withoutRefs = [...V3_REQUIRED].filter((i) => !REFS.includes(i));
 
-test("fresh clone: refs absent AND named in the workspace .gitignore read as regenerated, and the workspace conforms", async () => {
+test("fresh clone: refs absent AND named in the workspace .gitignore read as regenerated, and the workspace conforms", { tags: ["unit"] }, async () => {
   const root = await makeWorkspace(withoutRefs);
   try {
     await writeFile(path.join(root, ".gitignore"), "node_modules/\n/propagation/refs/snapshot.json\npropagation/refs/lifecycle.jsonl\n");
@@ -196,7 +196,7 @@ test("fresh clone: refs absent AND named in the workspace .gitignore read as reg
   }
 });
 
-test("fresh clone: a directory rule in .gitignore covers both refs files", async () => {
+test("fresh clone: a directory rule in .gitignore covers both refs files", { tags: ["unit"] }, async () => {
   const root = await makeWorkspace(withoutRefs);
   try {
     await writeFile(path.join(root, ".gitignore"), "propagation/refs/\n");
@@ -206,7 +206,7 @@ test("fresh clone: a directory rule in .gitignore covers both refs files", async
   }
 });
 
-test("the carve-out cannot swallow a real gap: refs absent and NOT gitignored stay MISSING", async () => {
+test("the carve-out cannot swallow a real gap: refs absent and NOT gitignored stay MISSING", { tags: ["unit"] }, async () => {
   // The mutation this guards: treating every absent refs file as regenerated. Built three ways —
   // no .gitignore at all, a .gitignore that names something else, and one that only names a
   // COMMENTED-OUT or NEGATED rule — because each is a different way a loose match goes wrong.
@@ -224,7 +224,7 @@ test("the carve-out cannot swallow a real gap: refs absent and NOT gitignored st
   }
 });
 
-test("fresh clone: only the refs files are carved out — a gitignored README.md is still missing", async () => {
+test("fresh clone: only the refs files are carved out — a gitignored README.md is still missing", { tags: ["unit"] }, async () => {
   const root = await makeWorkspace(["INDEX.md", "state/"]);
   try {
     await writeFile(path.join(root, ".gitignore"), "propagation/README.md\npropagation/refs/\n");

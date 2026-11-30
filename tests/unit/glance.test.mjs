@@ -64,7 +64,7 @@ const series = (counts, today = "2026-11-16") => {
   return { counts: map, dataDays: days, today };
 };
 
-test("T-V5 median rule: seven zero days then 3 today is broken; then 2 today is working", () => {
+test("T-V5 median rule: seven zero days then 3 today is broken; then 2 today is working", { tags: ["integration"] }, () => {
   assert.equal(dailyVerdict(series([0, 0, 0, 0, 0, 0, 0, 3])).state, "broken");
   assert.equal(dailyVerdict(series([0, 0, 0, 0, 0, 0, 0, 2])).state, "working");
   // more than twice the median AND at least 3: median 2, today 4 is not more than twice
@@ -74,20 +74,20 @@ test("T-V5 median rule: seven zero days then 3 today is broken; then 2 today is 
   assert.equal(median([1, 2, 3, 4]), 2.5);
 });
 
-test("T-V6 chronic rule: failures on 3 consecutive data days are broken whatever the median", () => {
+test("T-V6 chronic rule: failures on 3 consecutive data days are broken whatever the median", { tags: ["integration"] }, () => {
   assert.equal(dailyVerdict(series([5, 5, 5, 5, 5, 5, 5, 5])).state, "broken");
   assert.equal(dailyVerdict(series([0, 0, 0, 0, 0, 5, 5, 5])).state, "broken");
   assert.equal(dailyVerdict(series([0, 0, 0, 0, 5, 5, 0, 1])).state, "working", "a gap breaks the run");
 });
 
-test("T-V4 learning: fewer than 3 prior days of history is learning, never broken, and says how far along", () => {
+test("T-V4 learning: fewer than 3 prior days of history is learning, never broken, and says how far along", { tags: ["integration"] }, () => {
   const v = dailyVerdict(series([9, 9, 9]));
   assert.equal(v.state, "learning");
   assert.equal(v.have, 2);
   assert.equal(v.need, 3);
 });
 
-test("a day with no data is a no-data day, not 0: the median is over the days that exist", () => {
+test("a day with no data is a no-data day, not 0: the median is over the days that exist", { tags: ["integration"] }, () => {
   // three data days, then today, with gaps between them that must not read as zeros
   const counts = new Map([["2026-11-01", 4], ["2026-11-05", 4], ["2026-11-10", 4], ["2026-11-16", 5]]);
   const v = dailyVerdict({ counts, dataDays: [...counts.keys()], today: "2026-11-16" }, { chronic: false });
@@ -95,13 +95,13 @@ test("a day with no data is a no-data day, not 0: the median is over the days th
   assert.equal(v.state, "working");
 });
 
-test("days are UTC: a row at 23:59Z belongs to that UTC day", () => {
+test("days are UTC: a row at 23:59Z belongs to that UTC day", { tags: ["integration"] }, () => {
   assert.equal(utcDay(Date.parse("2026-11-30T23:59:00Z")), "2026-11-30");
 });
 
 // ── heartbeat staleness, event logs, unreadable sources ──────────────────────
 
-test("T-V1 doctor snapshot staleness is 26 h: 25 h 59 m is fresh, 26 h 1 m is unknown; 24 h 10 m is not unknown", () => {
+test("T-V1 doctor snapshot staleness is 26 h: 25 h 59 m is fresh, 26 h 1 m is unknown; 24 h 10 m is not unknown", { tags: ["integration"] }, () => {
   for (const [ageMs, unknown] of [[26 * H - 60000, false], [26 * H + 60000, true], [24 * H + 10 * 60000, false]]) {
     const dir = healthy();
     put(dir, "doctor-snapshot.json", JSON.stringify(doctorJson({ at: NOW - ageMs })));
@@ -110,7 +110,7 @@ test("T-V1 doctor snapshot staleness is 26 h: 25 h 59 m is fresh, 26 h 1 m is un
   }
 });
 
-test("T-V1 monitor.log staleness is 3 x 1800 s", () => {
+test("T-V1 monitor.log staleness is 3 x 1800 s", { tags: ["integration"] }, () => {
   for (const [ageMs, unknown] of [[5400000 - 60000, false], [5400000 + 60000, true]]) {
     const dir = healthy();
     put(dir, "monitor.log", monitorLine(NOW - ageMs));
@@ -119,7 +119,7 @@ test("T-V1 monitor.log staleness is 3 x 1800 s", () => {
   }
 });
 
-test("T-V2 a missing or empty event log is 0 events: working, never unknown", () => {
+test("T-V2 a missing or empty event log is 0 events: working, never unknown", { tags: ["integration"] }, () => {
   const dir = healthy();
   let g = computeGlance({ dir, now: NOW }).glance;
   for (const s of ["hooks", "guard"]) {
@@ -135,7 +135,7 @@ test("T-V2 a missing or empty event log is 0 events: working, never unknown", ()
   assert.equal(bySignal(g, "guard")[0].verdict, "working");
 });
 
-test("T-V3 an unreadable source is unknown, never working: corrupt snapshot, error-object snapshot", () => {
+test("T-V3 an unreadable source is unknown, never working: corrupt snapshot, error-object snapshot", { tags: ["integration"] }, () => {
   const dir = healthy();
   put(dir, "doctor-snapshot.json", "{not json");
   let [it] = bySignal(computeGlance({ dir, now: NOW }).glance, "doctor");
@@ -148,7 +148,7 @@ test("T-V3 an unreadable source is unknown, never working: corrupt snapshot, err
   assert.match(it.why, /last good 5h ago, latest failed: spawn failed/);
 });
 
-test("T-V7 hook errors: skipped trace lines are not failures; one real error line is one failure", () => {
+test("T-V7 hook errors: skipped trace lines are not failures; one real error line is one failure", { tags: ["integration"] }, () => {
   const dir = healthy();
   const t = iso(NOW - H);
   put(dir, "costs/errors.log", `${t} subagent-cost: internal agent a1 skipped: no agent_type, no transcript; no row written\n`.repeat(9));
@@ -159,7 +159,7 @@ test("T-V7 hook errors: skipped trace lines are not failures; one real error lin
   assert.equal(it.failures_today, 1);
 });
 
-test("one-day-old guard log is learning, not broken", () => {
+test("one-day-old guard log is learning, not broken", { tags: ["integration"] }, () => {
   const dir = healthy();
   const deny = (ms, hash) => JSON.stringify({ ts: iso(ms), session: "s1", event: "deny", rule: "heavy", label: "npm test", program: "npm", command_hash: hash, timeout_ms: 120000 });
   // a fresh install: no monitor history, so the only data days are the guard log's own
@@ -171,7 +171,7 @@ test("one-day-old guard log is learning, not broken", () => {
   assert.match(it.line, /learning, \d of 3 days/);
 });
 
-test("guard: a deny followed by an allow-bg of the same command is 'rule followed', not a failure", () => {
+test("guard: a deny followed by an allow-bg of the same command is 'rule followed', not a failure", { tags: ["integration"] }, () => {
   const dir = healthy();
   const row = (ms, event, hash) => JSON.stringify({ ts: iso(ms), session: "s1", event, rule: "heavy", label: "npm test", program: "npm", command_hash: hash, timeout_ms: 120000 });
   const lines = [];
@@ -189,7 +189,7 @@ test("guard: a deny followed by an allow-bg of the same command is 'rule followe
 
 // ── edges, jobs, doctor markers, parked work ────────────────────────────────
 
-test("T-V8 edges come from the caller's rows through actionOf: blocked/judge are working, broken states are broken; the population is named", () => {
+test("T-V8 edges come from the caller's rows through actionOf: blocked/judge are working, broken states are broken; the population is named", { tags: ["integration"] }, () => {
   const dir = healthy();
   const g = computeGlance({ dir, now: NOW, rows: rows(["CLEAN", "DRIFTED", "DIVERGED", "UNMATCHED", "UNRESOLVABLE", "DEFERRED", "NEVER_VERIFIED"]) }).glance;
   const broken = bySignal(g, "edges").find((i) => i.verdict === "broken");
@@ -201,7 +201,7 @@ test("T-V8 edges come from the caller's rows through actionOf: blocked/judge are
   assert.deepEqual(bySignal(g2, "edges").map((i) => i.verdict), ["working"]);
 });
 
-test("edges with no rows from the caller carry the previous glance's edges items, never re-reconcile", () => {
+test("edges with no rows from the caller carry the previous glance's edges items, never re-reconcile", { tags: ["integration"] }, () => {
   const dir = healthy();
   const first = computeGlance({ dir, now: NOW, rows: rows(["UNMATCHED"]) }).glance;
   writeGlance(first, dir);
@@ -213,7 +213,7 @@ test("edges with no rows from the caller carry the previous glance's edges items
   assert.equal(bySignal(none, "edges")[0].flag, "unknown");
 });
 
-test("T-V9 jobs: a warned job is broken, a clean scheduled-jobs section is working; a live pid is not a failure (scheduled-jobs.mjs)", () => {
+test("T-V9 jobs: a warned job is broken, a clean scheduled-jobs section is working; a live pid is not a failure (scheduled-jobs.mjs)", { tags: ["integration"] }, () => {
   const dir = healthy();
   const jobsSection = (entries) => ({ name: "Scheduled jobs", entries });
   const info = { kind: "info", label: "scheduled jobs", detail: "2 job(s) run this tree's code, 1 warned" };
@@ -234,7 +234,7 @@ test("T-V9 jobs: a warned job is broken, a clean scheduled-jobs section is worki
   assert.doesNotMatch(src, /\b(com|dev|org)\.[a-z]+\.[a-z]/, "no launchd label is written in lib/glance");
 });
 
-test("T-D2 a doctor fail with the human marker is needs-you; a fail without it is broken", () => {
+test("T-D2 a doctor fail with the human marker is needs-you; a fail without it is broken", { tags: ["integration"] }, () => {
   const dir = healthy();
   const doc = doctorJson({ sections: [{ name: "Auth", entries: [
     { kind: "fail", label: "token expires in 3 days", detail: "", human: true, check_id: "auth.token" },
@@ -249,7 +249,7 @@ test("T-D2 a doctor fail with the human marker is needs-you; a fail without it i
   assert.equal(plain.id, "doctor:auth:ledger-has-n-malformed-rows", "an id never carries a number from the label");
 });
 
-test("#312 a doctor fail's `what` is its detail (a sentence) when it has one, its message next, its label only last", () => {
+test("#312 a doctor fail's `what` is its detail (a sentence) when it has one, its message next, its label only last", { tags: ["integration"] }, () => {
   const dir = healthy();
   const fail = (extra) => ({ kind: "fail", label: "instructions.over_ceiling == 0", ...extra });
   const doc = doctorJson({ sections: [{ name: "Metrics", entries: [
@@ -264,7 +264,7 @@ test("#312 a doctor fail's `what` is its detail (a sentence) when it has one, it
   assert.equal(what("c"), "instructions.over_ceiling == 0", "the label is the fallback only");
 });
 
-test("#312 doctorWhat keeps only the detail's first clause (before ' \u2014 '); a detail with no separator is kept whole", () => {
+test("#312 doctorWhat keeps only the detail's first clause (before ' \u2014 '); a detail with no separator is kept whole", { tags: ["integration"] }, () => {
   const dir = healthy();
   const fail = (extra) => ({ kind: "fail", label: "docs.supersedes-unresolvable-n <= 0", ...extra });
   const doc = doctorJson({ sections: [{ name: "Metrics", entries: [
@@ -279,7 +279,7 @@ test("#312 doctorWhat keeps only the detail's first clause (before ' \u2014 '); 
   assert.equal(what("c"), "msg first clause");
 });
 
-test("parked work is needs-you, from the work queue's parked state", async () => {
+test("parked work is needs-you, from the work queue's parked state", { tags: ["integration"] }, async () => {
   const dir = healthy();
   const { enqueue, claim, release } = await import("../../lib/work/queue.mjs");
   const { item } = enqueue({ kind: "synthetic-kind", scope: "acme/x", dedupe_key: "k1", payload: {} }, { stateDirPath: dir });
@@ -299,7 +299,7 @@ test("parked work is needs-you, from the work queue's parked state", async () =>
 
 // ── T-V10 inputs come from the caller ───────────────────────────────────────
 
-test("T-V10 the compute never imports reconcile, doctor or gh, and never spawns a process", () => {
+test("T-V10 the compute never imports reconcile, doctor or gh, and never spawns a process", { tags: ["integration"] }, () => {
   const files = readdirSync(path.join(ROOT, "lib", "glance"));
   assert.ok(files.length >= 5, `only ${files.length} files in lib/glance: the scan has gone blind`);
   for (const f of files) {
@@ -313,7 +313,7 @@ test("T-V10 the compute never imports reconcile, doctor or gh, and never spawns 
 
 // ── T-V11 / T-V12 static fix text, no bare numbers ──────────────────────────
 
-test("T-V11 every signal declares question, reader, failure and fix templates; fix text is never generated", () => {
+test("T-V11 every signal declares question, reader, failure and fix templates; fix text is never generated", { tags: ["integration"] }, () => {
   assert.ok(SIGNALS.length >= 9, `only ${SIGNALS.length} signals: the scan has gone blind`);
   for (const s of SIGNALS) {
     for (const k of ["name", "kind", "question", "reader", "failure", "fix"]) assert.ok(s[k], `${s.name} lacks ${k}`);
@@ -326,7 +326,7 @@ test("T-V11 every signal declares question, reader, failure and fix templates; f
   assert.throws(() => fillFix("doctor", "working", {}), /slot/, "a missing slot throws, it is never invented");
 });
 
-test("T-V12 no bare numbers: every rendered line carries a verdict word, and every item a fix and a why", () => {
+test("T-V12 no bare numbers: every rendered line carries a verdict word, and every item a fix and a why", { tags: ["integration"] }, () => {
   const dir = healthy();
   put(dir, "costs/errors.log", Array.from({ length: 8 }, (_, d) => `${iso(NOW - d * D - H)} subagent-cost: unparseable stdin payload: x\n`).join(""));
   const g = computeGlance({ dir, now: NOW, rows: rows(["UNMATCHED", "CLEAN"]), doctor: doctorJson({ sections: [{ name: "A", entries: [{ kind: "fail", label: "x 3 rows", detail: "" }] }] }) }).glance;
@@ -343,7 +343,7 @@ test("T-V12 no bare numbers: every rendered line carries a verdict word, and eve
 
 // ── the line: grammar, ordering, caps, all clear ────────────────────────────
 
-test("line grammar: <icon> <subject>: <what> · <fix>, at most 80 characters, free text clipped", () => {
+test("line grammar: <icon> <subject>: <what> · <fix>, at most 80 characters, free text clipped", { tags: ["integration"] }, () => {
   const dir = healthy();
   const long = "a very long doctor label ".repeat(10);
   const g = computeGlance({ dir, now: NOW, doctor: doctorJson({ sections: [{ name: "S", entries: [{ kind: "fail", label: long, detail: "" }] }] }) }).glance;
@@ -367,7 +367,7 @@ const doctorWith = ({ fails = 0, human = 0, jobs = 0 } = {}) => doctorJson({ sec
   ] },
 ] });
 
-test("ONE LINE PER SOURCE: 6 doctor fails and 3 job fails render as 2 lines, and jobs are visible however many doctor fails", () => {
+test("ONE LINE PER SOURCE: 6 doctor fails and 3 job fails render as 2 lines, and jobs are visible however many doctor fails", { tags: ["integration"] }, () => {
   const g = computeGlance({ dir: healthy(), now: NOW, rows: rows(["CLEAN"]), doctor: doctorWith({ fails: 6, jobs: 3 }) }).glance;
   assert.equal(g.items.filter((i) => i.verdict === "broken").length, 9, "the items array keeps the per-item detail");
   const lines = renderLines(g);
@@ -380,7 +380,7 @@ test("ONE LINE PER SOURCE: 6 doctor fails and 3 job fails render as 2 lines, and
   assert.ok(renderLines(many).some((l) => /^\[BROKEN\] +jobs: /.test(l)), renderLines(many).join("\n"));
 });
 
-test("ordering and caps: needs-you sources first; the cap counts sources; working is one OK line", () => {
+test("ordering and caps: needs-you sources first; the cap counts sources; working is one OK line", { tags: ["integration"] }, () => {
   const dir = healthy();
   put(dir, "monitor.log", monitorLine(NOW - 60000, ' error="boom"'));
   const g = computeGlance({ dir, now: NOW, rows: rows(["UNMATCHED", "UNMATCHED", "UNMATCHED", "CLEAN"]), doctor: doctorWith({ fails: 6, human: 1, jobs: 2 }) }).glance;
@@ -392,7 +392,7 @@ test("ordering and caps: needs-you sources first; the cap counts sources; workin
   assert.deepEqual(sourceGroups(g.items).map((x) => x.signal), ["doctor", "jobs", "monitor", "edges"]);
 });
 
-test("the 80-character rule holds with no mid-word cut, in the source lines and the item lines", () => {
+test("the 80-character rule holds with no mid-word cut, in the source lines and the item lines", { tags: ["integration"] }, () => {
   const words = "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau";
   const doc = doctorJson({ sections: [{ name: "S", entries: [
     ...words.split(" ").map((w) => ({ kind: "fail", label: `${w}word.check ${words}`, detail: "" })),
@@ -409,7 +409,7 @@ test("the 80-character rule holds with no mid-word cut, in the source lines and 
   assert.ok(renderLines(g).some((l) => /…\) · /.test(l)), "subjects that do not fit are dropped and marked …");
 });
 
-test("badges: colour gives escape codes; NO_COLOR, --no-color and a non-TTY give plain [BROKEN] with no escape byte", () => {
+test("badges: colour gives escape codes; NO_COLOR, --no-color and a non-TTY give plain [BROKEN] with no escape byte", { tags: ["integration"] }, () => {
   const g = computeGlance({ dir: healthy(), now: NOW, rows: rows(["UNMATCHED", "CLEAN"]) }).glance;
   const colored = renderLines(g, { color: true }).join("\n");
   assert.match(colored, /\x1b\[/, "colour on: escape codes");
@@ -426,7 +426,7 @@ test("badges: colour gives escape codes; NO_COLOR, --no-color and a non-TTY give
   for (const l of renderLines(g)) assert.ok(l.length <= MAX_LINE, l);
 });
 
-test("glanceCmd: NO_COLOR on a TTY prints [BROKEN] with no escape byte; piped CLI output has none", async () => {
+test("glanceCmd: NO_COLOR on a TTY prints [BROKEN] with no escape byte; piped CLI output has none", { tags: ["integration"] }, async () => {
   const { glanceCmd } = await import("../../cli/glance.mjs");
   const dir = healthy();
   const out = [];
@@ -450,7 +450,7 @@ test("glanceCmd: NO_COLOR on a TTY prints [BROKEN] with no escape byte; piped CL
   assert.doesNotMatch(r.stdout, /\x1b/, "piped output carries no escape byte");
 });
 
-test("all clear is never silent: one line naming how many signals were checked and when", () => {
+test("all clear is never silent: one line naming how many signals were checked and when", { tags: ["integration"] }, () => {
   const dir = healthy();
   const g = computeGlance({ dir, now: NOW, rows: rows(["CLEAN"]) }).glance;
   assert.equal(g.verdict, "working");
@@ -459,13 +459,13 @@ test("all clear is never silent: one line naming how many signals were checked a
   assert.match(lines[0], /^\[OK\] {8}all clear · \d+ signals checked · \d\d:\d\d$/);
 });
 
-test("a machine with no signal files prints one line, not N unknowns", () => {
+test("a machine with no signal files prints one line, not N unknowns", { tags: ["integration"] }, () => {
   const g = computeGlance({ dir: fresh(), now: NOW }).glance;
   assert.equal(g.verdict, "blind");
   assert.deepEqual(renderLines(g, { now: NOW }), ["[UNKNOWN]   glance: nothing to read yet"]);
 });
 
-test("since carries over from the previous glance; a propagate-owned item broken past 6 monitor runs is promoted to needs-you", () => {
+test("since carries over from the previous glance; a propagate-owned item broken past 6 monitor runs is promoted to needs-you", { tags: ["integration"] }, () => {
   const dir = healthy();
   put(dir, "monitor.log", monitorLine(NOW - 60000, " error=\"boom\""));
   const first = computeGlance({ dir, now: NOW }).glance;
@@ -481,7 +481,7 @@ test("since carries over from the previous glance; a propagate-owned item broken
 
 // ── the contract ────────────────────────────────────────────────────────────
 
-test("contract: schema_version 1, verdict enum, generatedAt, stale_after_s, needs_you_ids, item shape", () => {
+test("contract: schema_version 1, verdict enum, generatedAt, stale_after_s, needs_you_ids, item shape", { tags: ["integration"] }, () => {
   const g = computeGlance({ dir: healthy(), now: NOW, rows: rows(["CLEAN"]) }).glance;
   assert.equal(g.schema_version, 1);
   assert.equal(SCHEMA_VERSION, 1);
@@ -498,7 +498,7 @@ test("contract: schema_version 1, verdict enum, generatedAt, stale_after_s, need
   }
 });
 
-test("contract: written atomically (no temp file left), absent reads null, unparsable throws, newer schema is refused", () => {
+test("contract: written atomically (no temp file left), absent reads null, unparsable throws, newer schema is refused", { tags: ["integration"] }, () => {
   const dir = fresh();
   assert.equal(readGlance(dir), null);
   assert.equal(readGlanceState(dir, NOW).state, "absent");
@@ -514,14 +514,14 @@ test("contract: written atomically (no temp file left), absent reads null, unpar
   assert.equal(readGlanceState(dir, NOW).state, "newer");
 });
 
-test("contract: a reader demotes everything to unknown (stale) past stale_after_s", () => {
+test("contract: a reader demotes everything to unknown (stale) past stale_after_s", { tags: ["integration"] }, () => {
   const dir = fresh();
   writeGlance(computeGlance({ dir: healthy(), now: NOW, rows: rows(["CLEAN"]) }).glance, dir);
   assert.equal(readGlanceState(dir, NOW + 5 * H).stale, false);
   assert.equal(readGlanceState(dir, NOW + 7 * H).stale, true);
 });
 
-test("one reader throwing makes that signal unknown: <reason>; the run continues", () => {
+test("one reader throwing makes that signal unknown: <reason>; the run continues", { tags: ["integration"] }, () => {
   const dir = healthy();
   mkdirSync(path.join(dir, "costs", "errors.log"), { recursive: true }); // EISDIR on read
   const g = computeGlance({ dir, now: NOW }).glance;
@@ -532,7 +532,7 @@ test("one reader throwing makes that signal unknown: <reason>; the run continues
 
 // ── exit codes, the command, the prune ──────────────────────────────────────
 
-test("exit codes: 0 working, 1 broken or needs-you, 2 could not read", () => {
+test("exit codes: 0 working, 1 broken or needs-you, 2 could not read", { tags: ["integration"] }, () => {
   assert.equal(exitCodeOf(computeGlance({ dir: healthy(), now: NOW, rows: rows(["CLEAN"]) }).glance), 0);
   assert.equal(exitCodeOf(computeGlance({ dir: healthy(), now: NOW, rows: rows(["UNMATCHED"]) }).glance), 1);
   const human = doctorJson({ sections: [{ name: "A", entries: [{ kind: "fail", label: "x", detail: "", human: true }] }] });
@@ -540,7 +540,7 @@ test("exit codes: 0 working, 1 broken or needs-you, 2 could not read", () => {
   assert.equal(exitCodeOf(computeGlance({ dir: fresh(), now: NOW }).glance), 2);
 });
 
-test("glanceCmd: --json prints exactly the glance.json object; --no-write writes nothing; unknown flag is refused", async () => {
+test("glanceCmd: --json prints exactly the glance.json object; --no-write writes nothing; unknown flag is refused", { tags: ["integration"] }, async () => {
   const { glanceCmd } = await import("../../cli/glance.mjs");
   const dir = healthy();
   const out = [];
@@ -556,7 +556,7 @@ test("glanceCmd: --json prints exactly the glance.json object; --no-write writes
   assert.match(errs.join("\n"), /unknown argument --bogus/);
 });
 
-test("glance prunes guard months that ended more than 90 days ago (moved from day open); --no-write prunes nothing", async () => {
+test("glance prunes guard months that ended more than 90 days ago (moved from day open); --no-write prunes nothing", { tags: ["integration"] }, async () => {
   const dir = healthy();
   for (const f of ["2026-07.jsonl", "2026-10.jsonl", "notes.txt"]) put(dir, `guard/${f}`, "");
   const r = runGlance({ dir, now: NOW, write: false });
@@ -569,7 +569,7 @@ test("glance prunes guard months that ended more than 90 days ago (moved from da
 
 // ── the upgrade, vN-1 -> vN ────────────────────────────────────────────────
 
-test("upgrade: an existing vN-1 state dir with neither glance.json nor guard/ gets a glance.json, exits 0, gains no guard/", async () => {
+test("upgrade: an existing vN-1 state dir with neither glance.json nor guard/ gets a glance.json, exits 0, gains no guard/", { tags: ["integration"] }, async () => {
   const { glanceCmd } = await import("../../cli/glance.mjs");
   const dir = healthy();
   // a vN-1 glance-less install still carries its other state files untouched
@@ -587,7 +587,7 @@ test("upgrade: an existing vN-1 state dir with neither glance.json nor guard/ ge
   assert.equal(await glanceCmd([], { stateDirPath: dir, now: NOW + 60000, out: (s) => out.push(s), err: () => {} }), 0, out.join("\n"));
 });
 
-test("a downgrade leaves guard/ and glance.json harmlessly: no other reader trips on them", async () => {
+test("a downgrade leaves guard/ and glance.json harmlessly: no other reader trips on them", { tags: ["integration"] }, async () => {
   const dir = healthy();
   put(dir, "guard/2026-11.jsonl", "");
   writeGlance(computeGlance({ dir, now: NOW }).glance, dir);

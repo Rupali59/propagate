@@ -38,7 +38,7 @@ function runPrinted(cmd, env, { reason = `it's a "quoted" reason $HOME` } = {}) 
   });
 }
 
-test("the out-of-order refusal leads with the upstream's own command, then --out-of-order — and the command parses", async () => {
+test("the out-of-order refusal leads with the upstream's own command, then --out-of-order — and the command parses", { tags: ["integration"] }, async () => {
   const f = await makeChain();
   try {
     const r = runCli(["verify", "--edge", f.edgeBC.edge_id, "--disposition", "no-change-needed", "--reason", "x"], f.env);
@@ -64,7 +64,7 @@ test("the out-of-order refusal leads with the upstream's own command, then --out
   }
 });
 
-test("the DIVERGED refusal keeps the warning and prints a both-reconciled command that parses", async () => {
+test("the DIVERGED refusal keeps the warning and prints a both-reconciled command that parses", { tags: ["integration"] }, async () => {
   const f = await makeChain();
   try {
     await writeFile(path.join(f.ws, "B.md"), "B v2\n");
@@ -100,7 +100,7 @@ function applyWith(f, extraEnv) {
     "--reason", "stamp probe", "--apply", "--json"], { encoding: "utf8", env });
 }
 
-test("--apply writes exactly one event, read back by id, stamped agent + session_id under Claude Code; by_kind stays human", async () => {
+test("--apply writes exactly one event, read back by id, stamped agent + session_id under Claude Code; by_kind stays human", { tags: ["integration"] }, async () => {
   const f = await makeChain();
   try {
     const n0 = eventsIn(f.stateDir).length;
@@ -120,7 +120,7 @@ test("--apply writes exactly one event, read back by id, stamped agent + session
   }
 });
 
-test("outside Claude Code the event says executed_by human and carries no session_id", async () => {
+test("outside Claude Code the event says executed_by human and carries no session_id", { tags: ["integration"] }, async () => {
   const f = await makeChain();
   try {
     const r = applyWith(f, { CLAUDECODE: undefined, CLAUDE_CODE_SESSION_ID: undefined, PROPAGATE_BY_KIND: undefined });
@@ -134,7 +134,7 @@ test("outside Claude Code the event says executed_by human and carries no sessio
   }
 });
 
-test("a dry run still leaves the store byte-identical", async () => {
+test("a dry run still leaves the store byte-identical", { tags: ["integration"] }, async () => {
   const f = await makeChain();
   try {
     const before = storeSnapshot(f.stateDir);
@@ -174,7 +174,7 @@ async function makeGlobFixture(entries) {
   return { searchRoot, stateDir, ws, sidecar, env };
 }
 
-test("N118: decoupled on a glob-matched edge is refused and neither the sidecar nor the event store changes", async () => {
+test("N118: decoupled on a glob-matched edge is refused and neither the sidecar nor the event store changes", { tags: ["integration"] }, async () => {
   const f = await makeGlobFixture(
     `      - path: "stubs/*.md"\n        why: "stub glob"\n      - path: lit.md\n        why: "literal pairing"\n`,
   );
@@ -228,7 +228,7 @@ test("N118: decoupled on a glob-matched edge is refused and neither the sidecar 
   }
 });
 
-test("N118/N119: decoupling an UNMATCHED glob (one that watches nothing) succeeds and is recorded", async () => {
+test("N118/N119: decoupling an UNMATCHED glob (one that watches nothing) succeeds and is recorded", { tags: ["integration"] }, async () => {
   const f = await makeGlobFixture(
     `      - path: "nowhere/*.md"\n        why: "dead glob"\n      - path: lit.md\n        why: "literal pairing"\n`,
   );
@@ -256,7 +256,7 @@ test("N118/N119: decoupling an UNMATCHED glob (one that watches nothing) succeed
   }
 });
 
-test("N124: decoupled removes ONE entry's lines and leaves every other byte of the sidecar alone", async () => {
+test("N124: decoupled removes ONE entry's lines and leaves every other byte of the sidecar alone", { tags: ["integration"] }, async () => {
   // A long double-quoted why (> 80 columns), a folded `>` block and a comment: exactly what
   // the old String(doc) write-back re-wrapped. The hub sidecar went to a 170-line diff for a
   // one-entry removal on 2026-10-12.

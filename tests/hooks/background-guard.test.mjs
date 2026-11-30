@@ -14,7 +14,7 @@ const HOOK = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..",
 const main = (command, extra = {}) => ({ tool_name: "Bash", tool_input: { command, ...extra } });
 const sub = (command, extra = {}) => ({ tool_name: "Bash", agent_id: "agent-abc123", agent_type: "general-purpose", tool_input: { command, ...extra } });
 
-test("the heavy list has a floor, and every entry matches its own example (a blind list denies nothing)", async () => {
+test("the heavy list has a floor, and every entry matches its own example (a blind list denies nothing)", { tags: ["integration"] }, async () => {
   assert.ok(HEAVY.length >= 5, `only ${HEAVY.length} heavy entries: the list has gone empty, it has not found nothing`);
   for (const h of HEAVY) {
     assert.ok(h.label && h.example, `entry ${JSON.stringify(h.label)} lacks a label or example`);
@@ -30,7 +30,7 @@ test("the heavy list has a floor, and every entry matches its own example (a bli
 // ── the network commands are DERIVED from COMMANDS, never listed here (propagate#224, rule:derive-dont-curate) ──
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 
-test("the derivation has a floor, and every network command is denied in the foreground, in both spellings", async () => {
+test("the derivation has a floor, and every network command is denied in the foreground, in both spellings", { tags: ["integration"] }, async () => {
   const NETWORK = await networkPatterns();
   assert.ok(NETWORK.length >= 5, `only ${NETWORK.length} network commands are marked in lib/core/commands.mjs: the derivation has gone blind, it has not found nothing`);
   for (const [name, c] of Object.entries(COMMANDS).filter(([, c]) => c.network === true)) {
@@ -47,7 +47,7 @@ test("the derivation has a floor, and every network command is denied in the for
 });
 
 // propagate#434: the longest registered command name decides the class, not its network parent.
-test("a registered multi-word command is classed by its own entry, not by its network parent", async () => {
+test("a registered multi-word command is classed by its own entry, not by its network parent", { tags: ["integration"] }, async () => {
   for (const c of ["node /x/propagate/cli.mjs waiting gate-pass abc --suite s --no-run-evidence y", "propagate waiting gate-pass abc --suite s --run r1", "propagate kb survey verify x"]) {
     assert.equal((await decide(main(c))).deny, false, `non-network child must pass in the foreground: ${c}`);
   }
@@ -60,7 +60,7 @@ test("a registered multi-word command is classed by its own entry, not by its ne
   assert.equal((await decide(main("propagate a"), fake)).deny, true);
 });
 
-test("a command that cannot name propagate never loads COMMANDS (the hook runs on every Bash call)", async () => {
+test("a command that cannot name propagate never loads COMMANDS (the hook runs on every Bash call)", { tags: ["integration"] }, async () => {
   let loads = 0;
   const load = async () => { loads++; return COMMANDS; };
   for (const c of ["git status", "npm run lint", "ls -la", "npm test", "node --test tests/x.test.mjs"]) await decide(main(c), load);
@@ -84,7 +84,7 @@ const reachesGh = (file) => {
   return false;
 };
 
-test("a cli module that reaches GitHub has its command marked network (mutation: unmark broadcast new and this goes red)", () => {
+test("a cli module that reaches GitHub has its command marked network (mutation: unmark broadcast new and this goes red)", { tags: ["integration"] }, () => {
   const files = readdirSync(path.join(ROOT, "cli")).filter((f) => f.endsWith(".mjs"));
   const hits = files.filter((f) => reachesGh(path.join(ROOT, "cli", f)));
   assert.ok(hits.length >= 4, `only ${hits.length} of ${files.length} cli modules were found to reach GitHub: the scan has gone blind`);
@@ -148,21 +148,21 @@ const ALLOW = [
 ];
 
 // propagate#300: propagate invoked by a path (any directory whose basename is exactly `propagate`) is the same command.
-test("path-invoked propagate doctor (/abs/bin/propagate) is denied in the foreground in the main session", async () => {
+test("path-invoked propagate doctor (/abs/bin/propagate) is denied in the foreground in the main session", { tags: ["integration"] }, async () => {
   const d = await decide(main("/abs/bin/propagate doctor"));
   assert.equal(d.deny, true, "a path-invoked doctor must be denied, not run unflagged");
   assert.match(d.reason, /doctor/);
   assert.equal((await decide(main("/abs/bin/propagate doctor", { run_in_background: true }))).deny, false, "backgrounded must pass");
 });
 
-test("path-invoked propagate backlog (./bin/propagate) is denied in the foreground (status is not heavy, so backlog stands in)", async () => {
+test("path-invoked propagate backlog (./bin/propagate) is denied in the foreground (status is not heavy, so backlog stands in)", { tags: ["integration"] }, async () => {
   const d = await decide(main("./bin/propagate backlog"));
   assert.equal(d.deny, true, "a relative-path network command must be denied");
   assert.match(d.reason, /backlog/);
   assert.equal((await decide(main("./bin/propagate backlog", { run_in_background: true }))).deny, false, "backgrounded must pass");
 });
 
-test("a path whose basename is not exactly propagate is not propagate (/x/propagate-notes.sh doctor)", async () => {
+test("a path whose basename is not exactly propagate is not propagate (/x/propagate-notes.sh doctor)", { tags: ["integration"] }, async () => {
   assert.deepEqual(await decide(main("/x/propagate-notes.sh doctor")), { deny: false });
   assert.deepEqual(await decide(main("./propagate.bak doctor")), { deny: false });
 });
@@ -181,7 +181,7 @@ for (const [input, why] of ALLOW) {
 // Always a throwaway state dir: a deny now appends a guard-log row, which must never land in a real ~/.propagate.
 const run = (stdin) => spawnSync(process.execPath, [HOOK], { input: stdin, encoding: "utf8", env: { ...process.env, PROPAGATE_STATE_DIR: mkdtempSync(path.join(tmpdir(), "guard-run-")) } });
 
-test("real process: a denied payload prints the deny JSON and exits 0", () => {
+test("real process: a denied payload prints the deny JSON and exits 0", { tags: ["integration"] }, () => {
   const r = run(JSON.stringify(main("npm test")));
   assert.equal(r.status, 0);
   const out = JSON.parse(r.stdout);
@@ -190,20 +190,20 @@ test("real process: a denied payload prints the deny JSON and exits 0", () => {
   assert.match(out.hookSpecificOutput.permissionDecisionReason, /run_in_background: true/);
 });
 
-test("real process: an allowed payload is silent and exits 0", () => {
+test("real process: an allowed payload is silent and exits 0", { tags: ["integration"] }, () => {
   const r = run(JSON.stringify(main("git status")));
   assert.equal(r.status, 0);
   assert.equal(r.stdout, "");
   assert.equal(r.stderr, "");
 });
 
-test("real process: a subagent foreground heavy command is silent", () => {
+test("real process: a subagent foreground heavy command is silent", { tags: ["integration"] }, () => {
   const r = run(JSON.stringify(sub("npm test", { timeout: 600000 })));
   assert.equal(r.status, 0);
   assert.equal(r.stdout, "");
 });
 
-test("real process: an unreadable payload fails open, silently", () => {
+test("real process: an unreadable payload fails open, silently", { tags: ["integration"] }, () => {
   for (const junk of ["not json{", "", "[1,2"]) {
     const r = run(junk);
     assert.equal(r.status, 0, `exit for ${JSON.stringify(junk)}`);
@@ -229,7 +229,7 @@ const guardBytes = (stateDir) => {
 const guardRows = (stateDir) => guardBytes(stateDir).split("\n").filter(Boolean).map((l) => JSON.parse(l));
 const withSession = (input) => ({ session_id: "sess-0001", ...input });
 
-test("T-G1 a deny writes exactly one row with exactly the stated keys, and stdout is unchanged", () => {
+test("T-G1 a deny writes exactly one row with exactly the stated keys, and stdout is unchanged", { tags: ["integration"] }, () => {
   const dir = tmpState();
   const r = runIn(dir, JSON.stringify(withSession(main("npm test"))));
   assert.equal(r.status, 0);
@@ -251,7 +251,7 @@ test("T-G1 a deny writes exactly one row with exactly the stated keys, and stdou
   assert.ok(existsSync(path.join(dir, "guard", `${month}.jsonl`)), "the row lands in the UTC month file of its ts");
 });
 
-test("T-G1 every deny rule names itself: timeout, heavy, shell-bg, sub-bg", () => {
+test("T-G1 every deny rule names itself: timeout, heavy, shell-bg, sub-bg", { tags: ["integration"] }, () => {
   const dir = tmpState();
   for (const p of [main("sleep 5", { timeout: 500000 }), main("npm run build &"), sub("sleep 400", { run_in_background: true })]) runIn(dir, JSON.stringify(withSession(p)));
   const rows = guardRows(dir);
@@ -260,7 +260,7 @@ test("T-G1 every deny rule names itself: timeout, heavy, shell-bg, sub-bg", () =
   assert.equal(rows[1].label, "&");
 });
 
-test("T-G2 a backgrounded heavy call writes an allow-bg row; a plain command writes nothing", () => {
+test("T-G2 a backgrounded heavy call writes an allow-bg row; a plain command writes nothing", { tags: ["integration"] }, () => {
   const dir = tmpState();
   const bg = runIn(dir, JSON.stringify(withSession(main("npm test", { run_in_background: true }))));
   assert.equal(bg.stdout, "", "a backgrounded call is still allowed silently");
@@ -274,7 +274,7 @@ test("T-G2 a backgrounded heavy call writes an allow-bg row; a plain command wri
     "only the two backgrounded calls that match a rule are logged; plain, plain-backgrounded and subagent-foreground calls write nothing");
 });
 
-test("T-G2 a backgrounded plain command never loads COMMANDS, and a backgrounded network command does", async () => {
+test("T-G2 a backgrounded plain command never loads COMMANDS, and a backgrounded network command does", { tags: ["integration"] }, async () => {
   let loads = 0;
   const load = async () => { loads++; return COMMANDS; };
   const rows = [];
@@ -286,7 +286,7 @@ test("T-G2 a backgrounded plain command never loads COMMANDS, and a backgrounded
   assert.deepEqual(rows.map((r) => [r.event, r.label]), [["allow-bg", "npm test"], ["allow-bg", "broadcast new (reaches GitHub)"]]);
 });
 
-test("T-G3 secrets never reach disk: no NAME=value value, no header, no token", () => {
+test("T-G3 secrets never reach disk: no NAME=value value, no header, no token", { tags: ["integration"] }, () => {
   const dir = tmpState();
   const cases = [
     main("SECRET=hunter2 npm test"),
@@ -308,7 +308,7 @@ test("T-G3 secrets never reach disk: no NAME=value value, no header, no token", 
   assert.deepEqual(rows.map((r) => r.program), ["npm", "npm", "curl", "curl", "npm"], "program is the bare program after VAR=value prefixes");
 });
 
-test("programOf: the first word after every NAME=value, kept only when it is a bare name", () => {
+test("programOf: the first word after every NAME=value, kept only when it is a bare name", { tags: ["integration"] }, () => {
   assert.equal(programOf("A=1 B=two npm test"), "npm");
   assert.equal(programOf("  git status"), "git");
   assert.equal(programOf("node ./cli.mjs doctor"), "node");
@@ -320,7 +320,7 @@ test("programOf: the first word after every NAME=value, kept only when it is a b
   assert.equal(programOf("./scripts/run.sh"), "run.sh");
 });
 
-test("a command that starts with an absolute path logs only the basename: no home directory or username on disk", () => {
+test("a command that starts with an absolute path logs only the basename: no home directory or username on disk", { tags: ["integration"] }, () => {
   const dir = tmpState();
   const r = runIn(dir, JSON.stringify(withSession(main("/home/someone/bin/tool run", { timeout: 600000 }))));
   assert.equal(JSON.parse(r.stdout).hookSpecificOutput.permissionDecision, "deny");
@@ -330,7 +330,7 @@ test("a command that starts with an absolute path logs only the basename: no hom
   for (const s of ["someone", "/home"]) assert.ok(!guardBytes(dir).includes(s), `the guard log contains ${JSON.stringify(s)}`);
 });
 
-test("guardRow hashes the whitespace-normalised command and stores nothing else of it", () => {
+test("guardRow hashes the whitespace-normalised command and stores nothing else of it", { tags: ["integration"] }, () => {
   const a = guardRow(main("npm   test\n"), { event: "deny", rule: "heavy", label: "npm test" }, new Date("2026-11-30T23:59:00Z"));
   const b = guardRow(main("npm test"), { event: "deny", rule: "heavy", label: "npm test" }, new Date("2026-11-30T23:59:00Z"));
   assert.equal(a.command_hash, b.command_hash);
@@ -338,7 +338,7 @@ test("guardRow hashes the whitespace-normalised command and stores nothing else 
   assert.equal(a.session, null, "no session_id in the payload is null, not a guess");
 });
 
-test("T-G4 a failing append still yields the same deny, exit 0 (guard/ is a file, so the append throws)", () => {
+test("T-G4 a failing append still yields the same deny, exit 0 (guard/ is a file, so the append throws)", { tags: ["integration"] }, () => {
   const dir = tmpState();
   writeFileSync(path.join(dir, "guard"), "not a directory");
   const r = runIn(dir, JSON.stringify(withSession(main("npm test"))));
@@ -350,7 +350,7 @@ test("T-G4 a failing append still yields the same deny, exit 0 (guard/ is a file
   assert.equal(readFileSync(path.join(dir, "guard"), "utf8"), "not a directory", "the blocking file is untouched");
 });
 
-test("T-G4 a failing append on an unwritable guard/ directory still yields the same deny", { skip: process.getuid?.() === 0 ? "root ignores directory modes" : false }, async () => {
+test("T-G4 a failing append on an unwritable guard/ directory still yields the same deny", { tags: ["integration"], skip: process.getuid?.() === 0 ? "root ignores directory modes" : false }, async () => {
   const { chmodSync } = await import("node:fs");
   const dir = tmpState();
   mkdirSyncFs(path.join(dir, "guard"));
@@ -365,7 +365,7 @@ test("T-G4 a failing append on an unwritable guard/ directory still yields the s
   }
 });
 
-test("T-G4 the decision is written before the row is appended, and a throwing append is swallowed", async () => {
+test("T-G4 the decision is written before the row is appended, and a throwing append is swallowed", { tags: ["integration"] }, async () => {
   const order = [];
   const io = { write: () => order.push("write"), append: () => { order.push("append"); throw new Error("disk full"); } };
   const d = await respond(withSession(main("npm test")), io);
@@ -373,14 +373,14 @@ test("T-G4 the decision is written before the row is appended, and a throwing ap
   assert.deepEqual(order, ["write", "append"], "the deny must be on stdout before the log append is attempted");
 });
 
-test("T-G5 the month file is the UTC month of ts", async () => {
+test("T-G5 the month file is the UTC month of ts", { tags: ["integration"] }, async () => {
   const dir = tmpState();
   const io = { write: () => {}, stateDir: dir, now: () => new Date("2026-11-30T23:59:00Z") };
   await respond(withSession(main("npm test")), io);
   assert.deepEqual(readdirSync(path.join(dir, "guard")), ["2026-11.jsonl"]);
 });
 
-test("T-G6 prune removes only month files that ended more than 90 days ago", () => {
+test("T-G6 prune removes only month files that ended more than 90 days ago", { tags: ["integration"] }, () => {
   const dir = tmpState();
   const g = path.join(dir, "guard");
   mkdirSyncFs(g);
@@ -390,19 +390,19 @@ test("T-G6 prune removes only month files that ended more than 90 days ago", () 
   assert.deepEqual(readdirSync(g).sort(), ["2026-08.jsonl", "2026-10.jsonl", "2026-13.jsonl", "notes.txt"]);
 });
 
-test("T-G6 prune with no guard/ directory removes nothing and creates nothing (an install from before #294)", () => {
+test("T-G6 prune with no guard/ directory removes nothing and creates nothing (an install from before #294)", { tags: ["integration"] }, () => {
   const dir = tmpState();
   assert.deepEqual(pruneGuard(dir, Date.now()), []);
   assert.equal(existsSync(path.join(dir, "guard")), false);
 });
 
-test("T-G6 prune reads the same file names the hook writes", async () => {
+test("T-G6 prune reads the same file names the hook writes", { tags: ["integration"] }, async () => {
   const dir = tmpState();
   await respond(withSession(main("npm test")), { write: () => {}, stateDir: dir, now: () => new Date("2026-01-15T00:00:00Z") });
   assert.deepEqual(pruneGuard(dir, Date.parse("2026-11-16T00:00:00Z")), ["2026-01.jsonl"]);
 });
 
-test("T-G6/T-G7 the hook never prunes and imports only node builtins and lib/core/paths.mjs (plus the lazy COMMANDS)", () => {
+test("T-G6/T-G7 the hook never prunes and imports only node builtins and lib/core/paths.mjs (plus the lazy COMMANDS)", { tags: ["integration"] }, () => {
   const src = readFileSync(HOOK, "utf8");
   for (const fn of ["readdirSync", "unlinkSync", "rmSync", "rmdirSync"]) assert.ok(!src.includes(fn), `the hook mentions ${fn}: pruning belongs to the CLI`);
   const specs = [...src.matchAll(/^import\s[^;]*?from\s+["']([^"']+)["']/gm)].map((m) => m[1]);
@@ -457,23 +457,23 @@ for (const [command, why] of G72_ALLOW) {
   // run_in_background keeps the unrelated heavy rule (npm test) out of the way: only G72 is under test
   test(`G72 allows: ${why}`, async () => assert.deepEqual(await decide(main(command, { run_in_background: true })), { deny: false }, command));
 }
-test("G72 escape needs a reason: a bare `# G72-ok:` still denies", async () => {
+test("G72 escape needs a reason: a bare `# G72-ok:` still denies", { tags: ["integration"] }, async () => {
   assert.equal((await decide(main("git commit -m x; git push # G72-ok:"))).deny, true);
 });
-test("G72 also applies in a subagent", async () => {
+test("G72 also applies in a subagent", { tags: ["integration"] }, async () => {
   assert.equal((await decide(sub("git commit -m x; git push", { timeout: 60000 }))).deny, true);
 });
 
-test("G56 denies node --test with cwd in a propagate checkout and no state dir", async () => {
+test("G56 denies node --test with cwd in a propagate checkout and no state dir", { tags: ["integration"] }, async () => {
   const d = await decide({ ...main("node --test tests/unit/a.test.mjs"), cwd: propTree });
   assert.equal(d.deny, true);
   assert.match(d.reason, /G56/);
 });
-test("G56 denies when only the target path is inside the checkout", async () => {
+test("G56 denies when only the target path is inside the checkout", { tags: ["integration"] }, async () => {
   const d = await decide({ ...main(`node --test ${propTree}/tests/a.test.mjs`), cwd: otherTree });
   assert.equal(d.deny, true);
 });
-test("G56 denies an EMPTY PROPAGATE_STATE_DIR (it falls back to production)", async () => {
+test("G56 denies an EMPTY PROPAGATE_STATE_DIR (it falls back to production)", { tags: ["integration"] }, async () => {
   for (const c of ["PROPAGATE_STATE_DIR= node --test tests/a.test.mjs", 'PROPAGATE_STATE_DIR="" node --test tests/a.test.mjs']) {
     assert.equal((await decide({ ...main(c), cwd: propTree })).deny, true, c);
   }
@@ -492,14 +492,14 @@ for (const [command, cwd, why] of G56_ALLOW) {
   });
 }
 
-test("real process: G72 and G56 deny and allow through the hook binary", () => {
+test("real process: G72 and G56 deny and allow through the hook binary", { tags: ["integration"] }, () => {
   const out = (p) => (p.stdout ? JSON.parse(p.stdout).hookSpecificOutput.permissionDecision : "allow");
   assert.equal(out(run(JSON.stringify(main("git commit -m x; git push")))), "deny");
   assert.equal(out(run(JSON.stringify(main(`${CC_HEREDOC} && git push`)))), "allow");
   assert.equal(out(run(JSON.stringify({ ...main("node --test tests/a.test.mjs"), cwd: propTree }))), "deny");
   assert.equal(out(run(JSON.stringify({ ...main("PROPAGATE_STATE_DIR=$(mktemp -d) node --test tests/a.test.mjs"), cwd: propTree }))), "allow");
 });
-test("fail-open: a malformed payload allows, and a payload with a non-string command does not throw", async () => {
+test("fail-open: a malformed payload allows, and a payload with a non-string command does not throw", { tags: ["integration"] }, async () => {
   assert.equal(run("not json{").stdout, "");
   assert.deepEqual(await decide({ tool_name: "Bash", tool_input: { command: { x: 1 } } }), { deny: false });
   assert.deepEqual(await decide({ tool_name: "Bash", tool_input: null }), { deny: false });
@@ -527,7 +527,7 @@ for (const c of ["test-queue run --profile lane -- node --test x # G56-ok: fixtu
   });
 }
 
-test("E3: a subagent running a gate profile is denied, backgrounded or not", async () => {
+test("E3: a subagent running a gate profile is denied, backgrounded or not", { tags: ["integration"] }, async () => {
   for (const c of ["test-queue run --profile gate -- npm test", "test-queue run --profile full -- x"]) {
     for (const extra of [{}, { timeout: 300000 }, { run_in_background: true }]) {
       const d = await decide(sub(c, extra));
@@ -537,7 +537,7 @@ test("E3: a subagent running a gate profile is denied, backgrounded or not", asy
   }
 });
 
-test("E3: a bare runner in an opted-in project warns (additionalContext), never denies; run through the real hook", () => {
+test("E3: a bare runner in an opted-in project warns (additionalContext), never denies; run through the real hook", { tags: ["integration"] }, () => {
   const proj = optIn(true);
   for (const c of ["npx vitest run", "vitest run", "flutter test", "node --test tests/x.test.mjs"]) {
     const out = hookOut(at(proj, main(c)));
@@ -547,7 +547,7 @@ test("E3: a bare runner in an opted-in project warns (additionalContext), never 
   }
 });
 
-test("E3: wrapped in test-queue, or a project that has not opted in, gets no warning", () => {
+test("E3: wrapped in test-queue, or a project that has not opted in, gets no warning", { tags: ["integration"] }, () => {
   const proj = optIn(true), plain = optIn(false);
   assert.equal(hookOut(at(proj, main("test-queue run --profile lane -- npx vitest run"))), null);
   assert.equal(hookOut(at(proj, main("npm run lint"))), null);
@@ -555,18 +555,18 @@ test("E3: wrapped in test-queue, or a project that has not opted in, gets no war
   assert.equal(hookOut(at(tmpdir(), main("flutter test"))), null, "no git root at all: no warning");
 });
 
-test("E3: the marker is found from a subdirectory of the git root", () => {
+test("E3: the marker is found from a subdirectory of the git root", { tags: ["integration"] }, () => {
   const proj = optIn(true); const sdir = path.join(proj, "a", "b"); mkdirSyncE3(sdir, { recursive: true });
   assert.ok(hookOut(at(sdir, main("vitest run"))));
 });
 
-test("E3: the live-smoke verdict on the hook binary, gate foreground and bg", () => {
+test("E3: the live-smoke verdict on the hook binary, gate foreground and bg", { tags: ["integration"] }, () => {
   const deny = hookOut(main("test-queue run --profile gate -- npm test"));
   assert.equal(deny.hookSpecificOutput.permissionDecision, "deny");
   assert.equal(hookOut(main("test-queue run --profile gate -- npm test", { run_in_background: true })), null);
 });
 
-test("E3: G56 still denies a bare node --test in a propagate checkout, ahead of the warning, even when opted in", async () => {
+test("E3: G56 still denies a bare node --test in a propagate checkout, ahead of the warning, even when opted in", { tags: ["integration"] }, async () => {
   const d = mkdtempSync(path.join(tmpdir(), "tq-prop-")); mkdirSyncE3(path.join(d, ".git")); writeFileSync(path.join(d, ".test-queue"), ""); writeFileSync(path.join(d, "package.json"), JSON.stringify({ name: "claude-propagate" }));
   const r = await decide(at(d, main("node --test tests/x.test.mjs")));
   assert.equal(r.deny, true);

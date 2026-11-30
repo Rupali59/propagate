@@ -238,14 +238,14 @@ function openCase(name, fn) {
 
 // ── hasDoneWhen ─────────────────────────────────────────────────────────────
 
-test("hasDoneWhen: the four real forms are true", () => {
+test("hasDoneWhen: the four real forms are true", { tags: ["component"] }, () => {
   assert.equal(hasDoneWhen("Intro\n\n## Done when\n- a"), true);
   assert.equal(hasDoneWhen("**Done when:**\n- a"), true);
   assert.equal(hasDoneWhen("**Done when**\n- a"), true);
   assert.equal(hasDoneWhen("Epic for the rollout. Done when every sub-issue is closed."), true);
 });
 
-test("hasDoneWhen: prose that only discusses the marker is false (workspace-hub#13)", () => {
+test("hasDoneWhen: prose that only discusses the marker is false (workspace-hub#13)", { tags: ["component"] }, () => {
   // Literals on purpose: a fenced block and an inline span that MENTION the marker without stating one.
   const prose = "The skill checks for `**Done when:**` markers in issue bodies.";
   const fenced = "Example of a marker:\n\n```md\n**Done when:**\n- x\n```\n\nThat is all.";
@@ -347,12 +347,12 @@ openCase("open: low rate limit refuses before fetching", async ({ open, buildDay
   assert.equal(f.graphqlCalls, 0);
 });
 
-test("countBasis derives points per finished item", () => {
+test("countBasis derives points per finished item", { tags: ["component"] }, () => {
   const b = countBasis(goodRows(), [{ repo: "o/r", number: 1, finished: "2026-11-11" }, { repo: "o/r", number: 2, finished: "2026-11-12" }], NOW);
   assert.equal(b.perItem, 15);
 });
 
-test("promotionOrder: priority label, then smaller Size, then lower number", () => {
+test("promotionOrder: priority label, then smaller Size, then lower number", { tags: ["component"] }, () => {
   const o = promotionOrder([
     { number: 5, size: "S", labels: [] },
     { number: 4, size: "XL", labels: ["priority:P1"] },
@@ -384,7 +384,7 @@ const closeStore = () => ({
 const close = (store, over = {}) =>
   buildDayClose({ goalFiles: GOALS, sampleRows: goodRows(), now: NOW, widget: widget(), fetcher: fetcher(store), ...over });
 
-test("close: proposes every kind (a)-(e) and the summary line", async () => {
+test("close: proposes every kind (a)-(e) and the summary line", { tags: ["component"] }, async () => {
   const r = await close(closeStore());
   assert.equal(r.exit, 0);
   assert.deepEqual(r.promote.map((p) => p.ref), ["o/r#1"]);
@@ -396,7 +396,7 @@ test("close: proposes every kind (a)-(e) and the summary line", async () => {
   assert.deepEqual(r.usage, { used: 5, cap: 10 });
 });
 
-test("close WITHOUT --apply: zero write calls and the board data is byte-identical (every proposal kind present)", async () => {
+test("close WITHOUT --apply: zero write calls and the board data is byte-identical (every proposal kind present)", { tags: ["component"] }, async () => {
   const store = closeStore();
   const f = fetcher(store);
   const before = JSON.stringify(store);
@@ -415,7 +415,7 @@ test("close WITHOUT --apply: zero write calls and the board data is byte-identic
   assert.equal(JSON.stringify(store2), before2);
 });
 
-test("close WITH --apply: writes only (a) and (c), then reads back MATCH n/n", async () => {
+test("close WITH --apply: writes only (a) and (c), then reads back MATCH n/n", { tags: ["component"] }, async () => {
   const store = closeStore();
   const f = fetcher(store);
   const r = await buildDayClose({ goalFiles: GOALS, sampleRows: goodRows(), now: NOW, widget: widget(), fetcher: f, apply: true });
@@ -430,7 +430,7 @@ test("close WITH --apply: writes only (a) and (c), then reads back MATCH n/n", a
   assert.equal(by(5).fieldValues.nodes.some((v) => v.field.name === "Minutes"), false, "cost gaps are never filled");
 });
 
-test("close --apply: writes are batched 20 per request", async () => {
+test("close --apply: writes are batched 20 per request", { tags: ["component"] }, async () => {
   const items = Array.from({ length: 25 }, (_, i) => item(500 + i, { status: "Ready", state: "CLOSED", closedAt: TODAY_CLOSE }));
   const store = { boards: [boardNode(7, { items })] };
   const f = fetcher(store);
@@ -441,7 +441,7 @@ test("close --apply: writes are batched 20 per request", async () => {
   assert.deepEqual(r.readBack, { matched: 25, total: 25, mismatches: [] });
 });
 
-test("close --apply: a fake that drops one value on read-back is exit 1 naming the item", async () => {
+test("close --apply: a fake that drops one value on read-back is exit 1 naming the item", { tags: ["component"] }, async () => {
   const store = closeStore();
   const f = fetcher(store, { dropWriteFor: "I4" });
   const r = await buildDayClose({ goalFiles: GOALS, sampleRows: goodRows(), now: NOW, widget: widget(), fetcher: f, apply: true });
@@ -451,7 +451,7 @@ test("close --apply: a fake that drops one value on read-back is exit 1 naming t
   assert.match(r.reason, /o\/r#4/);
 });
 
-test("close: Ready refusal names an item with Size but no Done when, and one with Done when but no Size", async () => {
+test("close: Ready refusal names an item with Size but no Done when, and one with Done when but no Size", { tags: ["component"] }, async () => {
   const r = await close(closeStore());
   const byRef = Object.fromEntries(r.refused.map((x) => [x.ref, x.missing]));
   assert.equal(byRef["o/r#2"], "Done when");
@@ -459,7 +459,7 @@ test("close: Ready refusal names an item with Size but no Done when, and one wit
   assert.ok(!r.promote.some((p) => ["o/r#2", "o/r#3"].includes(p.ref)));
 });
 
-test("close: a block/question label and an Epic are never promoted or refused", async () => {
+test("close: a block/question label and an Epic are never promoted or refused", { tags: ["component"] }, async () => {
   // Literal: hostile label written out by hand.
   const blocked = { id: "IB", content: { number: 60, title: "b", body: "Done when x.", state: "OPEN", repository: { nameWithOwner: "o/r" }, labels: { nodes: [{ name: "question" }] } }, fieldValues: { nodes: [{ name: "Backlog", field: { name: "Status" } }, { name: "S", field: { name: "Size" } }] } };
   const store = { boards: [boardNode(7, { items: [blocked, item(61, { status: "Backlog", size: "S", body: "Done when x.", itemType: "Epic" })] })] };
@@ -468,7 +468,7 @@ test("close: a block/question label and an Epic are never promoted or refused", 
   assert.deepEqual(r.refused, []);
 });
 
-test("close: tops up to 3 Ready per board", async () => {
+test("close: tops up to 3 Ready per board", { tags: ["component"] }, async () => {
   const items = [
     item(10, { status: "Ready", size: "S" }),
     item(11, { status: "Ready", size: "S" }),
@@ -478,7 +478,7 @@ test("close: tops up to 3 Ready per board", async () => {
   assert.deepEqual(r.promote.map((p) => p.ref), ["o/r#20"]);
 });
 
-test("close: 0 open boards is exit 2 'gone blind' and no write", async () => {
+test("close: 0 open boards is exit 2 'gone blind' and no write", { tags: ["component"] }, async () => {
   const f = fetcher({ boards: [] });
   const r = await buildDayClose({ goalFiles: GOALS, sampleRows: goodRows(), now: NOW, widget: widget(), fetcher: f, apply: true });
   assert.equal(r.exit, 2);
@@ -486,7 +486,7 @@ test("close: 0 open boards is exit 2 'gone blind' and no write", async () => {
   assert.equal(f.writes.length, 0);
 });
 
-test("close: an item with no field values is exit 2 'gone blind' and no write, even with --apply", async () => {
+test("close: an item with no field values is exit 2 'gone blind' and no write, even with --apply", { tags: ["component"] }, async () => {
   const hostile = { id: "IX", content: { number: 5, title: "x", state: "OPEN", repository: { nameWithOwner: "o/r" }, labels: { nodes: [] } }, fieldValues: { nodes: [] } };
   const store = closeStore();
   const f = fetcher(store);
@@ -502,7 +502,7 @@ test("close: an item with no field values is exit 2 'gone blind' and no write, e
   assert.equal(f.writes.length, 0);
 });
 
-test("close: a closed item with Status unset (no field values) is NOT blindness; it is moved to Done", async () => {
+test("close: a closed item with Status unset (no field values) is NOT blindness; it is moved to Done", { tags: ["component"] }, async () => {
   // Literal, from the real boards (kirtik-website#127): matches `is:closed -status:Done`, has no field values.
   const bare = { id: "IBARE", content: { number: 127, title: "bare", body: "", state: "CLOSED", closedAt: TODAY_CLOSE, repository: { nameWithOwner: "o/r" }, labels: { nodes: [] } }, fieldValues: { nodes: [] } };
   const store = { boards: [boardNode(7, { items: [] })] };
@@ -518,7 +518,7 @@ test("close: a closed item with Status unset (no field values) is NOT blindness;
   assert.deepEqual(r.closeFix.map((c) => [c.ref, c.from]), [["o/r#127", "no status"]]);
 });
 
-test("dayCmd: usage and unknown flags are exit 2; --apply is refused on open", async () => {
+test("dayCmd: usage and unknown flags are exit 2; --apply is refused on open", { tags: ["component"] }, async () => {
   const e = [];
   assert.equal(await dayCmd([], { err: (s) => e.push(s) }), 2);
   assert.equal(await dayCmd(["open", "--apply"], { err: (s) => e.push(s) }), 2);
@@ -547,7 +547,7 @@ const noGoal = lit("LN", 73, undefined);
 const inactive = lit("LX", 74, "G9"); // a G-id no active goal carries
 const goodLit = lit("LG", 75, "G1");
 
-test("close: a Parked, an Idea, a Goal-less and an inactive-G-id item are each refused with the reason named, and never promoted", async () => {
+test("close: a Parked, an Idea, a Goal-less and an inactive-G-id item are each refused with the reason named, and never promoted", { tags: ["component"] }, async () => {
   const store = { boards: [boardNode(7, { items: [parked, idea, noGoal, inactive, goodLit] })] };
   const r = await close(store);
   assert.deepEqual(r.promote.map((p) => p.ref), ["o/r#75"]);
@@ -558,13 +558,13 @@ test("close: a Parked, an Idea, a Goal-less and an inactive-G-id item are each r
   assert.equal(by["o/r#74"], "Goal is G9, not an active goal");
 });
 
-test("close: a goal gap is named beside a Size or Done when gap", async () => {
+test("close: a goal gap is named beside a Size or Done when gap", { tags: ["component"] }, async () => {
   const lacking = { ...lit("LD", 76, "Parked"), content: { ...lit("LD", 76, "x").content, body: "no condition" } };
   const r = await close({ boards: [boardNode(7, { items: [lacking] })] });
   assert.deepEqual(r.refused.map((x) => x.missing), ["Done when; Goal is Parked, not an active goal"]);
 });
 
-test("close: no goal read SKIPS promotions with a warning; closed -> Done and the cost gaps still run (Rupali: skip with warning)", async () => {
+test("close: no goal read SKIPS promotions with a warning; closed -> Done and the cost gaps still run (Rupali: skip with warning)", { tags: ["component"] }, async () => {
   for (const goalFiles of [null, [], [{ file: "/x/GOALS.md", unread: true, entries: [], reason: "unreadable" }], goalsFile(goalEntry("G1", { active: false }))]) {
     const store = closeStore(); // would promote item 1 and close item 4 if goals were read
     const r = await buildDayClose({ goalFiles, sampleRows: goodRows(), now: NOW, widget: widget(), fetcher: fetcher(store) });
@@ -577,7 +577,7 @@ test("close: no goal read SKIPS promotions with a warning; closed -> Done and th
   }
 });
 
-test("close --apply with no goal read writes the Done fix and never a promotion", async () => {
+test("close --apply with no goal read writes the Done fix and never a promotion", { tags: ["component"] }, async () => {
   const store = closeStore();
   const f = fetcher(store);
   const r = await buildDayClose({ goalFiles: [], sampleRows: goodRows(), now: NOW, widget: widget(), fetcher: f, apply: true });
@@ -586,7 +586,7 @@ test("close --apply with no goal read writes the Done fix and never a promotion"
   assert.ok(!f.writes.join("\n").includes("Status -> Ready") && !r.writes.some((w) => /Ready/.test(w.what ?? "")), "no promotion is written");
 });
 
-test("dayCmd close: no active goal read prints the warning and does not exit 2", async () => {
+test("dayCmd close: no active goal read prints the warning and does not exit 2", { tags: ["component"] }, async () => {
   const o = out();
   const code = await dayCmd(["close"], { goalFiles: [], out: o.fn, now: NOW, fetcher: fetcher(closeStore()), samplesRaw: goodRows().map((x) => JSON.stringify(x)).join("\n"), widget: widget(), laneRows: [], boardFields: NO_BOARD_FIELDS });
   assert.notEqual(code, 2);
@@ -600,7 +600,7 @@ openCase("open: an unread goal source offers no promotable Backlog item (fail cl
   assert.deepEqual(r.fill, []);
 });
 
-test("promotionOrder: Order first (unordered last), then Priority field P0..P3, then label rank, then Size, then number", () => {
+test("promotionOrder: Order first (unordered last), then Priority field P0..P3, then label rank, then Size, then number", { tags: ["component"] }, () => {
   // Literals on purpose.
   const o = promotionOrder([
     { number: 1, size: "XS", labels: ["priority:P0"], fields: {} }, // unordered: after every ordered item
@@ -693,7 +693,7 @@ openCase("open: the per-goal block makes no GraphQL call of its own (call count 
 
 const G1_SESSIONS = (...sessions) => ({ ok: true, view: { sessions } });
 
-test("open sessions: a goal with 2 associated sessions and 1 uncovered Ready item", async () => {
+test("open sessions: a goal with 2 associated sessions and 1 uncovered Ready item", { tags: ["component"] }, async () => {
   const r = await open(goalStore(), { sessions: G1_SESSIONS(liveSession({ association: { goal: "G1", item: "o/r#211" } }), liveSession({ project: "other", folder: { workspace: "ws", project: "other" }, state: "idle", startedAt: NOW - 5 * 60 * 1000, association: { goal: "G1", item: "o/r#210" } })) });
   assert.deepEqual(r.goalBlocks[0].sessions, {
     live: [
@@ -708,7 +708,7 @@ test("open sessions: a goal with 2 associated sessions and 1 uncovered Ready ite
   assert.ok(lines.includes("  no session: #212"));
 });
 
-test("open sessions: none prints `sessions: none`, and the no-session line is omitted when every Ready item is covered", async () => {
+test("open sessions: none prints `sessions: none`, and the no-session line is omitted when every Ready item is covered", { tags: ["component"] }, async () => {
   const none = await open(goalStore(), { sessions: G1_SESSIONS() });
   assert.ok(renderDayOpen(none).includes("  sessions: none"));
   assert.ok(renderDayOpen(none).includes("  no session: #211, #210, #212"));
@@ -716,7 +716,7 @@ test("open sessions: none prints `sessions: none`, and the no-session line is om
   assert.equal(renderDayOpen(all).filter((l) => /no session:/.test(l)).length, 0);
 });
 
-test("open sessions: an association to an inactive goal is printed under no active goal", async () => {
+test("open sessions: an association to an inactive goal is printed under no active goal", { tags: ["component"] }, async () => {
   const r = await open(goalStore(), { sessions: G1_SESSIONS(liveSession({ association: { goal: "G9", item: "o/r#999" } })) });
   const text = renderDayOpen(r).join("\n");
   assert.deepEqual(r.goalBlocks[0].sessions.live, []);
@@ -724,7 +724,7 @@ test("open sessions: an association to an inactive goal is printed under no acti
   assert.match(text, /sessions: none/);
 });
 
-test("open sessions: a reader failure prints the code line once and every goal's --json field carries the error", async () => {
+test("open sessions: a reader failure prints the code line once and every goal's --json field carries the error", { tags: ["component"] }, async () => {
   const failing = { ok: false, code: "SESSION_READER_FAILED", what: "could not read claude agents (boom)" };
   const r = await open(goalStore(), { goalFiles: goalsFile(goalEntry("G1"), goalEntry("G2")), sessions: failing });
   const lines = renderDayOpen(r);
@@ -733,7 +733,7 @@ test("open sessions: a reader failure prints the code line once and every goal's
   assert.deepEqual(r.goalBlocks.map((g) => g.sessions), [{ error: { code: failing.code, what: failing.what } }, { error: { code: failing.code, what: failing.what } }]);
 });
 
-test("dayCmd open: the sessions reader is injected, called once, and never moves the exit code (ok, empty, failing, throwing)", async () => {
+test("dayCmd open: the sessions reader is injected, called once, and never moves the exit code (ok, empty, failing, throwing)", { tags: ["component"] }, async () => {
   const run = async (sessions) => {
     const o = out();
     const code = await dayCmd(["open"], { goalFiles: GOALS, out: o.fn, now: NOW, fetcher: fetcher(goalStore()), samplesRaw: goodRows().map((x) => JSON.stringify(x)).join("\n"), widget: widget(), laneRows: [], sessions, broadcastOwner: null });
@@ -766,7 +766,7 @@ test("dayCmd open: the sessions reader is injected, called once, and never moves
 
 // ── the dispatch snapshot (propagate#265) ───────────────────────────────────
 
-test("day open writes <stateDir>/day/items.json from the read it already did: no extra GraphQL call", async () => {
+test("day open writes <stateDir>/day/items.json from the read it already did: no extra GraphQL call", { tags: ["component"] }, async () => {
   const dir = mkdtempSync(path.join(tmpdir(), "day-snap-"));
   process.env.PROPAGATE_STATE_DIR = dir;
   const store = openStore([
@@ -795,7 +795,7 @@ test("day open writes <stateDir>/day/items.json from the read it already did: no
   process.env.PROPAGATE_STATE_DIR = mkdtempSync(path.join(tmpdir(), "day-test-state-"));
 });
 
-test("a snapshot write failure becomes a note and never fails day open", async () => {
+test("a snapshot write failure becomes a note and never fails day open", { tags: ["component"] }, async () => {
   const blocker = path.join(mkdtempSync(path.join(tmpdir(), "day-snap-")), "afile");
   writeFileSync(blocker, "x");
   process.env.PROPAGATE_STATE_DIR = blocker; // a file where a directory is needed
@@ -816,7 +816,7 @@ const readPaged = async (nItems, fopts = {}) => {
   return { f, read, calls };
 };
 
-test("paging: a 250-item Backlog is read in full, with no truncated entry and exactly 2 follow-up calls, counted", async () => {
+test("paging: a 250-item Backlog is read in full, with no truncated entry and exactly 2 follow-up calls, counted", { tags: ["component"] }, async () => {
   const { f, read, calls } = await readPaged(250);
   assert.equal(read.stop, undefined, read.stop);
   const items = read.byBoard.get(7).backlog;
@@ -831,7 +831,7 @@ test("paging: a 250-item Backlog is read in full, with no truncated entry and ex
   assert.equal(calls, f.graphqlCalls, "the counted calls are the calls made");
 });
 
-test("paging: a day open over a 250-item Backlog prints the true call count and no truncation note", async () => {
+test("paging: a day open over a 250-item Backlog prints the true call count and no truncation note", { tags: ["component"] }, async () => {
   const f = fetcher({ boards: [boardNode(7, { items: [...finished3(), ...backlogN(250)] })] });
   const r = await buildDayOpen({ goalFiles: GOALS, sampleRows: goodRows(), now: NOW, widget: widget(), fetcher: f, laneRows: [] });
   assert.equal(r.graphqlCalls, f.graphqlCalls);
@@ -839,7 +839,7 @@ test("paging: a day open over a 250-item Backlog prints the true call count and 
   assert.ok(!r.notes.some((n) => /truncated/.test(n)), JSON.stringify(r.notes));
 });
 
-test("paging: a 1,050-item group hits the 10-page cap: 1,000 read, truncated names 1000 of 1050", async () => {
+test("paging: a 1,050-item group hits the 10-page cap: 1,000 read, truncated names 1000 of 1050", { tags: ["component"] }, async () => {
   const { f, read, calls } = await readPaged(1050);
   assert.equal(read.byBoard.get(7).backlog.length, 1000);
   assert.deepEqual(read.truncated, ["board 7 backlog: 1000 of 1050"]);
@@ -847,7 +847,7 @@ test("paging: a 1,050-item group hits the 10-page cap: 1,000 read, truncated nam
   assert.equal(calls, 2 + 9);
 });
 
-test("paging: remaining below MIN_RATE_LIMIT before page 2 stops paging with a note, not a failure; the truncation stays", async () => {
+test("paging: remaining below MIN_RATE_LIMIT before page 2 stops paging with a note, not a failure; the truncation stays", { tags: ["component"] }, async () => {
   const { f, read } = await readPaged(250, { remaining: (fx) => (fx.rateChecks <= 1 ? 5000 : 50) });
   assert.equal(read.stop, undefined, "a low rate limit while paging is never a failure");
   assert.equal(f.pageCalls.length, 0);
@@ -857,7 +857,7 @@ test("paging: remaining below MIN_RATE_LIMIT before page 2 stops paging with a n
   assert.match(read.notes[0], /paging stopped: GraphQL remaining 50 is below 100/);
 });
 
-test("paging: a stop mid-run keeps what was read, and the later groups stay truncated", async () => {
+test("paging: a stop mid-run keeps what was read, and the later groups stay truncated", { tags: ["component"] }, async () => {
   // ready 150 + backlog 150: the check before the Ready follow-up passes, every later one is low.
   const items = [
     ...Array.from({ length: 150 }, (_, i) => item(2000 + i, { status: "Ready", size: "S" })),
@@ -872,7 +872,7 @@ test("paging: a stop mid-run keeps what was read, and the later groups stay trun
   assert.match(read.notes[0], /paging stopped/);
 });
 
-test("paging: day open reports the stop note and the truncated group, and still judges", async () => {
+test("paging: day open reports the stop note and the truncated group, and still judges", { tags: ["component"] }, async () => {
   const f = fetcher({ boards: [boardNode(7, { items: [...finished3(), ...backlogN(250)] })] }, { remaining: (fx) => (fx.rateChecks <= 1 ? 5000 : 50) });
   const r = await buildDayOpen({ goalFiles: GOALS, sampleRows: goodRows(), now: NOW, widget: widget(), fetcher: f, laneRows: [] });
   assert.notEqual(r.exit, 2, r.reason);
@@ -880,7 +880,7 @@ test("paging: day open reports the stop note and the truncated group, and still 
   assert.ok(r.notes.some((n) => /board 7 backlog: 100 of 250/.test(n)), JSON.stringify(r.notes));
 });
 
-test("every GraphQL query this module builds defines exactly the fragments it spreads (GitHub rejects an unused one)", async () => {
+test("every GraphQL query this module builds defines exactly the fragments it spreads (GitHub rejects an unused one)", { tags: ["component"] }, async () => {
   // Found live 2026-11-13: the paging query carried both fragments and spread one, and GitHub answered "Fragment I
   // was defined, but not used". The fake fetcher never validated GraphQL, so this asserts the property directly.
   const { dayDetailQuery, dayPageQuery, GROUPS } = await import("../../lib/report/day.mjs");
@@ -901,7 +901,7 @@ test("every GraphQL query this module builds defines exactly the fragments it sp
 
 // ── propagate#267: day open refreshes the broadcast index through the SAME fetcher, counted ─────────────────────────
 
-test("dayCmd open: ONE extra graphql search writes the broadcast index and is counted in the GraphQL-calls line", async () => {
+test("dayCmd open: ONE extra graphql search writes the broadcast index and is counted in the GraphQL-calls line", { tags: ["component"] }, async () => {
   const { mkdtempSync, existsSync, readFileSync } = await import("node:fs");
   const dir = mkdtempSync(path.join((await import("node:os")).tmpdir(), "day-bidx-"));
   const mk = () => {
@@ -947,7 +947,7 @@ test("dayCmd open: ONE extra graphql search writes the broadcast index and is co
 
 // ── propagate#294/#295: day open prunes the background-guard log through the glance (the hook never prunes) ─────────
 
-test("dayCmd open prunes guard-log months that ended more than 90 days ago, says so in a note, and keeps the rest", async () => {
+test("dayCmd open prunes guard-log months that ended more than 90 days ago, says so in a note, and keeps the rest", { tags: ["component"] }, async () => {
   const { mkdtempSync, mkdirSync, writeFileSync, readdirSync } = await import("node:fs");
   const dir = mkdtempSync(path.join((await import("node:os")).tmpdir(), "day-guard-"));
   mkdirSync(path.join(dir, "guard"));
@@ -968,7 +968,7 @@ test("dayCmd open prunes guard-log months that ended more than 90 days ago, says
 
 // ── propagate#295 T-O1: a throwing glance inside day open moves neither its exit code nor its output, plus one note ──
 
-test("T-O1 dayCmd open: a glance that throws leaves the exit code and output unchanged, plus one note", async () => {
+test("T-O1 dayCmd open: a glance that throws leaves the exit code and output unchanged, plus one note", { tags: ["component"] }, async () => {
   const { mkdtempSync } = await import("node:fs");
   const args = () => ({ goalFiles: GOALS, now: NOW, samplesRaw: goodRows().map((x) => JSON.stringify(x)).join("\n"), widget: widget(), laneRows: [], sessions: () => ({ ok: true, view: { sessions: [] } }), fetcher: fetcher(goalStore()), broadcastOwner: null, stateDirPath: mkdtempSync(path.join(tmpdir(), "day-glance-")) });
   const ok = [];
@@ -1058,7 +1058,7 @@ for (const c of FAIL_CLASSES) {
   });
 }
 
-test("339 close: a non-transient failure is not retried and has no failure class", async () => {
+test("339 close: a non-transient failure is not retried and has no failure class", { tags: ["component"] }, async () => {
   const f = failing(fetcher(closeStore()), "graphql", { at: 1, times: 99, msg: "Could not resolve to a User" });
   const { r, s } = await closeWith(f);
   assert.equal(r.exit, 2);
@@ -1066,7 +1066,7 @@ test("339 close: a non-transient failure is not retried and has no failure class
   assert.equal(r.failure, undefined);
 });
 
-test("339 close: a dry run never sleeps or writes", async () => {
+test("339 close: a dry run never sleeps or writes", { tags: ["component"] }, async () => {
   const f = fetcher(closeStore());
   const { r, s } = await closeWith(f, { apply: false });
   assert.equal(r.exit, 0);
@@ -1076,7 +1076,7 @@ test("339 close: a dry run never sleeps or writes", async () => {
 
 // ── board reads are reused from today's day open ─────────────────────────────────────────────────────────────────
 
-test("339 reuse: close with today's day-open board read makes no board-reading GraphQL call, only writes and read-back", async () => {
+test("339 reuse: close with today's day-open board read makes no board-reading GraphQL call, only writes and read-back", { tags: ["component"] }, async () => {
   const store = closeStore();
   const dir = mkdtempSync(path.join(tmpdir(), "day-reuse-"));
   const f1 = fetcher(store);
@@ -1094,7 +1094,7 @@ test("339 reuse: close with today's day-open board read makes no board-reading G
   assert.match(r.reason, /MATCH 2\/2/);
   assert.ok(r.notes.some((n) => /today's day open board read/.test(n)), JSON.stringify(r.notes));
 });
-test("339 reuse: yesterday's board read is not used; an absent or unreadable one is not used either", () => {
+test("339 reuse: yesterday's board read is not used; an absent or unreadable one is not used either", { tags: ["component"] }, () => {
   const dir = mkdtempSync(path.join(tmpdir(), "day-reuse-"));
   assert.equal(readBoardRead(dir, NOW), null, "absent");
   const read = { listing: { boards: [], skipped: [] }, byBoard: new Map(), truncated: [], notes: [] };
@@ -1103,7 +1103,7 @@ test("339 reuse: yesterday's board read is not used; an absent or unreadable one
   writeFileSync(path.join(dir, "day", "board-read.json"), "{nope");
   assert.equal(readBoardRead(dir, NOW), null, "malformed");
 });
-test("339 reuse: day open writes board-read.json beside items.json", async () => {
+test("339 reuse: day open writes board-read.json beside items.json", { tags: ["component"] }, async () => {
   const dir = mkdtempSync(path.join(tmpdir(), "day-test-state-"));
   process.env.PROPAGATE_STATE_DIR = dir;
   await open(openStore(readyN(3)));
@@ -1166,7 +1166,7 @@ function restFake(store) {
   return f;
 }
 
-test("339 REST: when GraphQL refuses the board read, close reads and writes through the Projects REST API and reads back", async () => {
+test("339 REST: when GraphQL refuses the board read, close reads and writes through the Projects REST API and reads back", { tags: ["component"] }, async () => {
   const store = closeStore();
   const f = failing(fetcher(store), "graphql", { at: 1, times: 99, msg: "You have exceeded a secondary rate limit" });
   f.rest = restFake(store);
@@ -1182,7 +1182,7 @@ test("339 REST: when GraphQL refuses the board read, close reads and writes thro
   assert.deepEqual(r.readBack, { matched: 2, total: 2, mismatches: [] });
   assert.equal(stat(store.boards[0].items.find((i) => i.content.number === 1)), "Ready");
 });
-test("339 REST: a read-back that disagrees on the REST path is exit 1, naming the item", async () => {
+test("339 REST: a read-back that disagrees on the REST path is exit 1, naming the item", { tags: ["component"] }, async () => {
   const store = closeStore();
   const f = failing(fetcher(store), "graphql", { at: 1, times: 99, msg: "gh: HTTP 504" });
   f.rest = restFake(store);
@@ -1192,7 +1192,7 @@ test("339 REST: a read-back that disagrees on the REST path is exit 1, naming th
   assert.equal(r.exit, 1);
   assert.deepEqual(r.readBack.mismatches.map((m) => m.ref), ["o/r#4"]);
 });
-test("339 REST: a write that GraphQL refuses after the read switches to REST for the rest of the run", async () => {
+test("339 REST: a write that GraphQL refuses after the read switches to REST for the rest of the run", { tags: ["component"] }, async () => {
   const store = closeStore();
   const f = failing(fetcher(store), "write", { at: 1, times: 99, msg: "gh: HTTP 502" });
   f.rest = restFake(store);
@@ -1202,13 +1202,13 @@ test("339 REST: a write that GraphQL refuses after the read switches to REST for
   assert.equal(f.rest.patches.length, 3);
   assert.ok(r.notes.some((n) => /GraphQL refused the writes/.test(n)), JSON.stringify(r.notes));
 });
-test("339 REST: with no rest client the refusal is recorded, not hidden", async () => {
+test("339 REST: with no rest client the refusal is recorded, not hidden", { tags: ["component"] }, async () => {
   const f = failing(fetcher(closeStore()), "graphql", { at: 1, times: 99, msg: "gh: HTTP 504" });
   const { r } = await closeWith(f);
   assert.equal(r.exit, 2);
   assert.equal(r.failure.label, "github unavailable (HTTP 504)");
 });
-test("339 REST: a REST failure too is reported with both causes", async () => {
+test("339 REST: a REST failure too is reported with both causes", { tags: ["component"] }, async () => {
   const store = closeStore();
   const f = failing(fetcher(store), "graphql", { at: 1, times: 99, msg: "gh: HTTP 504" });
   f.rest = { get: async () => { throw new Error("gh: ETIMEDOUT"); }, patch: async () => ({}) };
@@ -1228,7 +1228,7 @@ const cliClose = async (args, over = {}) => {
   return { dir, code, lines: o.lines };
 };
 
-test("339 cli: every close run, apply or not, writes last-close.json and its output file", async () => {
+test("339 cli: every close run, apply or not, writes last-close.json and its output file", { tags: ["component"] }, async () => {
   const a = await cliClose(["close", "--apply"], { fetcher: fetcher(closeStore()) });
   assert.equal(a.code, 0);
   const rec = readLastClose(a.dir);
@@ -1241,7 +1241,7 @@ test("339 cli: every close run, apply or not, writes last-close.json and its out
   assert.ok(readFileSync(closeTextPath(d.dir, "2026-11-12", false), "utf8").includes("dry-run"));
   assert.match(readFileSync(closeTextPath(a.dir, "2026-11-12"), "utf8"), /--apply/, "the dry run did not overwrite the apply output");
 });
-test("339 cli: a failed run still leaves a record (failed, exit 2) and a 5xx one names its status", async () => {
+test("339 cli: a failed run still leaves a record (failed, exit 2) and a 5xx one names its status", { tags: ["component"] }, async () => {
   const bad = await cliClose(["close", "--apply"], { fetcher: failing(fetcher(closeStore()), "graphql", { at: 1, times: 99, msg: "board listing broke" }) });
   assert.equal(bad.code, 2);
   assert.deepEqual([readLastClose(bad.dir).status, readLastClose(bad.dir).exit], ["failed", 2]);
@@ -1249,7 +1249,7 @@ test("339 cli: a failed run still leaves a record (failed, exit 2) and a 5xx one
   assert.equal(readLastClose(rl.dir).status, "unavailable");
   assert.equal(readLastClose(rl.dir).failureLabel, "github unavailable (HTTP 504)");
 });
-test("339 cli: a crash inside the run is recorded as failed, then the lock is released", async () => {
+test("339 cli: a crash inside the run is recorded as failed, then the lock is released", { tags: ["component"] }, async () => {
   const dir = mkdtempSync(path.join(tmpdir(), "day-cli-"));
   acquireLock(dir, { now: NOW, pid: process.pid });
   // an entries getter that throws: a crash inside buildDayClose itself, past every error handler it has
@@ -1261,13 +1261,13 @@ test("339 cli: a crash inside the run is recorded as failed, then the lock is re
   assert.match(readLastClose(dir).reason, /synthetic crash/);
   assert.equal(existsSync(lockPath(dir)), false, "the run released its lock");
 });
-test("339 cli: the lock is left alone when another process holds it", async () => {
+test("339 cli: the lock is left alone when another process holds it", { tags: ["component"] }, async () => {
   const dir = mkdtempSync(path.join(tmpdir(), "day-cli-"));
   acquireLock(dir, { now: NOW, pid: 1 }); // someone else's
   await cliClose(["close"], { fetcher: fetcher(closeStore()), stateDirPath: dir });
   assert.equal(existsSync(lockPath(dir)), true);
 });
-test("339 cli: close reads today's day-open board read unless --fresh", async () => {
+test("339 cli: close reads today's day-open board read unless --fresh", { tags: ["component"] }, async () => {
   const dir = mkdtempSync(path.join(tmpdir(), "day-cli-"));
   const read = await readBoards({ fetcher: fetcher(closeStore()), now: NOW, count: () => {} });
   writeBoardRead(buildBoardRead(read, NOW), dir);

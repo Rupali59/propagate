@@ -178,7 +178,7 @@ export function isMovedOnlyFlip(before, after, text) {
   });
 }
 
-test("R4 corpus regression: every discovered TODOS.md/ISSUES.md with no proposed heading parses identically old vs new", { skip: NO_HUB }, async () => {
+test("R4 corpus regression: every discovered TODOS.md/ISSUES.md with no proposed heading parses identically old vs new", { tags: ["integration"], skip: NO_HUB }, async () => {
   const { scratchFile, cleanup } = loadOldClassifier();
   let parseTodoLikeFileOld;
   try {
@@ -368,7 +368,7 @@ test("R4 corpus regression: every discovered TODOS.md/ISSUES.md with no proposed
   );
 });
 
-test("R4 sharp case, DISCHARGED: both formerly-unparsed registers now parse, each for a stated reason", { skip: NO_HUB }, async () => {
+test("R4 sharp case, DISCHARGED: both formerly-unparsed registers now parse, each for a stated reason", { tags: ["integration"], skip: NO_HUB }, async () => {
   // "The two files already fail to parse and must still fail identically" --
   // called out explicitly in the task brief because no hand-written fixture
   // would have included them. Asserted as its own test, not left to the
@@ -454,7 +454,7 @@ test("R4 sharp case, DISCHARGED: both formerly-unparsed registers now parse, eac
 
 /* -- isMovedOnlyFlip: the exemption is as narrow as claimed ------------------ */
 
-test("isMovedOnlyFlip admits an open->closed flip only for **MOVED** items, via the real classifier", () => {
+test("isMovedOnlyFlip admits an open->closed flip only for **MOVED** items, via the real classifier", { tags: ["integration"] }, () => {
   // > 40 lines, or isPointerStubText reads any `moved` heading as a signpost file.
   const pad = Array.from({ length: 45 }, (_, n) => `\nSome real text about work item number ${n}.\n`).join("");
   const mk = (h1, body1) => `# TODOS\n\n### AB-001 · ${h1}\n\n${body1}\n\n### AB-002 · Beta thing\n\nstill open work.\n${pad}`;

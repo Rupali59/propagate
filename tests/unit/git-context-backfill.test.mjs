@@ -41,7 +41,7 @@ function commit(repo, filename, contents, message) {
   git(["commit", "-q", "-m", message], repo);
 }
 
-test("backfill: reconstructs an anchor for a row whose timestamp falls after a known commit, marked reconstructed:true", async () => {
+test("backfill: reconstructs an anchor for a row whose timestamp falls after a known commit, marked reconstructed:true", { tags: ["integration"] }, async () => {
   const repo = await makeTempRepo();
   commit(repo, "pricing.ts", "v1", "initial");
   const firstSha = git(["rev-parse", "HEAD"], repo);
@@ -61,7 +61,7 @@ test("backfill: reconstructs an anchor for a row whose timestamp falls after a k
   assert.ok(typeof anchor.method === "string" && anchor.method.includes("rev-list"));
 });
 
-test("backfill: a row whose timestamp predates all history gets NO entry, not a guessed one", async () => {
+test("backfill: a row whose timestamp predates all history gets NO entry, not a guessed one", { tags: ["integration"] }, async () => {
   const repo = await makeTempRepo();
   commit(repo, "pricing.ts", "v1", "initial");
 
@@ -78,7 +78,7 @@ test("backfill: a row whose timestamp predates all history gets NO entry, not a 
   );
 });
 
-test("backfill: a row whose source resolves outside any repo gets NO entry", async () => {
+test("backfill: a row whose source resolves outside any repo gets NO entry", { tags: ["integration"] }, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "git-backfill-orphan-"));
   const rows = [{ id: "001", source: "orphan.md", timestamp: new Date().toISOString() }];
   const result = backfillRows(rows, dir);
@@ -88,7 +88,7 @@ test("backfill: a row whose source resolves outside any repo gets NO entry", asy
   assert.ok(Object.keys(result.missReasons).some((r) => r.includes("repo")));
 });
 
-test("backfill: a row that already carries a stamped git field is never touched", async () => {
+test("backfill: a row that already carries a stamped git field is never touched", { tags: ["integration"] }, async () => {
   const repo = await makeTempRepo();
   commit(repo, "pricing.ts", "v1", "initial");
   const rows = [
@@ -105,7 +105,7 @@ test("backfill: a row that already carries a stamped git field is never touched"
   assert.equal(result.entries.length, 0);
 });
 
-test("backfill: writes to the sidecar, never mutates the ledger file bytes", async () => {
+test("backfill: writes to the sidecar, never mutates the ledger file bytes", { tags: ["integration"] }, async () => {
   const workspaceRoot = await mkdtemp(path.join(tmpdir(), "git-backfill-ws-"));
   await mkdir(path.join(workspaceRoot, "docs"), { recursive: true });
   git(["init", "-q", "-b", "main"], workspaceRoot);
@@ -152,7 +152,7 @@ test("backfill: writes to the sidecar, never mutates the ledger file bytes", asy
   assert.equal(report.dryRun, false);
 });
 
-test("backfill dry-run does NOT write the sidecar", async () => {
+test("backfill dry-run does NOT write the sidecar", { tags: ["integration"] }, async () => {
   const workspaceRoot = await mkdtemp(path.join(tmpdir(), "git-backfill-dry-"));
   await mkdir(path.join(workspaceRoot, "docs"), { recursive: true });
   git(["init", "-q", "-b", "main"], workspaceRoot);
@@ -178,7 +178,7 @@ test("backfill dry-run does NOT write the sidecar", async () => {
   assert.equal(existsSync(sidecarPath), false, "dry-run must not write anything");
 });
 
-test("backfill reports a hit rate (hit + miss + alreadyStamped accounts for every row)", async () => {
+test("backfill reports a hit rate (hit + miss + alreadyStamped accounts for every row)", { tags: ["integration"] }, async () => {
   const repo = await makeTempRepo();
   commit(repo, "pricing.ts", "v1", "initial");
 
@@ -206,7 +206,7 @@ test("backfill reports a hit rate (hit + miss + alreadyStamped accounts for ever
   assert.equal(result.alreadyStamped, 1);
 });
 
-test("fold: a folded Event exposes reconstructed context distinguishably from a stamped git field", async () => {
+test("fold: a folded Event exposes reconstructed context distinguishably from a stamped git field", { tags: ["integration"] }, async () => {
   const workspaceRoot = await mkdtemp(path.join(tmpdir(), "git-backfill-fold-"));
   await mkdir(path.join(workspaceRoot, "docs"), { recursive: true });
   const jsonl = path.join(workspaceRoot, "docs", "PROPAGATION_LEDGER.jsonl");

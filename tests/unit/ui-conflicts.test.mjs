@@ -78,7 +78,7 @@ const at = (routes, hash) => mountClient({ inbox: INBOX, routes, hash });
 
 /* -- D-T1: grouped by what you can do, not by enum order ----------------- */
 
-test("the six dispositions render in three groups, each with its count", async () => {
+test("the six dispositions render in three groups, each with its count", { tags: ["unit"] }, async () => {
   const { app } = await at({ "/api/conflicts": payload(HELD) }, "#conflicts");
   const text = textOf(byClass(app, "detail")[0]);
 
@@ -100,7 +100,7 @@ test("the six dispositions render in three groups, each with its count", async (
     "a disposition was dropped — every row must land in a group");
 });
 
-test("already-inserted is MUTED, and it is the only muted row", async () => {
+test("already-inserted is MUTED, and it is the only muted row", { tags: ["unit"] }, async () => {
   // It is not a failure. Rendering it like one puts the loudest hue on the
   // duplicate guard working correctly.
   const { app } = await at({ "/api/conflicts": payload(HELD) }, "#conflicts");
@@ -110,7 +110,7 @@ test("already-inserted is MUTED, and it is the only muted row", async () => {
     "the muted row is not the already-inserted one");
 });
 
-test("each row carries its REASON, not just its kind", async () => {
+test("each row carries its REASON, not just its kind", { tags: ["unit"] }, async () => {
   // Colour and a kebab-case kind are not an explanation. DESIGN.md's failure-3
   // exemption for these rows depends on the written reason being present.
   const { app } = await at({ "/api/conflicts": payload(HELD) }, "#conflicts");
@@ -121,7 +121,7 @@ test("each row carries its REASON, not just its kind", async () => {
 
 /* -- D-T2: the three states must not look alike --------------------------- */
 
-test("nothing held REPORTS THE POPULATION — it is a result, not an absence", async () => {
+test("nothing held REPORTS THE POPULATION — it is a result, not an absence", { tags: ["unit"] }, async () => {
   const { app } = await at({ "/api/conflicts": payload([], { routed: 5 }) }, "#conflicts");
   const text = textOf(byClass(app, "detail")[0]);
 
@@ -131,7 +131,7 @@ test("nothing held REPORTS THE POPULATION — it is a result, not an absence", a
   assert.equal(byClass(app, "dt-row").length, 0, "no rows should render");
 });
 
-test("could-not-look renders DIFFERENTLY from nothing-held, and carries no counts", async () => {
+test("could-not-look renders DIFFERENTLY from nothing-held, and carries no counts", { tags: ["unit"] }, async () => {
   // The load-bearing negative control. If these two produced the same text,
   // a revoked TCC permission would read as a clean bill of health.
   const denied = { ok: false, applied: false, reason: "permission denied by the user", code: "denied" };
@@ -151,7 +151,7 @@ test("could-not-look renders DIFFERENTLY from nothing-held, and carries no count
 
 /* -- R2/5c: lazy, and looking writes nothing ----------------------------- */
 
-test("the division is LAZY — /api/conflicts is not fetched until it is opened", async () => {
+test("the division is LAZY — /api/conflicts is not fetched until it is opened", { tags: ["unit"] }, async () => {
   // An osascript read on first paint would make every page load wait on the
   // Reminders app, and would run a read nobody asked for.
   const closed = await at({ "/api/conflicts": payload(HELD) }, "#ready");
@@ -162,7 +162,7 @@ test("the division is LAZY — /api/conflicts is not fetched until it is opened"
   assert.ok(open.calls.includes("/api/conflicts"), "opening the panel did not fetch it");
 });
 
-test("the panel offers NO action affordance — it reports, you fix elsewhere", async () => {
+test("the panel offers NO action affordance — it reports, you fix elsewhere", { tags: ["unit"] }, async () => {
   // Deliberate, and recorded in the design review's NOT-in-scope. Asserting it
   // means a future form cannot arrive here unnoticed.
   const { app } = await at({ "/api/conflicts": payload(HELD) }, "#conflicts");
@@ -172,7 +172,7 @@ test("the panel offers NO action affordance — it reports, you fix elsewhere", 
 
 /* -- D-T5: the slop variant B carried ------------------------------------ */
 
-test("no numbered 01-06 labels, and no per-row colour border", async () => {
+test("no numbered 01-06 labels, and no per-row colour border", { tags: ["unit"] }, async () => {
   const { app } = await at({ "/api/conflicts": payload(HELD) }, "#conflicts");
   for (const sec of byClass(app, "sec")) {
     assert.doesNotMatch(textOf(sec), /^\s*0\d/,
@@ -190,7 +190,7 @@ test("no numbered 01-06 labels, and no per-row colour border", async () => {
 
 /* -- the grouping is COMPLETE over the source vocabulary ------------------ */
 
-test("every disposition the two lane modules can emit lands in a group", async () => {
+test("every disposition the two lane modules can emit lands in a group", { tags: ["unit"] }, async () => {
   // The render tests above prove the six in HELD are placed. They cannot see a
   // SEVENTH added to sync.mjs later, which `groupConflicts` would silently
   // count as `routed` and never draw. So the population comes from the source,

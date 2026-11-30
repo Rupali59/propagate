@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { EDGE_STATES, UNSETTLED, ACTIONABLE, DISPLAY_ORDER, ACTIONS, actionOf } from "../../lib/edges/states.mjs";
 import { isUnsettled } from "../../lib/graph/graph.mjs";
 
-test("the plan's state -> action table, one row per state", () => {
+test("the plan's state -> action table, one row per state", { tags: ["unit"] }, () => {
   const want = {
     CLEAN: "done", DECOUPLED: "done", DRIFTED: "judge", REVERSED: "judge", DIVERGED: "pick-a-side",
     DEFERRED: "parked", NEVER_VERIFIED: "never-judged",
@@ -18,16 +18,16 @@ test("the plan's state -> action table, one row per state", () => {
   for (const [s, a] of Object.entries(want)) assert.equal(actionOf(s), a, s);
 });
 
-test("blocked only replaces the three states a person could otherwise act on", () => {
+test("blocked only replaces the three states a person could otherwise act on", { tags: ["unit"] }, () => {
   for (const s of ["DRIFTED", "REVERSED", "DIVERGED"]) assert.equal(actionOf(s, true), ACTIONS.BLOCKED);
   for (const s of ["CLEAN", "DEFERRED", "NEVER_VERIFIED", "UNMATCHED"]) assert.equal(actionOf(s, true), actionOf(s, false));
 });
 
-test("an unrecognised state is 'unknown', never silently done", () => {
+test("an unrecognised state is 'unknown', never silently done", { tags: ["unit"] }, () => {
   assert.equal(actionOf("SOMETHING_NEW"), ACTIONS.UNKNOWN);
 });
 
-test("DEFERRED and DECOUPLED never block; every actionable state is in the display order", () => {
+test("DEFERRED and DECOUPLED never block; every actionable state is in the display order", { tags: ["unit"] }, () => {
   assert.equal(isUnsettled("DEFERRED"), false);
   assert.equal(isUnsettled("DECOUPLED"), false);
   assert.equal(isUnsettled("NEVER_VERIFIED"), true);

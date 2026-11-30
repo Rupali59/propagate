@@ -44,7 +44,7 @@ function runRegenerate(stateDir, workspaces) {
   return JSON.parse(result.stdout.trim().split("\n").pop());
 }
 
-test("regeneratePlist refuses to write when discovered workspaces is empty (0 watch roots)", async () => {
+test("regeneratePlist refuses to write when discovered workspaces is empty (0 watch roots)", { tags: ["integration"] }, async () => {
   const stateDir = await freshStateDir();
   try {
     const out = runRegenerate(stateDir, []);
@@ -58,7 +58,7 @@ test("regeneratePlist refuses to write when discovered workspaces is empty (0 wa
   }
 });
 
-test("regeneratePlist writes as before when N>0 workspaces are given", async () => {
+test("regeneratePlist writes as before when N>0 workspaces are given", { tags: ["integration"] }, async () => {
   const stateDir = await freshStateDir();
   const fakeWsRoot = await mkdtemp(path.join(tmpdir(), "plist-watch-roots-ws-"));
   try {

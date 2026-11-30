@@ -58,7 +58,7 @@ function runDoctor(root) {
   });
 }
 
-test("one directory-as-downstream defect produces exactly one counted (✗) problem, plus a visible summary", async () => {
+test("one directory-as-downstream defect produces exactly one counted (✗) problem, plus a visible summary", { tags: ["integration"] }, async () => {
   const { root, sidecarPath } = await makeWorkspaceWithSidecar({ downstreamPath: "admin/app" });
   try {
     await mkdir(path.join(root, "sub", "admin", "app"), { recursive: true });
@@ -94,7 +94,7 @@ test("one directory-as-downstream defect produces exactly one counted (✗) prob
   }
 });
 
-test("warnings-only case (no directory-as-downstream defects) keeps today's aggregate behaviour: a passing check with a warn count", async () => {
+test("warnings-only case (no directory-as-downstream defects) keeps today's aggregate behaviour: a passing check with a warn count", { tags: ["integration"] }, async () => {
   const { root } = await makeWorkspaceWithSidecar({
     downstreamPath: "not_yet_written.py",
     kind: "code",

@@ -76,7 +76,7 @@ out["searchRootsExplain()"] = m.searchRootsExplain();
 console.log(JSON.stringify(out));
 `;
 
-test("migration equality — all 36 pre-existing config.mjs exports are byte-identical after the paths.mjs split", () => {
+test("migration equality — all 36 pre-existing config.mjs exports are byte-identical after the paths.mjs split", { tags: ["integration"] }, () => {
   const fx = freshEnv();
   try {
     const r = evalIn(DUMP_ALL_EXPORTS, fx.env);
@@ -194,7 +194,7 @@ test("migration equality — all 36 pre-existing config.mjs exports are byte-ide
   }
 });
 
-test("paths.mjs alone resolves every registry default under a controlled HOME, and the entry count is pinned", () => {
+test("paths.mjs alone resolves every registry default under a controlled HOME, and the entry count is pinned", { tags: ["integration"] }, () => {
   const fx = freshEnv();
   try {
     const r = evalIn(
@@ -243,7 +243,7 @@ test("paths.mjs alone resolves every registry default under a controlled HOME, a
   }
 });
 
-test("paths.mjs has zero filesystem I/O and zero side effects at module load", () => {
+test("paths.mjs has zero filesystem I/O and zero side effects at module load", { tags: ["integration"] }, () => {
   // Import it pointed at a HOME that does not exist at all -- a pure module must
   // not care, because it never touches the filesystem to produce PATHS.
   const r = evalIn(
@@ -261,7 +261,7 @@ test("paths.mjs has zero filesystem I/O and zero side effects at module load", (
 // ─── requirePath() / PATHS_DIAGNOSTIC — G24/N95/PR-016: a null must never
 // reach an unguarded existsSync silently ───────────────────────────────────
 
-test("requirePath() returns a known PATHS entry and PATHS_DIAGNOSTIC names it as resolved", () => {
+test("requirePath() returns a known PATHS entry and PATHS_DIAGNOSTIC names it as resolved", { tags: ["integration"] }, () => {
   const r = evalIn(
     `import { requirePath, PATHS, PATHS_DIAGNOSTIC } from "./lib/core/paths.mjs";
      console.log(JSON.stringify({
@@ -276,7 +276,7 @@ test("requirePath() returns a known PATHS entry and PATHS_DIAGNOSTIC names it as
   assert.match(out.diagnostic, /^ok: /);
 });
 
-test("requirePath() throws naming the fix for an unknown name, rather than returning null or undefined", () => {
+test("requirePath() throws naming the fix for an unknown name, rather than returning null or undefined", { tags: ["integration"] }, () => {
   const r = evalIn(
     `import { requirePath } from "./lib/core/paths.mjs";
      try {
@@ -291,7 +291,7 @@ test("requirePath() throws naming the fix for an unknown name, rather than retur
   assert.match(r.stdout, /unknown path name/, "the thrown message must name the actual problem");
 });
 
-test("config.mjs re-exports PATHS/PATHS_DIAGNOSTIC/requirePath from paths.mjs — same values, not a second copy", () => {
+test("config.mjs re-exports PATHS/PATHS_DIAGNOSTIC/requirePath from paths.mjs — same values, not a second copy", { tags: ["integration"] }, () => {
   const r = evalIn(
     `import * as cfg from "./lib/core/config.mjs";
      import * as paths from "./lib/core/paths.mjs";
@@ -311,7 +311,7 @@ test("config.mjs re-exports PATHS/PATHS_DIAGNOSTIC/requirePath from paths.mjs �
 // ─── INTEGRATIONS_DIAGNOSTIC / requireIntegration() — the concrete N95/PR-016
 // gap: INTEGRATIONS never had a diagnostic naming the fix ───────────────────
 
-test("unconfigured stays loud: requireIntegration('marketplaceDir') throws naming the fix on a fresh machine", () => {
+test("unconfigured stays loud: requireIntegration('marketplaceDir') throws naming the fix on a fresh machine", { tags: ["integration"] }, () => {
   const fx = freshEnv();
   try {
     const r = evalIn(
@@ -338,7 +338,7 @@ test("unconfigured stays loud: requireIntegration('marketplaceDir') throws namin
   }
 });
 
-test("a configured (but nonexistent-on-disk) marketplaceDir is still reported, not silently swapped for a hidden default", () => {
+test("a configured (but nonexistent-on-disk) marketplaceDir is still reported, not silently swapped for a hidden default", { tags: ["integration"] }, () => {
   // Per tests/portability/config-file.test.mjs:147-165 — "the built-in default was
   // the hazard, not the feature." Planting a PLAUSIBLE WRONG value must not make the
   // diagnostic quietly fall back to some other path; it must report exactly what was
@@ -366,7 +366,7 @@ test("a configured (but nonexistent-on-disk) marketplaceDir is still reported, n
 
 // ─── config.yml unknown-key warning (§4 of the plan) ───────────────────────
 
-test("a typo'd config.yml key (huRoot) is named on stderr, listing the recognised set", () => {
+test("a typo'd config.yml key (huRoot) is named on stderr, listing the recognised set", { tags: ["integration"] }, () => {
   const fx = freshEnv();
   try {
     writeFileSync(path.join(fx.state, "config.yml"), "huRoot: /some/path\n");
@@ -380,7 +380,7 @@ test("a typo'd config.yml key (huRoot) is named on stderr, listing the recognise
   }
 });
 
-test("a recognised config.yml key (hubRoot) does not warn", () => {
+test("a recognised config.yml key (hubRoot) does not warn", { tags: ["integration"] }, () => {
   const fx = freshEnv();
   try {
     mkdirSync(path.join(fx.home, "code", "myrepo"), { recursive: true });
@@ -394,7 +394,7 @@ test("a recognised config.yml key (hubRoot) does not warn", () => {
   }
 });
 
-test("every recognised top-level key used elsewhere in config.mjs is actually in the recognised set (mutation can fail for the stated reason)", () => {
+test("every recognised top-level key used elsewhere in config.mjs is actually in the recognised set (mutation can fail for the stated reason)", { tags: ["integration"] }, () => {
   // rule:discernment-checks §1/§4 — confirm the check CAN fail, in both directions,
   // rather than trusting it because it currently passes. Removing a real key from the
   // recognised set must turn a currently-silent config.yml into a warning.
@@ -435,7 +435,7 @@ test("every recognised top-level key used elsewhere in config.mjs is actually in
 
 // ─── STATE_DIR pure/impure split ────────────────────────────────────────────
 
-test("paths.mjs's pure stateDir() matches config.mjs's STATE_DIR when PROPAGATE_STATE_DIR is unset", () => {
+test("paths.mjs's pure stateDir() matches config.mjs's STATE_DIR when PROPAGATE_STATE_DIR is unset", { tags: ["integration"] }, () => {
   const fx = freshEnv();
   const home = fx.home;
   try {
@@ -454,7 +454,7 @@ test("paths.mjs's pure stateDir() matches config.mjs's STATE_DIR when PROPAGATE_
   }
 });
 
-test("an unusable PROPAGATE_STATE_DIR (a file) diverges: pure stateDir() reports the candidate, impure STATE_DIR falls back", () => {
+test("an unusable PROPAGATE_STATE_DIR (a file) diverges: pure stateDir() reports the candidate, impure STATE_DIR falls back", { tags: ["integration"] }, () => {
   const fx = freshEnv();
   try {
     const notADir = path.join(fx.home, "im-a-file");
@@ -479,7 +479,7 @@ test("an unusable PROPAGATE_STATE_DIR (a file) diverges: pure stateDir() reports
 
 // ─── latency — measured, not assumed (plan §5 / verification bullet 5) ─────
 
-test("importing paths.mjs alone is close to the cost of importing node:path, not config.mjs's cost", () => {
+test("importing paths.mjs alone is close to the cost of importing node:path, not config.mjs's cost", { tags: ["integration"] }, () => {
   // Per rule:gotchas G25 ("a wall-clock assertion cannot tell a broken bound from a
   // busy machine"): use a wide, load-tolerant margin and compare RELATIVE cost
   // (paths.mjs vs config.mjs, measured back-to-back in the same run) rather than a

@@ -86,7 +86,7 @@ function assertMatchesGolden(r) {
   assert.deepEqual(got, GOLDEN);
 }
 
-test("old hub, new code: kb standards --json equals the 0.20.0 golden, and no legacy key is reported", () => {
+test("old hub, new code: kb standards --json equals the 0.20.0 golden, and no legacy key is reported", { tags: ["integration"] }, () => {
   const s = sandbox({ hub: HUB_OLD });
   assertMatchesGolden(s.run(["kb", "standards", "--json"]));
   const c = legacyUsed(s.childEnv);
@@ -96,7 +96,7 @@ test("old hub, new code: kb standards --json equals the 0.20.0 golden, and no le
   assert.deepEqual(c.legacy, []);
 });
 
-test("new hub, new code: the same output, and no legacy key is reported", () => {
+test("new hub, new code: the same output, and no legacy key is reported", { tags: ["integration"] }, () => {
   const s = sandbox({ hub: HUB_NEW });
   assertMatchesGolden(s.run(["kb", "standards", "--json"]));
   const c = legacyUsed(s.childEnv);
@@ -105,7 +105,7 @@ test("new hub, new code: the same output, and no legacy key is reported", () => 
   assert.deepEqual(c.legacy, []);
 });
 
-test("old config key: standardsFile/standardsDir in config.yml still resolve, are named as legacy, and give the golden", () => {
+test("old config key: standardsFile/standardsDir in config.yml still resolve, are named as legacy, and give the golden", { tags: ["integration"] }, () => {
   const configYml = [
     "integrations:",
     `  standardsFile: ${path.join(HUB_OLD, "scripts", "execution", "standards.yml")}`,
@@ -122,7 +122,7 @@ test("old config key: standardsFile/standardsDir in config.yml still resolve, ar
   ]);
 });
 
-test("old hub, new code: the deprecated `standards --json` prints the golden, and stderr is exactly the deprecation line", () => {
+test("old hub, new code: the deprecated `standards --json` prints the golden, and stderr is exactly the deprecation line", { tags: ["integration"] }, () => {
   const s = sandbox({ hub: HUB_OLD });
   const r = s.run(["standards", "--json"]);
   assert.equal(r.status, 0, `standards --json exited ${r.status}: ${r.stderr}`);
@@ -134,7 +134,7 @@ test("old hub, new code: the deprecated `standards --json` prints the golden, an
   assert.deepEqual(asGolden(r.stdout), GOLDEN);
 });
 
-test("old hub, new code: kb references --json lists the entries of the unmoved references.yml (no false absence)", () => {
+test("old hub, new code: kb references --json lists the entries of the unmoved references.yml (no false absence)", { tags: ["integration"] }, () => {
   const s = sandbox({ hub: HUB_OLD });
   const r = s.run(["kb", "references", "--json"]);
   assert.equal(r.status, 0, `kb references --json exited ${r.status}: ${r.stderr}`);

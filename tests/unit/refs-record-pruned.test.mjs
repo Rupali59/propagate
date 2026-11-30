@@ -69,7 +69,7 @@ test.after(async () => {
 
 const base = (f, over = {}) => ({ workspace: f.root, branch: "fix/9-x", head: f.head, evidence: EV, detectedBy: "cleaner", now: "2026-11-28T01:00:00Z", ...over });
 
-test("--apply with a matching head appends one cleaner event, schema stamped, the snapshot untouched", async (t) => {
+test("--apply with a matching head appends one cleaner event, schema stamped, the snapshot untouched", { tags: ["integration"] }, async (t) => {
   const f = await fixture(t);
   const snapBefore = readFileSync(path.join(f.refs, "snapshot.json"), "utf8");
   const n = readLifecycle(f.root).total;
@@ -89,7 +89,7 @@ test("--apply with a matching head appends one cleaner event, schema stamped, th
   assert.equal(existsSync(path.join(f.refs, "lifecycle.jsonl.lock")), false, "the lock is released");
 });
 
-test("WITHOUT --apply the refs directory is byte-identical: accepted AND refused", async (t) => {
+test("WITHOUT --apply the refs directory is byte-identical: accepted AND refused", { tags: ["integration"] }, async (t) => {
   const f = await fixture(t);
   const before = treeSnapshot(f.root);
   const ok = await applyRecord(base(f));
@@ -105,7 +105,7 @@ test("WITHOUT --apply the refs directory is byte-identical: accepted AND refused
   assert.equal(treeSnapshot(f.root), before, "the CLI dry run wrote something");
 });
 
-test("each refusal code fires, and --apply of a refusal writes nothing", async (t) => {
+test("each refusal code fires, and --apply of a refusal writes nothing", { tags: ["integration"] }, async (t) => {
   const f = await fixture(t);
   const before = treeSnapshot(f.root);
   const cases = [
@@ -130,7 +130,7 @@ test("each refusal code fires, and --apply of a refusal writes nothing", async (
   assert.equal(readLifecycle(f.root).current.filter((e) => e.detected_by === "cleaner").length, 1, "a duplicate was appended");
 });
 
-test("a missing snapshot, an unreadable one and an unknown shape are exit 2, never accepted", async (t) => {
+test("a missing snapshot, an unreadable one and an unknown shape are exit 2, never accepted", { tags: ["integration"] }, async (t) => {
   const f = await fixture(t);
   const snap = path.join(f.refs, "snapshot.json");
   const good = readFileSync(snap, "utf8");
@@ -157,7 +157,7 @@ test("a missing snapshot, an unreadable one and an unknown shape are exit 2, nev
   assert.equal(c.status, 2, c.stderr);
 });
 
-test("CLI exit codes 0, 1 and 2, and --json", async (t) => {
+test("CLI exit codes 0, 1 and 2, and --json", { tags: ["integration"] }, async (t) => {
   const f = await fixture(t);
   const args = (o = {}) => ["--workspace", f.root, "--branch", "fix/9-y", "--head", o.head ?? f.git("rev-parse", "fix/9-y"), "--evidence", EV, "--detected-by", o.by ?? "cleaner"];
   const ok = cli([...args(), "--apply", "--json"]);
@@ -176,7 +176,7 @@ test("CLI exit codes 0, 1 and 2, and --json", async (t) => {
 
 // ── reconciliation, through migrate-refs ────────────────────────────────────────────────────────────
 
-test("the delete went through: the diff's pruned is dropped, and a re-snapshot adds nothing", async (t) => {
+test("the delete went through: the diff's pruned is dropped, and a re-snapshot adds nothing", { tags: ["integration"] }, async (t) => {
   const f = await fixture(t);
   await applyRecord(base(f, { apply: true }));
   f.git("branch", "-D", "fix/9-x");
@@ -189,7 +189,7 @@ test("the delete went through: the diff's pruned is dropped, and a re-snapshot a
   assert.equal(pruned[0].detected_by, "cleaner");
 });
 
-test("the delete failed: ONE prune-incomplete with the evidence, and a second run adds none", async (t) => {
+test("the delete failed: ONE prune-incomplete with the evidence, and a second run adds none", { tags: ["integration"] }, async (t) => {
   const f = await fixture(t);
   await applyRecord(base(f, { apply: true }));
   await migrateRefs({ workspace: f.root, apply: true, now: "2026-11-28T02:00:00Z" });
@@ -207,7 +207,7 @@ test("the delete failed: ONE prune-incomplete with the evidence, and a second ru
   assert.equal(openPruneIncomplete(readLifecycle(f.root), snap2).length, 0, "a delete that lands later closes it");
 });
 
-test("re-created at a different head: no prune-incomplete", () => {
+test("re-created at a different head: no prune-incomplete", { tags: ["integration"] }, () => {
   const rec = { schema: 2, type: "pruned", project: "p", ref: "b", head: "aaa", detected_by: "cleaner", evidence: { a: 1 }, at: "t" };
   const next = { captured_at: "t2", projects: { p: { refs: { b: { head: "bbb" } } } } };
   assert.deepEqual(reconcileOutsidePrunes([], { current: [rec] }, next), []);
@@ -215,7 +215,7 @@ test("re-created at a different head: no prune-incomplete", () => {
   assert.equal(reconcileOutsidePrunes([], { current: [rec] }, same).length, 1);
 });
 
-test("the pure planner needs no I/O and names the project", () => {
+test("the pure planner needs no I/O and names the project", { tags: ["integration"] }, () => {
   const snapshot = { projects: { p: { refs: { b: { head: "h1" } } }, q: { refs: { b: { head: "h2" } } } } };
   const mk = (over) => planRecord({ snapshot, lifecycle: { current: [] }, branch: "b", head: "h1", evidence: EV, detectedBy: "cleaner", ...over });
   assert.equal(mk({}).event.project, "p");
@@ -227,7 +227,7 @@ test("the pure planner needs no I/O and names the project", () => {
 
 // ── a branch newer than the snapshot (propagate#455) ────────────────────────────────────────────────
 
-test("a branch created after the snapshot records from its live ref; a moved head and a missing branch are refused", async (t) => {
+test("a branch created after the snapshot records from its live ref; a moved head and a missing branch are refused", { tags: ["integration"] }, async (t) => {
   const f = await fixture(t);
   f.git("checkout", "-q", "-b", "fix/9-new");
   await writeFile(path.join(f.root, "g.txt"), "y\n");
@@ -261,7 +261,7 @@ test("a branch created after the snapshot records from its live ref; a moved hea
   assert.equal(snapProved.event.head_source, "snapshot");
 });
 
-test("an unreadable repo for a branch newer than the snapshot is exit 2, not a refusal", async (t) => {
+test("an unreadable repo for a branch newer than the snapshot is exit 2, not a refusal", { tags: ["integration"] }, async (t) => {
   const f = await fixture(t);
   const r = planRecord({
     snapshot: { projects: { p: { repo_root: "/nonexistent", refs: {} } } },

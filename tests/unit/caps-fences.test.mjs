@@ -23,11 +23,11 @@ import { countEntries } from "../../lib/report/caps.mjs";
 
 const doc = (...l) => l.join("\n");
 
-test("a ``` fenced heading is not counted — the case that already worked", () => {
+test("a ``` fenced heading is not counted — the case that already worked", { tags: ["unit"] }, () => {
   assert.equal(countEntries(doc("### Real", "```", "### Example", "```")), 1);
 });
 
-test("a ~~~ fenced heading must not be counted either", () => {
+test("a ~~~ fenced heading must not be counted either", { tags: ["unit"] }, () => {
   assert.equal(
     countEntries(doc("### Real", "~~~", "### Example inside a tilde fence", "~~~")),
     1,
@@ -35,7 +35,7 @@ test("a ~~~ fenced heading must not be counted either", () => {
   );
 });
 
-test("an UNTERMINATED fence must not leak every heading after it", () => {
+test("an UNTERMINATED fence must not leak every heading after it", { tags: ["unit"] }, () => {
   assert.equal(
     countEntries(doc("### Real", "```", "### Example", "### Another example")),
     1,
@@ -43,7 +43,7 @@ test("an UNTERMINATED fence must not leak every heading after it", () => {
   );
 });
 
-test("ordinary counting still works", () => {
+test("ordinary counting still works", { tags: ["unit"] }, () => {
   assert.equal(countEntries(doc("### One", "body", "### Two", "### Three")), 3);
   assert.equal(countEntries(""), 0);
 });

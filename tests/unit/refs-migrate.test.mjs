@@ -81,7 +81,7 @@ async function fixture(t, { v1Branches = ["main", "gone-feat"], realBranches = [
   return root;
 }
 
-test("dry run writes NOTHING — asserted on the tree, not on the return value", async (t) => {
+test("dry run writes NOTHING — asserted on the tree, not on the return value", { tags: ["integration"] }, async (t) => {
   const root = await fixture(t);
   const before = treeSnapshot(root);
   const r = await migrateRefs({ workspace: root, now: "2026-08-24T07:00:00Z" });
@@ -89,7 +89,7 @@ test("dry run writes NOTHING — asserted on the tree, not on the return value",
   assert.deepEqual(treeSnapshot(root), before, "a preview that writes is not a preview");
 });
 
-test("the dry run SHOWS the prunes, before anything is written", async (t) => {
+test("the dry run SHOWS the prunes, before anything is written", { tags: ["integration"] }, async (t) => {
   // The 12 real prunes on Vipin Kaushik are the reason this order exists. They
   // must be visible for a person to read BEFORE the write, not discoverable
   // afterwards in a log.
@@ -102,7 +102,7 @@ test("the dry run SHOWS the prunes, before anything is written", async (t) => {
   assert.equal(pruned[0].window_seconds, 7 * 3600, "and the window it could have happened in");
 });
 
-test("--apply writes the v2 snapshot AND appends the events, in that order", async (t) => {
+test("--apply writes the v2 snapshot AND appends the events, in that order", { tags: ["integration"] }, async (t) => {
   const root = await fixture(t);
   const r = await migrateRefs({ workspace: root, apply: true, now: "2026-08-24T07:00:00Z" });
   assert.equal(r.applied, true);
@@ -119,7 +119,7 @@ test("--apply writes the v2 snapshot AND appends the events, in that order", asy
   assert.equal(log[1].type, "pruned");
 });
 
-test("is_active_line SURVIVES the conversion", async (t) => {
+test("is_active_line SURVIVES the conversion", { tags: ["integration"] }, async (t) => {
   // E1: the flag comes from config, not git. A conversion that drops it produces
   // a file that passes conformance and is worse than the one it replaced.
   const root = await fixture(t);
@@ -132,7 +132,7 @@ test("is_active_line SURVIVES the conversion", async (t) => {
   assert.equal(snap.projects.workspace.refs.main.is_active_line, true, "the declared active line must still be flagged");
 });
 
-test("a workspace with NO snapshot is a first run, not an error", async (t) => {
+test("a workspace with NO snapshot is a first run, not an error", { tags: ["integration"] }, async (t) => {
   // E4: the other six workspaces have no file at all.
   const root = await mkdtemp(path.join(tmpdir(), "mrefs-none-"));
   t.after(() => rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }));
@@ -148,7 +148,7 @@ test("a workspace with NO snapshot is a first run, not an error", async (t) => {
   assert.deepEqual(r.events.map((e) => e.type), ["baseline"], "everything is a baseline, nothing is `created`");
 });
 
-test("re-running on an ALREADY-v2 workspace is idempotent", async (t) => {
+test("re-running on an ALREADY-v2 workspace is idempotent", { tags: ["integration"] }, async (t) => {
   // E4: a second run must append nothing and leave the snapshot byte-identical.
   const root = await fixture(t);
   await migrateRefs({ workspace: root, apply: true, now: "2026-08-24T07:00:00Z" });
@@ -159,7 +159,7 @@ test("re-running on an ALREADY-v2 workspace is idempotent", async (t) => {
   assert.deepEqual(treeSnapshot(root), after1, "and must not rewrite a byte");
 });
 
-test("a snapshot that changed under us ABORTS the write", async (t) => {
+test("a snapshot that changed under us ABORTS the write", { tags: ["integration"] }, async (t) => {
   // E5: `run_lib` removal stops future collect runs, but one already in flight
   // still writes. Same before/after discipline relocateLedger uses, pointed at a
   // concurrent writer instead of at our own dry run.
@@ -195,7 +195,7 @@ test("a snapshot that changed under us ABORTS the write", async (t) => {
  * stdout — a guard that trusts the tool's own description of itself is the
  * failure it exists to catch.
  */
-test("`migrate-refs` WITHOUT --apply leaves the tree byte-identical", async (t) => {
+test("`migrate-refs` WITHOUT --apply leaves the tree byte-identical", { tags: ["integration"] }, async (t) => {
   const root = await fixture(t);
   const before = treeSnapshot(root);
   const cli = path.join(import.meta.dirname, "..", "..", "cli.mjs");
@@ -206,7 +206,7 @@ test("`migrate-refs` WITHOUT --apply leaves the tree byte-identical", async (t) 
   assert.match(out, /would apply/, "and it must say so, rather than reporting a write");
 });
 
-test("`migrate-refs --apply` DOES write — so the test above can fail", async (t) => {
+test("`migrate-refs --apply` DOES write — so the test above can fail", { tags: ["integration"] }, async (t) => {
   // Without this, the assertion above passes on a command that does nothing at
   // all, which is `rule:discernment-checks` §1: a check that cannot fail
   // reports success forever.
@@ -221,7 +221,7 @@ test("`migrate-refs --apply` DOES write — so the test above can fail", async (
 
 /* ── N55: the argument is resolved, so --apply cannot strew a stray tree ── */
 
-test("`migrate-refs <bare-name> --apply` on an UNKNOWN name creates nothing", async (t) => {
+test("`migrate-refs <bare-name> --apply` on an UNKNOWN name creates nothing", { tags: ["integration"] }, async (t) => {
   // THE SHARPEST CASE. `refsDir()` joins `propagation/refs` onto its argument
   // and `migrate-refs.mjs:158` does `mkdirSync(dir, {recursive: true})`, so an
   // unresolved name used to mean: create `./<name>/propagation/refs/` in the
@@ -244,7 +244,7 @@ test("`migrate-refs <bare-name> --apply` on an UNKNOWN name creates nothing", as
     "a refused migrate-refs created something in the working directory");
 });
 
-test("`migrate-refs <known-name>` resolves — the form the usage line documents", async (t) => {
+test("`migrate-refs <known-name>` resolves — the form the usage line documents", { tags: ["integration"] }, async (t) => {
   // The positive control, and the defect itself: a bare name used to report
   // `previous: absent, 0 projects, 0 refs` at exit 0. It is only meaningful
   // beside the test above; on its own it would pass with no resolution at all

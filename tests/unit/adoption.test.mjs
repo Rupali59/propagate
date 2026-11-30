@@ -33,12 +33,12 @@ function row({ id, status, artifacts = "art", probe = "echo ok", lastVerified = 
 // every later column if `line.split("|")` were used instead.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("splitTableRow treats an escaped pipe as a literal char, not a delimiter", () => {
+test("splitTableRow treats an escaped pipe as a literal char, not a delimiter", { tags: ["unit"] }, () => {
   const cells = splitTableRow("| `x` | probe with \\| inside | last | done |");
   assert.deepEqual(cells, ["`x`", "probe with | inside", "last", "done"]);
 });
 
-test("parseSystemsTable does not misalign columns for a row containing an escaped pipe mid-cell", () => {
+test("parseSystemsTable does not misalign columns for a row containing an escaped pipe mid-cell", { tags: ["unit"] }, () => {
   const text = [
     HEADER,
     row({ id: "escaped", status: "active-unadopted", probe: "cmd \\| grep -c x", adoption: "**BLANK**" }),
@@ -55,7 +55,7 @@ test("parseSystemsTable does not misalign columns for a row containing an escape
 // treat a real (if terse) answer like "never" or "n/a" as blank.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("isAdoptionBlank recognises the real spellings used in SYSTEMS.md", () => {
+test("isAdoptionBlank recognises the real spellings used in SYSTEMS.md", { tags: ["unit"] }, () => {
   assert.equal(isAdoptionBlank("**BLANK**"), true);
   assert.equal(isAdoptionBlank("BLANK"), true);
   assert.equal(isAdoptionBlank("**BLANK — do not fill until 2 weeks**"), true);
@@ -64,13 +64,13 @@ test("isAdoptionBlank recognises the real spellings used in SYSTEMS.md", () => {
   assert.equal(isAdoptionBlank(""), true);
 });
 
-test("isAdoptionBlank does NOT treat a real answer as blank", () => {
+test("isAdoptionBlank does NOT treat a real answer as blank", { tags: ["unit"] }, () => {
   assert.equal(isAdoptionBlank("never"), false);
   assert.equal(isAdoptionBlank("n/a"), false);
   assert.equal(isAdoptionBlank("2026-08-14 (confirmed by Rupali)"), false);
 });
 
-test("leadingDate extracts only a leading YYYY-MM-DD, never a guess from prose", () => {
+test("leadingDate extracts only a leading YYYY-MM-DD, never a guess from prose", { tags: ["unit"] }, () => {
   assert.equal(leadingDate("2026-08-10 (verified directly)"), "2026-08-10");
   assert.equal(leadingDate("n/a"), null);
   assert.equal(leadingDate("(see 2026-08-10 elsewhere)"), null);
@@ -81,7 +81,7 @@ test("leadingDate extracts only a leading YYYY-MM-DD, never a guess from prose",
 // Candidate filtering — only the two target statuses, only blank cells.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("adoptionCandidates excludes non-target statuses even with a blank cell", () => {
+test("adoptionCandidates excludes non-target statuses even with a blank cell", { tags: ["unit"] }, () => {
   const text = [
     HEADER,
     row({ id: "a", status: "active", adoption: "**BLANK**" }), // wrong status
@@ -93,7 +93,7 @@ test("adoptionCandidates excludes non-target statuses even with a blank cell", (
   assert.deepEqual(cands.map((r) => r.id), ["c"]);
 });
 
-test("adoptionCandidates excludes a target-status row whose adoption_date is filled", () => {
+test("adoptionCandidates excludes a target-status row whose adoption_date is filled", { tags: ["unit"] }, () => {
   const text = [HEADER, row({ id: "ollama-like", status: "installed-never-invoked", adoption: "never" })].join("\n");
   const rows = parseSystemsTable(text);
   assert.deepEqual(adoptionCandidates(rows), []);
@@ -103,12 +103,12 @@ test("adoptionCandidates excludes a target-status row whose adoption_date is fil
 // Selection: exactly one, deterministic, daily-md pinned first.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("pickAdoptionAsk returns null when there is nothing to ask", () => {
+test("pickAdoptionAsk returns null when there is nothing to ask", { tags: ["unit"] }, () => {
   const text = [HEADER, row({ id: "fine", status: "active", adoption: "2026-08-14" })].join("\n");
   assert.equal(pickAdoptionAsk(parseSystemsTable(text)), null);
 });
 
-test("pickAdoptionAsk pins daily-md first even when another row is verified earlier (would otherwise be 'oldest')", () => {
+test("pickAdoptionAsk pins daily-md first even when another row is verified earlier (would otherwise be 'oldest')", { tags: ["unit"] }, () => {
   const text = [
     HEADER,
     row({ id: "older-row", status: "active-unadopted", lastVerified: "2026-08-01", adoption: "**BLANK**" }),
@@ -120,7 +120,7 @@ test("pickAdoptionAsk pins daily-md first even when another row is verified earl
   assert.equal(ask.candidateCount, 2);
 });
 
-test("pickAdoptionAsk, absent the pinned row, picks the oldest by last_verified ascending", () => {
+test("pickAdoptionAsk, absent the pinned row, picks the oldest by last_verified ascending", { tags: ["unit"] }, () => {
   const text = [
     HEADER,
     row({ id: "newer", status: "active-unadopted", lastVerified: "2026-08-14", adoption: "**BLANK**" }),
@@ -132,7 +132,7 @@ test("pickAdoptionAsk, absent the pinned row, picks the oldest by last_verified 
   assert.equal(ask.isCircularityExample, false);
 });
 
-test("pickAdoptionAsk is deterministic — same input, same output, across repeated calls", () => {
+test("pickAdoptionAsk is deterministic — same input, same output, across repeated calls", { tags: ["unit"] }, () => {
   const text = [
     HEADER,
     row({ id: "a", status: "active-unadopted", lastVerified: "2026-08-05", adoption: "**BLANK**" }),
@@ -146,7 +146,7 @@ test("pickAdoptionAsk is deterministic — same input, same output, across repea
   assert.equal(first.id, "a");
 });
 
-test("pickAdoptionAsk never writes adoption_date — the returned object carries no such field, and the source rows are untouched", () => {
+test("pickAdoptionAsk never writes adoption_date — the returned object carries no such field, and the source rows are untouched", { tags: ["unit"] }, () => {
   const text = [HEADER, row({ id: "x", status: "active-unadopted", adoption: "**BLANK**" })].join("\n");
   const rows = parseSystemsTable(text);
   const beforeAdoption = rows[0].adoption_date;
@@ -160,11 +160,11 @@ test("pickAdoptionAsk never writes adoption_date — the returned object carries
 // Rendering — never a list, states why, never proposes a value.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("formatAdoptionLines renders zero lines for a null ask", () => {
+test("formatAdoptionLines renders zero lines for a null ask", { tags: ["unit"] }, () => {
   assert.deepEqual(formatAdoptionLines(null), []);
 });
 
-test("formatAdoptionLines names the row, its age proxy, its liveness_probe, and the three-way question", () => {
+test("formatAdoptionLines names the row, its age proxy, its liveness_probe, and the three-way question", { tags: ["unit"] }, () => {
   const text = [
     HEADER,
     row({ id: "queue-ui", status: "active-unadopted", lastVerified: "2026-08-10", probe: "curl -s localhost:8790", adoption: "**BLANK**" }),
@@ -177,7 +177,7 @@ test("formatAdoptionLines names the row, its age proxy, its liveness_probe, and 
   assert.doesNotMatch(lines, /adoption_date:\s*\d{4}/, "must never propose a date value");
 });
 
-test("formatAdoptionLines' circularity line only fires for the pinned row", () => {
+test("formatAdoptionLines' circularity line only fires for the pinned row", { tags: ["unit"] }, () => {
   const text = [HEADER, row({ id: PINNED_FIRST_ID, status: "installed-never-invoked", adoption: "**BLANK**" })].join("\n");
   const ask = pickAdoptionAsk(parseSystemsTable(text));
   const lines = formatAdoptionLines(ask).join("\n");

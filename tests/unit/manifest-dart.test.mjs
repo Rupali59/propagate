@@ -34,7 +34,7 @@ function fixture(files) {
 
 const projOf = (ws) => workspaceManifest(ws, EMPTY).projects.find((p) => p.project === "proj");
 
-test("a pub workspace root gives the root plus each member as dart units", () => {
+test("a pub workspace root gives the root plus each member as dart units", { tags: ["unit"] }, () => {
   const f = fixture({
     "pubspec.lock": "",
     "pubspec.yaml": "name: root_app\nworkspace:\n  - apps/app\n  - packages/core\n",
@@ -51,7 +51,7 @@ test("a pub workspace root gives the root plus each member as dart units", () =>
   }
 });
 
-test("a member listed but absent is reported missing with its reason, not dropped", () => {
+test("a member listed but absent is reported missing with its reason, not dropped", { tags: ["unit"] }, () => {
   const f = fixture({
     "pubspec.lock": "",
     "pubspec.yaml": "name: root_app\nworkspace:\n  - apps/app\n  - packages/ghost\n",
@@ -66,7 +66,7 @@ test("a member listed but absent is reported missing with its reason, not droppe
   }
 });
 
-test("a lone pubspec.lock with no workspace: gives exactly one dart unit", () => {
+test("a lone pubspec.lock with no workspace: gives exactly one dart unit", { tags: ["unit"] }, () => {
   const f = fixture({ "pubspec.lock": "", "pubspec.yaml": "name: solo\n" });
   try {
     const p = projOf(f.ws);
@@ -77,7 +77,7 @@ test("a lone pubspec.lock with no workspace: gives exactly one dart unit", () =>
   }
 });
 
-test("regression: an npm project still gives its npm unit", () => {
+test("regression: an npm project still gives its npm unit", { tags: ["unit"] }, () => {
   const f = fixture({ "package-lock.json": "{}", "package.json": "{}" });
   try {
     const units = projOf(f.ws).units;
@@ -87,7 +87,7 @@ test("regression: an npm project still gives its npm unit", () => {
   }
 });
 
-test("a member that is absolute or escapes the project root is unresolved, never walked", () => {
+test("a member that is absolute or escapes the project root is unresolved, never walked", { tags: ["unit"] }, () => {
   const f = fixture({
     "pubspec.lock": "",
     "pubspec.yaml": "name: r\nworkspace:\n  - ../outside/x\n  - /tmp\n  - apps/ok\n",
@@ -106,7 +106,7 @@ test("a member that is absolute or escapes the project root is unresolved, never
   }
 });
 
-test("a workspace: that is not a list, or a pubspec.yaml that does not parse, is unresolved with the detail", () => {
+test("a workspace: that is not a list, or a pubspec.yaml that does not parse, is unresolved with the detail", { tags: ["unit"] }, () => {
   const a = fixture({ "pubspec.lock": "", "pubspec.yaml": "name: r\nworkspace: apps/app\n" });
   const b = fixture({ "pubspec.lock": "", "pubspec.yaml": "name: [unclosed\nworkspace: {\n" });
   try {

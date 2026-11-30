@@ -58,7 +58,7 @@ function assertParity(env, row, blocked, label) {
   assert.equal(probed, VERIFY_DISPOSITIONS.length);
 }
 
-test("verify agrees with allowedDispositions: DRIFTED unblocked and CLEAN blocked", async () => {
+test("verify agrees with allowedDispositions: DRIFTED unblocked and CLEAN blocked", { tags: ["integration"] }, async () => {
   const f = await makeChain();
   try {
     assert.equal(f.edgeAB.state, "DRIFTED");
@@ -72,7 +72,7 @@ test("verify agrees with allowedDispositions: DRIFTED unblocked and CLEAN blocke
   }
 });
 
-test("verify agrees with allowedDispositions: DIVERGED unblocked and DRIFTED blocked", async () => {
+test("verify agrees with allowedDispositions: DIVERGED unblocked and DRIFTED blocked", { tags: ["integration"] }, async () => {
   const f = await makeChain();
   try {
     await writeFile(path.join(f.ws, "B.md"), "B v2\n"); // now A->B DIVERGED, B->C DRIFTED

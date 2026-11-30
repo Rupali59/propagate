@@ -74,7 +74,7 @@ function priorFrom(snapshot) {
 // 1. Rendering — computeDiff()/formatDigest() over a fabricated snapshot.
 // ─────────────────────────────────────────────────────────────────────────
 
-test("drift: renders a DRIFT section for a same-repo edge", () => {
+test("drift: renders a DRIFT section for a same-repo edge", { tags: ["unit"] }, () => {
   const snapshot = baseSnapshot({
     drift: {
       available: true,
@@ -93,7 +93,7 @@ test("drift: renders a DRIFT section for a same-repo edge", () => {
   assert.match(text, /DRIFT \(1\)/);
 });
 
-test("drift: an outbound-unknown edge renders with its distinct label", () => {
+test("drift: an outbound-unknown edge renders with its distinct label", { tags: ["unit"] }, () => {
   const snapshot = baseSnapshot({
     drift: {
       available: true,
@@ -111,7 +111,7 @@ test("drift: an outbound-unknown edge renders with its distinct label", () => {
   assert.match(text, /DRIFT \(1\)/);
 });
 
-test("drift: reconcile failure reports 'unavailable', never silence or a false 'no drift'", () => {
+test("drift: reconcile failure reports 'unavailable', never silence or a false 'no drift'", { tags: ["unit"] }, () => {
   const snapshot = baseSnapshot({ drift: { available: false, error: "reconcile threw: boom" } });
   const diff = computeDiff(snapshot, priorFrom(snapshot));
   assert.equal(diff.driftLines.length, 1);
@@ -119,7 +119,7 @@ test("drift: reconcile failure reports 'unavailable', never silence or a false '
   assert.match(diff.driftLines[0], /boom/);
 });
 
-test("drift: no drift produces zero lines, no DRIFT heading, and still collapses to the quiet-day form", () => {
+test("drift: no drift produces zero lines, no DRIFT heading, and still collapses to the quiet-day form", { tags: ["unit"] }, () => {
   const snapshot = baseSnapshot({ drift: { available: true, total: 0, sameRepo: [], outboundUnknown: [] } });
   const diff = computeDiff(snapshot, priorFrom(snapshot));
   assert.deepEqual(diff.driftLines, []);
@@ -129,14 +129,14 @@ test("drift: no drift produces zero lines, no DRIFT heading, and still collapses
   assert.match(text, /^propagate: no change, watcher: retired \(v2 reconcile ok\).*0 open$/);
 });
 
-test("drift: absent from the snapshot entirely (older buildSnapshot) is treated as no drift, not an error", () => {
+test("drift: absent from the snapshot entirely (older buildSnapshot) is treated as no drift, not an error", { tags: ["unit"] }, () => {
   const snapshot = baseSnapshot(); // no `drift` key at all
   const diff = computeDiff(snapshot, priorFrom(snapshot));
   assert.deepEqual(diff.driftLines, []);
   assert.doesNotMatch(formatDigest(diff), /DRIFT/);
 });
 
-test("drift: drift present alone breaks the quiet-day collapse", () => {
+test("drift: drift present alone breaks the quiet-day collapse", { tags: ["unit"] }, () => {
   const snapshot = baseSnapshot({
     drift: {
       available: true,
@@ -179,7 +179,7 @@ const FAKE_WORKSPACES = [
   { name: "Beta", root: "/fake/Beta" },
 ];
 
-test("partition: every DRIFTED/DIVERGED row lands in exactly one section, and counts are exhaustive", () => {
+test("partition: every DRIFTED/DIVERGED row lands in exactly one section, and counts are exhaustive", { tags: ["unit"] }, () => {
   const rows = [
     // same-repo drift — belongs in DRIFT.sameRepo
     row("e-samerepo-1", "Alpha:lib/pricing.ts", "/fake/Alpha/lib/pricing.ts", "/fake/Alpha/app/page.tsx", {
@@ -249,7 +249,7 @@ test("partition: every DRIFTED/DIVERGED row lands in exactly one section, and co
   assert.ok(!allReported.includes("e-never-1"));
 });
 
-test("partition: reconcile failure propagates as unavailable to BOTH sections, never a false CLEAN", () => {
+test("partition: reconcile failure propagates as unavailable to BOTH sections, never a false CLEAN", { tags: ["unit"] }, () => {
   const reconcileResult = { available: false, error: "reconcile threw: boom" };
   const inbound = inboundSnapshotForTest(reconcileResult, FAKE_WORKSPACES);
   const drift = driftSnapshotForTest(reconcileResult, FAKE_WORKSPACES);

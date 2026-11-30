@@ -31,7 +31,7 @@ function runCli(argv, stateDir) {
   });
 }
 
-test("propagate surface (text mode) prints a changed line between the headline and the first group", async (t) => {
+test("propagate surface (text mode) prints a changed line between the headline and the first group", { tags: ["integration"] }, async (t) => {
   const stateDir = await mkdtemp(path.join(tmpdir(), "surface-state-"));
   t.after(() => rm(stateDir, { recursive: true, force: true }));
 
@@ -52,7 +52,7 @@ test("propagate surface (text mode) prints a changed line between the headline a
   }
 });
 
-test("propagate surface: --json and text mode agree on the changed VALUE (not just presence)", async (t) => {
+test("propagate surface: --json and text mode agree on the changed VALUE (not just presence)", { tags: ["integration"] }, async (t) => {
   const stateDir = await mkdtemp(path.join(tmpdir(), "surface-state-"));
   t.after(() => rm(stateDir, { recursive: true, force: true }));
 

@@ -76,7 +76,7 @@ import { COMMANDS, renderUsage, validateFlags, resolveCommand } from "../../lib/
  */
 const FROZEN_USAGE = "usage: node cli.mjs [status|doctor [--since <span|date>] [--json] [--full]|migrate-refs (<workspace>|--workspace <name>) [--apply] [--json]|refs record-pruned --workspace <dir|name> --branch <name> --head <sha> --evidence <json> --detected-by cleaner [--project <p>] [--apply] [--json]|worktrees [<repo-or-worktree>...] [--apply] [--json]|lane-checks [--repo <dir>] [--json]|lanes live [--json]|board fill [--board <n>|--all] [--check] [--apply] [--json] [--owner <login>]|release --check [--json]|release notes [--since <tag>] [--write] [--version <X.Y.Z>]|init <dir> [--workspace|--edges-only]|reload|check [--changed|--range <a>..<b>|--staged] [--strict]|drain [--all] [--close <id>[,<id>...] --status <done|wontfix|partial> [--reason ...] [--notes ...] [--closed-by ...]] [--group <correlation_id> ...] [--json]|reconcile [--all] [--inbound] [--group-by glob|node|none] [--ref <ref> | --source-ref <ref> --downstream-ref <ref>] [--json]|why <edge_id> [--all] [--json]|verify (--edge <id>|--node <id>|--glob <pattern>) [--state <STATE>] --disposition <d> [--reason ...|--note ...] [--out-of-order] [--ref <ref> | --source-ref <ref> --downstream-ref <ref>] [--apply] [--json]|rekey --to <new_edge_id> [--from <old_edge_id>] [--reason ...] [--apply] [--json]|bootstrap [--baseline-from-git|--baseline-all|--none] [--bound <n>] [--apply] [--json]|inventory [--json|--emit-rows]|skills [--json]|skills-create <name> <intent>|skills-promote <name>|skills-demote <name>|skills-reap [--apply]|backlog [--json] [--brief] [--verbose] [--affects <scope>] [--trackers] [--offline]|goals [--json]|goals allow <GOALS.md> <goal-id> [--force --reason <text>]|goals check [--json]|goals check-done [--apply] [--timeout <s>] [--json]|plans [--check] [--root <path> ...] [--json]|ui [--port <n>] [--rotate-token]|queue [--json]|check-curator <proposals.json> [--json]|check-review <artifact> <report.json> [--allow-undeclared] [--json]|settle <file> [--check <proposals.json>] [--json]|surface [--json]|graph-index [--emit sqlite|cypher] [--out <path>] [--json]|graph [--all] [--node <path>] [--include-unverified] [--html <path>] [--json]|usage [--origin <interactive|widget|monitor|hook|backfill|all>] [--backfill [--apply]] [--json]|monitor [--dry-run] [--json] [--install]|glance [--json] [--no-write] [--no-color]|glance ack <id>... [--until <date|date-time|Nh|Nd>] [--json]|glance unack <id>... [--json]|instructions [--calibrate [--log <path>]] [--gate] [--json]|hooks instructions-gate [--apply] [--owned <a,b>] [--json]|context --transcript <path.jsonl> [--json]|search-usage [--since <date>] [--until <date>] [--project <substr>] [--json]|waiting [--json]|waiting gate-pass <full sha> --suite <summary> (--run <id> [--repo-dir <dir>]|--no-run-evidence <why>) [--apply] [--json]|day open [--json]|day close [--apply] [--json]|sprint plan [--approvals <n>] [--json]|sprint review [--sprint <title>] [--apply] [--json]|costs lanes [--since <ts>] [--agent-type <t>] [--json]|costs window --transcript <path.jsonl> --from <ts|anchor:re> --to <ts|anchor:re> [--since <ts>] [--until <ts>] [--json]|manifest <workspace> [--json]|kb standards [--json] [--std <id>] [--project <p>]|kb standards versions [--refresh] [--json]|kb standards adopt <std> <project> [--units a,b] [--evidence <text>] [--apply] [--json]|kb standards decline <std> <project> --reason <r> [--apply] [--json]|kb standards remove <std> <project> --reason <r> [--apply] [--json]|kb migrate [--apply] [--json]|kb discover <dir> \"<query>\" [--sources academic|code|skills|all] [--engine <id>] [--limit n] [--lane <name>] [--json]|kb references [--json]|kb search <terms...> [--kind standard|reference] [--json]|kb fetch <dir> <url...> [--json]|kb survey \"<question>\" [--sources academic|code|skills|all] [--engine <id>] [--limit n] [--fetch] [--json] [--dir <d>] [--timeout <s>]|kb survey verify <claims.json> [--json]|kb watch add <name> (--query \"<q>\" [--sources academic|code|skills|all] | --repo <owner/repo> | --pypi <name> | --feed <url>)|kb watch list [--json]|kb watch check [<name>] [--json]|kb watch mark <name> (<key...>|--all-new) [--json]|kb watch rm <name> [--json]|kb review new <slug> --decision <text> --decider <name> [--json]|kb review check <dir> [--refetch] [--json]|kb review assemble <dir> [--json]|kb review agree <dir> [--record <file> --rater <name> --rater-kind human|model|model-referenced [--override <decision-id>]|--rater-brief|--disagreements|--adjudicate <file>] [--apply] [--json]|kb review apply <dir> [--json]|standards [--json] [--std <id>] [--project <p>]|standards versions [--refresh] [--json]|standards adopt <std> <project> [--units a,b] [--evidence <text>] [--apply] [--json]|standards decline <std> <project> --reason <r> [--apply] [--json]|standards remove <std> <project> --reason <r> [--apply] [--json]|services [--json] [--service <id>] [--workspace <name>]|docs [<file>...|--all|--kinds|--structure [--tables]|--superseded [<doc>]]|journal --since <iso> [--until <iso>] [--json]|rollup [--check|--dry-run] [--force] [--json]|claims check [--json]|claims judge <file> [--json]|claims render <file> [--apply] [--json]|claims contradict <authored-file> [--json]|claims restate [--json]|claims verdict [--apply] [--json] < verdicts.json|claims answer <file> start|end --run <id> --outcome <o> [--json]|reminders [--list <name>] [--json]|reminders sync [--apply] [--json]|tasks export (--file <path>|--all) [--json] [--apply [--budget <n>]]|broadcast new --title <t> --goal G<n> (--from goals-check|--to <owner/repo>[,...] --body-file <f>) [--hub <owner/repo>] [--apply] [--json]|broadcast status [<hub-issue#>] [--hub <owner/repo>] [--json]|attention next|attention list [--json]|attention clear [--apply]|sessions [--json]|sessions show <id|name> [--json]|sessions assoc <id> (--from owner/repo#n [--goal G<n>]|--goal G<n> --item owner/repo#n) [--json]|sessions new (--from owner/repo#n|<folder> --goal G<n> --item owner/repo#n) [--name <n>] [--again] [--apply] [--json]|sessions stop <id|name> [--force] [--apply] [--json]|sessions rm <id|name> [--apply] [--json]|work list [--kind k] [--state s] [--json]|work sync --kind k [--hub owner/repo] [--json]|work claim --kind k [--session id] [--json]|work ack <id> --token t [--session id] [--json]|work release <id> --token t [--session id] [--refusal] [--reason r] [--json]|work unpark <id> [--json]|work prune [--older-than <days>] [--apply] [--json]|migrate (<workspace>|--workspace <name>) [--apply] [--force] [--allow-dirty] [--json]]";
 
-test("renderUsage() is byte-identical to the literal it replaced", () => {
+test("renderUsage() is byte-identical to the literal it replaced", { tags: ["unit"] }, () => {
   const got = renderUsage();
   if (got !== FROZEN_USAGE) {
     // Point at the first divergence — a 1756-char diff is unreadable otherwise.
@@ -92,7 +92,7 @@ test("renderUsage() is byte-identical to the literal it replaced", () => {
   assert.equal(got, FROZEN_USAGE);
 });
 
-test("the table covers every subcommand, and has not gone thin", () => {
+test("the table covers every subcommand, and has not gone thin", { tags: ["unit"] }, () => {
   const n = Object.keys(COMMANDS).length;
   assert.ok(n >= 38, `only ${n} commands in the table — entries were lost in transcription`);
   for (const key of ["status", "verify", "claims check", "reminders sync", "graph-index"]) {
@@ -102,7 +102,7 @@ test("the table covers every subcommand, and has not gone thin", () => {
 
 /* -- the drift closure: args text and flags map cannot disagree ----------- */
 
-test("every flag that APPEARS in a command's usage text is declared in its flags map", () => {
+test("every flag that APPEARS in a command's usage text is declared in its flags map", { tags: ["unit"] }, () => {
   // The table carries the help text and the allowlist as two fields, so they
   // could drift from each other even though neither can drift from the other
   // file. This is what closes that last gap.
@@ -176,7 +176,7 @@ const UNDOCUMENTED = [
   "status --json"
 ];
 
-test("the undocumented-but-working set is exactly the one recorded", () => {
+test("the undocumented-but-working set is exactly the one recorded", { tags: ["unit"] }, () => {
   const actual = [];
   for (const [name, c] of Object.entries(COMMANDS)) {
     if (c.args === null || c.flags === null) continue;
@@ -190,7 +190,7 @@ test("the undocumented-but-working set is exactly the one recorded", () => {
 
 /* -- validateFlags ------------------------------------------------------- */
 
-test("a known flag passes, an unknown one is refused and names a near miss", () => {
+test("a known flag passes, an unknown one is refused and names a near miss", { tags: ["unit"] }, () => {
   assert.equal(validateFlags(["verify", "--edge", "X", "--disposition", "propagated", "--apply"]).ok, true);
 
   const bad = validateFlags(["verify", "--edge", "X", "--resaon", "oops"]);
@@ -200,7 +200,7 @@ test("a known flag passes, an unknown one is refused and names a near miss", () 
   assert.match(bad.message, /did you mean --reason\?/);
 });
 
-test("a VALUE flag's argument is skipped, so reason text mentioning a flag is not refused", () => {
+test("a VALUE flag's argument is skipped, so reason text mentioning a flag is not refused", { tags: ["unit"] }, () => {
   // The case that makes `value` vs `boolean` load-bearing rather than tidy.
   const r = validateFlags(["verify", "--reason", "see --edge for why", "--apply"]);
   assert.equal(r.ok, true, JSON.stringify(r));
@@ -210,7 +210,7 @@ test("a VALUE flag's argument is skipped, so reason text mentioning a flag is no
     "--reason must take a value, or reason text containing a flag is rejected");
 });
 
-test("--flag=value is refused rather than silently ignored", () => {
+test("--flag=value is refused rather than silently ignored", { tags: ["unit"] }, () => {
   // get() reads args[indexOf(flag)+1], so the = form yields undefined. Accepting
   // it would be N69 again: an argument that looks taken and is not.
   const r = validateFlags(["verify", "--edge=X"]);
@@ -219,14 +219,14 @@ test("--flag=value is refused rather than silently ignored", () => {
   assert.match(r.message, /--edge <value>/);
 });
 
-test("a flag valid for ONE command is refused for another", () => {
+test("a flag valid for ONE command is refused for another", { tags: ["unit"] }, () => {
   // Without this the allowlist could be a single global set and still pass.
   assert.equal(validateFlags(["bootstrap", "--bound", "5"]).ok, true);
   const r = validateFlags(["status", "--bound", "5"]);
   assert.equal(r.ok, false, "--bound belongs to bootstrap, not status");
 });
 
-test("an unknown MODE is not this module's error to report", () => {
+test("an unknown MODE is not this module's error to report", { tags: ["unit"] }, () => {
   // cli.mjs already prints `unknown mode: X` and exits 2. Inventing a second
   // message here would be two truths about one failure.
   const r = validateFlags(["nosuchmode", "--whatever"]);
@@ -234,7 +234,7 @@ test("an unknown MODE is not this module's error to report", () => {
   assert.equal(r.name, null);
 });
 
-test("two-word modes resolve to themselves, not to their first token", () => {
+test("two-word modes resolve to themselves, not to their first token", { tags: ["unit"] }, () => {
   assert.equal(resolveCommand(["reminders", "sync", "--apply"]).name, "reminders sync");
   assert.equal(resolveCommand(["reminders", "--json"]).name, "reminders");
   assert.equal(resolveCommand(["claims", "check"]).name, "claims check");
@@ -259,7 +259,7 @@ const UNVALIDATED = [
   "registers", "relocate-ledger", "rules", "setup",
 ];
 
-test("the unvalidated set is exactly the one recorded — it may shrink, never grow", () => {
+test("the unvalidated set is exactly the one recorded — it may shrink, never grow", { tags: ["unit"] }, () => {
   const actual = Object.entries(COMMANDS).filter(([, c]) => c.flags === null).map(([n]) => n).sort();
   assert.deepEqual(actual, [...UNVALIDATED].sort(),
     "the set of commands skipping flag validation changed.\n" +
@@ -267,7 +267,7 @@ test("the unvalidated set is exactly the one recorded — it may shrink, never g
     "  Growing means a subcommand shipped with neither docs nor validation.");
 });
 
-test("EVERY mode cli.mjs dispatches is in the table — the gap cannot hide a new one", async () => {
+test("EVERY mode cli.mjs dispatches is in the table — the gap cannot hide a new one", { tags: ["unit"] }, async () => {
   // rule:enforcement-watches-itself: a table that silently omits a mode reports
   // success while validating nothing for it. Read the dispatch, not a list.
   const { readFileSync } = await import("node:fs");
@@ -286,7 +286,7 @@ test("EVERY mode cli.mjs dispatches is in the table — the gap cannot hide a ne
     `documented nor validated: ${missing.join(", ")}`);
 });
 
-test("a three-word command resolves to itself, so `kb standards adopt` keeps adopt's own flags (#322)", () => {
+test("a three-word command resolves to itself, so `kb standards adopt` keeps adopt's own flags (#322)", { tags: ["unit"] }, () => {
   assert.equal(resolveCommand(["kb", "standards", "adopt", "--apply"]).name, "kb standards adopt");
   assert.equal(resolveCommand(["kb", "standards", "--json"]).name, "kb standards");
   assert.equal(validateFlags(["kb", "standards", "adopt", "x", "y", "--apply"]).ok, true);

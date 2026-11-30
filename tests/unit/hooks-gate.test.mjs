@@ -64,7 +64,7 @@ function snapshot(roots) {
   return out.join("\n");
 }
 
-test("repo tracking CLAUDE.md with no hooks: would create, and would set hooksPath", () => {
+test("repo tracking CLAUDE.md with no hooks: would create, and would set hooksPath", { tags: ["integration"] }, () => {
   const w = world();
   try {
     w.make("a");
@@ -75,7 +75,7 @@ test("repo tracking CLAUDE.md with no hooks: would create, and would set hooksPa
   } finally { w.clean(); }
 });
 
-test("existing pre-commit without the gate: would append", () => {
+test("existing pre-commit without the gate: would append", { tags: ["integration"] }, () => {
   const w = world();
   try {
     w.make("a", { hooksPath: ".githooks", hooks: "#!/bin/sh\necho hi\nexit 0\n" });
@@ -85,7 +85,7 @@ test("existing pre-commit without the gate: would append", () => {
   } finally { w.clean(); }
 });
 
-test("existing pre-commit with the gate: nothing", () => {
+test("existing pre-commit with the gate: nothing", { tags: ["integration"] }, () => {
   const w = world();
   try {
     w.make("a", { hooksPath: ".githooks", hooks: `#!/bin/sh\n${GATE_SNIPPET}exit 0\n` });
@@ -93,12 +93,12 @@ test("existing pre-commit with the gate: nothing", () => {
   } finally { w.clean(); }
 });
 
-test("a commented-out gate line is not a gate", () => {
+test("a commented-out gate line is not a gate", { tags: ["integration"] }, () => {
   assert.equal(scriptCallsGate("#!/bin/sh\n# node cli.mjs instructions --gate\nexit 0\n"), false);
   assert.equal(scriptCallsGate("node cli.mjs instructions --gate\n"), true);
 });
 
-test("core.hooksPath elsewhere inside the repo: appended there, not repointed", () => {
+test("core.hooksPath elsewhere inside the repo: appended there, not repointed", { tags: ["integration"] }, () => {
   const w = world();
   try {
     const root = w.make("a", { hooksPath: "tools/hooks", hooks: "#!/bin/sh\nexit 0\n" });
@@ -112,7 +112,7 @@ test("core.hooksPath elsewhere inside the repo: appended there, not repointed", 
   } finally { w.clean(); }
 });
 
-test("core.hooksPath outside the repo is skipped, never written", () => {
+test("core.hooksPath outside the repo is skipped, never written", { tags: ["integration"] }, () => {
   const w = world();
   try {
     const shared = path.join(w.dir, "shared-hooks");
@@ -123,7 +123,7 @@ test("core.hooksPath outside the repo is skipped, never written", () => {
   } finally { w.clean(); }
 });
 
-test("an existing real .git/hooks/pre-commit is appended to, not orphaned by repointing", () => {
+test("an existing real .git/hooks/pre-commit is appended to, not orphaned by repointing", { tags: ["integration"] }, () => {
   const w = world();
   try {
     const root = w.make("a", { gitHook: "#!/bin/sh\necho mine\n" });
@@ -135,7 +135,7 @@ test("an existing real .git/hooks/pre-commit is appended to, not orphaned by rep
   } finally { w.clean(); }
 });
 
-test("a not-owned remote is skipped, and --apply does not touch it", () => {
+test("a not-owned remote is skipped, and --apply does not touch it", { tags: ["integration"] }, () => {
   const w = world();
   try {
     const root = w.make("a", { remote: "git@github.com:someone-else/a.git" });
@@ -146,7 +146,7 @@ test("a not-owned remote is skipped, and --apply does not touch it", () => {
   } finally { w.clean(); }
 });
 
-test("empty allowlist: nothing is owned", () => {
+test("empty allowlist: nothing is owned", { tags: ["integration"] }, () => {
   const w = world();
   try {
     w.make("a");
@@ -156,7 +156,7 @@ test("empty allowlist: nothing is owned", () => {
   } finally { w.clean(); }
 });
 
-test("a repo tracking no instruction file is excluded and counted", () => {
+test("a repo tracking no instruction file is excluded and counted", { tags: ["integration"] }, () => {
   const w = world();
   try {
     w.make("a", { files: [] });
@@ -168,18 +168,18 @@ test("a repo tracking no instruction file is excluded and counted", () => {
   } finally { w.clean(); }
 });
 
-test("0 repos: the floor says the scan is blind", () => {
+test("0 repos: the floor says the scan is blind", { tags: ["integration"] }, () => {
   const p = planInstructionGate({ repos: [], owned: ["acme"] });
   assert.equal(p.blind, true);
   assert.match(p.reason, /only 0 repos found .* gone blind/);
 });
 
-test("hooksCmd exits 2 on a blind scan", async () => {
+test("hooksCmd exits 2 on a blind scan", { tags: ["integration"] }, async () => {
   const code = await hooksCmd(["instructions-gate"], { repos: [], out: () => {} });
   assert.equal(code, 2);
 });
 
-test("SAFETY FLAG: without --apply, no fixture's .githooks or .git/config changes (every action kind)", async () => {
+test("SAFETY FLAG: without --apply, no fixture's .githooks or .git/config changes (every action kind)", { tags: ["integration"] }, async () => {
   const w = world();
   try {
     w.make("create");
@@ -202,7 +202,7 @@ test("SAFETY FLAG: without --apply, no fixture's .githooks or .git/config change
   } finally { w.clean(); }
 });
 
-test("--apply then dry-run again: nothing to do (idempotent), hook executable, nothing committed", async () => {
+test("--apply then dry-run again: nothing to do (idempotent), hook executable, nothing committed", { tags: ["integration"] }, async () => {
   const w = world();
   try {
     const a = w.make("create");
@@ -220,13 +220,13 @@ test("--apply then dry-run again: nothing to do (idempotent), hook executable, n
   } finally { w.clean(); }
 });
 
-test("insertGate places the gate before the first column-0 exit", () => {
+test("insertGate places the gate before the first column-0 exit", { tags: ["integration"] }, () => {
   const out = insertGate("#!/bin/sh\necho a\nexit 0\n");
   assert.ok(out.indexOf("instructions --gate") < out.indexOf("\nexit 0"));
   assert.ok(insertGate("#!/bin/sh\necho a\n").includes("instructions --gate"));
 });
 
-test("the hook snippet: passes through exit 0/2, blocks on 1, skips with a notice when propagate is absent", () => {
+test("the hook snippet: passes through exit 0/2, blocks on 1, skips with a notice when propagate is absent", { tags: ["integration"] }, () => {
   const w = world();
   try {
     const fake = (name, code) => {
@@ -250,7 +250,7 @@ test("the hook snippet: passes through exit 0/2, blocks on 1, skips with a notic
   } finally { w.clean(); }
 });
 
-test("the snippet as the LAST thing in a hook still exits 0 on a pass (no trailing exit 0 to hide behind)", () => {
+test("the snippet as the LAST thing in a hook still exits 0 on a pass (no trailing exit 0 to hide behind)", { tags: ["integration"] }, () => {
   // 2026-11-11: the block ended `[ "$_pg_rc" -eq 2 ] && echo ...`. On a pass that test is false, so a hook with nothing
   // after the block exited 1 and blocked every commit, silently: 5 of 28 gated hooks ended at the block. The test above
   // always appends `exit 0`, the one shape that hides it. Literal hook text, no builder (rule:mutate-behind-the-fixture-builder).
@@ -269,7 +269,7 @@ test("the snippet as the LAST thing in a hook still exits 0 on a pass (no traili
   } finally { w.clean(); }
 });
 
-test("the hook resolves the installed plugin from installed_plugins.json (no relative path)", () => {
+test("the hook resolves the installed plugin from installed_plugins.json (no relative path)", { tags: ["integration"] }, () => {
   const w = world();
   try {
     const plug = path.join(w.dir, "plug");
@@ -285,14 +285,14 @@ test("the hook resolves the installed plugin from installed_plugins.json (no rel
   } finally { w.clean(); }
 });
 
-test("ownerOfRemote reads https and scp forms, lowercased", () => {
+test("ownerOfRemote reads https and scp forms, lowercased", { tags: ["integration"] }, () => {
   assert.equal(ownerOfRemote("https://github.com/Acme/x.git"), "acme");
   assert.equal(ownerOfRemote("git@github.com:Acme/x.git"), "acme");
   assert.equal(ownerOfRemote(null), null);
   assert.equal(ownerOfRemote("not a url"), null);
 });
 
-test("doctor: a repo tracking an instruction file without the gate is a warn, never a fail", async () => {
+test("doctor: a repo tracking an instruction file without the gate is a warn, never a fail", { tags: ["integration"] }, async () => {
   const w = world();
   try {
     w.make("ungated");
@@ -310,7 +310,7 @@ test("doctor: a repo tracking an instruction file without the gate is a warn, ne
   } finally { w.clean(); }
 });
 
-test("doctor: with NO owner allowlist the gaps are one info line, not a warn per repo (the first real run would have added 44 warnings)", async () => {
+test("doctor: with NO owner allowlist the gaps are one info line, not a warn per repo (the first real run would have added 44 warnings)", { tags: ["integration"] }, async () => {
   const w = world();
   try {
     w.make("ungated-a");
@@ -324,7 +324,7 @@ test("doctor: with NO owner allowlist the gaps are one info line, not a warn per
   } finally { w.clean(); }
 });
 
-test("an excluded repo (hooks.excludeRepos) is reported and never planned for a write, even when owned", () => {
+test("an excluded repo (hooks.excludeRepos) is reported and never planned for a write, even when owned", { tags: ["integration"] }, () => {
   const w = world();
   try {
     w.make("fork");
@@ -334,7 +334,7 @@ test("an excluded repo (hooks.excludeRepos) is reported and never planned for a 
   } finally { w.clean(); }
 });
 
-test("a gate block written by an older version is planned as 'update', replaced by --apply, and then left alone", () => {
+test("a gate block written by an older version is planned as 'update', replaced by --apply, and then left alone", { tags: ["integration"] }, () => {
   const w = world();
   try {
     // A literal old block: same markers, a different body (the pre-fix resolver). Not built from GATE_SNIPPET.
@@ -352,7 +352,7 @@ test("a gate block written by an older version is planned as 'update', replaced 
   } finally { w.clean(); }
 });
 
-test("the hook resolves propagate from the directory marketplace before a stale cached installPath", () => {
+test("the hook resolves propagate from the directory marketplace before a stale cached installPath", { tags: ["integration"] }, () => {
   const home = mkdtempSync(path.join(tmpdir(), "hooks-home-"));
   try {
     const live = path.join(home, "live"); const stale = path.join(home, "stale");

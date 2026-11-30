@@ -78,7 +78,7 @@ async function run(argv, integrations) {
   return { code, out: out.join("\n"), err: err.join("\n") };
 }
 
-test("kb search quartz returns the std: row, the ref: entry and the register entry, each with path:line and checked", async () => {
+test("kb search quartz returns the std: row, the ref: entry and the register entry, each with path:line and checked", { tags: ["component"] }, async () => {
   const h = hub();
   const r = await run(["quartz", "--json"], h.integrations);
   assert.equal(r.code, 0);
@@ -99,7 +99,7 @@ test("kb search quartz returns the std: row, the ref: entry and the register ent
   assert.equal(f.checked, "2026-11-12");
 });
 
-test("kb search ranks an id or title hit above a body-only hit", async () => {
+test("kb search ranks an id or title hit above a body-only hit", { tags: ["component"] }, async () => {
   const h = hub();
   const j = JSON.parse((await run(["quartz", "--json"], h.integrations)).out);
   const rank = (id) => j.hits.findIndex((x) => x.id === id);
@@ -107,7 +107,7 @@ test("kb search ranks an id or title hit above a body-only hit", async () => {
   assert.ok(rank("std:docs-site-001") < rank("reg:reg-001"), "title match outranks a body mention");
 });
 
-test("kb search --kind standard and --kind reference narrow the population", async () => {
+test("kb search --kind standard and --kind reference narrow the population", { tags: ["component"] }, async () => {
   const h = hub();
   const s = JSON.parse((await run(["quartz", "--kind", "standard", "--json"], h.integrations)).out);
   assert.deepEqual(s.hits.map((x) => x.id), ["std:docs-site-001"]);
@@ -115,7 +115,7 @@ test("kb search --kind standard and --kind reference narrow the population", asy
   assert.deepEqual(r.hits.map((x) => x.id), ["ref:quartz"]);
 });
 
-test("kb search text output prefixes ids and shows path:line and the checked date", async () => {
+test("kb search text output prefixes ids and shows path:line and the checked date", { tags: ["component"] }, async () => {
   const h = hub();
   const r = await run(["quartz"], h.integrations);
   assert.equal(r.code, 0);
@@ -125,13 +125,13 @@ test("kb search text output prefixes ids and shows path:line and the checked dat
   assert.match(r.out, /checked 2026-11-12/);
 });
 
-test("kb search with no match is exit 0 and says so (a result, not a blind scan)", async () => {
+test("kb search with no match is exit 0 and says so (a result, not a blind scan)", { tags: ["component"] }, async () => {
   const r = await run(["zzzznothing", "--json"], hub().integrations);
   assert.equal(r.code, 0);
   assert.deepEqual(JSON.parse(r.out).hits, []);
 });
 
-test("kb search floor: 0 entries parsed is exit 2 KB_BLIND 'the scan has gone blind', never an empty result", async () => {
+test("kb search floor: 0 entries parsed is exit 2 KB_BLIND 'the scan has gone blind', never an empty result", { tags: ["component"] }, async () => {
   const r = await run(["quartz", "--json"], hub({ std: false, refs: false, regs: false }).integrations);
   assert.equal(r.code, 2);
   const j = JSON.parse(r.out);
@@ -139,14 +139,14 @@ test("kb search floor: 0 entries parsed is exit 2 KB_BLIND 'the scan has gone bl
   assert.match(j.what, /the scan has gone blind/);
 });
 
-test("kb search: with references and registers unreadable, standards alone still answer", async () => {
+test("kb search: with references and registers unreadable, standards alone still answer", { tags: ["component"] }, async () => {
   const h = hub({ refs: false, regs: false });
   const r = await run(["quartz", "--json"], h.integrations);
   assert.equal(r.code, 0);
   assert.deepEqual(JSON.parse(r.out).hits.map((x) => x.id), ["std:docs-site-001"]);
 });
 
-test("kb search: no terms, a bad --kind and a bad flag are exit 2 KB_USAGE", async () => {
+test("kb search: no terms, a bad --kind and a bad flag are exit 2 KB_USAGE", { tags: ["component"] }, async () => {
   const h = hub();
   for (const argv of [[], ["--json"], ["quartz", "--kind", "bogus"], ["quartz", "--nope"]]) {
     const r = await run(argv, h.integrations);

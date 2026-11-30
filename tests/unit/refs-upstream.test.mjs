@@ -22,7 +22,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { enumerateRefs } from "../../lib/edges/refs.mjs";
 
-test("a branch WITH an upstream reports it; one without reports null", async (t) => {
+test("a branch WITH an upstream reports it; one without reports null", { tags: ["integration"] }, async (t) => {
   const remote = await mkdtemp(path.join(tmpdir(), "rem-"));
   const root = await mkdtemp(path.join(tmpdir(), "loc-"));
   t.after(() => Promise.all([rm(remote, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }), rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 })]));

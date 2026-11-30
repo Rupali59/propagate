@@ -37,7 +37,7 @@ const M5_SELF = '{"type":"assistant","timestamp":"2026-11-09T11:00:00.000Z","mes
 const BASE = [M1_A, M1_B, M1_C, M2, M3];
 const WHOLE = 1111 + 2222 + 3333;
 
-test("one message split across 3 lines counts once, and the anchor in its 3rd block is found", () => {
+test("one message split across 3 lines counts once, and the anchor in its 3rd block is found", { tags: ["integration"] }, () => {
   const r = summarizeWindow(write("split.jsonl", BASE), { from: "anchor:START-ANCHOR", to: "anchor:END-ANCHOR" });
   assert.equal(r.error, undefined);
   assert.equal(r.api_calls, 3);
@@ -52,7 +52,7 @@ test("one message split across 3 lines counts once, and the anchor in its 3rd bl
   assert.match(r.from_anchor, /START-ANCHOR|working/);
 });
 
-test("two overlapping windows both include the shared messages, and the output says upper bound", async () => {
+test("two overlapping windows both include the shared messages, and the output says upper bound", { tags: ["integration"] }, async () => {
   const p = write("overlap.jsonl", BASE);
   const a = summarizeWindow(p, { from: "anchor:START-ANCHOR", to: "2026-11-09T10:05:00Z" });
   const b = summarizeWindow(p, { from: "2026-11-09T10:05:00Z", to: "anchor:END-ANCHOR" });
@@ -68,7 +68,7 @@ test("two overlapping windows both include the shared messages, and the output s
   assert.ok(lines.some((l) => l.includes("anything concurrent in it is counted, so this is an upper bound")));
 });
 
-test("a trailing `costs window` invocation quoting both anchors is excluded from the default window", () => {
+test("a trailing `costs window` invocation quoting both anchors is excluded from the default window", { tags: ["integration"] }, () => {
   const p = write("self.jsonl", [...BASE, M5_SELF]);
   const r = summarizeWindow(p, { from: "anchor:START-ANCHOR", to: "anchor:END-ANCHOR" });
   assert.equal(r.error, undefined);
@@ -84,7 +84,7 @@ test("a trailing `costs window` invocation quoting both anchors is excluded from
   assert.equal(summarizeWindow(write("noself.jsonl", BASE), { from: "anchor:START-ANCHOR", to: "anchor:END-ANCHOR" }).until, null);
 });
 
-test("an anchor matching nothing is an error, never zeros; the CLI exits non-zero and prints no numbers", async () => {
+test("an anchor matching nothing is an error, never zeros; the CLI exits non-zero and prints no numbers", { tags: ["integration"] }, async () => {
   const p = write("miss.jsonl", BASE);
   const r = summarizeWindow(p, { from: "anchor:NO-SUCH-THING", to: "anchor:END-ANCHOR" });
   assert.deepEqual({ error: r.error, which: r.which }, { error: "anchor-not-found", which: "from" });
@@ -101,12 +101,12 @@ test("an anchor matching nothing is an error, never zeros; the CLI exits non-zer
   assert.match(err.join("\n"), /anchor-not-found/);
 });
 
-test("from resolving after to is an error", () => {
+test("from resolving after to is an error", { tags: ["integration"] }, () => {
   const r = summarizeWindow(write("order.jsonl", BASE), { from: "anchor:END-ANCHOR", to: "anchor:START-ANCHOR" });
   assert.equal(r.error, "from-after-to");
 });
 
-test("ISO from/to boundaries are inclusive", () => {
+test("ISO from/to boundaries are inclusive", { tags: ["integration"] }, () => {
   const r = summarizeWindow(write("iso.jsonl", BASE), { from: "2026-11-09T10:05:00.000Z", to: "2026-11-09T10:10:00.000Z" });
   assert.equal(r.api_calls, 2);
   assert.equal(r.total, 2222 + 3333);
@@ -118,7 +118,7 @@ test("ISO from/to boundaries are inclusive", () => {
 // START-ANCHOR also appears on an EARLIER session-day (m0), the way `launchctl list | grep -i gbrain` did.
 const M0_EARLY = '{"type":"assistant","timestamp":"2026-11-05T09:00:00.000Z","message":{"id":"m0","model":"claude-x","content":[{"type":"tool_use","name":"Bash","input":{"command":"echo START-ANCHOR"}}],"usage":{"input_tokens":9,"output_tokens":90,"cache_creation_input_tokens":900,"cache_read_input_tokens":9000}}}';
 
-test("--since is a lower bound for anchor resolution and the window", async () => {
+test("--since is a lower bound for anchor resolution and the window", { tags: ["integration"] }, async () => {
   const p = write("since.jsonl", [M0_EARLY, ...BASE]);
   const without = summarizeWindow(p, { from: "anchor:START-ANCHOR", to: "anchor:END-ANCHOR" });
   assert.equal(without.from_ts, "2026-11-05T09:00:00.000Z", "without since, the earlier day's match wins");
@@ -135,7 +135,7 @@ test("--since is a lower bound for anchor resolution and the window", async () =
   assert.equal(JSON.parse(out.join("\n")).total, WHOLE);
 });
 
-test("readCosts({lanesOnly}) keeps the last of 3 cumulative rows per agent_id and reports superseded", () => {
+test("readCosts({lanesOnly}) keeps the last of 3 cumulative rows per agent_id and reports superseded", { tags: ["integration"] }, () => {
   const state = mkdtempSync(path.join(os.tmpdir(), "costs-ledger-"));
   mkdirSync(path.join(state, "costs"));
   const row = (agent, end, total) =>
@@ -172,7 +172,7 @@ const Q_PRIOR = '{"type":"assistant","timestamp":"2026-11-09T09:00:00.000Z","mes
 const Q_REAL = '{"type":"assistant","timestamp":"2026-11-09T10:00:00.000Z","message":{"id":"q1","model":"claude-x","content":[{"type":"thinking","thinking":"","signature":"CAQSxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"},{"type":"tool_use","name":"Bash","input":{"command":"echo QQQ-real-start\\nls"}}],"usage":{"input_tokens":1,"output_tokens":10,"cache_creation_input_tokens":100,"cache_read_input_tokens":1000}}}';
 const Q_CURRENT = '{"type":"assistant","timestamp":"2026-11-09T12:00:00.000Z","message":{"id":"q9","model":"claude-x","content":[{"type":"tool_use","name":"Bash","input":{"command":"propagate costs window --from anchor:QQQ --to anchor:END-ANCHOR"}}],"usage":{"input_tokens":5,"output_tokens":50,"cache_creation_input_tokens":500,"cache_read_input_tokens":5000}}}';
 
-test("an EARLIER costs window invocation never satisfies an anchor, but its spend still counts", () => {
+test("an EARLIER costs window invocation never satisfies an anchor, but its spend still counts", { tags: ["integration"] }, () => {
   const p = write("prior.jsonl", [Q_PRIOR, Q_REAL, M3, Q_CURRENT]);
   const r = summarizeWindow(p, { from: "anchor:QQQ", to: "anchor:END-ANCHOR" });
   assert.equal(r.error, undefined);
@@ -183,7 +183,7 @@ test("an EARLIER costs window invocation never satisfies an anchor, but its spen
   assert.equal(wide.total, 7777 + 1111 + 3333);
 });
 
-test("an anchor present ONLY inside an earlier invocation is anchor-not-found, and the real CLI exits 2", async () => {
+test("an anchor present ONLY inside an earlier invocation is anchor-not-found, and the real CLI exits 2", { tags: ["integration"] }, async () => {
   const p = write("only-prior.jsonl", [Q_PRIOR, M3, Q_CURRENT]);
   const r = summarizeWindow(p, { from: "anchor:QQQ", to: "anchor:END-ANCHOR" });
   assert.deepEqual({ error: r.error, which: r.which }, { error: "anchor-not-found", which: "from" });
@@ -197,7 +197,7 @@ test("an anchor present ONLY inside an earlier invocation is anchor-not-found, a
   assert.equal(res.stdout, "");
 });
 
-test("the matched excerpt is centred on the match, not the head of the JSON content", () => {
+test("the matched excerpt is centred on the match, not the head of the JSON content", { tags: ["integration"] }, () => {
   const r = summarizeWindow(write("excerpt.jsonl", [Q_REAL, M3]), { from: "anchor:QQQ-real-start", to: "anchor:END-ANCHOR" });
   assert.match(r.from_anchor, /QQQ-real-start/);
   assert.doesNotMatch(r.from_anchor, /signature/);
@@ -207,7 +207,7 @@ test("the matched excerpt is centred on the match, not the head of the JSON cont
 // A message quoting `anchor:QQQ` WITHOUT the words "costs window" (a direct costsCmd call), then a genuine QQQ.
 const R_QUOTE = '{"type":"assistant","timestamp":"2026-11-09T09:00:00.000Z","message":{"id":"r0","model":"claude-x","content":[{"type":"tool_use","name":"Bash","input":{"command":"node -e \\"costsCmd([\'window\',\'--from\',\'anchor:QQQ\'])\\""}}],"usage":{"input_tokens":7,"output_tokens":70,"cache_creation_input_tokens":700,"cache_read_input_tokens":7000}}}';
 
-test("a message quoting the anchor as typed (no 'costs window' wording) never satisfies it", () => {
+test("a message quoting the anchor as typed (no 'costs window' wording) never satisfies it", { tags: ["integration"] }, () => {
   const only = summarizeWindow(write("typed-only.jsonl", [R_QUOTE, M3]), { from: "anchor:QQQ", to: "anchor:END-ANCHOR" });
   assert.deepEqual({ error: only.error, which: only.which }, { error: "anchor-not-found", which: "from" });
   const both = summarizeWindow(write("typed-both.jsonl", [R_QUOTE, Q_REAL, M3]), { from: "anchor:QQQ", to: "anchor:END-ANCHOR" });
@@ -218,7 +218,7 @@ test("a message quoting the anchor as typed (no 'costs window' wording) never sa
 // SIGMARK occurs only in a thinking block's signature and thinking text; TOOLMARK only in a tool_use input.
 const T_THINK = '{"type":"assistant","timestamp":"2026-11-09T10:00:00.000Z","message":{"id":"t1","model":"claude-x","content":[{"type":"thinking","thinking":"consider SIGMARK","signature":"dGOiSIGMARKxx"},{"type":"tool_use","name":"Bash","input":{"command":"echo TOOLMARK"}}],"usage":{"input_tokens":1,"output_tokens":10,"cache_creation_input_tokens":100,"cache_read_input_tokens":1000}}}';
 
-test("anchors never match thinking text or signatures, only text and tool_use input", () => {
+test("anchors never match thinking text or signatures, only text and tool_use input", { tags: ["integration"] }, () => {
   const p = write("think.jsonl", [T_THINK, M3]);
   const sig = summarizeWindow(p, { from: "anchor:SIGMARK", to: "anchor:END-ANCHOR" });
   assert.deepEqual({ error: sig.error, which: sig.which }, { error: "anchor-not-found", which: "from" });

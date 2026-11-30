@@ -44,7 +44,7 @@ function driftLine(id) {
   );
 }
 
-test("a ledger reachable both directly and through a symlinked parent directory is NOT reported unowned", async () => {
+test("a ledger reachable both directly and through a symlinked parent directory is NOT reported unowned", { tags: ["unit"] }, async () => {
   const root = await makeTmp();
   try {
     // The real ledger lives under `real/docs/PROPAGATION_LEDGER.jsonl`.
@@ -77,7 +77,7 @@ test("a ledger reachable both directly and through a symlinked parent directory 
   }
 });
 
-test("negative control: a genuinely unowned ledger IS still reported", async () => {
+test("negative control: a genuinely unowned ledger IS still reported", { tags: ["unit"] }, async () => {
   const root = await makeTmp();
   try {
     const ownedDocsDir = path.join(root, "owned", "docs");
@@ -102,7 +102,7 @@ test("negative control: a genuinely unowned ledger IS still reported", async () 
   }
 });
 
-test("a broken symlink among owned paths does not throw — the function still returns", async () => {
+test("a broken symlink among owned paths does not throw — the function still returns", { tags: ["unit"] }, async () => {
   const root = await makeTmp();
   try {
     const docsDir = path.join(root, "proj", "docs");

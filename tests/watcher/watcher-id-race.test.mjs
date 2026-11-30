@@ -15,7 +15,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { appendRowWithId, appendRow, nextId, readLedger } from "../../lib/edges/ledger.mjs";
 
-test("appendRowWithId: N concurrent writers against a seeded ledger mint N distinct ids, no collisions", async () => {
+test("appendRowWithId: N concurrent writers against a seeded ledger mint N distinct ids, no collisions", { tags: ["unit"] }, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "watcher-race-"));
   const jsonl = path.join(dir, "PROPAGATION_LEDGER.jsonl");
 
@@ -47,7 +47,7 @@ test("appendRowWithId: N concurrent writers against a seeded ledger mint N disti
   }
 });
 
-test("old pattern (nextId then appendRow, two separate steps) can collide under concurrency", async () => {
+test("old pattern (nextId then appendRow, two separate steps) can collide under concurrency", { tags: ["unit"] }, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "watcher-race-old-"));
   const jsonl = path.join(dir, "PROPAGATION_LEDGER.jsonl");
 

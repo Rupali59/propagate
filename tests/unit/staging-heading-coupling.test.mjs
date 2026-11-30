@@ -39,7 +39,7 @@ function register(heading) {
   ].join("\n");
 }
 
-test("the reader treats the heading the writer writes as a staging section", () => {
+test("the reader treats the heading the writer writes as a staging section", { tags: ["unit"] }, () => {
   const lines = register(STAGING_HEADING).split("\n");
   const proposed = proposedSectionLines(lines);
 
@@ -56,7 +56,7 @@ test("the reader treats the heading the writer writes as a staging section", () 
   assert.ok(!proposed.has(openIdx + 1), "the entry above the heading must not be swept into it");
 });
 
-test("a staged entry parses as proposed — neither open nor closed", () => {
+test("a staged entry parses as proposed — neither open nor closed", { tags: ["unit"] }, () => {
   const r = parseTodoLikeFile(register(STAGING_HEADING), "/tmp/fixture-TODOS.md");
 
   assert.equal(r.proposed, 1, `expected exactly one proposed entry, got ${r.proposed}`);
@@ -68,7 +68,7 @@ test("a staged entry parses as proposed — neither open nor closed", () => {
   assert.ok(!ids.includes("PR-901"), "a proposed entry must not appear in the open item list");
 });
 
-test("the binding is real: an unrecognised heading is NOT treated as staging", () => {
+test("the binding is real: an unrecognised heading is NOT treated as staging", { tags: ["unit"] }, () => {
   // The negative control. If this passed too, the first test would prove
   // nothing -- it would just mean everything is a staging section.
   const lines = register("## Some Other Section").split("\n");

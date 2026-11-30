@@ -125,7 +125,7 @@ function bareCalls(src, exports) {
 const EXPORTS = libExports();
 const TARGETS = targets();
 
-test("the scan has inputs — an empty corpus must not read as a pass", () => {
+test("the scan has inputs — an empty corpus must not read as a pass", { tags: ["unit"] }, () => {
   // rule:discernment-checks §1 and §2. With no lib exports or no target files,
   // every assertion below passes vacuously and this file reports health for
   // something it never looked at.
@@ -133,7 +133,7 @@ test("the scan has inputs — an empty corpus must not read as a pass", () => {
   assert.ok(TARGETS.length > 2, `only ${TARGETS.length} target files found — cli/ may have moved`);
 });
 
-test("the scan CAN fail — a synthetic bare reference is detected", () => {
+test("the scan CAN fail — a synthetic bare reference is detected", { tags: ["unit"] }, () => {
   // The mutation this guard needs to be trustworthy. Pick a real export, call
   // it unqualified from a file that does not import it, and require a hit.
   const victim = [...EXPORTS][0];
@@ -152,7 +152,7 @@ test("the scan CAN fail — a synthetic bare reference is detected", () => {
   );
 });
 
-test("no file calls a lib/ export it does not import", () => {
+test("no file calls a lib/ export it does not import", { tags: ["unit"] }, () => {
   const failures = [];
   for (const abs of TARGETS) {
     for (const hit of bareCalls(readFileSync(abs, "utf8"), EXPORTS)) {

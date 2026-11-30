@@ -53,7 +53,7 @@ function fixture() {
   };
 }
 
-test("an empty tree is reported as not-scanned, never as clean", async () => {
+test("an empty tree is reported as not-scanned, never as clean", { tags: ["unit"] }, async () => {
   // THE load-bearing case. rule:discernment-checks §2 — "no result" and "no result
   // BECAUSE" are different facts, and a detector that conflates them has been
   // silently reporting success on every machine but one.
@@ -70,7 +70,7 @@ test("an empty tree is reported as not-scanned, never as clean", async () => {
   }
 });
 
-test("a root that does not exist is distinguished from a root with no CLAUDE.md", async () => {
+test("a root that does not exist is distinguished from a root with no CLAUDE.md", { tags: ["unit"] }, async () => {
   const { checkRules } = await import("../../lib/rules/rules-check.mjs");
   const f = fixture();
   try {
@@ -83,7 +83,7 @@ test("a root that does not exist is distinguished from a root with no CLAUDE.md"
   }
 });
 
-test("a restatement is found; a reference is not", async () => {
+test("a restatement is found; a reference is not", { tags: ["unit"] }, async () => {
   const { checkRules } = await import("../../lib/rules/rules-check.mjs");
   const f = fixture();
   try {
@@ -101,7 +101,7 @@ test("a restatement is found; a reference is not", async () => {
   }
 });
 
-test("a declared override is reported but does not fail the run", async () => {
+test("a declared override is reported but does not fail the run", { tags: ["unit"] }, async () => {
   const { checkRules } = await import("../../lib/rules/rules-check.mjs");
   const f = fixture();
   try {
@@ -116,7 +116,7 @@ test("a declared override is reported but does not fail the run", async () => {
   }
 });
 
-test("a declared override is reported even when the file does NOT restate the rule", async () => {
+test("a declared override is reported even when the file does NOT restate the rule", { tags: ["unit"] }, async () => {
   const { checkRules } = await import("../../lib/rules/rules-check.mjs");
   const f = fixture();
   try {
@@ -141,7 +141,7 @@ test("a declared override is reported even when the file does NOT restate the ru
   }
 });
 
-test("selftest proves every fingerprint can fire, and fails when one cannot", async () => {
+test("selftest proves every fingerprint can fire, and fails when one cannot", { tags: ["unit"] }, async () => {
   const { selftest } = await import("../../lib/rules/rules-check.mjs");
   const f = fixture();
   try {
@@ -164,7 +164,7 @@ test("selftest proves every fingerprint can fire, and fails when one cannot", as
   }
 });
 
-test("override detection fires on real declarations and refuses near-misses", async () => {
+test("override detection fires on real declarations and refuses near-misses", { tags: ["unit"] }, async () => {
   const { overrideRe } = await import("../../lib/rules/rules-check.mjs");
   const id = "secrets-source-of-truth";
   const cases = [
@@ -179,14 +179,14 @@ test("override detection fires on real declarations and refuses near-misses", as
   }
 });
 
-test("enumeration does not shell out, so a missing root is reported not thrown", async () => {
+test("enumeration does not shell out, so a missing root is reported not thrown", { tags: ["unit"] }, async () => {
   const { findCandidateFiles } = await import("../../lib/rules/rules-check.mjs");
   const r = findCandidateFiles(["/definitely/not/here"]);
   assert.deepEqual(r.files, [], "no files");
   assert.deepEqual(r.missing, ["/definitely/not/here"], "and it says which root was missing");
 });
 
-test("frontmatter is parsed as YAML, so escaped fingerprints survive", async () => {
+test("frontmatter is parsed as YAML, so escaped fingerprints survive", { tags: ["unit"] }, async () => {
   // THE most expensive defect found in this absorb. The original parsed frontmatter
   // with `/^(\w+):\s*(.*)$/` and stripped surrounding quotes — it did not UNESCAPE.
   // So the valid YAML `fingerprint: "STATE\\.md"` (which means STATE\.md) reached the
@@ -215,7 +215,7 @@ test("frontmatter is parsed as YAML, so escaped fingerprints survive", async () 
   }
 });
 
-test("worktree checkouts are excluded from the scan, and the exclusion is reported", async () => {
+test("worktree checkouts are excluded from the scan, and the exclusion is reported", { tags: ["unit"] }, async () => {
   // A worktree's CLAUDE.md is the SAME FILE seen twice — its canonical path is already
   // scanned — so counting it inflates the finding count with work that duplicates
   // other work. Worse for a DETACHED-HEAD worktree, which is what
@@ -243,7 +243,7 @@ test("worktree checkouts are excluded from the scan, and the exclusion is report
   }
 });
 
-test("ruleCoverage reports, per rule, how many files match and how many reference it", async () => {
+test("ruleCoverage reports, per rule, how many files match and how many reference it", { tags: ["unit"] }, async () => {
   // WHY THIS EXISTS (docs/ISSUES.md N35). `selftest` proves a fingerprint matches its
   // own rule body — which is written in that rule's own house style. It does NOT prove
   // the fingerprint can fire on how the claim is written in the WILD.
@@ -310,7 +310,7 @@ test("ruleCoverage reports, per rule, how many files match and how many referenc
  * invisible — rule:discernment-checks §2, an unknown must not read as a clean
  * result.
  */
-test("a file that restates AND references a rule is counted, not silently excused", async () => {
+test("a file that restates AND references a rule is counted, not silently excused", { tags: ["unit"] }, async () => {
   const f = fixture();
   try {
     f.rule("tool-priority", "graph before grep");
@@ -332,7 +332,7 @@ test("a file that restates AND references a rule is counted, not silently excuse
   }
 });
 
-test("a file that only references a rule is NOT counted — the tally must mean something", async () => {
+test("a file that only references a rule is NOT counted — the tally must mean something", { tags: ["unit"] }, async () => {
   // Otherwise every well-converted file joins the list and the number stops
   // pointing at anything.
   const f = fixture();
@@ -363,7 +363,7 @@ test("a file that only references a rule is NOT counted — the tally must mean 
  * `rule:discernment-checks` §2 — "matched, cannot point at one line" and
  * "matched at line <blank>" are different facts, and only one of them is honest.
  */
-test("a restatement split across lines is flagged spansLines, never an empty line number", async () => {
+test("a restatement split across lines is flagged spansLines, never an empty line number", { tags: ["unit"] }, async () => {
   const { checkRules } = await import("../../lib/rules/rules-check.mjs");
   const dir = mkdtempSync(path.join(tmpdir(), "rules-span-"));
   const rulesDir = path.join(dir, "rules");

@@ -184,7 +184,7 @@ esac
 
 after(() => rmSync(root, { recursive: true, force: true }));
 
-test("INERT: the plan changes no file, creates none, and gh sees only `repo view`", () => {
+test("INERT: the plan changes no file, creates none, and gh sees only `repo view`", { tags: ["integration"] }, () => {
   const before = snapshot(hub, stateDir);
   const p = plan();
   assert.equal(p.ok, true);
@@ -198,7 +198,7 @@ test("INERT: the plan changes no file, creates none, and gh sees only `repo view
   assert.equal(new Set(log).size, log.length, "repo view is cached per repo per run");
 });
 
-test("an entry is planned with key, labels, rewritten links and home path, and a fence-aware body", () => {
+test("an entry is planned with key, labels, rewritten links and home path, and a fence-aware body", { tags: ["integration"] }, () => {
   const f = fileOf(plan(), "alpha/TODOS.md");
   assert.equal(f.target.repo, "hubowner/hub");
   assert.equal(f.project, "alpha");
@@ -209,7 +209,7 @@ test("an entry is planned with key, labels, rewritten links and home path, and a
   assert.deepEqual(it.labels, ["task", "kind:todo", "project:alpha", "priority:P1"]);
 });
 
-test("body: link -> blob URL at HEAD, home path -> ~, fenced heading kept, footer and key present", () => {
+test("body: link -> blob URL at HEAD, home path -> ~, fenced heading kept, footer and key present", { tags: ["integration"] }, () => {
   const f = fileOf(plan(), "alpha/TODOS.md");
   const it = f.items.find((i) => i.id === "PR-001");
   const sha = spawnSync("git", ["-C", hub, "rev-parse", "HEAD"], { encoding: "utf8" }).stdout.trim();
@@ -226,7 +226,7 @@ test("body: link -> blob URL at HEAD, home path -> ~, fenced heading kept, foote
   assert.equal(it.bodyLength, it.body.length);
 });
 
-test("duplicate-id is HELD for the id that heads two entries; its sibling is still planned", () => {
+test("duplicate-id is HELD for the id that heads two entries; its sibling is still planned", { tags: ["integration"] }, () => {
   const f = fileOf(plan(), "alpha/TODOS.md");
   const dup = f.items.find((i) => i.id === "PR-003");
   assert.ok(dup, "PR-003 (open) must be listed, not dropped");
@@ -234,14 +234,14 @@ test("duplicate-id is HELD for the id that heads two entries; its sibling is sti
   assert.equal(f.items.find((i) => i.id === "PR-001").held.length, 0);
 });
 
-test("oversize: a body over the GitHub limit is held", () => {
+test("oversize: a body over the GitHub limit is held", { tags: ["integration"] }, () => {
   const f = fileOf(plan(), "alpha/TODOS.md");
   const big = f.items.find((i) => i.id === "PR-009");
   assert.ok(big.bodyLength > BODY_LIMIT);
   assert.deepEqual(big.held.map((h) => h.reason), ["oversize"]);
 });
 
-test("checkbox items key on a short hash of their text; continuation lines count toward the body", () => {
+test("checkbox items key on a short hash of their text; continuation lines count toward the body", { tags: ["integration"] }, () => {
   const f = fileOf(plan(), "boxes/TODOS.md");
   assert.equal(f.items.length, 1, "the checked box is closed, not an item");
   const it = f.items[0];
@@ -249,7 +249,7 @@ test("checkbox items key on a short hash of their text; continuation lines count
   assert.ok(it.labels.includes("priority:P2") && it.labels.includes("kind:todo"));
 });
 
-test("ISSUES: severity from the heading and the upstream status become labels", () => {
+test("ISSUES: severity from the heading and the upstream status become labels", { tags: ["integration"] }, () => {
   const f = fileOf(plan(), "alpha/ISSUES.md");
   const n1 = f.items.find((i) => i.id === "N1");
   assert.ok(n1.labels.includes("kind:issue") && n1.labels.includes("severity:S2") && n1.labels.includes("upstream"), n1.labels.join());
@@ -257,13 +257,13 @@ test("ISSUES: severity from the heading and the upstream status become labels", 
   assert.ok(!n2.labels.some((l) => l.startsWith("severity:") || l === "upstream"));
 });
 
-test("staged: a file with proposed entries is held as a whole, its open item still listed", () => {
+test("staged: a file with proposed entries is held as a whole, its open item still listed", { tags: ["integration"] }, () => {
   const f = fileOf(plan(), "stagedproj/TODOS.md");
   assert.ok(f.held.some((h) => h.reason === "staged"), JSON.stringify(f.held));
   assert.ok(f.items.some((i) => i.id === "PR-040"));
 });
 
-test("public target: title, label and body are scrubbed, and the scrub is SHOWN", () => {
+test("public target: title, label and body are scrubbed, and the scrub is SHOWN", { tags: ["integration"] }, () => {
   const f = fileOf(plan(), "Acme Client/TODOS.md");
   assert.equal(f.target.isPublic, true);
   const it = f.items.find((i) => i.id === "PR-101");
@@ -273,28 +273,28 @@ test("public target: title, label and body are scrubbed, and the scrub is SHOWN"
   assert.deepEqual(it.held, []);
 });
 
-test("public target: a planted forbidden literal survives the scrub and is HELD `forbidden`", () => {
+test("public target: a planted forbidden literal survives the scrub and is HELD `forbidden`", { tags: ["integration"] }, () => {
   const f = fileOf(plan(), "Acme Client/TODOS.md");
   const leak = f.items.find((i) => i.id === "PR-102");
   assert.deepEqual(leak.held.map((h) => h.reason), ["forbidden"]);
   assert.match(leak.held[0].detail, /home-dir username/);
 });
 
-test("public target with no identity map: the file is held `no-identity-map`, nothing is planned silently", () => {
+test("public target with no identity map: the file is held `no-identity-map`, nothing is planned silently", { tags: ["integration"] }, () => {
   const f = fileOf(plan({ stateDirPath: emptyState }), "Acme Client/TODOS.md");
   assert.ok(f.held.some((h) => h.reason === "no-identity-map"), JSON.stringify(f.held));
   const private_ = fileOf(plan({ stateDirPath: emptyState }), "alpha/TODOS.md");
   assert.ok(!private_.held.some((h) => h.reason === "no-identity-map"), "a private target does not need the map");
 });
 
-test("issues-disabled: held, with the enclosing workspace repo named as the proposed target", () => {
+test("issues-disabled: held, with the enclosing workspace repo named as the proposed target", { tags: ["integration"] }, () => {
   const f = fileOf(plan(), "nodisc/TODOS.md");
   assert.ok(f.held.some((h) => h.reason === "issues-disabled"));
   assert.equal(f.fallback.repo, "hubowner/hub");
   assert.match(f.fallback.reason, /enclosing workspace repo/);
 });
 
-test("other-owner and no-remote are held with their reason", () => {
+test("other-owner and no-remote are held with their reason", { tags: ["integration"] }, () => {
   const p = plan();
   assert.ok(fileOf(p, "foreign/TODOS.md").held.some((h) => h.reason === "other-owner"));
   const nr = fileOf(p, "noremote/TODOS.md");
@@ -303,7 +303,7 @@ test("other-owner and no-remote are held with their reason", () => {
   assert.equal(nr.items.length, 1, "a held file still lists its items");
 });
 
-test("handovers: an open section is planned, an unknown one is held, a closed one is skipped and counted", () => {
+test("handovers: an open section is planned, an unknown one is held, a closed one is skipped and counted", { tags: ["integration"] }, () => {
   const f = fileOf(plan(), "HANDOVERS.md");
   assert.equal(f.kind, "handover");
   const open = f.items.find((i) => i.title === "Open one");
@@ -316,7 +316,7 @@ test("handovers: an open section is planned, an unknown one is held, a closed on
   assert.ok(!f.items.some((i) => i.title === "Closed one"));
 });
 
-test("summary: per-repo counts and the writes estimate against GitHub's hourly limit", () => {
+test("summary: per-repo counts and the writes estimate against GitHub's hourly limit", { tags: ["integration"] }, () => {
   const s = plan().summary;
   const hubRepo = s.repos.find((r) => r.repo === "hubowner/hub");
   assert.ok(hubRepo.planned > 0 && hubRepo.held > 0);
@@ -326,7 +326,7 @@ test("summary: per-repo counts and the writes estimate against GitHub's hourly l
   assert.ok(s.repos.some((r) => r.repo === "(no target)"), "the no-remote file is counted, not dropped");
 });
 
-test("--file selects one register; a path that is not a discovered register is an error, not an empty plan", () => {
+test("--file selects one register; a path that is not a discovered register is an error, not an empty plan", { tags: ["integration"] }, () => {
   const one = plan({ all: false, file: path.join(hub, "foreign/TODOS.md") });
   assert.equal(one.files.length, 1);
   const bad = plan({ all: false, file: path.join(hub, "nope.md") });
@@ -337,6 +337,6 @@ test("--file selects one register; a path that is not a discovered register is a
   assert.match(none.error, /--file.*--all/);
 });
 
-test("statSync sanity: the fixture hub is a real directory tree (guards a vacuous run)", () => {
+test("statSync sanity: the fixture hub is a real directory tree (guards a vacuous run)", { tags: ["integration"] }, () => {
   assert.ok(statSync(hub).isDirectory());
 });

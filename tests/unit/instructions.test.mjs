@@ -46,7 +46,7 @@ const BUDGET = (f, o = {}) => instructionBudget({ home: f.home, managedDir: null
 
 // ── the measurement ──────────────────────────────────────────────────────────
 
-test("two chains: the worst directory is the one whose chain is longer, and totals are exact", () => {
+test("two chains: the worst directory is the one whose chain is longer, and totals are exact", { tags: ["component"] }, () => {
   const f = fixture();
   f.w(".claude/CLAUDE.md", x(100));
   f.w("ws/CLAUDE.md", x(1000));
@@ -67,7 +67,7 @@ test("two chains: the worst directory is the one whose chain is longer, and tota
   assert.equal(b2.dirs[0].biggest.chars, 5000, "names the biggest file in the chain");
 });
 
-test("frontmatter and block comments are not counted; the user CLAUDE.md and user rules are", () => {
+test("frontmatter and block comments are not counted; the user CLAUDE.md and user rules are", { tags: ["component"] }, () => {
   const f = fixture();
   f.w(".claude/CLAUDE.md", `---\nname: z\n---\n${x(10)}`);
   f.w(".claude/rules/a.md", `<!-- a maintainer note\nthat spans two lines -->\n${x(20)}`);
@@ -80,7 +80,7 @@ test("frontmatter and block comments are not counted; the user CLAUDE.md and use
   assert.equal(stripBlockComments("text <!-- inline --> more").includes("inline"), true, "inline comments are kept");
 });
 
-test("@import: recursive, relative to the importer, deduped; code spans, fences, quotes, emails and @scope tokens are not imports", () => {
+test("@import: recursive, relative to the importer, deduped; code spans, fences, quotes, emails and @scope tokens are not imports", { tags: ["component"] }, () => {
   const f = fixture();
   f.w("ws/CLAUDE.md", [
     "See @docs/a.md for more.",
@@ -105,7 +105,7 @@ test("@import: recursive, relative to the importer, deduped; code spans, fences,
   assert.equal(ls.notes.some((nn) => /not found/.test(nn)), false, "@scope tokens are ignored, not flagged");
 });
 
-test("@import: a missing path-like target is stated; a cycle terminates; depth is bounded", () => {
+test("@import: a missing path-like target is stated; a cycle terminates; depth is bounded", { tags: ["component"] }, () => {
   const f = fixture();
   f.w("ws/CLAUDE.md", "@gone.md and @loop.md");
   f.w("ws/loop.md", `${x(5)}\n@CLAUDE.md`); // cycle back to the importer
@@ -120,7 +120,7 @@ test("@import: a missing path-like target is stated; a cycle terminates; depth i
   assert.ok(deep.files.length < 10);
 });
 
-test("project .claude/rules: counted without paths:, not counted with paths:; a rule whose YAML fails counts as always-loaded", () => {
+test("project .claude/rules: counted without paths:, not counted with paths:; a rule whose YAML fails counts as always-loaded", { tags: ["component"] }, () => {
   const f = fixture();
   f.w("ws/CLAUDE.md", x(10));
   f.w("ws/.claude/rules/plain.md", x(100));
@@ -134,7 +134,7 @@ test("project .claude/rules: counted without paths:, not counted with paths:; a 
   assert.equal(ruleScope("---\npaths: [oops\n---\nb").yamlFailed, true);
 });
 
-test("claudeMdExcludes: real ** globs, merged across layers, matched on the symlink path AND the realpath", () => {
+test("claudeMdExcludes: real ** globs, merged across layers, matched on the symlink path AND the realpath", { tags: ["component"] }, () => {
   const f = fixture();
   // The user rules dir is a SYMLINK to a store elsewhere, as in the real tree.
   f.w("store/rules/keep.md", x(10));
@@ -158,7 +158,7 @@ test("claudeMdExcludes: real ** globs, merged across layers, matched on the syml
   assert.equal(MODEL(f.home).loadSet(f.p("ws")).total, 10 + 1 + 1000 + 500);
 });
 
-test("settings.json missing or unreadable: stated in notes, totals still produced", () => {
+test("settings.json missing or unreadable: stated in notes, totals still produced", { tags: ["component"] }, () => {
   const f = fixture();
   f.w(".claude/CLAUDE.md", x(10));
   f.w("ws/CLAUDE.md", x(5));
@@ -171,7 +171,7 @@ test("settings.json missing or unreadable: stated in notes, totals still produce
   assert.equal(b2.max, 15);
 });
 
-test("the blind floor: fewer owning directories than the floor is 'blind', never a clean zero", () => {
+test("the blind floor: fewer owning directories than the floor is 'blind', never a clean zero", { tags: ["component"] }, () => {
   const f = fixture();
   const none = instructionBudget({ home: f.home, managedDir: null, roots: [f.p("empty")], minDirs: 20 });
   assert.equal(none.status, "roots-missing");
@@ -182,7 +182,7 @@ test("the blind floor: fewer owning directories than the floor is 'blind', never
   assert.match(few.reason, /scan has gone blind, it has not found nothing/);
 });
 
-test("population is derived from the walk: every directory owning a CLAUDE.md, .claude/CLAUDE.md attributed to its parent", () => {
+test("population is derived from the walk: every directory owning a CLAUDE.md, .claude/CLAUDE.md attributed to its parent", { tags: ["component"] }, () => {
   const f = fixture();
   f.w("r/a/CLAUDE.md", "x");
   f.w("r/b/.claude/CLAUDE.md", "y");
@@ -194,7 +194,7 @@ test("population is derived from the walk: every directory owning a CLAUDE.md, .
 // ── the registry and the verdicts ────────────────────────────────────────────
 
 const REG = (obj) => parseBudgetRegistry(obj);
-test("registry: malformed entries are problems, not silently dropped", () => {
+test("registry: malformed entries are problems, not silently dropped", { tags: ["component"] }, () => {
   assert.ok(REG("exceptions:\n  a:\n    ceiling: 5\n").problems.some((p) => /missing `reason:`/.test(p)));
   assert.ok(REG("exceptions:\n  a:\n    reason: r\n").problems.some((p) => /ceiling/.test(p)));
   assert.ok(REG("[1, 2]").problems.length);
@@ -205,7 +205,7 @@ test("registry: malformed entries are problems, not silently dropped", () => {
   assert.equal(ok.entries.get("a/b").ceiling, 150);
 });
 
-test("exceptions: listed-over is excepted; unlisted-over fails; listed-under is stale; orphan is stale; over-ceiling fails", () => {
+test("exceptions: listed-over is excepted; unlisted-over fails; listed-under is stale; orphan is stale; over-ceiling fails", { tags: ["component"] }, () => {
   const f = fixture();
   const hub = f.home;
   f.w("over/CLAUDE.md", x(300)); // 300
@@ -247,7 +247,7 @@ function glue(f, registryText, opts = {}) {
   return { r, reporter };
 }
 
-test("doctor glue: no registry -> skipped as INFO, all keys still emitted (as null), nothing fails", () => {
+test("doctor glue: no registry -> skipped as INFO, all keys still emitted (as null), nothing fails", { tags: ["component"] }, () => {
   const f = fixture();
   f.w("ws/CLAUDE.md", x(500));
   const { r, reporter } = glue(f, null);
@@ -263,7 +263,7 @@ test("doctor glue: no registry -> skipped as INFO, all keys still emitted (as nu
   assert.deepEqual(evaluateExpectations({ ...cleanForInstructions(), ...r.metrics }).filter((v) => v.key.startsWith("instructions.")), []);
 });
 
-test("doctor glue: the floor applies only when the registry resolves", () => {
+test("doctor glue: the floor applies only when the registry resolves", { tags: ["component"] }, () => {
   const f = fixture();
   f.w("ws/CLAUDE.md", x(500));
   const { r, reporter } = glue(f, "limit: 100\nexceptions: {}\n", { minDirs: 20 });
@@ -276,7 +276,7 @@ test("doctor glue: the floor applies only when the registry resolves", () => {
   assert.equal(g.reporter.problems, 0);
 });
 
-test("doctor glue: metrics, context and the two info lines (worst UNEXCEPTED with headroom, worst overall)", () => {
+test("doctor glue: metrics, context and the two info lines (worst UNEXCEPTED with headroom, worst overall)", { tags: ["component"] }, () => {
   const f = fixture();
   f.w("ws/a/CLAUDE.md", x(700)); // excepted
   f.w("ws/b/CLAUDE.md", x(300)); // unexcepted, over
@@ -305,7 +305,7 @@ test("doctor glue: metrics, context and the two info lines (worst UNEXCEPTED wit
   assert.match(byKey["instructions.unexcepted_over"].basis, /harness/);
 });
 
-test("doctor glue: a malformed registry fails a check (and still emits the keys)", () => {
+test("doctor glue: a malformed registry fails a check (and still emits the keys)", { tags: ["component"] }, () => {
   const f = fixture();
   f.w("ws/CLAUDE.md", x(5));
   const { r, reporter } = glue(f, "exceptions:\n  a: {ceiling: 5}\n");
@@ -315,7 +315,7 @@ test("doctor glue: a malformed registry fails a check (and still emits the keys)
   assert.equal("instructions.unexcepted_over" in r.metrics, true);
 });
 
-test("vanished-key guard: an instructions key present before and absent now is reported", () => {
+test("vanished-key guard: an instructions key present before and absent now is reported", { tags: ["component"] }, () => {
   const before = { "instructions.unexcepted_over": 0, "instructions.stale_exceptions": 0, "instructions.over_ceiling": 0 };
   assert.deepEqual(detectVanishedKeys({}, before).sort(), Object.keys(before).sort());
   assert.deepEqual(detectVanishedKeys({ ...before, "instructions.unexcepted_over": null }, before), [], "null is a value (a stated skip), not a vanished key");
@@ -344,7 +344,7 @@ function cleanForInstructions() {
 
 // ── `propagate instructions` ─────────────────────────────────────────────────
 
-test("instructions command: --json carries every directory, the evaluation and the scan definition", async () => {
+test("instructions command: --json carries every directory, the evaluation and the scan definition", { tags: ["component"] }, async () => {
   const f = fixture();
   f.w(".claude/CLAUDE.md", x(10));
   f.w("ws/a/CLAUDE.md", x(500));
@@ -362,7 +362,7 @@ test("instructions command: --json carries every directory, the evaluation and t
   assert.ok(j.scan.limits.includes("depth 6"));
 });
 
-test("instructions command: a tree at the floor lists every dir with excepted/ceiling and exits 0", async () => {
+test("instructions command: a tree at the floor lists every dir with excepted/ceiling and exits 0", { tags: ["component"] }, async () => {
   const f = fixture();
   f.w(".claude/CLAUDE.md", x(10));
   for (let i = 0; i < 20; i++) f.w(`ws/p${i}/CLAUDE.md`, x(i === 0 ? 500 : 1));
@@ -387,7 +387,7 @@ function logOf(f, rows) {
   return f.w("log.jsonl", rows.map((r) => JSON.stringify(r)).join("\n") + "\n");
 }
 
-test("calibrate: a set comparison — a matching session passes; extra and missing files are NAMED, not just counted", () => {
+test("calibrate: a set comparison — a matching session passes; extra and missing files are NAMED, not just counted", { tags: ["component"] }, () => {
   const f = fixture();
   const user = f.w(".claude/CLAUDE.md", x(10));
   const rule = f.w(".claude/rules/r.md", x(10));
@@ -407,7 +407,7 @@ test("calibrate: a set comparison — a matching session passes; extra and missi
   assert.deepEqual(r.extra, [f.p(".claude/rules/scoped.md")]);
 });
 
-test("calibrate: no log, an empty log, and a session with no cwd are stated, never a pass", () => {
+test("calibrate: no log, an empty log, and a session with no cwd are stated, never a pass", { tags: ["component"] }, () => {
   const f = fixture();
   const model = MODEL(f.home);
   assert.equal(calibrate({ logPath: f.p("absent.jsonl"), model }).status, "no-log");
@@ -418,7 +418,7 @@ test("calibrate: no log, an empty log, and a session with no cwd are stated, nev
   assert.match(nocwd.results[0].error, /no cwd/);
 });
 
-test("calibrate: a log over the byte cap is read tail-only, and the cap is stated", () => {
+test("calibrate: a log over the byte cap is read tail-only, and the cap is stated", { tags: ["component"] }, () => {
   const f = fixture();
   f.w(".claude/CLAUDE.md", x(1));
   const rows = [];
@@ -432,7 +432,7 @@ test("calibrate: a log over the byte cap is read tail-only, and the cap is state
   assert.equal(capped.sessions, 5);
 });
 
-test("calibrate: replays the real T1 log shape (session_start / path_glob_match / nested_traversal)", () => {
+test("calibrate: replays the real T1 log shape (session_start / path_glob_match / nested_traversal)", { tags: ["component"] }, () => {
   const f = fixture();
   const user = f.w(".claude/CLAUDE.md", x(10));
   const proj = f.w("ws/CLAUDE.md", x(10));
@@ -446,6 +446,6 @@ test("calibrate: replays the real T1 log shape (session_start / path_glob_match 
   assert.equal(calibrate({ logPath: log, model: MODEL(f.home) }).mismatches, 0);
 });
 
-test("DEFAULT_LIMIT is the 145,000 gate (5k under the observed 150,000)", () => {
+test("DEFAULT_LIMIT is the 145,000 gate (5k under the observed 150,000)", { tags: ["component"] }, () => {
   assert.equal(DEFAULT_LIMIT, 145000);
 });

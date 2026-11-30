@@ -43,7 +43,7 @@ const ghStub = (body) => {
 };
 const base = (extra = {}) => ({ io: io(), env: {}, stateDirPath: tmp(), sleep: async () => {}, now: () => Date.parse("2026-11-26T10:00:00Z"), ...extra });
 
-test("github: parses a repo search response; key is gh:<lower-case owner/repo>, updated is pushed_at", () => {
+test("github: parses a repo search response; key is gh:<lower-case owner/repo>, updated is pushed_at", { tags: ["unit"] }, () => {
   const rows = engine("github").parse(fx("github.json"), { query: "widget" });
   assert.deepEqual(rows[0], {
     engine: "github", id: "Example-Org/Widget-Kit", doi: null, title: "Example-Org/Widget-Kit", year: null, venue: "GitHub",
@@ -54,7 +54,7 @@ test("github: parses a repo search response; key is gh:<lower-case owner/repo>, 
   assert.equal(engine("github").minIntervalMs(false), 2100);
 });
 
-test("npm: parses a package search response; updated prefers package.date", () => {
+test("npm: parses a package search response; updated prefers package.date", { tags: ["unit"] }, () => {
   const rows = engine("npm").parse(fx("npm.json"));
   assert.equal(rows[0].key, "npm:widget-kit");
   assert.equal(rows[0].kind, "package");
@@ -65,7 +65,7 @@ test("npm: parses a package search response; updated prefers package.date", () =
   assert.match(engine("npm").request({ query: "a b", limit: 7 }).url, /text=b&size=28$/);
 });
 
-test("skills: parses {skills:[...]}; key and url come from source and skillId, limit caps the list", () => {
+test("skills: parses {skills:[...]}; key and url come from source and skillId, limit caps the list", { tags: ["unit"] }, () => {
   const rows = engine("skills").parse(fx("skills.json"), { limit: 2 });
   assert.equal(rows.length, 2);
   assert.equal(rows[0].key, "skill:example-org/widget-kit/widget-skill");
@@ -74,7 +74,7 @@ test("skills: parses {skills:[...]}; key and url come from source and skillId, l
   assert.equal(rows[0].updated, null);
 });
 
-test("plugins: filters client-side on repo, description and keywords, ranks by stars, keys by repo", () => {
+test("plugins: filters client-side on repo, description and keywords, ranks by stars, keys by repo", { tags: ["unit"] }, () => {
   const rows = engine("plugins").parse(fx("plugins.json"), { query: "widget", limit: 10 });
   assert.deepEqual(rows.map((r) => r.id), ["sample-user/gizmo", "Example-Org/Widget-Kit"], "unrelated repo dropped, higher stars first");
   assert.equal(rows[1].key, "gh:example-org/widget-kit");
@@ -84,7 +84,7 @@ test("plugins: filters client-side on repo, description and keywords, ranks by s
   assert.deepEqual(engine("plugins").parse(fx("plugins.json"), { query: "nomatchatall" }), [], "no match is an empty list, not an error");
 });
 
-test("mcp: parses servers[].server; updated comes from _meta when present", () => {
+test("mcp: parses servers[].server; updated comes from _meta when present", { tags: ["unit"] }, () => {
   const rows = engine("mcp").parse(fx("mcp.json"));
   assert.equal(rows[0].key, "mcp:example.test/widget-server");
   assert.equal(rows[0].title, "Widget Server");
@@ -95,7 +95,7 @@ test("mcp: parses servers[].server; updated comes from _meta when present", () =
   assert.equal(rows[1].title, "example.test/bare");
 });
 
-test("every new engine throws Malformed on a body that is not its shape, and on a row without its identity", () => {
+test("every new engine throws Malformed on a body that is not its shape, and on a row without its identity", { tags: ["unit"] }, () => {
   const bad = {
     github: ["not json", "{}", '{"items":[{"html_url":"x"}]}'],
     npm: ["not json", "{}", '{"objects":[{"package":{}}]}'],
@@ -108,7 +108,7 @@ test("every new engine throws Malformed on a body that is not its shape, and on 
   }
 });
 
-test("a malformed body from one engine gives exit 2, names the engine, and the others' rows are still written", async () => {
+test("a malformed body from one engine gives exit 2, names the engine, and the others' rows are still written", { tags: ["unit"] }, async () => {
   const dir = tmp();
   const t = base({ fetch: stub({ "registry.npmjs.org": { body: '{"nope":1}' } }), gh: ghStub(fx("github.json")) });
   const code = await discoverCmd([dir, "widget", "--sources", "code"], t);
@@ -117,7 +117,7 @@ test("a malformed body from one engine gives exit 2, names the engine, and the o
   assert.deepEqual(readDiscovered(dir).map((r) => r.engine), ["github", "github"]);
 });
 
-test("a github repo and a marketplace for the same repo dedupe to one row", async () => {
+test("a github repo and a marketplace for the same repo dedupe to one row", { tags: ["unit"] }, async () => {
   const dir = tmp();
   const t = base({ gh: ghStub(fx("github.json")), fetch: stub({ "claudemarketplaces.com": { body: fx("plugins.json") } }) });
   assert.equal(await discoverCmd([dir, "widget", "--engine", "github"], t), 0);
@@ -130,7 +130,7 @@ test("a github repo and a marketplace for the same repo dedupe to one row", asyn
   assert.equal(d.length, 2, "Widget-Kit plus sample-user/gizmo (gizmo appears in both sources too)");
 });
 
-test("--sources skills runs exactly skills, plugins, mcp and clihub", async () => {
+test("--sources skills runs exactly skills, plugins, mcp and clihub", { tags: ["unit"] }, async () => {
   const dir = tmp();
   const f = stub({ "skills.sh": { body: fx("skills.json") }, "claudemarketplaces.com": { body: fx("plugins.json") }, "registry.modelcontextprotocol.io": { body: fx("mcp.json") }, "raw.githubusercontent.com": { body: fx("clihub-registry.json") } });
   const gh = ghStub(fx("github.json"));
@@ -140,7 +140,7 @@ test("--sources skills runs exactly skills, plugins, mcp and clihub", async () =
   assert.deepEqual(JSON.parse(readFileSync(path.join(dir, "searches.json"), "utf8")).map((s) => s.engine), ["skills", "plugins", "mcp", "clihub"]);
 });
 
-test("with no --sources or --engine only the academic engines run; --sources code,skills and all pick the groups", async () => {
+test("with no --sources or --engine only the academic engines run; --sources code,skills and all pick the groups", { tags: ["unit"] }, async () => {
   const f = stub({});
   const gh0 = ghStub("{}");
   const t = base({ fetch: f, gh: gh0 });
@@ -154,7 +154,7 @@ test("with no --sources or --engine only the academic engines run; --sources cod
   assert.equal(g.calls.length, 1);
 });
 
-test("--sources rejects an unknown group; --engine still works for a new engine", async () => {
+test("--sources rejects an unknown group; --engine still works for a new engine", { tags: ["unit"] }, async () => {
   const t = base();
   assert.equal(await discoverCmd([tmp(), "q", "--sources", "code,bogus"], t), 2);
   assert.match(t.io.err.join("\n"), /--sources must be a comma list of academic, code, skills, all, got "bogus"/);
@@ -163,13 +163,13 @@ test("--sources rejects an unknown group; --engine still works for a new engine"
   assert.equal(readDiscovered(dir)[0].engine, "npm");
 });
 
-test("the github request goes through gh api with the query encoded and the limit as per_page", async () => {
+test("the github request goes through gh api with the query encoded and the limit as per_page", { tags: ["unit"] }, async () => {
   const g = ghStub(fx("github.json"));
   await discoverCmd([tmp(), "agent skills", "--engine", "github", "--limit", "5"], base({ gh: g }));
   assert.deepEqual(g.calls, ["search/repositories?q=" + encodeURIComponent("agent skills in:name,description,topics") + "&sort=stars&order=desc&per_page=5"]);
 });
 
-test("the real gh transport runs the PROPAGATE_GH_BIN binary, and a missing binary is a named failure", async () => {
+test("the real gh transport runs the PROPAGATE_GH_BIN binary, and a missing binary is a named failure", { tags: ["unit"] }, async () => {
   const dir = tmp();
   const bin = path.join(tmp(), "fake-gh.sh");
   writeFileSync(bin, `#!/bin/sh\n[ "$1" = api ] || exit 9\ncat <<'EOF'\n${fx("github.json")}\nEOF\n`);
@@ -181,7 +181,7 @@ test("the real gh transport runs the PROPAGATE_GH_BIN binary, and a missing bina
   assert.match(t.io.err.join("\n"), /DISCOVER_NETWORK: github: error: request failed \(.*is not installed\)/);
 });
 
-test("searchTerms: lower-cases, drops the stopwords, keeps at most 5 terms in their original order", () => {
+test("searchTerms: lower-cases, drops the stopwords, keeps at most 5 terms in their original order", { tags: ["unit"] }, () => {
   assert.deepEqual(searchTerms("The CLI of a Tool for Literature search on multiple sources"), ["cli", "literature", "search", "multiple", "sources"]);
   assert.deepEqual(searchTerms("cli watch github releases new since last check"), ["cli", "watch", "github", "releases"]);
   assert.deepEqual(searchTerms("alpha beta gamma delta epsilon zeta eta").length, 5);
@@ -189,12 +189,12 @@ test("searchTerms: lower-cases, drops the stopwords, keeps at most 5 terms in th
   assert.deepEqual(searchTerms("find any existing tools"), []);
 });
 
-test("github: the query is the terms plus in:name,description,topics, sorted by stars", () => {
+test("github: the query is the terms plus in:name,description,topics, sorted by stars", { tags: ["unit"] }, () => {
   const url = decodeURIComponent(engine("github").request({ query: "Find a CLI for literature search", limit: 5 }).gh);
   assert.equal(url, "search/repositories?q=cli literature search in:name,description,topics&sort=stars&order=desc&per_page=5");
 });
 
-test("github: 0 items triggers exactly one fallback with the first 2 terms, and rows record the query that ran", async () => {
+test("github: 0 items triggers exactly one fallback with the first 2 terms, and rows record the query that ran", { tags: ["unit"] }, async () => {
   const calls = [];
   const empty = JSON.stringify({ total_count: 0, items: [] });
   const gh = async (endpoint) => {
@@ -219,7 +219,7 @@ test("github: 0 items triggers exactly one fallback with the first 2 terms, and 
 const npmBody = (objs) => JSON.stringify({ objects: objs, total: objs.length });
 const pkg = (name, description, searchScore, keywords) => ({ searchScore, package: { name, description, ...(keywords ? { keywords } : {}) } });
 
-test("npm: with 3+ terms a package must match at least 2 (one generic term is not relevance); ranked by score; limit after the filter", () => {
+test("npm: with 3+ terms a package must match at least 2 (one generic term is not relevance); ranked by score; limit after the filter", { tags: ["unit"] }, () => {
   // Built as literals on purpose (rule:mutate-behind-the-fixture-builder): each row sits on one side of the 2-term line.
   const body = npmBody([
     pkg("offtopic-popular", "Fuzzy matching in the browser", 900), // 0 terms
@@ -256,7 +256,7 @@ const byUrl = (map) => {
   return fn;
 };
 
-test("clihub: merges both files, ranks by terms matched, de-dupes on name, and records kind, key, url, install", () => {
+test("clihub: merges both files, ranks by terms matched, de-dupes on name, and records kind, key, url, install", { tags: ["unit"] }, () => {
   const rows = engine("clihub").parse(clihubBodies(), { query: "find a research reference manager", limit: 10 });
   assert.deepEqual(rows.map((r) => r.key), ["clihub:refmgr", "clihub:notekeeper"], "refmgr matches 3 terms, notekeeper 2, imgtool and plain none");
   assert.deepEqual(
@@ -269,7 +269,7 @@ test("clihub: merges both files, ranks by terms matched, de-dupes on name, and r
   assert.deepEqual(engine("clihub").request().urls, [CLIHUB_A, CLIHUB_B]);
 });
 
-test("clihub: a body that is not a registry, or an entry without a name, is Malformed", () => {
+test("clihub: a body that is not a registry, or an entry without a name, is Malformed", { tags: ["unit"] }, () => {
   const good = clihubBodies();
   for (const bad of ["not json", "{}", '{"clis":[{"display_name":"x"}]}']) {
     assert.throws(() => engine("clihub").parse([bad, good[1]], { query: "x" }), Malformed, `file 1: ${bad}`);
@@ -277,7 +277,7 @@ test("clihub: a body that is not a registry, or an entry without a name, is Malf
   }
 });
 
-test("clihub: both files are fetched; if either fails the engine fails with exit 2 and writes nothing", async () => {
+test("clihub: both files are fetched; if either fails the engine fails with exit 2 and writes nothing", { tags: ["unit"] }, async () => {
   const ok = byUrl({ [CLIHUB_A]: { body: fx("clihub-registry.json") }, [CLIHUB_B]: { body: fx("clihub-public.json") } });
   const dir = tmp();
   assert.equal(await discoverCmd([dir, "reference manager", "--engine", "clihub"], base({ fetch: ok })), 0);

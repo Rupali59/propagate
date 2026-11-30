@@ -31,7 +31,7 @@ function modules() {
   return readdirSync(CLI_DIR).filter((n) => n.endsWith(".mjs")).sort();
 }
 
-test("no cli/*.mjs imports cli.mjs", () => {
+test("no cli/*.mjs imports cli.mjs", { tags: ["unit"] }, () => {
   const mods = modules();
   assert.ok(mods.length >= 30, `only ${mods.length} modules under cli/ — the scan has gone blind, it has not found nothing`);
   const offenders = mods
@@ -40,7 +40,7 @@ test("no cli/*.mjs imports cli.mjs", () => {
   assert.deepEqual(offenders, [], "these cli/ modules import cli.mjs; depend on lib/ instead, never on the dispatcher");
 });
 
-test("the detector can fail: a planted import of cli.mjs is reported, in each import form", () => {
+test("the detector can fail: a planted import of cli.mjs is reported, in each import form", { tags: ["unit"] }, () => {
   assert.deepEqual(cliMjsImports('import { x } from "../cli.mjs";'), ["../cli.mjs"]);
   assert.deepEqual(cliMjsImports('const m = await import("../cli.mjs");'), ["../cli.mjs"]);
   assert.deepEqual(cliMjsImports('import "../cli.mjs";'), ["../cli.mjs"]);

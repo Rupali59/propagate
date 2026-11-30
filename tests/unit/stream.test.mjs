@@ -125,7 +125,7 @@ const deferred = (over = {}) => ({
 
 // ── 1. the fold is a fold ───────────────────────────────────────────────────
 
-test("an edge opened then closed inside the window reports CLOSED, not open (the 501-vs-8 shape)", async () => {
+test("an edge opened then closed inside the window reports CLOSED, not open (the 501-vs-8 shape)", { tags: ["integration"] }, async () => {
   const payload = await runStream({
     since: "2026-09-19T00:00:00.000Z",
     appends: [
@@ -143,7 +143,7 @@ test("an edge opened then closed inside the window reports CLOSED, not open (the
   assert.equal(payload.summary.closed, 1);
 });
 
-test("an edge opened and never closed inside the window reports OPEN", async () => {
+test("an edge opened and never closed inside the window reports OPEN", { tags: ["integration"] }, async () => {
   const payload = await runStream({
     since: "2026-09-19T00:00:00.000Z",
     appends: [{ event: deferred({ edge_id: "e-fold02" }), now: "2026-09-20T00:00:00.000Z" }],
@@ -156,7 +156,7 @@ test("an edge opened and never closed inside the window reports OPEN", async () 
 
 // ── 2. both schema vintages render ─────────────────────────────────────────
 
-test("a pre-2026-08-22 event (no downstream_on_ref key) and a modern one both render, neither dropped nor mislabelled", async () => {
+test("a pre-2026-08-22 event (no downstream_on_ref key) and a modern one both render, neither dropped nor mislabelled", { tags: ["integration"] }, async () => {
   const payload = await runStream({
     since: "2026-09-01T00:00:00.000Z",
     appends: [
@@ -210,7 +210,7 @@ test("a pre-2026-08-22 event (no downstream_on_ref key) and a modern one both re
 
 // ── 3. the cursor cannot invent change ─────────────────────────────────────
 
-test("readCursor: a missing file defaults to the 7-day window, attributed as missing", async () => {
+test("readCursor: a missing file defaults to the 7-day window, attributed as missing", { tags: ["integration"] }, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "stream-cursor-"));
   const file = path.join(dir, "does-not-exist.json");
   const c = await readCursor(file);
@@ -220,7 +220,7 @@ test("readCursor: a missing file defaults to the 7-day window, attributed as mis
   await rm(dir, { recursive: true, force: true });
 });
 
-test("readCursor: unparseable JSON is reported as CORRUPT, not as missing or as 'everything changed'", async () => {
+test("readCursor: unparseable JSON is reported as CORRUPT, not as missing or as 'everything changed'", { tags: ["integration"] }, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "stream-cursor-"));
   const file = path.join(dir, "cursor.json");
   await writeFile(file, "{ not json at all", "utf8");
@@ -232,7 +232,7 @@ test("readCursor: unparseable JSON is reported as CORRUPT, not as missing or as 
   await rm(dir, { recursive: true, force: true });
 });
 
-test("readCursor: valid JSON with a non-ISO since is CORRUPT, not silently accepted", async () => {
+test("readCursor: valid JSON with a non-ISO since is CORRUPT, not silently accepted", { tags: ["integration"] }, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "stream-cursor-"));
   const file = path.join(dir, "cursor.json");
   await writeFile(file, JSON.stringify({ since: "not-a-real-date" }), "utf8");
@@ -242,7 +242,7 @@ test("readCursor: valid JSON with a non-ISO since is CORRUPT, not silently accep
   await rm(dir, { recursive: true, force: true });
 });
 
-test("writeCursor then readCursor round-trips a valid cursor as ok", async () => {
+test("writeCursor then readCursor round-trips a valid cursor as ok", { tags: ["integration"] }, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "stream-cursor-"));
   const file = path.join(dir, "cursor.json");
   const at = "2026-09-24T12:00:00.000Z";
@@ -254,7 +254,7 @@ test("writeCursor then readCursor round-trips a valid cursor as ok", async () =>
   await rm(dir, { recursive: true, force: true });
 });
 
-test("streamPayload itself defaults to the 7-day window when `since` is omitted or unparseable — never 'everything'", async () => {
+test("streamPayload itself defaults to the 7-day window when `since` is omitted or unparseable — never 'everything'", { tags: ["integration"] }, async () => {
   const missing = await runStream({ appends: [] }); // since: undefined
   assert.equal(missing.sinceSource, "default-7d");
   let ageMs = Date.now() - Date.parse(missing.since);
@@ -268,7 +268,7 @@ test("streamPayload itself defaults to the 7-day window when `since` is omitted 
 
 // ── 4. no suppressed identities ─────────────────────────────────────────────
 
-test("the payload carries no field purporting to list suppressed identities", async () => {
+test("the payload carries no field purporting to list suppressed identities", { tags: ["integration"] }, async () => {
   const payload = await runStream({
     since: "2026-09-19T00:00:00.000Z",
     appends: [{ event: pinning(), now: "2026-09-20T00:00:00.000Z" }],
@@ -283,7 +283,7 @@ test("the payload carries no field purporting to list suppressed identities", as
 
 // ── pure helpers, no subprocess needed ──────────────────────────────────────
 
-test("foldWindow keeps the latest event per edge_id, by ts", () => {
+test("foldWindow keeps the latest event per edge_id, by ts", { tags: ["integration"] }, () => {
   const events = [
     { edge_id: "e1", ts: "2026-09-20T00:00:00.000Z", disposition: "deferred", event_id: "a" },
     { edge_id: "e1", ts: "2026-09-21T00:00:00.000Z", disposition: "propagated", event_id: "b" },
@@ -295,12 +295,12 @@ test("foldWindow keeps the latest event per edge_id, by ts", () => {
   assert.equal(winners.get("e2").disposition, "wontfix");
 });
 
-test("foldWindow ignores events with no edge_id rather than crashing on them", () => {
+test("foldWindow ignores events with no edge_id rather than crashing on them", { tags: ["integration"] }, () => {
   const winners = foldWindow([{ ts: "2026-09-20T00:00:00.000Z", disposition: "propagated" }, null, undefined]);
   assert.equal(winners.size, 0);
 });
 
-test("refVintage distinguishes absent / unresolved / resolved", () => {
+test("refVintage distinguishes absent / unresolved / resolved", { tags: ["integration"] }, () => {
   assert.deepEqual(refVintage({}), { status: "absent", value: undefined });
   assert.deepEqual(refVintage({ downstream_on_ref: null }), { status: "unresolved", value: null });
   assert.deepEqual(refVintage({ downstream_on_ref: "main" }), { status: "resolved", value: "main" });

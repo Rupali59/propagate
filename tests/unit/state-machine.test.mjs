@@ -159,14 +159,14 @@ for (const { from, t, cell } of cells) {
 
 // ── the rules the table encodes, each with the input that makes it fail ─────
 
-test("a deferral BEFORE the latest pin is overtaken by it: no note, state from the pin", () => {
+test("a deferral BEFORE the latest pin is overtaken by it: no note, state from the pin", { tags: ["unit"] }, () => {
   const log = [defer("old"), pin()];
   const got = derive(log, { s: S0, d: D0 });
   assert.equal(got.state, "CLEAN");
   assert.equal(got.deferred, null);
 });
 
-test("`decoupled` is never compared as a pin: it carries no content, and reading it as one is the DIVERGED bug", () => {
+test("`decoupled` is never compared as a pin: it carries no content, and reading it as one is the DIVERGED bug", { tags: ["unit"] }, () => {
   // The old fold fed the content-less decoupled event to stateFromPin, which compared
   // undefined against both files and returned DIVERGED for an edge nobody still declares.
   const got = derive([pin(), decouple()], { s: S0, d: D0 });
@@ -174,26 +174,26 @@ test("`decoupled` is never compared as a pin: it carries no content, and reading
   assert.notEqual(got.state, "DIVERGED");
 });
 
-test("a pin after a decoupled event re-couples the edge (DC x t4 -> CL)", () => {
+test("a pin after a decoupled event re-couples the edge (DC x t4 -> CL)", { tags: ["unit"] }, () => {
   const log = [pin(), decouple()];
   assert.equal(derive([...log, pin()], { s: S0, d: D0 }).state, "CLEAN");
 });
 
-test("a broken edge stays broken after a deferral (UN x t5, UM x t5: the table contradicts itself)", () => {
+test("a broken edge stays broken after a deferral (UN x t5, UM x t5: the table contradicts itself)", { tags: ["unit"] }, () => {
   const withDeferral = (content) => derive([defer("looked at it")], content);
   assert.equal(withDeferral({ unresolvable: "serious" }).state, "UNRESOLVABLE");
   assert.equal(withDeferral({ unresolvable: "absent" }).state, "NOT_PRESENT_ON_REF");
   assert.equal(withDeferral({ unmatched: true }).state, "UNMATCHED");
 });
 
-test("DV accepts only both-reconciled as a pinning verdict (the guard behind DV x t4)", () => {
+test("DV accepts only both-reconciled as a pinning verdict (the guard behind DV x t4)", { tags: ["unit"] }, () => {
   for (const d of ["propagated", "no-change-needed", "source-corrected", "wontfix", "baselined"]) {
     assert.ok(divergedGuard("DIVERGED", d), `${d} must be refused on a DIVERGED edge`);
   }
   assert.equal(divergedGuard("DIVERGED", "both-reconciled"), null);
 });
 
-test("every state the machine can derive is in the closed vocabulary", () => {
+test("every state the machine can derive is in the closed vocabulary", { tags: ["unit"] }, () => {
   const seen = new Set();
   for (const from of Object.keys(START)) {
     for (const t of Object.keys(TRIGGER)) {
@@ -209,7 +209,7 @@ test("every state the machine can derive is in the closed vocabulary", () => {
 
 // ── the floor ───────────────────────────────────────────────────────────────
 
-test("floor: the table's non-blank cells are all rows here, and the todo cells are named", () => {
+test("floor: the table's non-blank cells are all rows here, and the todo cells are named", { tags: ["unit"] }, () => {
   // The plan's table is 9 states x 10 triggers = 90 cells. Blank ("—") ones carry no claim.
   const total = Object.keys(TABLE).length * TRIGGERS.length;
   assert.equal(total, 90, "the table has gone out of shape: 9 rows x 10 triggers");

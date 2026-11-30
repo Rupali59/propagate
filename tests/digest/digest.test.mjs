@@ -73,7 +73,7 @@ function priorFrom(snapshot) {
 // computeDiff
 // ─────────────────────────────────────────────────────────────────────────────
 
-test("computeDiff: first run (prior null) reports firstRun and does not compute new/closed", () => {
+test("computeDiff: first run (prior null) reports firstRun and does not compute new/closed", { tags: ["unit"] }, () => {
   const snapshot = baseSnapshot();
   const diff = computeDiff(snapshot, null);
   assert.equal(diff.firstRun, true);
@@ -82,7 +82,7 @@ test("computeDiff: first run (prior null) reports firstRun and does not compute 
   assert.equal(diff.totals.open, 1);
 });
 
-test("computeDiff: no change when prior equals current open rows", () => {
+test("computeDiff: no change when prior equals current open rows", { tags: ["unit"] }, () => {
   const snapshot = baseSnapshot();
   const prior = priorFrom(snapshot);
   const diff = computeDiff(snapshot, prior);
@@ -93,7 +93,7 @@ test("computeDiff: no change when prior equals current open rows", () => {
   assert.deepEqual(diff.broken, []);
 });
 
-test("computeDiff: a new open row since last run is reported under newByWorkspace", () => {
+test("computeDiff: a new open row since last run is reported under newByWorkspace", { tags: ["unit"] }, () => {
   const snapshot = baseSnapshot({
     workspaces: [
       ws("Alpha", {
@@ -116,7 +116,7 @@ test("computeDiff: a new open row since last run is reported under newByWorkspac
   assert.deepEqual(diff.closedByWorkspace, []);
 });
 
-test("computeDiff: a row that dropped out of open (closed/wontfix) since last run is reported under closedByWorkspace", () => {
+test("computeDiff: a row that dropped out of open (closed/wontfix) since last run is reported under closedByWorkspace", { tags: ["unit"] }, () => {
   const priorSnapshot = baseSnapshot({
     workspaces: [
       ws("Alpha", {
@@ -139,7 +139,7 @@ test("computeDiff: a row that dropped out of open (closed/wontfix) since last ru
   assert.deepEqual(diff.newByWorkspace, []);
 });
 
-test("computeDiff: watcher retirement — a dead/stale heartbeat is NOT reported as broken", () => {
+test("computeDiff: watcher retirement — a dead/stale heartbeat is NOT reported as broken", { tags: ["unit"] }, () => {
   // v1 watcher retired 2026-08-14 (docs/DECISIONS.md): heartbeat staleness is
   // no longer a failure signal, on purpose — the watcher is supposed to stop.
   const snapshot = baseSnapshot({ watcher: { heartbeatMs: 0, ageSeconds: 999999, state: "dead" } });
@@ -148,7 +148,7 @@ test("computeDiff: watcher retirement — a dead/stale heartbeat is NOT reported
   assert.equal(diff.broken.some((b) => b.kind === "reconcile"), false);
 });
 
-test("computeDiff: reconcile() failing (the watcher's replacement) IS reported as broken", () => {
+test("computeDiff: reconcile() failing (the watcher's replacement) IS reported as broken", { tags: ["unit"] }, () => {
   const snapshot = baseSnapshot({ drift: { available: false, error: "boom" } });
   const diff = computeDiff(snapshot, priorFrom(snapshot));
   const found = diff.broken.filter((b) => b.kind === "reconcile");
@@ -156,19 +156,19 @@ test("computeDiff: reconcile() failing (the watcher's replacement) IS reported a
   assert.match(found[0].detail, /boom/);
 });
 
-test("computeDiff: reconcile() succeeding is not reported as broken", () => {
+test("computeDiff: reconcile() succeeding is not reported as broken", { tags: ["unit"] }, () => {
   const snapshot = baseSnapshot({ drift: { available: true, sameRepo: [], outboundUnknown: [] } });
   const diff = computeDiff(snapshot, priorFrom(snapshot));
   assert.equal(diff.broken.some((b) => b.kind === "reconcile"), false);
 });
 
-test("computeDiff: DISCOVERY_DEGRADED true is reported as broken", () => {
+test("computeDiff: DISCOVERY_DEGRADED true is reported as broken", { tags: ["unit"] }, () => {
   const snapshot = baseSnapshot({ degraded: true });
   const diff = computeDiff(snapshot, priorFrom(snapshot));
   assert.equal(diff.broken.some((b) => b.kind === "discovery"), true);
 });
 
-test("computeDiff: suspiciousMarkers non-empty is reported as broken, one entry per marker", () => {
+test("computeDiff: suspiciousMarkers non-empty is reported as broken, one entry per marker", { tags: ["unit"] }, () => {
   const snapshot = baseSnapshot({
     suspiciousMarkers: [{ path: "/fake/bad/.propagates.yml", reason: "workspace not boolean" }],
   });
@@ -178,7 +178,7 @@ test("computeDiff: suspiciousMarkers non-empty is reported as broken, one entry 
   assert.match(found[0].detail, /bad\/\.propagates\.yml/);
 });
 
-test("computeDiff: malformed ledger lines are reported as broken", () => {
+test("computeDiff: malformed ledger lines are reported as broken", { tags: ["unit"] }, () => {
   const snapshot = baseSnapshot({
     workspaces: [ws("Alpha", { openRows: [], malformed: 2 })],
   });
@@ -186,7 +186,7 @@ test("computeDiff: malformed ledger lines are reported as broken", () => {
   assert.equal(diff.broken.some((b) => b.kind === "malformedLedgerLines" && /Alpha/.test(b.detail)), true);
 });
 
-test("computeDiff: duplicateOpenAcrossLedgers non-zero is reported as broken", () => {
+test("computeDiff: duplicateOpenAcrossLedgers non-zero is reported as broken", { tags: ["unit"] }, () => {
   const snapshot = baseSnapshot({
     duplicateOpenAcrossLedgers: { count: 1, examples: [{ path: "/x", ledgers: ["a", "b"] }] },
   });
@@ -198,7 +198,7 @@ test("computeDiff: duplicateOpenAcrossLedgers non-zero is reported as broken", (
 // formatDigest
 // ─────────────────────────────────────────────────────────────────────────────
 
-test("formatDigest: no change + nothing broken emits a short single line, not a full report", () => {
+test("formatDigest: no change + nothing broken emits a short single line, not a full report", { tags: ["unit"] }, () => {
   const snapshot = baseSnapshot();
   const diff = computeDiff(snapshot, priorFrom(snapshot));
   const text = formatDigest(diff);
@@ -206,7 +206,7 @@ test("formatDigest: no change + nothing broken emits a short single line, not a 
   assert.match(text, /^propagate: no change, watcher: retired \(v2 reconcile ok\).*1 open$/);
 });
 
-test("formatDigest: first run states explicitly that there is no prior state, and does not enumerate all open rows", () => {
+test("formatDigest: first run states explicitly that there is no prior state, and does not enumerate all open rows", { tags: ["unit"] }, () => {
   const snapshot = baseSnapshot({
     workspaces: [
       ws("Alpha", {
@@ -222,7 +222,7 @@ test("formatDigest: first run states explicitly that there is no prior state, an
   assert.equal((text.match(/^\s*\+ /gm) || []).length, 0);
 });
 
-test("formatDigest: broken conditions lead the report ahead of new/closed rows", () => {
+test("formatDigest: broken conditions lead the report ahead of new/closed rows", { tags: ["unit"] }, () => {
   const snapshot = baseSnapshot({ degraded: true });
   const diff = computeDiff(snapshot, priorFrom(snapshot));
   const text = formatDigest(diff);
@@ -237,7 +237,7 @@ test("formatDigest: broken conditions lead the report ahead of new/closed rows",
 // the real ~/.claude/propagate-digest-state.json.
 // ─────────────────────────────────────────────────────────────────────────────
 
-test("writeDigestState/readDigestState: roundtrips through a temp path", async () => {
+test("writeDigestState/readDigestState: roundtrips through a temp path", { tags: ["unit"] }, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "digest-state-"));
   const statePath = path.join(dir, "propagate-digest-state.json");
 
@@ -253,7 +253,7 @@ test("writeDigestState/readDigestState: roundtrips through a temp path", async (
   assert.equal(read.workspaces.Alpha.open, 1);
 });
 
-test("readDigestState: malformed JSON on disk returns null rather than throwing", async () => {
+test("readDigestState: malformed JSON on disk returns null rather than throwing", { tags: ["unit"] }, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "digest-state-bad-"));
   const statePath = path.join(dir, "propagate-digest-state.json");
   const { writeFile } = await import("node:fs/promises");
@@ -272,7 +272,7 @@ const skillSnap = (over = {}) => ({
   ids: ["a", "b", "c"], ...over,
 });
 
-test("skills contribute zero lines when the inventory is unchanged", () => {
+test("skills contribute zero lines when the inventory is unchanged", { tags: ["unit"] }, () => {
   const snap = { ...baseSnapshot(), skills: skillSnap() };
   const prior = { ...snapshotToDigestStateForTest(snap) };
   const diff = computeDiff(snap, prior);
@@ -281,7 +281,7 @@ test("skills contribute zero lines when the inventory is unchanged", () => {
   assert.match(formatDigest(diff), /^propagate: no change/);
 });
 
-test("skills report appearances and disappearances, not the inventory", () => {
+test("skills report appearances and disappearances, not the inventory", { tags: ["unit"] }, () => {
   const before = { ...baseSnapshot(), skills: skillSnap() };
   const prior = snapshotToDigestStateForTest(before);
   const after = { ...baseSnapshot(), skills: skillSnap({ ids: ["a", "c", "d"], total: 3 }) };
@@ -293,7 +293,7 @@ test("skills report appearances and disappearances, not the inventory", () => {
   assert.match(formatDigest(diff), /SKILLS:/);
 });
 
-test("probe disagreement fires on transition, and is loud", () => {
+test("probe disagreement fires on transition, and is loud", { tags: ["unit"] }, () => {
   const before = { ...baseSnapshot(), skills: skillSnap() };
   const prior = snapshotToDigestStateForTest(before);
   const after = { ...baseSnapshot(), skills: skillSnap({ disagreement: 2 }) };
@@ -305,7 +305,7 @@ test("probe disagreement fires on transition, and is loud", () => {
   assert.deepEqual(computeDiff({ ...baseSnapshot(), skills: skillSnap({ disagreement: 2 }) }, prior2).skillLines, []);
 });
 
-test("an unavailable skill index stays silent rather than reporting zero", () => {
+test("an unavailable skill index stays silent rather than reporting zero", { tags: ["unit"] }, () => {
   // A rebuild that ran without the opt-in sweep has no skill rows. Reporting
   // "0 skills" would read as "everything was deleted".
   const snap = { ...baseSnapshot(), skills: { available: false, error: "no skill rows" } };

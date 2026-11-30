@@ -67,7 +67,7 @@ async function repo(t, { branches = [] } = {}) {
 // buildSnapshot
 // ---------------------------------------------------------------------------
 
-test("a snapshot carries a schema_version and the refs it found", async (t) => {
+test("a snapshot carries a schema_version and the refs it found", { tags: ["integration"] }, async (t) => {
   const { dir } = await repo(t);
   const snap = await buildSnapshot(dir, { now: "2026-08-23T00:00:00Z" });
   assert.equal(snap.schema_version, SNAPSHOT_SCHEMA_VERSION);
@@ -76,7 +76,7 @@ test("a snapshot carries a schema_version and the refs it found", async (t) => {
   assert.equal(snap.generated_at, "2026-08-23T00:00:00Z", "the timestamp is injected, never stamped internally");
 });
 
-test("merge_state is null when no base ref was given — never false", async (t) => {
+test("merge_state is null when no base ref was given — never false", { tags: ["integration"] }, async (t) => {
   // The load-bearing tri-state. `false` would assert "checked, not merged" about
   // a question nobody asked.
   const { dir } = await repo(t, { branches: ["unmerged-work"] });
@@ -86,7 +86,7 @@ test("merge_state is null when no base ref was given — never false", async (t)
   }
 });
 
-test("merge_state distinguishes merged from unmerged once a base is given", async (t) => {
+test("merge_state distinguishes merged from unmerged once a base is given", { tags: ["integration"] }, async (t) => {
   const { dir, git } = await repo(t, { branches: ["unmerged-work"] });
   git("branch", "already-merged", "main"); // points at main, so trivially merged
   const snap = await buildSnapshot(dir, { baseRef: "main", now: "t" });
@@ -95,7 +95,7 @@ test("merge_state distinguishes merged from unmerged once a base is given", asyn
   assert.equal(by["unmerged-work"], "unmerged", `expected unmerged, got ${by["unmerged-work"]}`);
 });
 
-test("is_active_line is null when nobody declared one, and boolean when they did", async (t) => {
+test("is_active_line is null when nobody declared one, and boolean when they did", { tags: ["integration"] }, async (t) => {
   const { dir } = await repo(t, { branches: ["unmerged-work"] });
   const none = await buildSnapshot(dir, { now: "t" });
   assert.ok(none.refs.every((r) => r.is_active_line === null), "no declared active line means unknown, not false");
@@ -107,7 +107,7 @@ test("is_active_line is null when nobody declared one, and boolean when they did
   assert.equal(other.is_active_line, false);
 });
 
-test("a repo git cannot read is an attributable error, not an empty registry", async (t) => {
+test("a repo git cannot read is an attributable error, not an empty registry", { tags: ["integration"] }, async (t) => {
   const dir = await mkdtemp(path.join(tmpdir(), "snap-nonrepo-"));
   t.after(() => rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }));
   const snap = await buildSnapshot(path.join(dir, "does-not-exist"), { now: "t" });
@@ -136,7 +136,7 @@ const snapOf = (refs, extra = {}) => ({
 // writeRegistry — the safety gate
 // ---------------------------------------------------------------------------
 
-test("dry run writes NOTHING — asserted on the directory, not the return value", async (t) => {
+test("dry run writes NOTHING — asserted on the directory, not the return value", { tags: ["integration"] }, async (t) => {
   // rule:safety-flag-needs-a-test. Three flags in this tree promised a preview
   // and wrote anyway; each was believed because the function SAID so. This
   // checks the filesystem.
@@ -151,7 +151,7 @@ test("dry run writes NOTHING — asserted on the directory, not the return value
   assert.equal(existsSync(refsDir(ws)), false, "refs/ must not exist after a dry run");
 });
 
-test("--apply writes both files, and lifecycle.jsonl exists even with nothing to append", async (t) => {
+test("--apply writes both files, and lifecycle.jsonl exists even with nothing to append", { tags: ["integration"] }, async (t) => {
   // An empty append-only log is a real state — "registered, nothing has changed
   // yet". A MISSING one means "never registered". Conformance requires the file,
   // so the empty case must still create it.
@@ -166,7 +166,7 @@ test("--apply writes both files, and lifecycle.jsonl exists even with nothing to
   assert.equal(JSON.parse(readFileSync(plan.snapshot, "utf8")).refs.length, 1);
 });
 
-test("appending twice does not rewrite the lifecycle log", async (t) => {
+test("appending twice does not rewrite the lifecycle log", { tags: ["integration"] }, async (t) => {
   const ws = await mkdtemp(path.join(tmpdir(), "snap-ws3-"));
   t.after(() => rm(ws, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }));
   const s = snapOf([{ ref: "main", kind: "branch", head: "aaa" }]);
@@ -183,7 +183,7 @@ test("appending twice does not rewrite the lifecycle log", async (t) => {
 
 
 
-test("worktree rows say null for branch-only atoms — never \"\", which claims a question was asked", async (t) => {
+test("worktree rows say null for branch-only atoms — never \"\", which claims a question was asked", { tags: ["integration"] }, async (t) => {
   // lib/edges/refs.mjs: `""` is ASKED-AND-NONE, absent is NEVER-ASKED, and
   // upstream_track / last_commit_iso are branch-only. Coercing worktree rows to
   // `""` made every one of them assert a question that was never put to git.
@@ -248,7 +248,7 @@ const pruneFrom = (prevRow) => {
   );
 };
 
-test("a pruned ref with unmerged commits and no upstream is LOST", () => {
+test("a pruned ref with unmerged commits and no upstream is LOST", { tags: ["integration"] }, () => {
   // The capability this whole port exists for. Commits unique to the ref, and
   // the ref is gone: they survive nowhere.
   const e = pruneFrom({ ref: "feat", kind: "branch", head: "aaa", merge_state: "unmerged", upstream_track: "" });
@@ -256,7 +256,7 @@ test("a pruned ref with unmerged commits and no upstream is LOST", () => {
   assert.match(e.evidence, /nowhere else/i, `evidence must say what was lost: ${e.evidence}`);
 });
 
-test("…and LOST too when it was pushed but carried unpushed commits (`ahead`)", () => {
+test("…and LOST too when it was pushed but carried unpushed commits (`ahead`)", { tags: ["integration"] }, () => {
   // `upstream` MUST be set here. Without it the no-upstream rule produces
   // `lost` on its own and this test passes while saying nothing about `ahead` —
   // it did exactly that until a mutation removing the ahead check stayed green
@@ -270,7 +270,7 @@ test("…and LOST too when it was pushed but carried unpushed commits (`ahead`)"
   assert.match(e.evidence, /ahead/, "and the evidence must name the unpushed commits");
 });
 
-test("pruned, unmerged, pushed and not ahead is RECOVERABLE — named, not silently fine", () => {
+test("pruned, unmerged, pushed and not ahead is RECOVERABLE — named, not silently fine", { tags: ["integration"] }, () => {
   const e = pruneFrom({
     ref: "feat", kind: "branch", head: "aaa", merge_state: "unmerged", upstream_track: "", upstream: "origin/feat",
   });
@@ -278,12 +278,12 @@ test("pruned, unmerged, pushed and not ahead is RECOVERABLE — named, not silen
   assert.match(e.evidence, /origin\/feat/, "evidence must name where it can be recovered from");
 });
 
-test("pruned after being merged is SAFE — the commits are in the base ref", () => {
+test("pruned after being merged is SAFE — the commits are in the base ref", { tags: ["integration"] }, () => {
   const e = pruneFrom({ ref: "feat", kind: "branch", head: "aaa", merge_state: "merged", upstream_track: "" });
   assert.equal(e.work, "safe");
 });
 
-test("UNMEASURED merge_state is treated as unsafe, never as fine", () => {
+test("UNMEASURED merge_state is treated as unsafe, never as fine", { tags: ["integration"] }, () => {
   // Ported deliberately, with the shell's reasoning: "we could not establish
   // either. Absence must be attributable, so it is unsafe, not silently fine."
   // A null merge_state with no upstream must NOT be waved through.
@@ -292,7 +292,7 @@ test("UNMEASURED merge_state is treated as unsafe, never as fine", () => {
   assert.match(e.evidence, /unmeasured|unknown/i, "and it must SAY the merge state was never established");
 });
 
-test("a worktree that disappears is not a work-loss question at all", () => {
+test("a worktree that disappears is not a work-loss question at all", { tags: ["integration"] }, () => {
   // Removing a worktree removes a checkout, not commits. Classifying it would be
   // a category error. In the spec's shape this surfaces as `worktree-removed`
   // rather than `pruned`, which makes the distinction structural instead of a
@@ -307,7 +307,7 @@ test("a worktree that disappears is not a work-loss question at all", () => {
 // The lifecycle log: one live producer, one frozen history
 // ---------------------------------------------------------------------------
 
-test("every event this module writes declares `schema: 2`", async (t) => {
+test("every event this module writes declares `schema: 2`", { tags: ["integration"] }, async (t) => {
   // The stamp is applied at the WRITE — the single choke point for what reaches
   // the log — so an event built anywhere cannot arrive undeclared and be read as
   // v1 history by the reader below.
@@ -327,7 +327,7 @@ test("every event this module writes declares `schema: 2`", async (t) => {
   assert.equal(lines[0].schema, 2, "an undeclared event is indistinguishable from the v1 shape");
 });
 
-test("readLifecycle separates CURRENT from frozen v1 history, and refuses the undeclared", async (t) => {
+test("readLifecycle separates CURRENT from frozen v1 history, and refuses the undeclared", { tags: ["integration"] }, async (t) => {
   // Vipin Kaushik's log holds 21 events in the shell shape
   // ({type:"branch_lifecycle", event:"created"}). That file is APPEND-ONLY, so
   // it cannot be rewritten — the only honest move is a reader that says which
@@ -361,7 +361,7 @@ test("readLifecycle separates CURRENT from frozen v1 history, and refuses the un
   assert.equal(r.total, 5, "every line is accounted for — none silently dropped");
 });
 
-test("the real Vipin Kaushik log stays fully classified, and its v1 history never grows", () => {
+test("the real Vipin Kaushik log stays fully classified, and its v1 history never grows", { tags: ["integration"] }, () => {
   // UPDATED 2026-09-27, and the reason is this test's own original comment:
   // "if this ever reports current > 0 WITHOUT a migration having run, two
   // producers are writing again." A migration now runs — N55 wired the refresh

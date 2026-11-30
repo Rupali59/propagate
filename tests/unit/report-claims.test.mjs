@@ -30,12 +30,12 @@ const readers = (claims = [], runs = [], { claimsMalformed = 0, runsMalformed = 
   readRuns: async () => ({ runs, malformed: runsMalformed }),
 });
 
-test("corrupt lines survive the fold — counted at the store, still counted here", async () => {
+test("corrupt lines survive the fold — counted at the store, still counted here", { tags: ["unit"] }, async () => {
   const out = await claimsCounts(["/fake/a.md"], readers([], [], { claimsMalformed: 3, runsMalformed: 2 }));
   assert.equal(out.malformed, 5, "3 malformed claims + 2 malformed runs must both reach the caller");
 });
 
-test("malformed is store-wide, counted once — never multiplied by the file count", async () => {
+test("malformed is store-wide, counted once — never multiplied by the file count", { tags: ["unit"] }, async () => {
   // The regression this guards: moving the malformed read inside the per-file
   // loop. With 4 files and 3 corrupt lines that would report 12.
   const out = await claimsCounts(
@@ -46,7 +46,7 @@ test("malformed is store-wide, counted once — never multiplied by the file cou
   assert.equal(out.malformed, 3, "one store-wide count, not one per file");
 });
 
-test("an empty corpus returns the full shape, not a bare zero", async () => {
+test("an empty corpus returns the full shape, not a bare zero", { tags: ["unit"] }, async () => {
   // "Nothing declared" must be answerable with the same keys as any other
   // result, so a caller never has to distinguish undefined from 0.
   const out = await claimsCounts([]);
@@ -56,7 +56,7 @@ test("an empty corpus returns the full shape, not a bare zero", async () => {
   assert.equal(out.files, 0);
 });
 
-test("a file whose document cannot be read counts as unreadable, never as judged", async () => {
+test("a file whose document cannot be read counts as unreadable, never as judged", { tags: ["unit"] }, async () => {
   // `unreadable` is its own bucket: a reader that failed is not an empty file.
   const out = await claimsCounts(["/definitely/not/a/real/path.md"], readers());
   assert.equal(out.unreadable, 1);
@@ -64,7 +64,7 @@ test("a file whose document cannot be read counts as unreadable, never as judged
   assert.equal(out.unjudged, 0);
 });
 
-test("non-string file fields are dropped from grouping, not crashed on", async () => {
+test("non-string file fields are dropped from grouping, not crashed on", { tags: ["unit"] }, async () => {
   // groupByFile skips records with no usable `file`. The property under test is
   // that a malformed record cannot take the whole census down.
   const out = await claimsCounts(

@@ -55,7 +55,7 @@ async function workspace(t, { projects = [], detachedIn = null } = {}) {
   return root;
 }
 
-test("the snapshot is keyed PER PROJECT, with the workspace repo under `workspace`", async (t) => {
+test("the snapshot is keyed PER PROJECT, with the workspace repo under `workspace`", { tags: ["integration"] }, async (t) => {
   // The defect this pins: buildSnapshot described one repo, so on a workspace with
   // 6 project repos it reported 2 refs of 36 and every test passed because the
   // fixture had a single repo.
@@ -75,7 +75,7 @@ test("the snapshot is keyed PER PROJECT, with the workspace repo under `workspac
   }
 });
 
-test("every ref carries exactly the seven fields the spec names", async (t) => {
+test("every ref carries exactly the seven fields the spec names", { tags: ["integration"] }, async (t) => {
   const root = await workspace(t, { projects: ["alpha"] });
   const snap = await buildWorkspaceSnapshot(root, { now: "2026-08-24T00:00:00Z" });
 
@@ -90,7 +90,7 @@ test("every ref carries exactly the seven fields the spec names", async (t) => {
   }
 });
 
-test("a checked-out branch names its worktree path, rather than becoming a second row", async (t) => {
+test("a checked-out branch names its worktree path, rather than becoming a second row", { tags: ["integration"] }, async (t) => {
   // F7's defect (a worktree row masked by its branch row) cannot occur in this
   // shape at all. The OUTCOME F7 protected still must hold: the worktree is visible.
   const root = await workspace(t, { projects: ["alpha"] });
@@ -102,7 +102,7 @@ test("a checked-out branch names its worktree path, rather than becoming a secon
   assert.match(checkedOut[0][1].worktrees[0], /alpha$/, "and it names the checkout path");
 });
 
-test("a DETACHED worktree appears in detached_worktrees — it has no ref to hide behind", async (t) => {
+test("a DETACHED worktree appears in detached_worktrees — it has no ref to hide behind", { tags: ["integration"] }, async (t) => {
   // Live case: Motherboard has one. `ref` is null for a detached worktree, and the
   // old diff filtered rows on `r.ref` being truthy, so it was invisible everywhere.
   const root = await workspace(t, { projects: ["alpha"], detachedIn: "alpha" });
@@ -114,7 +114,7 @@ test("a DETACHED worktree appears in detached_worktrees — it has no ref to hid
   assert.ok(det[0].path && det[0].head, "with a path and a head, or it is not actionable");
 });
 
-test("a project whose repo cannot be read appears WITH ITS ERROR, never as a missing key", async (t) => {
+test("a project whose repo cannot be read appears WITH ITS ERROR, never as a missing key", { tags: ["integration"] }, async (t) => {
   const root = await workspace(t, { projects: ["alpha"] });
   // A plain directory, not a repo — reachable, but git cannot answer for it.
   await mkdir(path.join(root, "notarepo", "sub"), { recursive: true });
@@ -134,7 +134,7 @@ test("a project whose repo cannot be read appears WITH ITS ERROR, never as a mis
   );
 });
 
-test("a SYMLINKED child is skipped with a reason, not followed", async (t) => {
+test("a SYMLINKED child is skipped with a reason, not followed", { tags: ["integration"] }, async (t) => {
   // The hub contains skills-marketplace/propagate -> ../propagate. Following a
   // symlink would register the plugin as a hub project and duplicate its own
   // workspace (G31, G58, G4 — nested scopes multiply every finding).
@@ -172,7 +172,7 @@ const proj = (refs, detached = []) => ({
   repo_root: "/ws/p", base_ref: "origin/main", error: null, refs, detached_worktrees: detached,
 });
 
-test("identity is (project, ref) — the same branch name in two projects is two things", async () => {
+test("identity is (project, ref) — the same branch name in two projects is two things", { tags: ["integration"] }, async () => {
   const { diffSnapshots } = await import("../../lib/refs/snapshot.mjs");
   // Both projects have `main`. Removing it from ONE must fire exactly one prune,
   // naming which project. Keying on ref alone would collapse them.
@@ -185,7 +185,7 @@ test("identity is (project, ref) — the same branch name in two projects is two
   assert.equal(pruned[0].ref, "main");
 });
 
-test("adding a worktree to an existing branch fires worktree-added, not a creation", async () => {
+test("adding a worktree to an existing branch fires worktree-added, not a creation", { tags: ["integration"] }, async () => {
   const { diffSnapshots } = await import("../../lib/refs/snapshot.mjs");
   // F7's outcome, preserved through the reshape. The branch already existed; only
   // its checkout is new, and calling that `created` would be the false claim C1a fixed.
@@ -198,7 +198,7 @@ test("adding a worktree to an existing branch fires worktree-added, not a creati
   assert.equal(ev[0].project, "alpha");
 });
 
-test("removing a worktree while the branch stays fires worktree-removed only", async () => {
+test("removing a worktree while the branch stays fires worktree-removed only", { tags: ["integration"] }, async () => {
   const { diffSnapshots } = await import("../../lib/refs/snapshot.mjs");
   const prev = snap({ alpha: proj({ main: ref({ worktrees: ["/ws/alpha", "/ws/alpha/.worktrees/x"] }) }) });
   const next = snap({ alpha: proj({ main: ref({ worktrees: ["/ws/alpha"] }) }) });
@@ -208,7 +208,7 @@ test("removing a worktree while the branch stays fires worktree-removed only", a
   assert.equal(ev[0].path, "/ws/alpha/.worktrees/x");
 });
 
-test("a DETACHED worktree is tracked by path — it has no ref to key on", async () => {
+test("a DETACHED worktree is tracked by path — it has no ref to key on", { tags: ["integration"] }, async () => {
   const { diffSnapshots } = await import("../../lib/refs/snapshot.mjs");
   // The rows that `.filter(r => r.ref)` used to drop entirely. One is live in Motherboard.
   const prev = snap({ alpha: proj({}, [{ path: "/ws/alpha/.worktrees/det", head: "bbb" }]) });
@@ -220,7 +220,7 @@ test("a DETACHED worktree is tracked by path — it has no ref to key on", async
   assert.equal(ev[0].ref, null, "a detached worktree has no ref, and inventing one would be a lie");
 });
 
-test("a project that appears is a baseline for THAT project, not N creations", async () => {
+test("a project that appears is a baseline for THAT project, not N creations", { tags: ["integration"] }, async () => {
   const { diffSnapshots } = await import("../../lib/refs/snapshot.mjs");
   // C1a's rule, per project: we have no prior observation of `beta`, so its refs
   // were not created — we merely started looking at that repo.
@@ -234,7 +234,7 @@ test("a project that appears is a baseline for THAT project, not N creations", a
   assert.match(ev[0].evidence, /unknown/i);
 });
 
-test("the two baselines say DIFFERENT things, and the first-run one says what deleting costs", async () => {
+test("the two baselines say DIFFERENT things, and the first-run one says what deleting costs", { tags: ["integration"] }, async () => {
   const { diffSnapshots } = await import("../../lib/refs/snapshot.mjs");
 
   // The situation the supplied wording was written for: no previous snapshot
@@ -264,7 +264,7 @@ test("the two baselines say DIFFERENT things, and the first-run one says what de
     "if the two are identical again, one string is serving two situations and one of them is being lied to");
 });
 
-test("pruned events still carry the work verdict through the reshape", async () => {
+test("pruned events still carry the work verdict through the reshape", { tags: ["integration"] }, async () => {
   const { diffSnapshots } = await import("../../lib/refs/snapshot.mjs");
   const prev = snap({ alpha: proj({ feat: ref({ merge_state: "unmerged", upstream: null }) }) });
   const next = snap({ alpha: proj({}) });
@@ -274,7 +274,7 @@ test("pruned events still carry the work verdict through the reshape", async () 
   assert.match(e.evidence, /nowhere else/i);
 });
 
-test("a previous snapshot that never RECORDED detached worktrees claims no transition", async () => {
+test("a previous snapshot that never RECORDED detached worktrees claims no transition", { tags: ["integration"] }, async () => {
   const { diffSnapshots } = await import("../../lib/refs/snapshot.mjs");
   // A converted v1 snapshot has no `detached_worktrees` key — the shell never
   // wrote one. `null` therefore means NOT RECORDED, and `[]` means looked-and-none.
@@ -293,7 +293,7 @@ test("a previous snapshot that never RECORDED detached worktrees claims no trans
   assert.deepEqual(ev2.map((e) => e.type), ["worktree-added"], "looked-and-none is a real observation");
 });
 
-test("a pruned event carries the fields its verdict was derived FROM, not just prose", async () => {
+test("a pruned event carries the fields its verdict was derived FROM, not just prose", { tags: ["integration"] }, async () => {
   const { diffSnapshots, classifyPruned } = await import("../../lib/refs/snapshot.mjs");
   // The retired shell registry recorded merge_state_at_last_sighting,
   // upstream_at_last_sighting and upstream_track_at_last_sighting as FIELDS, and
@@ -320,7 +320,7 @@ test("a pruned event carries the fields its verdict was derived FROM, not just p
   assert.equal(recheck.work, e.work, "the recorded fields must reproduce the recorded verdict");
 });
 
-test("`window_seconds` states WHEN it could have happened, instead of claiming `now`", async () => {
+test("`window_seconds` states WHEN it could have happened, instead of claiming `now`", { tags: ["integration"] }, async () => {
   const { diffSnapshots } = await import("../../lib/refs/snapshot.mjs");
   // A prune found by comparing two snapshots happened somewhere BETWEEN them.
   // Stamping `at` alone asserts it happened at the later moment, which is false
@@ -334,7 +334,7 @@ test("`window_seconds` states WHEN it could have happened, instead of claiming `
   assert.equal(e.at, "2026-08-24T07:00:00Z", "and `at` remains when it was DETECTED");
 });
 
-test("an unknown window is null, never 0 — 0 would claim instantaneous", async () => {
+test("an unknown window is null, never 0 — 0 would claim instantaneous", { tags: ["integration"] }, async () => {
   const { diffSnapshots } = await import("../../lib/refs/snapshot.mjs");
   const prev = { ...snap({ alpha: proj({ feat: ref() }) }), captured_at: null };
   const next = snap({ alpha: proj({}) }, "2026-08-24T07:00:00Z");

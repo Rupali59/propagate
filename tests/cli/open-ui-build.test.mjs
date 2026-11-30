@@ -67,7 +67,7 @@ const victim = () => Number(spawnSync("/bin/bash", ["-c", "sleep 120 >/dev/null 
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
 const killNew = (sb) => { try { process.kill(Number(readFileSync(path.join(sb.state, "ui-pid"), "utf8")), "SIGKILL"); } catch { /* none */ } };
 
-test("a live server whose /api/version build MATCHES the files on disk is reused", () => {
+test("a live server whose /api/version build MATCHES the files on disk is reused", { tags: ["integration"] }, () => {
   const sb0 = sandbox({ versionBody: "" });
   writeFileSync(path.join(sb0.dir, "version-body"), JSON.stringify({ ok: true, build: sb0.id }));
   try {
@@ -78,7 +78,7 @@ test("a live server whose /api/version build MATCHES the files on disk is reused
   } finally { sb0.cleanup(); }
 });
 
-test("a live server whose build DIFFERS is replaced -- the verified old pid stopped, one new server started", () => {
+test("a live server whose build DIFFERS is replaced -- the verified old pid stopped, one new server started", { tags: ["integration"] }, () => {
   const v = victim();
   const sb = sandbox({ versionBody: JSON.stringify({ ok: true, build: "0000000000000000" }), recordedPid: v, holderPid: v, psCommands: { [v]: "node /x/propagate/cli.mjs ui" } });
   try {
@@ -92,7 +92,7 @@ test("a live server whose build DIFFERS is replaced -- the verified old pid stop
   } finally { killNew(sb); try { process.kill(v, "SIGKILL"); } catch { /* gone */ } sb.cleanup(); }
 });
 
-test("a server too old to HAVE /api/version ('no such endpoint') is behind", () => {
+test("a server too old to HAVE /api/version ('no such endpoint') is behind", { tags: ["integration"] }, () => {
   const v = victim();
   const sb = sandbox({ versionBody: JSON.stringify({ ok: false, error: "no such endpoint" }), recordedPid: v, holderPid: v, psCommands: { [v]: "node /x/propagate/cli.mjs ui" } });
   try {
@@ -103,7 +103,7 @@ test("a server too old to HAVE /api/version ('no such endpoint') is behind", () 
   } finally { killNew(sb); try { process.kill(v, "SIGKILL"); } catch { /* gone */ } sb.cleanup(); }
 });
 
-test("behind, but the holder cannot be identified: nothing is killed or started, and the message names the real reason", () => {
+test("behind, but the holder cannot be identified: nothing is killed or started, and the message names the real reason", { tags: ["integration"] }, () => {
   const holder = victim();
   const sb = sandbox({ versionBody: JSON.stringify({ ok: true, build: "0000000000000000" }), holderPid: holder, psCommands: { [holder]: "node /x/propagate/cli.mjs ui" } });
   try {
@@ -116,7 +116,7 @@ test("behind, but the holder cannot be identified: nothing is killed or started,
   } finally { try { process.kill(holder, "SIGKILL"); } catch { /* gone */ } sb.cleanup(); }
 });
 
-test("cannot tell (unparseable version answer, or no files on disk) is left alone, not restarted", () => {
+test("cannot tell (unparseable version answer, or no files on disk) is left alone, not restarted", { tags: ["integration"] }, () => {
   const garbled = sandbox({ versionBody: "<html>proxy error</html>" });
   const nofiles = sandbox({ versionBody: JSON.stringify({ ok: true, build: "0000000000000000" }), files: false });
   try {
@@ -132,7 +132,7 @@ test("cannot tell (unparseable version answer, or no files on disk) is left alon
 // Asserted on the FILES' modes after the run, never on anything the script printed.
 const modeOf = (f) => (statSync(f).mode & 0o777).toString(8);
 
-test("open-ui.sh leaves ui-url, ui-pid and ui.log at mode 600 -- files it creates AND 0644 ones an older run left behind", () => {
+test("open-ui.sh leaves ui-url, ui-pid and ui.log at mode 600 -- files it creates AND 0644 ones an older run left behind", { tags: ["integration"] }, () => {
   const v = victim();
   const sb = sandbox({ versionBody: JSON.stringify({ ok: true, build: "0000000000000000" }), recordedPid: v, holderPid: v, psCommands: { [v]: "node /x/propagate/cli.mjs ui" } });
   try {
@@ -147,7 +147,7 @@ test("open-ui.sh leaves ui-url, ui-pid and ui.log at mode 600 -- files it create
   } finally { killNew(sb); try { process.kill(v, "SIGKILL"); } catch { /* gone */ } sb.cleanup(); }
 });
 
-test("open-ui.sh tightens an old 0644 ui-url even when it only REUSES the server (nothing is rewritten)", () => {
+test("open-ui.sh tightens an old 0644 ui-url even when it only REUSES the server (nothing is rewritten)", { tags: ["integration"] }, () => {
   const sb0 = sandbox({ versionBody: "" });
   writeFileSync(path.join(sb0.dir, "version-body"), JSON.stringify({ ok: true, build: sb0.id }));
   try {
@@ -159,7 +159,7 @@ test("open-ui.sh tightens an old 0644 ui-url even when it only REUSES the server
   } finally { sb0.cleanup(); }
 });
 
-test("open-ui.sh CREATES ui-url, ui-pid and ui.log at mode 600 on a cold start (no earlier files for a chmod to rescue)", () => {
+test("open-ui.sh CREATES ui-url, ui-pid and ui.log at mode 600 on a cold start (no earlier files for a chmod to rescue)", { tags: ["integration"] }, () => {
   const sb = sandbox({ versionBody: "" });
   try {
     for (const f of ["ui-url", "ui-pid", "ui.log"]) rmSync(path.join(sb.state, f), { force: true });
@@ -175,7 +175,7 @@ test("open-ui.sh CREATES ui-url, ui-pid and ui.log at mode 600 on a cold start (
 
 // ROTATED (2026-10-16): --rotate-token rewrites ui-token while a running server keeps the old token
 // in memory; the plan promised the next click would replace it, and Lane F found nothing did.
-test("a rotated token (ui-token differs from ui-url's) replaces the server -- verified pid, one new start", () => {
+test("a rotated token (ui-token differs from ui-url's) replaces the server -- verified pid, one new start", { tags: ["integration"] }, () => {
   const v = victim();
   const sb = sandbox({ versionBody: "", recordedPid: v, holderPid: v, psCommands: { [v]: "node /x/propagate/cli.mjs ui" } });
   writeFileSync(path.join(sb.dir, "version-body"), JSON.stringify({ ok: true, build: sb.id }));
@@ -189,7 +189,7 @@ test("a rotated token (ui-token differs from ui-url's) replaces the server -- ve
   } finally { killNew(sb); try { process.kill(v, "SIGKILL"); } catch { /* gone */ } sb.cleanup(); }
 });
 
-test("a token file that MATCHES ui-url is not a rotation: the live server is reused", () => {
+test("a token file that MATCHES ui-url is not a rotation: the live server is reused", { tags: ["integration"] }, () => {
   const sb = sandbox({ versionBody: "" });
   writeFileSync(path.join(sb.dir, "version-body"), JSON.stringify({ ok: true, build: sb.id }));
   writeFileSync(path.join(sb.state, "ui-token"), "aaaa\n");

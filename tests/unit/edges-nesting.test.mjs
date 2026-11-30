@@ -26,7 +26,7 @@ async function makeSidecar(dir, name = ".propagates.yml", body = "sources: {}\n"
   await writeFile(path.join(dir, name), body, "utf8");
 }
 
-test("parent sweep excludes a nested workspace's sidecars", async () => {
+test("parent sweep excludes a nested workspace's sidecars", { tags: ["unit"] }, async () => {
   const parent = await mkdtemp(path.join(tmpdir(), "edges-parent-"));
   await makeSidecar(parent); // parent's own root sidecar
 
@@ -40,7 +40,7 @@ test("parent sweep excludes a nested workspace's sidecars", async () => {
   assert.deepEqual(rel, [".propagates.yml"], "only the parent's own sidecar is claimed");
 });
 
-test("the nested workspace's own sweep includes its sidecars", async () => {
+test("the nested workspace's own sweep includes its sidecars", { tags: ["unit"] }, async () => {
   const parent = await mkdtemp(path.join(tmpdir(), "edges-parent-"));
   await makeSidecar(parent);
 
@@ -58,7 +58,7 @@ test("the nested workspace's own sweep includes its sidecars", async () => {
   );
 });
 
-test("a non-workspace subdirectory's sidecars ARE claimed by the parent", async () => {
+test("a non-workspace subdirectory's sidecars ARE claimed by the parent", { tags: ["unit"] }, async () => {
   const parent = await mkdtemp(path.join(tmpdir(), "edges-parent-"));
   await makeSidecar(parent);
 
@@ -77,7 +77,7 @@ test("a non-workspace subdirectory's sidecars ARE claimed by the parent", async 
   );
 });
 
-test("three-level nest: each sidecar is attributed to its NEAREST ancestor workspace", async () => {
+test("three-level nest: each sidecar is attributed to its NEAREST ancestor workspace", { tags: ["unit"] }, async () => {
   const grandparent = await mkdtemp(path.join(tmpdir(), "edges-gp-"));
   await makeSidecar(grandparent);
 
@@ -114,7 +114,7 @@ test("three-level nest: each sidecar is attributed to its NEAREST ancestor works
 // #373: a git submodule's working tree is another repo vendored at a pin. Its sidecar belongs to that repo's own
 // sweep; read from the parent, its relative paths resolve against the wrong root. Mutation (2026-11-23): removing
 // the isSubmoduleWorkingTree check in findAllSidecarsRecursive makes the first test fail with core's sidecar claimed.
-test("a submodule's working tree is not swept; its sidecar belongs to the submodule's own repo (#373)", async () => {
+test("a submodule's working tree is not swept; its sidecar belongs to the submodule's own repo (#373)", { tags: ["unit"] }, async () => {
   const parent = await mkdtemp(path.join(tmpdir(), "edges-submodule-"));
   await makeSidecar(parent);
   const core = path.join(parent, "core");
@@ -126,7 +126,7 @@ test("a submodule's working tree is not swept; its sidecar belongs to the submod
   assert.deepEqual(rel, [".propagates.yml"], "core's sidecar is not claimed by the parent");
 });
 
-test("an ordinary nested repo (a .git directory) and a linked worktree's .git file are still swept (#373 controls)", async () => {
+test("an ordinary nested repo (a .git directory) and a linked worktree's .git file are still swept (#373 controls)", { tags: ["unit"] }, async () => {
   const parent = await mkdtemp(path.join(tmpdir(), "edges-submodule-"));
   await makeSidecar(parent);
   const repo = path.join(parent, "nested-repo");

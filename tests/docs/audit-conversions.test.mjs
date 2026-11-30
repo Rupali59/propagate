@@ -58,7 +58,7 @@ const cleanup = async (...d) => { for (const x of d) await rm(x, { recursive: tr
 // G43 — a silent zero becomes attributable
 // ---------------------------------------------------------------------------
 
-test("G43: check --changed names untracked files instead of silently skipping them", async (t) => {
+test("G43: check --changed names untracked files instead of silently skipping them", { tags: ["integration"] }, async (t) => {
   const { searchRoot, stateDir, ws } = await fixture();
   t.after(() => cleanup(searchRoot, stateDir));
 
@@ -75,14 +75,14 @@ test("G43: check --changed names untracked files instead of silently skipping th
   assert.match(out, /NEW-DOC\.md/, "and the file named — a bare count sends nobody anywhere");
 });
 
-test("G43: a clean tree says nothing about untracked files", async (t) => {
+test("G43: a clean tree says nothing about untracked files", { tags: ["integration"] }, async (t) => {
   const { searchRoot, stateDir, ws } = await fixture();
   t.after(() => cleanup(searchRoot, stateDir));
   const out = plain(run(["check", "--changed"], { searchRoot, stateDir, cwd: ws }).stdout);
   assert.doesNotMatch(out, /untracked/, "silence is correct when there is nothing to report");
 });
 
-test("G43: --staged does not report untracked, because it never claimed to see them", async (t) => {
+test("G43: --staged does not report untracked, because it never claimed to see them", { tags: ["integration"] }, async (t) => {
   const { searchRoot, stateDir, ws } = await fixture();
   t.after(() => cleanup(searchRoot, stateDir));
   await writeFile(path.join(ws, "NEW-DOC.md"), "untracked\n");
@@ -94,7 +94,7 @@ test("G43: --staged does not report untracked, because it never claimed to see t
 // G38 — the green tick no longer stands alone
 // ---------------------------------------------------------------------------
 
-test("G38: drain says derived edges are not its to close, and names the right tool", async (t) => {
+test("G38: drain says derived edges are not its to close, and names the right tool", { tags: ["integration"] }, async (t) => {
   const { searchRoot, stateDir, ws } = await fixture();
   t.after(() => cleanup(searchRoot, stateDir));
 
@@ -116,7 +116,7 @@ test("G38: drain says derived edges are not its to close, and names the right to
   assert.match(out, /verify/, "and the tool that CAN close them must be named");
 });
 
-test("G38: a genuinely clean workspace gets the green tick with no caveat", async (t) => {
+test("G38: a genuinely clean workspace gets the green tick with no caveat", { tags: ["integration"] }, async (t) => {
   const { searchRoot, stateDir } = await fixture();
   t.after(() => cleanup(searchRoot, stateDir));
 
@@ -131,7 +131,7 @@ test("G38: a genuinely clean workspace gets the green tick with no caveat", asyn
   assert.doesNotMatch(out, /not CLEAN/, "no caveat when there is genuinely nothing derived");
 });
 
-test("G38: drain's count uses graph.mjs's ACTIONABLE set, so it cannot disagree with graph", async () => {
+test("G38: drain's count uses graph.mjs's ACTIONABLE set, so it cannot disagree with graph", { tags: ["integration"] }, async () => {
   // Two commands answering "what needs work" with different numbers is worse
   // than either being slightly wrong. The first version of this hint counted
   // NOT_PRESENT_ON_REF and said 23 where `graph` said 21.
@@ -147,14 +147,14 @@ test("G38: drain's count uses graph.mjs's ACTIONABLE set, so it cannot disagree 
 // G30 — one implementation
 // ---------------------------------------------------------------------------
 
-test("G30: plain() strips the escape that sits between the glyph and the label", () => {
+test("G30: plain() strips the escape that sits between the glyph and the label", { tags: ["integration"] }, () => {
   // The literal string from the entry, which broke a real assertion.
   const raw = "\x1B[31m✗\x1B[0m no unowned ledger files";
   assert.doesNotMatch(raw, /✗\s*no unowned ledger files/, "raw output does NOT match — the bug");
   assert.match(plain(raw), /✗\s*no unowned ledger files/, "stripped output does");
 });
 
-test("G30: plain() leaves non-SGR text alone", () => {
+test("G30: plain() leaves non-SGR text alone", { tags: ["integration"] }, () => {
   assert.equal(plain("a[0;1mb"), "a[0;1mb", "no escape byte, no change");
   assert.equal(plain(""), "");
   assert.equal(plain(undefined), "undefined", "never throws on a missing capture");

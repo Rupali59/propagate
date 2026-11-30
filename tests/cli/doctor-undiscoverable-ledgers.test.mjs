@@ -135,7 +135,7 @@ function runDoctor(root, stateDir = root) {
   });
 }
 
-test("doctor names a ledger hidden in a dot-directory, with its folded open-row count, and still exits 0", async () => {
+test("doctor names a ledger hidden in a dot-directory, with its folded open-row count, and still exits 0", { tags: ["integration"] }, async () => {
   const { root } = await makeWorkspace([driftLine("001")]);
   try {
     const hiddenPath = await plantDotDirLedger(root, 1);
@@ -161,7 +161,7 @@ test("doctor names a ledger hidden in a dot-directory, with its folded open-row 
   }
 });
 
-test("doctor reports none-found (not a silent empty section) when nothing is hidden", async () => {
+test("doctor reports none-found (not a silent empty section) when nothing is hidden", { tags: ["integration"] }, async () => {
   const { root } = await makeWorkspace([driftLine("001")]);
   try {
     const result = runDoctor(root);
@@ -179,13 +179,13 @@ test("doctor reports none-found (not a silent empty section) when nothing is hid
 // search roots, so they're pinned directly (same pattern as
 // decisionsAttributionReport above, for the same reason). ──
 
-test("undiscoverableLedgersReport: no search roots configured reports no-roots, not none-found", async () => {
+test("undiscoverableLedgersReport: no search roots configured reports no-roots, not none-found", { tags: ["integration"] }, async () => {
   const report = await undiscoverableLedgersReport([]);
   assert.equal(report.status, "no-roots");
   assert.deepEqual(report.findings, []);
 });
 
-test("undiscoverableLedgersReport: a real root with nothing hidden reports none-found", async () => {
+test("undiscoverableLedgersReport: a real root with nothing hidden reports none-found", { tags: ["integration"] }, async () => {
   const { root } = await makeWorkspace([driftLine("001")]);
   try {
     const report = await undiscoverableLedgersReport([root]);
@@ -195,7 +195,7 @@ test("undiscoverableLedgersReport: a real root with nothing hidden reports none-
   }
 });
 
-test("undiscoverableLedgersReport: finds a dot-directory ledger and reports its reason + folded open count", async () => {
+test("undiscoverableLedgersReport: finds a dot-directory ledger and reports its reason + folded open count", { tags: ["integration"] }, async () => {
   const { root } = await makeWorkspace([driftLine("001")]);
   try {
     await plantDotDirLedger(root, 2);

@@ -70,7 +70,7 @@ const OK_RECORDS = [
 // Test 4 — writes nothing, across every reachable outcome
 // ---------------------------------------------------------------------------
 
-test("propagate reminders writes nothing: a normal successful read (text mode)", async (t) => {
+test("propagate reminders writes nothing: a normal successful read (text mode)", { tags: ["integration"] }, async (t) => {
   const stateDir = await setup();
   t.after(() => cleanup(stateDir));
   const fixturePath = await writeFixture(stateDir, "fixture-ok.json", { status: 0, stdout: JSON.stringify(OK_RECORDS), stderr: "" });
@@ -81,7 +81,7 @@ test("propagate reminders writes nothing: a normal successful read (text mode)",
   assert.equal(fullStateSnapshot(stateDir), before, "a successful read must not touch the state directory");
 });
 
-test("propagate reminders writes nothing: --json mode", async (t) => {
+test("propagate reminders writes nothing: --json mode", { tags: ["integration"] }, async (t) => {
   const stateDir = await setup();
   t.after(() => cleanup(stateDir));
   const fixturePath = await writeFixture(stateDir, "fixture-ok.json", { status: 0, stdout: JSON.stringify(OK_RECORDS), stderr: "" });
@@ -92,7 +92,7 @@ test("propagate reminders writes nothing: --json mode", async (t) => {
   assert.equal(fullStateSnapshot(stateDir), before);
 });
 
-test("propagate reminders writes nothing: a genuinely empty list", async (t) => {
+test("propagate reminders writes nothing: a genuinely empty list", { tags: ["integration"] }, async (t) => {
   const stateDir = await setup();
   t.after(() => cleanup(stateDir));
   const fixturePath = await writeFixture(stateDir, "fixture-empty.json", { status: 0, stdout: "[]", stderr: "" });
@@ -103,7 +103,7 @@ test("propagate reminders writes nothing: a genuinely empty list", async (t) => 
   assert.equal(fullStateSnapshot(stateDir), before);
 });
 
-test("propagate reminders writes nothing: an inconclusive (TCC-denied) read", async (t) => {
+test("propagate reminders writes nothing: an inconclusive (TCC-denied) read", { tags: ["integration"] }, async (t) => {
   const stateDir = await setup();
   t.after(() => cleanup(stateDir));
   const fixturePath = await writeFixture(stateDir, "fixture-denied.json", {
@@ -119,7 +119,7 @@ test("propagate reminders writes nothing: an inconclusive (TCC-denied) read", as
   assert.equal(fullStateSnapshot(stateDir), before, "even a refused/inconclusive read must not touch the state directory");
 });
 
-test("propagate reminders writes nothing: --json inconclusive", async (t) => {
+test("propagate reminders writes nothing: --json inconclusive", { tags: ["integration"] }, async (t) => {
   const stateDir = await setup();
   t.after(() => cleanup(stateDir));
   const fixturePath = await writeFixture(stateDir, "fixture-denied.json", {
@@ -136,7 +136,7 @@ test("propagate reminders writes nothing: --json inconclusive", async (t) => {
 // F1 at the CLI boundary — distinct exit codes, reason is machine-readable
 // ---------------------------------------------------------------------------
 
-test("CLI: inconclusive (TCC denial) exits 2 and --json carries a machine-readable reason, never an empty items array", async (t) => {
+test("CLI: inconclusive (TCC denial) exits 2 and --json carries a machine-readable reason, never an empty items array", { tags: ["integration"] }, async (t) => {
   const stateDir = await setup();
   t.after(() => cleanup(stateDir));
   const fixturePath = await writeFixture(stateDir, "fixture-denied.json", {
@@ -151,7 +151,7 @@ test("CLI: inconclusive (TCC denial) exits 2 and --json carries a machine-readab
   assert.equal("items" in payload, false, "must not carry an items array that a naive consumer could read as zero reminders");
 });
 
-test("CLI: a genuinely empty list exits 0 and --json carries items: [] explicitly", async (t) => {
+test("CLI: a genuinely empty list exits 0 and --json carries items: [] explicitly", { tags: ["integration"] }, async (t) => {
   const stateDir = await setup();
   t.after(() => cleanup(stateDir));
   const fixturePath = await writeFixture(stateDir, "fixture-empty.json", { status: 0, stdout: "[]", stderr: "" });
@@ -164,7 +164,7 @@ test("CLI: a genuinely empty list exits 0 and --json carries items: [] explicitl
   assert.equal(payload.summary.total, 0);
 });
 
-test("CLI text mode: inconclusive output never reads as zero reminders", async (t) => {
+test("CLI text mode: inconclusive output never reads as zero reminders", { tags: ["integration"] }, async (t) => {
   const stateDir = await setup();
   t.after(() => cleanup(stateDir));
   const fixturePath = await writeFixture(stateDir, "fixture-denied.json", {
@@ -181,7 +181,7 @@ test("CLI text mode: inconclusive output never reads as zero reminders", async (
 // F4 at the CLI boundary — unknown tag reported, not dropped
 // ---------------------------------------------------------------------------
 
-test("CLI --json: an unresolvable tag is present in items, never silently dropped", async (t) => {
+test("CLI --json: an unresolvable tag is present in items, never silently dropped", { tags: ["integration"] }, async (t) => {
   const stateDir = await setup();
   t.after(() => cleanup(stateDir));
   const fixturePath = await writeFixture(stateDir, "fixture-ok.json", { status: 0, stdout: JSON.stringify(OK_RECORDS), stderr: "" });
@@ -195,7 +195,7 @@ test("CLI --json: an unresolvable tag is present in items, never silently droppe
   assert.equal(payload.summary.heldUnknownTag, 1);
 });
 
-test("CLI text mode: routes known tags under their project, and reports held items separately", async (t) => {
+test("CLI text mode: routes known tags under their project, and reports held items separately", { tags: ["integration"] }, async (t) => {
   const stateDir = await setup();
   t.after(() => cleanup(stateDir));
   const fixturePath = await writeFixture(stateDir, "fixture-ok.json", { status: 0, stdout: JSON.stringify(OK_RECORDS), stderr: "" });

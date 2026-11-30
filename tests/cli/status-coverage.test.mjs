@@ -107,7 +107,7 @@ function baselineEveryEdge(env) {
   return rows.length;
 }
 
-test("coverage counts are reported even when nothing has ever been verified", async (t) => {
+test("coverage counts are reported even when nothing has ever been verified", { tags: ["integration"] }, async (t) => {
   const { searchRoot, stateDir, env } = await makeWorkspace();
   t.after(() => Promise.all([rm(searchRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }),
                              rm(stateDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 })]));
@@ -119,7 +119,7 @@ test("coverage counts are reported even when nothing has ever been verified", as
   assert.equal(cov.actionable, 0, "unverified is not drift");
 });
 
-test("the tick is NOT earned by a tree nobody has verified", async (t) => {
+test("the tick is NOT earned by a tree nobody has verified", { tags: ["integration"] }, async (t) => {
   const { searchRoot, stateDir, env } = await makeWorkspace();
   t.after(() => Promise.all([rm(searchRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }),
                              rm(stateDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 })]));
@@ -133,7 +133,7 @@ test("the tick is NOT earned by a tree nobody has verified", async (t) => {
   );
 });
 
-test("the tick IS earned once every edge is verified and clean", async (t) => {
+test("the tick IS earned once every edge is verified and clean", { tags: ["integration"] }, async (t) => {
   const { searchRoot, stateDir, env } = await makeWorkspace();
   t.after(() => Promise.all([rm(searchRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }),
                              rm(stateDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 })]));
@@ -148,7 +148,7 @@ test("the tick IS earned once every edge is verified and clean", async (t) => {
   assert.equal(cov.ok, true, "fully covered and clean is the one state that earns it");
 });
 
-test("a drifted edge is actionable and withdraws the tick", async (t) => {
+test("a drifted edge is actionable and withdraws the tick", { tags: ["integration"] }, async (t) => {
   const { searchRoot, stateDir, ws, env } = await makeWorkspace();
   t.after(() => Promise.all([rm(searchRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }),
                              rm(stateDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 })]));
@@ -167,7 +167,7 @@ test("a drifted edge is actionable and withdraws the tick", async (t) => {
   assert.equal(cov.ok, false, "an actionable edge withdraws the tick");
 });
 
-test("an unevaluable edge is never counted as clean", async (t) => {
+test("an unevaluable edge is never counted as clean", { tags: ["integration"] }, async (t) => {
   const { searchRoot, stateDir, ws, env } = await makeWorkspace();
   t.after(() => Promise.all([rm(searchRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }),
                              rm(stateDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 })]));

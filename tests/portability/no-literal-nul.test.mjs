@@ -27,7 +27,7 @@ import { fileURLToPath } from "node:url";
 
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 
-test("no tracked non-vendor file contains a literal NUL byte", () => {
+test("no tracked non-vendor file contains a literal NUL byte", { tags: ["integration"] }, () => {
   // `--others --exclude-standard` as well as the tracked set. THIS TEST FAILED TO
   // CATCH ITSELF on 2026-08-19: it was written with two literal NULs in its own
   // docstring, ran green while still untracked, and only went red once `git add`

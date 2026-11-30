@@ -95,7 +95,7 @@ function hubPath(dir) {
   return path.join(dir, "hub", ".claude-plugin", "marketplace.json");
 }
 
-test("gate 1: all five manifests agreeing passes", () => {
+test("gate 1: all five manifests agreeing passes", { tags: ["integration"] }, () => {
   const dir = manifestFixture({ version: "1.2.3" });
   try {
     const g = gateVersionManifests({ skillDir: dir, hubMarketplacePath: hubPath(dir) });
@@ -108,7 +108,7 @@ test("gate 1: all five manifests agreeing passes", () => {
   }
 });
 
-test("NEGATIVE CONTROL: a manifest that lags VERSION must fail, not pass", () => {
+test("NEGATIVE CONTROL: a manifest that lags VERSION must fail, not pass", { tags: ["integration"] }, () => {
   const dir = manifestFixture({ version: "1.2.3", plugin: "1.2.2" });
   try {
     const g = gateVersionManifests({ skillDir: dir, hubMarketplacePath: hubPath(dir) });
@@ -119,7 +119,7 @@ test("NEGATIVE CONTROL: a manifest that lags VERSION must fail, not pass", () =>
   }
 });
 
-test("gate 1: a missing manifest is could-not-run, never a silent pass", () => {
+test("gate 1: a missing manifest is could-not-run, never a silent pass", { tags: ["integration"] }, () => {
   const dir = manifestFixture();
   rmSync(path.join(dir, ".claude-plugin", "marketplace.json"));
   try {
@@ -133,7 +133,7 @@ test("gate 1: a missing manifest is could-not-run, never a silent pass", () => {
 
 // --- PR-011: the fifth manifest ---------------------------------------------
 
-test("gate 1 / PR-011: a divergent hub marketplace.json fails, naming it — planted divergence", () => {
+test("gate 1 / PR-011: a divergent hub marketplace.json fails, naming it — planted divergence", { tags: ["integration"] }, () => {
   const dir = manifestFixture({ version: "2.0.0" });
   const hub = hubPath(dir);
   const before = readFileSync(hub, "utf8");
@@ -174,7 +174,7 @@ test("gate 1 / PR-011: a divergent hub marketplace.json fails, naming it — pla
 // carrying the real 0.5.0 divergence PR-011 exists to catch. Non-blocking
 // could-not-run then means "checks nothing," silently.
 
-test('gate 1 / PR-011: a hub marketplace.json with no "propagate" entry degrades only the fifth — the four still pass', () => {
+test('gate 1 / PR-011: a hub marketplace.json with no "propagate" entry degrades only the fifth — the four still pass', { tags: ["integration"] }, () => {
   const dir = manifestFixture({ hubEntryName: "renamed-somehow" });
   try {
     const g = gateVersionManifests({ skillDir: dir, hubMarketplacePath: hubPath(dir) });
@@ -188,7 +188,7 @@ test('gate 1 / PR-011: a hub marketplace.json with no "propagate" entry degrades
   }
 });
 
-test("gate 1 / PR-011: a missing hub manifest file degrades only the fifth — the four still pass, naming it in detail", () => {
+test("gate 1 / PR-011: a missing hub manifest file degrades only the fifth — the four still pass, naming it in detail", { tags: ["integration"] }, () => {
   const dir = manifestFixture();
   const hub = hubPath(dir);
   rmSync(hub);
@@ -202,7 +202,7 @@ test("gate 1 / PR-011: a missing hub manifest file degrades only the fifth — t
   }
 });
 
-test("gate 1 / PR-011: an unresolved hub path (integration not configured) degrades only the fifth — the four agreeing still passes", () => {
+test("gate 1 / PR-011: an unresolved hub path (integration not configured) degrades only the fifth — the four agreeing still passes", { tags: ["integration"] }, () => {
   const dir = manifestFixture();
   try {
     const g = gateVersionManifests({ skillDir: dir, hubMarketplacePath: null });
@@ -222,7 +222,7 @@ test("gate 1 / PR-011: an unresolved hub path (integration not configured) degra
   }
 });
 
-test("gate 1 / PR-011: unresolved hub path PLUS a real divergence among the four still fails on the four, naming the fifth as unchecked", () => {
+test("gate 1 / PR-011: unresolved hub path PLUS a real divergence among the four still fails on the four, naming the fifth as unchecked", { tags: ["integration"] }, () => {
   // The coordinator's own required case: an unreachable fifth must never
   // mask a genuine failure among the four, nor could-not-run over it.
   const dir = manifestFixture({ version: "1.2.3", plugin: "1.2.2" });
@@ -246,7 +246,7 @@ function suiteFixture(testScript) {
   return dir;
 }
 
-test("gate 2: a clean node:test summary passes", () => {
+test("gate 2: a clean node:test summary passes", { tags: ["integration"] }, () => {
   const dir = suiteFixture(
     `node -e "console.log('# tests 3'); console.log('# pass 3'); console.log('# fail 0')"`,
   );
@@ -260,7 +260,7 @@ test("gate 2: a clean node:test summary passes", () => {
   }
 });
 
-test("gate 2: the real node:test 'spec' reporter's summary (ℹ glyph, not #) must parse", () => {
+test("gate 2: the real node:test 'spec' reporter's summary (ℹ glyph, not #) must parse", { tags: ["integration"] }, () => {
   // REGRESSION, found by running this gate for real: `npm test` on this machine
   // emits "ℹ pass N" / "ℹ fail N" (the spec reporter's info glyph), not the TAP
   // "# pass N" this gate was first written against — so the very first real
@@ -278,7 +278,7 @@ test("gate 2: the real node:test 'spec' reporter's summary (ℹ glyph, not #) mu
   }
 });
 
-test("NEGATIVE CONTROL: a non-zero fail count must fail, not pass", () => {
+test("NEGATIVE CONTROL: a non-zero fail count must fail, not pass", { tags: ["integration"] }, () => {
   const dir = suiteFixture(
     `node -e "console.log('# tests 3'); console.log('# pass 2'); console.log('# fail 1'); process.exit(1)"`,
   );
@@ -305,7 +305,7 @@ function impactFixture(testScript) {
 }
 const noRecordEnv = () => { const e = { ...process.env }; delete e.TESTIMPACT_DIR; return e; };
 
-test("gate 2: a green run records under TESTIMPACT_DIR and rebuilds the impact map from it", () => {
+test("gate 2: a green run records under TESTIMPACT_DIR and rebuilds the impact map from it", { tags: ["integration"] }, () => {
   const dir = impactFixture(
     `node -e "require('fs').writeFileSync('seen-dir.txt', process.env.TESTIMPACT_DIR || ''); console.log('ℹ tests 1'); console.log('ℹ pass 1'); console.log('ℹ fail 0')"`,
   );
@@ -322,7 +322,7 @@ test("gate 2: a green run records under TESTIMPACT_DIR and rebuilds the impact m
   }
 });
 
-test("gate 2: a red run does NOT rebuild the impact map, and says so", () => {
+test("gate 2: a red run does NOT rebuild the impact map, and says so", { tags: ["integration"] }, () => {
   const dir = impactFixture(
     `node -e "console.log('ℹ tests 2'); console.log('ℹ pass 1'); console.log('ℹ fail 1'); process.exit(1)"`,
   );
@@ -348,7 +348,7 @@ function healFixture(suiteLines, mapTestBody) {
   return dir;
 }
 
-test("gate 2 (#235): when the only red test is the map's membership test, the map is rebuilt with --allow-red and the gate passes", () => {
+test("gate 2 (#235): when the only red test is the map's membership test, the map is rebuilt with --allow-red and the gate passes", { tags: ["integration"] }, () => {
   const dir = healFixture([
     "console.log('ℹ tests 3')", "console.log('ℹ pass 2')", "console.log('ℹ fail 1')",
     "console.log('✖ failing tests:')", `console.log('✖ ${MAP_MEMBERSHIP_TEST} (9.2ms)')`,
@@ -365,7 +365,7 @@ test("gate 2 (#235): when the only red test is the map's membership test, the ma
   }
 });
 
-test("gate 2 (#235): a second red test beside the membership test keeps the refusal, and the map is not touched", () => {
+test("gate 2 (#235): a second red test beside the membership test keeps the refusal, and the map is not touched", { tags: ["integration"] }, () => {
   const dir = healFixture([
     "console.log('ℹ tests 3')", "console.log('ℹ pass 1')", "console.log('ℹ fail 2')",
     "console.log('✖ failing tests:')", `console.log('✖ ${MAP_MEMBERSHIP_TEST} (9.2ms)')`,
@@ -381,7 +381,7 @@ test("gate 2 (#235): a second red test beside the membership test keeps the refu
   }
 });
 
-test("gate 2 (#235): a rebuilt map that still fails its own check fails the gate", () => {
+test("gate 2 (#235): a rebuilt map that still fails its own check fails the gate", { tags: ["integration"] }, () => {
   const dir = healFixture([
     "console.log('ℹ tests 3')", "console.log('ℹ pass 2')", "console.log('ℹ fail 1')",
     "console.log('✖ failing tests:')", `console.log('✖ ${MAP_MEMBERSHIP_TEST} (9.2ms)')`,
@@ -395,7 +395,7 @@ test("gate 2 (#235): a rebuilt map that still fails its own check fails the gate
   }
 });
 
-test("gate 2 (#235): a failing TODO test is not listed as failing, so the map self-heal still fires", () => {
+test("gate 2 (#235): a failing TODO test is not listed as failing, so the map self-heal still fires", { tags: ["integration"] }, () => {
   // Real node:test through the junit reporter: a TODO that throws gets <skipped type="todo"/> AND <failure>, but is
   // not in node's `fail` count. Before the fix it was listed, failing.length exceeded failed, and the heal never ran.
   const dir = impactFixture(`node --test t/a.test.mjs`);
@@ -418,7 +418,7 @@ test("gate 2 (#235): a failing TODO test is not listed as failing, so the map se
   }
 });
 
-test("gate 2: output with no parseable node:test summary is could-not-run, not a pass", () => {
+test("gate 2: output with no parseable node:test summary is could-not-run, not a pass", { tags: ["integration"] }, () => {
   const dir = suiteFixture(`node -e "console.log('nothing that looks like a summary')"`);
   try {
     const g = gateSuite({ skillDir: dir });
@@ -450,7 +450,7 @@ function twoSuiteFixture(a, b) {
 }
 const summary = (tests, pass, fail) => [`console.log('ℹ tests ${tests}')`, `console.log('ℹ pass ${pass}')`, `console.log('ℹ fail ${fail}')`];
 
-test("gate 2: both suites are summed, and the failing curate-docs test is NAMED (text summaries)", () => {
+test("gate 2: both suites are summed, and the failing curate-docs test is NAMED (text summaries)", { tags: ["integration"] }, () => {
   const dir = twoSuiteFixture(
     { lines: summary(3, 3, 0) },
     { lines: [...summary(3, 2, 1), "console.log('✖ failing tests:')", "console.log('probe')", "console.log('✖ probe curate-docs test (1.2ms)')", "process.exit(1)"] },
@@ -469,7 +469,7 @@ test("gate 2: both suites are summed, and the failing curate-docs test is NAMED 
   }
 });
 
-test("gate 2: a suite npm announced and that printed no summary FAILS the gate, never summed as complete", () => {
+test("gate 2: a suite npm announced and that printed no summary FAILS the gate, never summed as complete", { tags: ["integration"] }, () => {
   const dir = twoSuiteFixture({ lines: summary(3, 3, 0) }, { lines: ["console.log('crashed before reporting')", "process.exit(1)"] });
   try {
     const g = gateSuite({ skillDir: dir, env: noRecordEnv() });
@@ -501,7 +501,7 @@ function realNodeTestFixture() {
   return dir;
 }
 
-test("gate 2: real node --test in two npm scripts is read through the junit reporter, per suite, naming the failing test", () => {
+test("gate 2: real node --test in two npm scripts is read through the junit reporter, per suite, naming the failing test", { tags: ["integration"] }, () => {
   const dir = realNodeTestFixture();
   try {
     const g = gateSuite({ skillDir: dir, env: { ...noRecordEnv(), NODE_TEST_CONTEXT: undefined } });
@@ -514,7 +514,7 @@ test("gate 2: real node --test in two npm scripts is read through the junit repo
   }
 });
 
-test("gate 2: run inside a suite that is already on the junit reporter (release --check runs this file), it does not double the reporter", () => {
+test("gate 2: run inside a suite that is already on the junit reporter (release --check runs this file), it does not double the reporter", { tags: ["integration"] }, () => {
   // Found by running the real release --check: the outer gate had put --test-reporter=junit in NODE_OPTIONS, the inner
   // gate appended a second one, every document printed twice and the counts doubled.
   const dir = realNodeTestFixture();
@@ -527,7 +527,7 @@ test("gate 2: run inside a suite that is already on the junit reporter (release 
   }
 });
 
-test("gate 2: more than 5 failing tests lists the first 5 and counts the rest", () => {
+test("gate 2: more than 5 failing tests lists the first 5 and counts the rest", { tags: ["integration"] }, () => {
   const dir = tmp("propagate-release-many-");
   try {
     writeFileSync(path.join(dir, "many.test.mjs"),
@@ -561,7 +561,7 @@ const pinnedReport = (extraWarnings = []) => ({
   directory: { findings: [{ code: "ICON_MISSING", file: ".claude-plugin/plugin.json", blocking: false }] },
 });
 
-test("plugin-validate gate: the pinned report passes, and the detail says what was pinned", () => {
+test("plugin-validate gate: the pinned report passes, and the detail says what was pinned", { tags: ["integration"] }, () => {
   const f = fakeClaude(pinnedReport());
   try {
     const g = gatePluginValidate({ skillDir: SKILL_DIR, claudeBin: f.bin });
@@ -572,7 +572,7 @@ test("plugin-validate gate: the pinned report passes, and the detail says what w
   }
 });
 
-test("plugin-validate gate: a NEW validator warning turns it red and quotes the warning", () => {
+test("plugin-validate gate: a NEW validator warning turns it red and quotes the warning", { tags: ["integration"] }, () => {
   const f = fakeClaude(pinnedReport([{ path: "root", message: "CLAUDE.md at the plugin root is not loaded as project context" }]));
   try {
     const g = gatePluginValidate({ skillDir: SKILL_DIR, claudeBin: f.bin });
@@ -583,7 +583,7 @@ test("plugin-validate gate: a NEW validator warning turns it red and quotes the 
   }
 });
 
-test("plugin-validate gate: a NEW plugin-directory finding is red too, and a report it cannot read is a failure, not a pass", () => {
+test("plugin-validate gate: a NEW plugin-directory finding is red too, and a report it cannot read is a failure, not a pass", { tags: ["integration"] }, () => {
   const withNew = pinnedReport();
   withNew.directory.findings.push({ code: "LICENSE_MISSING", file: "LICENSE", blocking: false });
   const f = fakeClaude(withNew);
@@ -601,7 +601,7 @@ test("plugin-validate gate: a NEW plugin-directory finding is red too, and a rep
   }
 });
 
-test("plugin-validate gate: no claude CLI is SKIPPED, stated, and does not block the release", () => {
+test("plugin-validate gate: no claude CLI is SKIPPED, stated, and does not block the release", { tags: ["integration"] }, () => {
   const g = gatePluginValidate({ skillDir: SKILL_DIR, claudeBin: path.join(tmpdir(), "no-such-claude-binary") });
   assert.equal(g.status, "skipped");
   assert.equal(g.reason, "skipped — the claude CLI is not installed here");
@@ -620,7 +620,7 @@ test("plugin-validate gate: no claude CLI is SKIPPED, stated, and does not block
 // Gate 3 — make-public --check (the REAL scripts/make-public.mjs, isolated HOME)
 // ---------------------------------------------------------------------------
 
-test("gate 3: no identity map is a legitimate could-not-run, not a failure and not a pass", () => {
+test("gate 3: no identity map is a legitimate could-not-run, not a failure and not a pass", { tags: ["integration"] }, () => {
   const home = tmp("propagate-release-nomap-");
   try {
     const g = gateMakePublicCheck({
@@ -634,7 +634,7 @@ test("gate 3: no identity map is a legitimate could-not-run, not a failure and n
   }
 });
 
-test("gate 3: an empty identity map is its own distinct could-not-run reason", () => {
+test("gate 3: an empty identity map is its own distinct could-not-run reason", { tags: ["integration"] }, () => {
   const home = tmp("propagate-release-map-");
   try {
     const stateDir = path.join(home, ".propagate");
@@ -657,7 +657,7 @@ test("gate 3: an empty identity map is its own distinct could-not-run reason", (
   }
 });
 
-test("gate 3: an unmapped watchlist directory is NAMED in the reason, not just counted", () => {
+test("gate 3: an unmapped watchlist directory is NAMED in the reason, not just counted", { tags: ["integration"] }, () => {
   // Found 2026-11-04: the refusal's first line is "1 WATCHLIST DIRECTORY IS UNMAPPED:" and the name is on the next
   // line, so a first-line reason named nothing. The reason is the first paragraph.
   const home = tmp("propagate-release-unmapped-");
@@ -686,7 +686,7 @@ test("gate 3: an unmapped watchlist directory is NAMED in the reason, not just c
 // baseline)
 // ---------------------------------------------------------------------------
 
-test("gate 4: runs setup -> bootstrap --apply -> doctor and reports the real outcome, not an assumed one", () => {
+test("gate 4: runs setup -> bootstrap --apply -> doctor and reports the real outcome, not an assumed one", { tags: ["integration"] }, () => {
   const g = gateStrangerInstall({ skillDir: SKILL_DIR });
   // Deliberately NOT asserting status === "passed": whether a synthetic fresh
   // workspace's doctor comes up clean is a fact about the rest of the tool,
@@ -699,7 +699,7 @@ test("gate 4: runs setup -> bootstrap --apply -> doctor and reports the real out
   }
 });
 
-test("NEGATIVE CONTROL: a skillDir whose cli.mjs cannot even run must be could-not-run, not passed", () => {
+test("NEGATIVE CONTROL: a skillDir whose cli.mjs cannot even run must be could-not-run, not passed", { tags: ["integration"] }, () => {
   const dir = tmp("propagate-release-badcli-");
   try {
     // No cli.mjs at all under this fake skillDir.
@@ -715,7 +715,7 @@ test("NEGATIVE CONTROL: a skillDir whose cli.mjs cannot even run must be could-n
 // could-not-run gate hide inside a "passed" summary.
 // ---------------------------------------------------------------------------
 
-test("runReleaseCheck: a could-not-run gate makes the run 'incomplete', never 'ready'", () => {
+test("runReleaseCheck: a could-not-run gate makes the run 'incomplete', never 'ready'", { tags: ["integration"] }, () => {
   const manifests = manifestFixture({ version: "9.9.9" });
   const suite = suiteFixture(`node -e "console.log('# tests 1'); console.log('# pass 1'); console.log('# fail 0')"`);
   const home = tmp("propagate-release-agg-");
@@ -750,7 +750,7 @@ function treeSnapshot(dir) {
   walk(dir);
   return out.sort().join("\n--\n");
 }
-test("runReleaseCheck alone writes no state: the state dir is byte-identical before and after, and release.mjs does not import the recorder", () => {
+test("runReleaseCheck alone writes no state: the state dir is byte-identical before and after, and release.mjs does not import the recorder", { tags: ["integration"] }, () => {
   const manifests = manifestFixture({ version: "9.9.9" });
   const suite = suiteFixture(`node -e "console.log('# tests 1'); console.log('# pass 1'); console.log('# fail 0')"`);
   const home = tmp("propagate-release-nowrite-");
@@ -777,13 +777,13 @@ test("runReleaseCheck alone writes no state: the state dir is byte-identical bef
 // logic (that is covered above against the lib module directly).
 // ---------------------------------------------------------------------------
 
-test("cli: `release` with no --check is a usage error, not a silent no-op", () => {
+test("cli: `release` with no --check is a usage error, not a silent no-op", { tags: ["integration"] }, () => {
   const r = spawnSync(process.execPath, [CLI, "release"], { encoding: "utf8" });
   assert.notEqual(r.status, 0);
   assert.match(`${r.stdout}${r.stderr}`, /--check/);
 });
 
-test("cli: release exports only the --check entry point — no publish flag exists to invoke", () => {
+test("cli: release exports only the --check entry point — no publish flag exists to invoke", { tags: ["integration"] }, () => {
   // Not "the string --apply never appears" (gateStrangerInstall legitimately
   // shells out to `bootstrap --apply` to exercise the documented install
   // sequence) — the real property is that runReleaseCheck's own signature
@@ -806,7 +806,7 @@ function impactFixtureWithMapTest(passes) {
   return dir;
 }
 
-test("gate 2: a freshly written impact map that fails its own test FAILS the gate, naming why", () => {
+test("gate 2: a freshly written impact map that fails its own test FAILS the gate, naming why", { tags: ["integration"] }, () => {
   const dir = impactFixtureWithMapTest(false);
   try {
     const g = gateSuite({ skillDir: dir, env: noRecordEnv() });
@@ -817,7 +817,7 @@ test("gate 2: a freshly written impact map that fails its own test FAILS the gat
   }
 });
 
-test("gate 2: a freshly written impact map that passes its own test leaves the gate green", () => {
+test("gate 2: a freshly written impact map that passes its own test leaves the gate green", { tags: ["integration"] }, () => {
   const dir = impactFixtureWithMapTest(true);
   try {
     const g = gateSuite({ skillDir: dir, env: noRecordEnv() });
@@ -839,7 +839,7 @@ function claudeRecords(dir, marketplacePath) {
   return { knownMarketplacesPath: known, installedPluginsPath: installed };
 }
 
-test("gate 1: a hub without propagate, while THIS repo is served in place, is 'not a delivery path', not UNCHECKED", () => {
+test("gate 1: a hub without propagate, while THIS repo is served in place, is 'not a delivery path', not UNCHECKED", { tags: ["integration"] }, () => {
   const dir = manifestFixture({ hubEntryName: "renamed-somehow" });
   try {
     const g = gateVersionManifests({ skillDir: dir, hubMarketplacePath: hubPath(dir), ...claudeRecords(dir, dir) });
@@ -851,7 +851,7 @@ test("gate 1: a hub without propagate, while THIS repo is served in place, is 'n
   }
 });
 
-test("gate 1: a hub without propagate while a DIFFERENT directory is the marketplace stays UNCHECKED", () => {
+test("gate 1: a hub without propagate while a DIFFERENT directory is the marketplace stays UNCHECKED", { tags: ["integration"] }, () => {
   const dir = manifestFixture({ hubEntryName: "renamed-somehow" });
   try {
     const g = gateVersionManifests({ skillDir: dir, hubMarketplacePath: hubPath(dir), ...claudeRecords(dir, tmpdir()) });

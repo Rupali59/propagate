@@ -67,7 +67,7 @@ function recognised(text) {
   }
 }
 
-test("BOTH wordings are re-recognised by isPointerStub — or a migration overwrites its own stub", () => {
+test("BOTH wordings are re-recognised by isPointerStub — or a migration overwrites its own stub", { tags: ["unit"] }, () => {
   for (const [label, toRel] of [["workspace-own", OWN], ["project", PROJ]]) {
     const r = recognised(render(toRel));
     assert.equal(r.stub, true, `${label} stub is not recognised as a stub — it would be migrated over`);
@@ -75,7 +75,7 @@ test("BOTH wordings are re-recognised by isPointerStub — or a migration overwr
   }
 });
 
-test("a workspace's OWN artifact does not claim to be a project's state", () => {
+test("a workspace's OWN artifact does not claim to be a project's state", { tags: ["unit"] }, () => {
   // The sentence the session in obsidian-vk-publish identified as what made a
   // deliberate layout read as the project layout — to them and to me, the same
   // day, in opposite directions. They fixed their copies; this is the producer.
@@ -88,7 +88,7 @@ test("a workspace's OWN artifact does not claim to be a project's state", () => 
     "a same-repo move must not tell the reader to look in another workspace");
 });
 
-test("a PROJECT's artifact keeps the original wording — the negative control", () => {
+test("a PROJECT's artifact keeps the original wording — the negative control", { tags: ["unit"] }, () => {
   // If this drifted too, the test above would prove nothing: it would just mean
   // the phrase had been deleted everywhere rather than routed correctly.
   const proj = render(PROJ);
@@ -97,7 +97,7 @@ test("a PROJECT's artifact keeps the original wording — the negative control",
   assert.doesNotMatch(proj, /OWN register/);
 });
 
-test("both carry the way back to the history the move left behind", () => {
+test("both carry the way back to the history the move left behind", { tags: ["unit"] }, () => {
   for (const toRel of [OWN, PROJ]) {
     const t = render(toRel);
     assert.match(t, /git log --follow/, "the pre-move history is only reachable if the stub names how");
@@ -106,7 +106,7 @@ test("both carry the way back to the history the move left behind", () => {
   }
 });
 
-test("the branch is derived from the DESTINATION, so no caller can forget it", () => {
+test("the branch is derived from the DESTINATION, so no caller can forget it", { tags: ["unit"] }, () => {
   // Same artifact name, same workspace, different destination -> different
   // paragraph. If this were a parameter, a call site could omit it and get the
   // wrong text with no error.

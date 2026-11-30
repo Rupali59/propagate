@@ -35,7 +35,7 @@ function goalsFile(body) {
   return p;
 }
 
-test("a goal with Done when + Derived by is open, and its derivation is CLAIMED", () => {
+test("a goal with Done when + Derived by is open, and its derivation is CLAIMED", { tags: ["unit"] }, () => {
   const p = goalsFile(`# W — goal states
 
 ## 1 · One propagation standard
@@ -49,7 +49,7 @@ test("a goal with Done when + Derived by is open, and its derivation is CLAIMED"
   assert.equal(r.entries[0].derivation, "claimed");
 });
 
-test("a goal that declares itself non-derivable is WAIVED, not a defect", () => {
+test("a goal that declares itself non-derivable is WAIVED, not a defect", { tags: ["unit"] }, () => {
   const p = goalsFile(`# W
 
 ## 1 · Every direction has an arrival condition
@@ -62,7 +62,7 @@ test("a goal that declares itself non-derivable is WAIVED, not a defect", () => 
   assert.equal(r.entries[0].status, "open");
 });
 
-test("a goal with NEITHER is the defect — uncheckable, and it does not say so", () => {
+test("a goal with NEITHER is the defect — uncheckable, and it does not say so", { tags: ["unit"] }, () => {
   const p = goalsFile(`# W
 
 ## 1 · Be excellent
@@ -78,7 +78,7 @@ test("a goal with NEITHER is the defect — uncheckable, and it does not say so"
   );
 });
 
-test("a section with neither Done when nor Resolved is UNKNOWN, never closed", () => {
+test("a section with neither Done when nor Resolved is UNKNOWN, never closed", { tags: ["unit"] }, () => {
   // The whole reason three states exist. Defaulting this to closed would
   // report prose as finished work.
   const p = goalsFile(`# W
@@ -92,7 +92,7 @@ We talked about this once and wrote nothing down.
   assert.notEqual(r.entries[0].status, "closed");
 });
 
-test("Resolved closes a goal", () => {
+test("Resolved closes a goal", { tags: ["unit"] }, () => {
   const p = goalsFile(`# W
 
 ## 1 · The migration
@@ -103,7 +103,7 @@ test("Resolved closes a goal", () => {
   assert.equal(r.entries[0].status, "closed");
 });
 
-test("a GOALS.md with no parseable sections is UNREAD, not empty", () => {
+test("a GOALS.md with no parseable sections is UNREAD, not empty", { tags: ["unit"] }, () => {
   // registers.mjs draws exactly this line: a reader that cannot understand its
   // input must say so rather than return zero (`rule:discernment-checks` §6).
   const p = goalsFile(`# W
@@ -116,7 +116,7 @@ Some prose with no section headings at all.
   assert.ok(r.reason, "and the reason must be attributable");
 });
 
-test("the reader does not execute Derived by, even when told to", () => {
+test("the reader does not execute Derived by, even when told to", { tags: ["unit"] }, () => {
   // The load-bearing safety assertion. A command that would leave a trace is
   // given to the parser; the trace must not appear.
   const dir = mkdtempSync(path.join(tmpdir(), "goals-exec-"));
@@ -139,7 +139,7 @@ test("the reader does not execute Derived by, even when told to", () => {
 // The command a report PRINTS will be pasted by whoever reads it, so a
 // fragment that looks like a command is worse than none. Both of these were
 // real defects on the first GOALS.md written.
-test("a fenced Derived by: block yields the command, not the fence marker", () => {
+test("a fenced Derived by: block yields the command, not the fence marker", { tags: ["unit"] }, () => {
   const p = goalsFile(`# W
 
 ## 1 · Registries reconcile
@@ -159,7 +159,7 @@ bash scripts/mongo-check.sh
   assert.match(r.entries[0].command, /mongo-check\.sh/, "every line of the block survives");
 });
 
-test("a fenced block with trailing # comments does not swallow later commands", () => {
+test("a fenced block with trailing # comments does not swallow later commands", { tags: ["unit"] }, () => {
   // Measured on the first real GOALS.md: joining these with " ; " put the
   // second command behind the first one's comment, so only deploy-check ran.
   // Silently doing half the job is worse than failing.
@@ -184,7 +184,7 @@ bash b.sh   # SHARED rows lose data
   assert.equal(cmd.split("\n").length, 2, "one line per command");
 });
 
-test("a backslash-continued command is rejoined, not split into a broken one", () => {
+test("a backslash-continued command is rejoined, not split into a broken one", { tags: ["unit"] }, () => {
   // `git ls-files \ ; | grep …` reads like a command and fails if pasted.
   const p = goalsFile(`# W
 
@@ -204,7 +204,7 @@ cd ~/x && git ls-files \\
   assert.match(cmd, /git ls-files \| grep/, "the continued command is rejoined into one");
 });
 
-test("an explanatory clause after the command is not part of the command", () => {
+test("an explanatory clause after the command is not part of the command", { tags: ["unit"] }, () => {
   const p = goalsFile(`# W
 
 ## 1 · One standard
@@ -216,7 +216,7 @@ test("an explanatory clause after the command is not part of the command", () =>
   assert.equal(r.entries[0].command, "node cli.mjs doctor");
 });
 
-test("counts separate open / closed / unknown and never merge unknown into either", () => {
+test("counts separate open / closed / unknown and never merge unknown into either", { tags: ["unit"] }, () => {
   const p = goalsFile(`# W
 
 ## 1 · Open one
@@ -244,7 +244,7 @@ Just prose.
 // matches nothing cannot pass by finding zero "violations".
 // ---------------------------------------------------------------------------
 
-test("letter goal ids parse beside digit ids, and prose headings never do", () => {
+test("letter goal ids parse beside digit ids, and prose headings never do", { tags: ["unit"] }, () => {
   const p = goalsFile(`# astro-darpan — goal states
 
 ## E · Engine parity
@@ -280,7 +280,7 @@ Also prose.
   assert.equal(r.entries[2].command, "node check-store.mjs");
 });
 
-test("a file of only prose headings stays UNREAD, never read as zero goals", () => {
+test("a file of only prose headings stays UNREAD, never read as zero goals", { tags: ["unit"] }, () => {
   const p = goalsFile(`# notes\n\n## Notes\ntext\n\n## Background\ntext\n`);
   const r = parseGoalsFile(p);
   assert.equal(r.unread, true);
@@ -289,7 +289,7 @@ test("a file of only prose headings stays UNREAD, never read as zero goals", () 
 
 // ── propagate#264: the three line formats `goals check` reads ───────────────
 
-test("Active since parses its date and its appetite; the darpan form is active with no appetite", () => {
+test("Active since parses its date and its appetite; the darpan form is active with no appetite", { tags: ["unit"] }, () => {
   const p = goalsFile(`# W
 
 ## G1 · With appetite
@@ -313,7 +313,7 @@ test("Active since parses its date and its appetite; the darpan form is active w
   assert.equal(b.appetiteWeeks, null);
 });
 
-test("an Active since line outside the 3-line window is not active", () => {
+test("an Active since line outside the 3-line window is not active", { tags: ["unit"] }, () => {
   const p = goalsFile(`# W
 
 ## G1 · Buried
@@ -330,7 +330,7 @@ Line three of prose.
   assert.equal(e.activeSince, null);
 });
 
-test("a parked goal and a closed goal are never active, whatever their Active since line says", () => {
+test("a parked goal and a closed goal are never active, whatever their Active since line says", { tags: ["unit"] }, () => {
   const p = goalsFile(`# W
 
 ## G1 · Parked
@@ -354,7 +354,7 @@ test("a parked goal and a closed goal are never active, whatever their Active si
   assert.equal(closed.active, false);
 });
 
-test("Retro lines accumulate anywhere in the section, the latest wins, and a fenced Retro is ignored", () => {
+test("Retro lines accumulate anywhere in the section, the latest wins, and a fenced Retro is ignored", { tags: ["unit"] }, () => {
   const p = goalsFile(`# W
 
 ## G1 · Retros
@@ -387,7 +387,7 @@ A prose mention: Retro 2026-12-01 is when we decide, but this is no decision lin
   assert.deepEqual(e.retro, { date: "2026-11-27", decision: "reshape" });
 });
 
-test("goalId is the heading's own id", () => {
+test("goalId is the heading's own id", { tags: ["unit"] }, () => {
   const p = goalsFile(`# W
 
 ## G2 · Letter id
@@ -403,7 +403,7 @@ test("goalId is the heading's own id", () => {
   assert.equal(goalId(b), "7");
 });
 
-test("an active goal whose Active-since paragraph wraps past the marker window is still active (#264 live run)", () => {
+test("an active goal whose Active-since paragraph wraps past the marker window is still active (#264 live run)", { tags: ["unit"] }, () => {
   // The shape of astro-darpan's G2 on 2026-11-13: the Active-since paragraph wraps over 3 lines, so Done when is the
   // 4th non-empty line and the reader's status is "unknown". Active must not depend on where Done when sits.
   const p = goalsFile(`# W

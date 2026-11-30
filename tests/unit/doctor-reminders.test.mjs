@@ -44,7 +44,7 @@ const ALL_REASONS = [
   "unparseable-output",
 ];
 
-test("a healthy read passes and reports the summary, never votes as a failure", async () => {
+test("a healthy read passes and reports the summary, never votes as a failure", { tags: ["unit"] }, async () => {
   const r = new Reporter();
   const { counts } = await checkReminders({ reporter: r, readRemindersFn: async () => OK_RESULT });
   assert.equal(r.problems, 0);
@@ -70,7 +70,7 @@ for (const reason of ALL_REASONS) {
   });
 }
 
-test("every known reason produces a DISTINCT message -- none are collapsed into one generic line", async () => {
+test("every known reason produces a DISTINCT message -- none are collapsed into one generic line", { tags: ["unit"] }, async () => {
   const details = [];
   for (const reason of ALL_REASONS) {
     const r = new Reporter();
@@ -86,7 +86,7 @@ test("every known reason produces a DISTINCT message -- none are collapsed into 
   assert.equal(new Set(details).size, ALL_REASONS.length, `expected ${ALL_REASONS.length} distinct messages, got ${new Set(details).size}: ${JSON.stringify(details)}`);
 });
 
-test("an UNRECOGNISED reason is reported honestly, not folded into a known message", async () => {
+test("an UNRECOGNISED reason is reported honestly, not folded into a known message", { tags: ["unit"] }, async () => {
   const r = new Reporter();
   await checkReminders({
     reporter: r,
@@ -97,7 +97,7 @@ test("an UNRECOGNISED reason is reported honestly, not folded into a known messa
   assert.match(entry.detail, /novel failure/);
 });
 
-test("the label names the reason, so two different failures are distinguishable in a scan of doctor output", async () => {
+test("the label names the reason, so two different failures are distinguishable in a scan of doctor output", { tags: ["unit"] }, async () => {
   const r1 = new Reporter();
   await checkReminders({ reporter: r1, readRemindersFn: async () => ({ ok: false, reason: "tcc-denied", reasonDetail: "x", code: null }) });
   const r2 = new Reporter();
@@ -120,14 +120,14 @@ test("the label names the reason, so two different failures are distinguishable 
  * launchd never re-reads a bootstrapped job's file, so `launchctl list` stays
  * green against a plist truncated underneath it.
  */
-test("gate: no installed plist is NOT-INSTALLED, and is not a problem", async () => {
+test("gate: no installed plist is NOT-INSTALLED, and is not a problem", { tags: ["unit"] }, async () => {
   const dir = mkdtempSync(path.join(tmpdir(), "rem-gate-"));
   const d = bridgeDeployment(path.join(dir, "nope.plist"));
   assert.equal(d.deployed, false);
   assert.match(d.why, /no digest plist/i, "absence must be attributable, not a bare false");
 });
 
-test("gate: a ONE-entry plist is not deployed — the reminders slot is the second entry", async () => {
+test("gate: a ONE-entry plist is not deployed — the reminders slot is the second entry", { tags: ["unit"] }, async () => {
   const dir = mkdtempSync(path.join(tmpdir(), "rem-gate-"));
   const f = path.join(dir, "one.plist");
   writeFileSync(
@@ -143,7 +143,7 @@ test("gate: a ONE-entry plist is not deployed — the reminders slot is the seco
   assert.match(d.why, /1 schedule entry/, "the reason must NAME the count, not just say no");
 });
 
-test("gate: a TWO-entry plist IS deployed — proving the gate can say yes", async () => {
+test("gate: a TWO-entry plist IS deployed — proving the gate can say yes", { tags: ["unit"] }, async () => {
   const dir = mkdtempSync(path.join(tmpdir(), "rem-gate-"));
   const f = path.join(dir, "two.plist");
   writeFileSync(
@@ -160,7 +160,7 @@ test("gate: a TWO-entry plist IS deployed — proving the gate can say yes", asy
   assert.equal(d.why, null);
 });
 
-test("gate: a CORRUPT plist is not-deployed and says so — never read as healthy", async () => {
+test("gate: a CORRUPT plist is not-deployed and says so — never read as healthy", { tags: ["unit"] }, async () => {
   const dir = mkdtempSync(path.join(tmpdir(), "rem-gate-"));
   const f = path.join(dir, "bad.plist");
   writeFileSync(f, `["\\/bin\\/bash","sample.sh"]`); // the exact G-O truncation shape

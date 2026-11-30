@@ -47,7 +47,7 @@ function singleCanonicalMap() {
   return map;
 }
 
-test("regression — single canonical worktree: worktreeStamp returns undefined", () => {
+test("regression — single canonical worktree: worktreeStamp returns undefined", { tags: ["unit"] }, () => {
   const map = singleCanonicalMap();
   // Simulate processCodeCanonical's expansion + stamp.
   // We can't call expandWorktreePaths on a fake path that doesn't exist
@@ -58,13 +58,13 @@ test("regression — single canonical worktree: worktreeStamp returns undefined"
   assert.equal(stamp, undefined);
 });
 
-test("regression — single canonical: correlation_id present and well-formed", () => {
+test("regression — single canonical: correlation_id present and well-formed", { tags: ["unit"] }, () => {
   const map = singleCanonicalMap();
   const corr = correlationKey("/repo/canonical/lib/x.ts", map);
   assert.equal(corr, "canonical:lib/x.ts");
 });
 
-test("regression — paths outside any tracked repo: correlation_id is null", () => {
+test("regression — paths outside any tracked repo: correlation_id is null", { tags: ["unit"] }, () => {
   // Workspace docs (e.g. workspace_root/docs/VIPIN.md) live outside any
   // git repo because the workspace root isn't a repo. correlationKey must
   // return null so the row OMITS the field. Drain sees the absence and
@@ -74,7 +74,7 @@ test("regression — paths outside any tracked repo: correlation_id is null", ()
   assert.equal(corr, null);
 });
 
-test("regression — expandWorktreePaths on a path not under any repo: passthrough or empty", () => {
+test("regression — expandWorktreePaths on a path not under any repo: passthrough or empty", { tags: ["unit"] }, () => {
   // For workspace docs (not in any repo): we want passthrough behaviour —
   // the path is returned as-is if it exists. The expansion contract: caller
   // gets either [{path, worktree: null}] (exists) or [] (missing). It
@@ -85,7 +85,7 @@ test("regression — expandWorktreePaths on a path not under any repo: passthrou
   assert.deepEqual(result, []);
 });
 
-test("regression — empty worktree map (no git repos): no crashes, sensible nulls", () => {
+test("regression — empty worktree map (no git repos): no crashes, sensible nulls", { tags: ["unit"] }, () => {
   // Workspaces that contain no git repos at all (e.g. SSJK-mb workspace
   // where the workspace root IS a git repo but the workspace root itself
   // isn't enumerated as canonical) get an empty Map. Watcher must not
@@ -95,7 +95,7 @@ test("regression — empty worktree map (no git repos): no crashes, sensible nul
   assert.deepEqual(expandWorktreePaths("/any/path.ts", emptyMap), []);
 });
 
-test("regression — row schema: no worktree fields leak for canonical-only", () => {
+test("regression — row schema: no worktree fields leak for canonical-only", { tags: ["unit"] }, () => {
   // Build the row shape that watcher.mjs constructs in processCodeCanonical
   // for a canonical-only workspace. Confirms the optional fields stay
   // absent rather than getting populated with null/undefined sentinels.
@@ -135,7 +135,7 @@ test("regression — row schema: no worktree fields leak for canonical-only", ()
   assert.ok(!("worktree" in json.downstream[0]));
 });
 
-test("regression — workspace doc row (outside repo): no correlation_id, no worktree", () => {
+test("regression — workspace doc row (outside repo): no correlation_id, no worktree", { tags: ["unit"] }, () => {
   // Edits to workspace docs (e.g. docs/VIPIN.md) fire DRIFT rows. The
   // source is outside any repo. Contract: no correlation_id field, no
   // source_worktree field, downstream entries have no worktree field

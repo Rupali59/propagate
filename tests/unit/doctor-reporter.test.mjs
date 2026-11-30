@@ -21,7 +21,7 @@ import assert from "node:assert/strict";
 
 import { Reporter, ENTRY_KINDS } from "../../lib/report/doctor/reporter.mjs";
 
-test("check(label, false) increments problems; a passing check does not", () => {
+test("check(label, false) increments problems; a passing check does not", { tags: ["unit"] }, () => {
   const r = new Reporter();
   assert.equal(r.problems, 0, "a fresh reporter has nothing to report");
 
@@ -35,7 +35,7 @@ test("check(label, false) increments problems; a passing check does not", () => 
   assert.equal(r.problems, 2, "problems accumulates, it does not latch at 1");
 });
 
-test("warn() and info() must NEVER increment problems — the exit verdict depends on it", () => {
+test("warn() and info() must NEVER increment problems — the exit verdict depends on it", { tags: ["unit"] }, () => {
   // The load-bearing test in this file. `info` exists to restate failures
   // already reported above it (docs/ISSUES.md A2, GOTCHAS G20). If it voted,
   // every summarised defect would be counted twice — once by its own check and
@@ -57,7 +57,7 @@ test("warn() and info() must NEVER increment problems — the exit verdict depen
   assert.equal(r.problems, 1, "the info summary must not add a second vote for the same defect");
 });
 
-test("check() returns its verdict, so a caller can branch without re-testing the condition", () => {
+test("check() returns its verdict, so a caller can branch without re-testing the condition", { tags: ["unit"] }, () => {
   const r = new Reporter();
   assert.equal(r.check("ok", true), true);
   assert.equal(r.check("not ok", false), false);
@@ -68,7 +68,7 @@ test("check() returns its verdict, so a caller can branch without re-testing the
   for (const e of r.entries) assert.ok(ENTRY_KINDS.includes(e.kind), `unknown kind ${e.kind}`);
 });
 
-test("entries are append-only and in call order — the orchestrator renders them as a sequence", () => {
+test("entries are append-only and in call order — the orchestrator renders them as a sequence", { tags: ["unit"] }, () => {
   // Order is the property that keeps doctor's output byte-identical across the
   // split. If entries were bucketed by kind, or collected and sorted, the run
   // would reorder and every failure-mode diff would be noise.
@@ -89,7 +89,7 @@ test("entries are append-only and in call order — the orchestrator renders the
   );
 });
 
-test("detail is carried through and defaults to empty, never undefined", () => {
+test("detail is carried through and defaults to empty, never undefined", { tags: ["unit"] }, () => {
   // `undefined` would render as the string "undefined" downstream. An absent
   // detail is a real, common case — most checks have none.
   const r = new Reporter();
@@ -105,7 +105,7 @@ test("detail is carried through and defaults to empty, never undefined", () => {
   for (const e of r.entries) assert.equal(typeof e.detail, "string");
 });
 
-test("drain() empties the buffer but MUST NOT reset problems", () => {
+test("drain() empties the buffer but MUST NOT reset problems", { tags: ["unit"] }, () => {
   // The silent-zero this whole refactor exists to avoid. A reporter that
   // forgot its failures on drain would let doctor exit 0 after a failing
   // section — the module boundary swallowing a verdict, which is precisely the
@@ -129,7 +129,7 @@ test("drain() empties the buffer but MUST NOT reset problems", () => {
   assert.equal(r.problems, 1, "still 1 — B passing does not clear A's failure");
 });
 
-test("note() is a marker-less line, distinct from info, and never votes", () => {
+test("note() is a marker-less line, distinct from info, and never votes", { tags: ["unit"] }, () => {
   // `note` was added when the first extracted section needed it: doctor prints
   // "(no DECISIONS.md — tried ...)" as a bare dim line with no ✓/✗/!/· marker.
   // It is NOT info: info is a tally about checks that ran, note is context
@@ -145,7 +145,7 @@ test("note() is a marker-less line, distinct from info, and never votes", () => 
   assert.ok(ENTRY_KINDS.includes("note"));
 });
 
-test("header() carries leadingBlank, because the first section has no blank line above it", () => {
+test("header() carries leadingBlank, because the first section has no blank line above it", { tags: ["unit"] }, () => {
   // Added for the environment module, which owns THREE consecutive sections and
   // so emits their headers rather than letting the caller print them. doctor's
   // very first header has no blank line above it and every later one does —
@@ -167,7 +167,7 @@ test("header() carries leadingBlank, because the first section has no blank line
   assert.deepEqual(r.entries.map((e) => e.kind), ["header", "pass", "header"]);
 });
 
-test("entriesOfKind filters without mutating", () => {
+test("entriesOfKind filters without mutating", { tags: ["unit"] }, () => {
   const r = new Reporter();
   r.check("p", true);
   r.check("f", false);
@@ -187,18 +187,18 @@ test("entriesOfKind filters without mutating", () => {
 // population, so `doctor` printed `✓ 0/0 conform` — a green tick for having
 // examined nothing. The fix is a state, not a better message.
 
-test("inconclusive is a declared entry kind", () => {
+test("inconclusive is a declared entry kind", { tags: ["unit"] }, () => {
   assert.ok(ENTRY_KINDS.includes("inconclusive"), `ENTRY_KINDS is ${ENTRY_KINDS.join(",")}`);
 });
 
-test("inconclusive FAILS the run — a skipped check is not a passed check", () => {
+test("inconclusive FAILS the run — a skipped check is not a passed check", { tags: ["unit"] }, () => {
   const r = new Reporter();
   r.inconclusive("ledger rows", "no ledger file at the expected path");
   assert.equal(r.entries.at(-1).kind, "inconclusive");
   assert.equal(r.problems, 1, "inconclusive must vote, or an unmeasurable run exits 0");
 });
 
-test("inconclusive REQUIRES a reason — an unexplained one is the silent zero again", () => {
+test("inconclusive REQUIRES a reason — an unexplained one is the silent zero again", { tags: ["unit"] }, () => {
   const r = new Reporter();
   assert.throws(() => r.inconclusive("ledger rows"), /reason/i,
     "a reasonless inconclusive is indistinguishable from the absence it is meant to explain");
@@ -207,14 +207,14 @@ test("inconclusive REQUIRES a reason — an unexplained one is the silent zero a
   assert.equal(r.problems, 0, "a refused inconclusive must not have voted");
 });
 
-test("inconclusive survives drain, like every other problem", () => {
+test("inconclusive survives drain, like every other problem", { tags: ["unit"] }, () => {
   const r = new Reporter();
   r.inconclusive("remote sync", "no git remote configured");
   r.drain();
   assert.equal(r.problems, 1, "drain resets entries, never the run-global tally");
 });
 
-test("warn and info still do NOT vote — inconclusive must not have widened the door", () => {
+test("warn and info still do NOT vote — inconclusive must not have widened the door", { tags: ["unit"] }, () => {
   const r = new Reporter();
   r.warn("a", "b");
   r.info("c", "d");
@@ -222,7 +222,7 @@ test("warn and info still do NOT vote — inconclusive must not have widened the
   assert.equal(r.problems, 0, "G20: a summary that restates failures must not count them twice");
 });
 
-test("EVERY entry kind has an explicit branch in the renderer — no kind falls to the default", async () => {
+test("EVERY entry kind has an explicit branch in the renderer — no kind falls to the default", { tags: ["unit"] }, async () => {
   // The recurring defect in this repo, four times in one day per STATE.md: a
   // value the code can emit that the renderer has no rule for. It does not
   // error — `renderDoctorEntries`'s trailing `else` prints a dim `·`, so a new

@@ -53,7 +53,7 @@ const CLEAN_METRICS = {
 // Violations render into BROKEN.
 // ─────────────────────────────────────────────────────────────────────────────
 
-test("computeDiff: a metrics violation from the latest doctor run is reported as broken", () => {
+test("computeDiff: a metrics violation from the latest doctor run is reported as broken", { tags: ["unit"] }, () => {
   const snapshot = baseSnapshot({
     metrics: {
       available: true,
@@ -74,7 +74,7 @@ test("computeDiff: a metrics violation from the latest doctor run is reported as
   assert.match(hit.detail, /sidecars\.rejected/);
 });
 
-test("computeDiff: zero violations from the latest doctor run add nothing to broken", () => {
+test("computeDiff: zero violations from the latest doctor run add nothing to broken", { tags: ["unit"] }, () => {
   const snapshot = baseSnapshot({
     metrics: { available: true, latest: { run_id: "run-1", ts: "t", metrics: CLEAN_METRICS }, violations: [] },
   });
@@ -82,13 +82,13 @@ test("computeDiff: zero violations from the latest doctor run add nothing to bro
   assert.equal(diff.broken.filter((b) => b.kind === "metricExpectation").length, 0);
 });
 
-test("computeDiff: no metrics recorded yet (doctor never run) is tolerated, not a crash or a false broken", () => {
+test("computeDiff: no metrics recorded yet (doctor never run) is tolerated, not a crash or a false broken", { tags: ["unit"] }, () => {
   const snapshot = baseSnapshot({ metrics: { available: false, error: "no doctor runs recorded yet" } });
   const diff = computeDiff(snapshot, null);
   assert.equal(diff.broken.filter((b) => b.kind === "metricExpectation").length, 0);
 });
 
-test("computeDiff: missing metrics key entirely on the snapshot (older shape) does not throw", () => {
+test("computeDiff: missing metrics key entirely on the snapshot (older shape) does not throw", { tags: ["unit"] }, () => {
   const snapshot = baseSnapshot(); // no `metrics` key at all
   assert.doesNotThrow(() => computeDiff(snapshot, null));
 });
@@ -97,7 +97,7 @@ test("computeDiff: missing metrics key entirely on the snapshot (older shape) do
 // Material change reporting (metricLines) — diff-only, like disk/skills.
 // ─────────────────────────────────────────────────────────────────────────────
 
-test("computeDiff: a changed metric value since the prior digest is reported in metricLines", () => {
+test("computeDiff: a changed metric value since the prior digest is reported in metricLines", { tags: ["unit"] }, () => {
   const snapshot = baseSnapshot({
     metrics: {
       available: true,
@@ -116,7 +116,7 @@ test("computeDiff: a changed metric value since the prior digest is reported in 
   assert.ok(diff.metricLines.some((l) => l.includes("rows.open") && l.includes("5 -> 9")));
 });
 
-test("computeDiff: same run_id as last digest (no new doctor run) produces zero metricLines", () => {
+test("computeDiff: same run_id as last digest (no new doctor run) produces zero metricLines", { tags: ["unit"] }, () => {
   const snapshot = baseSnapshot({
     metrics: { available: true, latest: { run_id: "run-1", ts: "t1", metrics: CLEAN_METRICS }, violations: [] },
   });
@@ -131,7 +131,7 @@ test("computeDiff: same run_id as last digest (no new doctor run) produces zero 
   assert.deepEqual(diff.metricLines, []);
 });
 
-test("computeDiff: identical values across a new run_id produce zero metricLines (nothing changed)", () => {
+test("computeDiff: identical values across a new run_id produce zero metricLines (nothing changed)", { tags: ["unit"] }, () => {
   const snapshot = baseSnapshot({
     metrics: { available: true, latest: { run_id: "run-2", ts: "t2", metrics: CLEAN_METRICS }, violations: [] },
   });
@@ -151,7 +151,7 @@ test("computeDiff: identical values across a new run_id produce zero metricLines
 // nothing extra when there are none.
 // ─────────────────────────────────────────────────────────────────────────────
 
-test("formatDigest: renders nothing extra when there are no violations and no metric changes", () => {
+test("formatDigest: renders nothing extra when there are no violations and no metric changes", { tags: ["unit"] }, () => {
   const snapshot = baseSnapshot({
     metrics: { available: true, latest: { run_id: "run-1", ts: "t1", metrics: CLEAN_METRICS }, violations: [] },
   });
@@ -168,7 +168,7 @@ test("formatDigest: renders nothing extra when there are no violations and no me
   assert.match(text, /no change/, "falls through to the quiet-day one-liner");
 });
 
-test("formatDigest: a metrics violation appears under BROKEN, ahead of NEW/CLOSED", () => {
+test("formatDigest: a metrics violation appears under BROKEN, ahead of NEW/CLOSED", { tags: ["unit"] }, () => {
   const snapshot = baseSnapshot({
     metrics: {
       available: true,
@@ -187,7 +187,7 @@ test("formatDigest: a metrics violation appears under BROKEN, ahead of NEW/CLOSE
   assert.ok(brokenIdx !== -1 && (newIdx === -1 || brokenIdx < newIdx));
 });
 
-test("formatDigest: a material metric change renders under METRICS (doctor):", () => {
+test("formatDigest: a material metric change renders under METRICS (doctor):", { tags: ["unit"] }, () => {
   const snapshot = baseSnapshot({
     metrics: {
       available: true,

@@ -91,12 +91,12 @@ const writeIn = (fx, obj) => {
   return f;
 };
 
-test("model-referenced is a rater kind and cannot-rate a screening value", () => {
+test("model-referenced is a rater kind and cannot-rate a screening value", { tags: ["unit"] }, () => {
   assert.ok(RATER_KINDS.includes("model-referenced"));
   assert.ok(SCREEN_VALUES.includes("cannot-rate"));
 });
 
-test("new protocols say second reviewer: model, so a model rater needs no override; an old one that names a person still does", () => {
+test("new protocols say second reviewer: model, so a model rater needs no override; an old one that names a person still does", { tags: ["unit"] }, () => {
   const t = renderProtocolTemplate({ slug: "s", date: "2026-11-27" });
   assert.match(t, /second reviewer: model/);
   assert.equal(requiresHumanSecondReviewer(t), false);
@@ -106,11 +106,11 @@ test("new protocols say second reviewer: model, so a model rater needs no overri
 // ---- derive from criteria ----------------------------------------------------------------------------------------
 const crit = criteriaOf({ inclusion: ["I1: a", "I2: b"], exclusion: ["E1: c", "E2: d"] });
 const BODY = `Intro. ${QUOTE}. Outro text here.`;
-test("derive: an I-criterion met with a quote found is include; an E-criterion met with a quote found is exclude", () => {
+test("derive: an I-criterion met with a quote found is include; an E-criterion met with a quote found is exclude", { tags: ["unit"] }, () => {
   assert.equal(deriveLabel(crit, [{ id: "I1", met: true, quote: QUOTE }, { id: "I2", met: false }, { id: "E1", met: false }, { id: "E2", met: false }], BODY).label, "include");
   assert.equal(deriveLabel(crit, [{ id: "I1", met: false }, { id: "I2", met: false }, { id: "E1", met: true, quote: QUOTE }, { id: "E2", met: false }], BODY).label, "exclude");
 });
-test("derive: a quote the body does not hold is cannot-rate, never include or exclude", () => {
+test("derive: a quote the body does not hold is cannot-rate, never include or exclude", { tags: ["unit"] }, () => {
   const nope = "words that are nowhere in this saved text at all today";
   assert.equal(deriveLabel(crit, [{ id: "I1", met: true, quote: nope }, { id: "E1", met: false }], BODY).label, "cannot-rate");
   assert.equal(deriveLabel(crit, [{ id: "I1", met: false }, { id: "E1", met: true, quote: nope }], BODY).label, "cannot-rate");
@@ -118,11 +118,11 @@ test("derive: a quote the body does not hold is cannot-rate, never include or ex
   assert.equal(deriveLabel(crit, [{ id: "I1", met: false }, { id: "E1", met: false }], BODY).label, "cannot-rate", "nothing met");
   assert.equal(deriveLabel(crit, [{ id: "I1", met: true, quote: QUOTE }], null).label, "cannot-rate", "no saved body");
 });
-test("derive: an included-looking item with an E-criterion met but unquoted is cannot-rate", () => {
+test("derive: an included-looking item with an E-criterion met but unquoted is cannot-rate", { tags: ["unit"] }, () => {
   assert.equal(deriveLabel(crit, [{ id: "I1", met: true, quote: QUOTE }, { id: "E1", met: true, quote: "x" }], BODY).label, "cannot-rate");
 });
 
-test("kappa is scored over include/exclude only and cannot-rate is counted", () => {
+test("kappa is scored over include/exclude only and cannot-rate is counted", { tags: ["unit"] }, () => {
   const fx = mk({ nExcl: 4, nIncl: 4 });
   const sample = drawSample(fx.brief);
   const lane = new Map(fx.brief.screened.map((s) => [s.url, s.decision === "included" ? "include" : "exclude"]));
@@ -133,7 +133,7 @@ test("kappa is scored over include/exclude only and cannot-rate is counted", () 
 });
 
 // ---- the rater brief ----------------------------------------------------------------------------------------------
-test("--rater-brief is pure and carries only url, body path and the criteria: no decision, reason, lane or Quality text", async () => {
+test("--rater-brief is pure and carries only url, body path and the criteria: no decision, reason, lane or Quality text", { tags: ["unit"] }, async () => {
   const fx = mk({ nExcl: 6, nIncl: 6 });
   const before = snapshot(fx.root);
   const r = await run(fx, ["--rater-brief"]);
@@ -154,19 +154,19 @@ test("--rater-brief is pure and carries only url, body path and the criteria: no
 });
 
 // ---- the tolerable count ------------------------------------------------------------------------------------------
-test("tolerable count: 25 exclusions and 4 inclusions absorb exactly 1 disagreement (hand-worked)", () => {
+test("tolerable count: 25 exclusions and 4 inclusions absorb exactly 1 disagreement (hand-worked)", { tags: ["unit"] }, () => {
   assert.equal(tolerableCount(25, 4), 1);
   // by hand, n = 29: one missed include a=1: rater incl 5, po 28/29, pe (25*24+4*5)/841, kappa 0.869; one wrong include b=1: kappa 0.838;
   // two disagreements in any split fall below 0.8 (a=2: 0.760, a=1 b=1: 0.710, b=2: 0.633).
   assert.equal(tolerableCount(25, 4, 0.87), 0, "the threshold is the parameter, not a constant of the loop");
 });
-test("tolerable count grows with the sample and is 0 when a class is empty", () => {
+test("tolerable count grows with the sample and is 0 when a class is empty", { tags: ["unit"] }, () => {
   assert.ok(tolerableCount(100, 20) > tolerableCount(25, 4));
   assert.equal(tolerableCount(10, 0), 0);
 });
 
 // ---- record, disagreements ----------------------------------------------------------------------------------------
-test("recording a model-referenced rater writes rater.json with answers, quotes, reasons, model id and the agent sha", async () => {
+test("recording a model-referenced rater writes rater.json with answers, quotes, reasons, model id and the agent sha", { tags: ["unit"] }, async () => {
   const fx = mk();
   const r = await record(fx, raterFile(fx, { model: "model-x" }));
   assert.equal(r.code, 0, r.err || r.out);
@@ -181,7 +181,7 @@ test("recording a model-referenced rater writes rater.json with answers, quotes,
   assert.ok(Object.values(ag.screening).every((v) => ["include", "exclude", "cannot-rate"].includes(v)), "agreement.json holds derived labels, not the rater's own call");
 });
 
-test("a model-referenced record answers screening alone: the rater brief carries no claims, so no support answers are required", async () => {
+test("a model-referenced record answers screening alone: the rater brief carries no claims, so no support answers are required", { tags: ["unit"] }, async () => {
   const fx = mk({ nExcl: 6, nIncl: 6 });
   const f = raterFile(fx);
   delete f.support;
@@ -190,7 +190,7 @@ test("a model-referenced record answers screening alone: the rater brief carries
   assert.equal((await run(fx, ["--disagreements"])).code, 0, "the record is a complete answer to the sample");
 });
 
-test("--record without --apply writes nothing; a criterion left unanswered refuses", async () => {
+test("--record without --apply writes nothing; a criterion left unanswered refuses", { tags: ["unit"] }, async () => {
   const fx = mk({ nExcl: 6, nIncl: 6 });
   const f = raterFile(fx);
   const dry = await run(fx, ["--record", writeIn(fx, f), "--rater", "m", "--rater-kind", "model-referenced"]);
@@ -203,7 +203,7 @@ test("--record without --apply writes nothing; a criterion left unanswered refus
   assert.match(bad.err, /leaves criteria unanswered: E2/);
 });
 
-test("--disagreements: no disagreements exits 0 and is pure", async () => {
+test("--disagreements: no disagreements exits 0 and is pure", { tags: ["unit"] }, async () => {
   const fx = mk();
   await record(fx, raterFile(fx));
   const before = snapshot(fx.root);
@@ -214,7 +214,7 @@ test("--disagreements: no disagreements exits 0 and is pure", async () => {
   assert.equal(snapshot(fx.root), before, "--disagreements wrote");
 });
 
-test("--disagreements: one disagreement is within the tolerable count and prints title, both calls, criterion and both reasons", async () => {
+test("--disagreements: one disagreement is within the tolerable count and prints title, both calls, criterion and both reasons", { tags: ["unit"] }, async () => {
   const fx = mk();
   const miss = drawSample(fx.brief).screening.find((s) => s.url.includes("/e"));
   await record(fx, raterFile(fx, { flip: [miss.url] }));
@@ -226,7 +226,7 @@ test("--disagreements: one disagreement is within the tolerable count and prints
   assert.equal(snapshot(fx.root), before, "--disagreements wrote");
 });
 
-test("--disagreements: over the tolerable count exits 1 and says to widen the sample with a changed brief", async () => {
+test("--disagreements: over the tolerable count exits 1 and says to widen the sample with a changed brief", { tags: ["unit"] }, async () => {
   const fx = mk();
   const [a, b] = drawSample(fx.brief).screening.filter((s) => s.url.includes("/e"));
   await record(fx, raterFile(fx, { flip: [a.url, b.url] }));
@@ -235,7 +235,7 @@ test("--disagreements: over the tolerable count exits 1 and says to widen the sa
   assert.match(r.out, /over the tolerable count \(2 > 1\): re-run with a widened sample \(T7\) and a changed brief/);
 });
 
-test("re-runs are bounded: the same brief is not a re-run, a changed one widens and counts, and after 2 the answer is stuck", async () => {
+test("re-runs are bounded: the same brief is not a re-run, a changed one widens and counts, and after 2 the answer is stuck", { tags: ["unit"] }, async () => {
   const fx = mk();
   // five missed includes: over the narrow sample's count (1) and still over the widened sample's (4)
   const flip = drawSample(fx.brief).screening.filter((s) => s.url.includes("/e")).slice(0, 5).map((s) => s.url);
@@ -272,7 +272,7 @@ test("re-runs are bounded: the same brief is not a re-run, a changed one widens 
   assert.doesNotMatch(stuck.out, /re-run with a widened sample/);
 });
 
-test("kappa null (a sample with no inclusions) has its own message and is never the kappa < 0.8 path", async () => {
+test("kappa null (a sample with no inclusions) has its own message and is never the kappa < 0.8 path", { tags: ["unit"] }, async () => {
   const fx = mk({ nExcl: 5, nIncl: 0 });
   await record(fx, raterFile(fx));
   const r = await run(fx, ["--disagreements"]);
@@ -282,7 +282,7 @@ test("kappa null (a sample with no inclusions) has its own message and is never 
 });
 
 // ---- adjudication -------------------------------------------------------------------------------------------------
-test("--adjudicate without --apply writes nothing; with --apply writes adjudication.json only; brief.json is never edited", async () => {
+test("--adjudicate without --apply writes nothing; with --apply writes adjudication.json only; brief.json is never edited", { tags: ["unit"] }, async () => {
   const fx = mk();
   const miss = drawSample(fx.brief).screening.find((s) => s.url.includes("/e"));
   await record(fx, raterFile(fx, { flip: [miss.url] }));
@@ -299,7 +299,7 @@ test("--adjudicate without --apply writes nothing; with --apply writes adjudicat
   assert.equal(readFileSync(path.join(fx.dir, "brief.json"), "utf8"), briefBefore, "brief.json was edited");
 });
 
-test("--adjudicate refuses an answer for an item that is not a listed disagreement, and a value that is not lane or rater", async () => {
+test("--adjudicate refuses an answer for an item that is not a listed disagreement, and a value that is not lane or rater", { tags: ["unit"] }, async () => {
   const fx = mk();
   const miss = drawSample(fx.brief).screening.find((s) => s.url.includes("/e"));
   await record(fx, raterFile(fx, { flip: [miss.url] }));
@@ -312,7 +312,7 @@ test("--adjudicate refuses an answer for an item that is not a listed disagreeme
   assert.ok(!existsSync(path.join(fx.dir, "adjudication.json")));
 });
 
-test("applyAdjudication: `rater` flips the rendered decision, `lane` and no answer keep the lane's; the input brief is untouched", () => {
+test("applyAdjudication: `rater` flips the rendered decision, `lane` and no answer keep the lane's; the input brief is untouched", { tags: ["unit"] }, () => {
   const brief = {
     screened: [{ url: "u1", decision: "excluded", reason: "r", lane: "L" }, { url: "u2", decision: "included", reason: "r", lane: "L" }],
     sources: [{ id: "S1", url: "u2", sha256: "a".repeat(64) }],
@@ -337,7 +337,7 @@ test("applyAdjudication: `rater` flips the rendered decision, `lane` and no answ
 
 // ---- check + apply on the full review fixture ---------------------------------------------------------------------
 const HUMAN = (t) => t.replace(/second reviewer: model[^\n]*/, "The second reviewer is a person.");
-test("check: a model rater where the protocol names a person refuses; with a recorded override it warns SCREENING_RATER_MODEL_OVERRIDE; a protocol that says model accepts", () => {
+test("check: a model rater where the protocol names a person refuses; with a recorded override it warns SCREENING_RATER_MODEL_OVERRIDE; a protocol that says model accepts", { tags: ["unit"] }, () => {
   const go = (opts, edit) => {
     const fx = buildReview({ agreement: "reliable", raterKind: "model-referenced", ...opts });
     if (edit) edit(path.join(fx.dir, "agreement.json"));
@@ -363,7 +363,7 @@ test("check: a model rater where the protocol names a person refuses; with a rec
   assert.equal(empty.ok, false, "an override with no decision id is not an override");
 });
 
-test("--override writes override into agreement.json; old schema-2 records with no override still read", async () => {
+test("--override writes override into agreement.json; old schema-2 records with no override still read", { tags: ["unit"] }, async () => {
   const fx = mk();
   const r = await record(fx, raterFile(fx), ["--override", "2026-11-27 model second rater"]);
   assert.equal(r.code, 0, r.err);
@@ -404,7 +404,7 @@ function big() {
   return fx;
 }
 
-test("apply uses the lane decision unless an adjudication says rater; kappa and brief.json stay as scored", () => {
+test("apply uses the lane decision unless an adjudication says rater; kappa and brief.json stay as scored", { tags: ["unit"] }, () => {
   const fx = big();
   const sample = drawSample(fx.brief);
   const lane = new Map(fx.brief.screened.map((s) => [s.url, s.decision === "included" ? "include" : "exclude"]));

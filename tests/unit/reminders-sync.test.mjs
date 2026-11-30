@@ -73,14 +73,14 @@ function fakeResolveTagFn(githubRoot) {
 // vipinkaushik -> held-ambiguous-register), against injected `exists`.
 // ---------------------------------------------------------------------------
 
-test("resolveRegisterTarget: workspace root with neither canonical nor legacy register -> held-no-register (the real #ccusage shape)", () => {
+test("resolveRegisterTarget: workspace root with neither canonical nor legacy register -> held-no-register (the real #ccusage shape)", { tags: ["unit"] }, () => {
   const routePath = "/gh/Rupali/claude-usage-widget";
   const r = resolveRegisterTarget({ routePath }, { githubRoot: "/gh", exists: () => false });
   assert.equal(r.ok, false);
   assert.equal(r.code, "held-no-register");
 });
 
-test("resolveRegisterTarget: no canonical, a differently-shaped legacy register exists -> held-ambiguous-register (the real #vipinkaushik shape)", () => {
+test("resolveRegisterTarget: no canonical, a differently-shaped legacy register exists -> held-ambiguous-register (the real #vipinkaushik shape)", { tags: ["unit"] }, () => {
   const routePath = "/gh/Vipin Kaushik";
   const canonical = "/gh/Vipin Kaushik/propagation/state/workspace/TODOS.md";
   const legacy = "/gh/Vipin Kaushik/TODOS.md";
@@ -90,7 +90,7 @@ test("resolveRegisterTarget: no canonical, a differently-shaped legacy register 
   assert.match(r.reason, /decision about the tree, not a coding call/);
 });
 
-test("resolveRegisterTarget: canonical exists alone -> resolved", () => {
+test("resolveRegisterTarget: canonical exists alone -> resolved", { tags: ["unit"] }, () => {
   const routePath = "/gh/SomeWorkspace";
   const canonical = "/gh/SomeWorkspace/propagation/state/workspace/TODOS.md";
   const r = resolveRegisterTarget({ routePath }, { githubRoot: "/gh", exists: (p) => p === canonical });
@@ -98,7 +98,7 @@ test("resolveRegisterTarget: canonical exists alone -> resolved", () => {
   assert.equal(r.registerPath, canonical);
 });
 
-test("resolveRegisterCandidates: a nested project path resolves to the project-scoped state dir, not the workspace one", () => {
+test("resolveRegisterCandidates: a nested project path resolves to the project-scoped state dir, not the workspace one", { tags: ["unit"] }, () => {
   const { canonical } = resolveRegisterCandidates({ routePath: "/gh/Rupali/claude-usage-widget" }, { githubRoot: "/gh" });
   assert.equal(canonical, path.join("/gh", "Rupali", "propagation", "state", "claude-usage-widget", "TODOS.md"));
 });
@@ -107,11 +107,11 @@ test("resolveRegisterCandidates: a nested project path resolves to the project-s
 // chooseRegisterFileName -- conservative, TODOS.md default
 // ---------------------------------------------------------------------------
 
-test("chooseRegisterFileName defaults to TODOS.md with no second tag", () => {
+test("chooseRegisterFileName defaults to TODOS.md with no second tag", { tags: ["unit"] }, () => {
   assert.equal(chooseRegisterFileName({ tags: ["ccusage"] }), "TODOS.md");
 });
 
-test("chooseRegisterFileName switches to ISSUES.md only on an explicit bug/issue signal", () => {
+test("chooseRegisterFileName switches to ISSUES.md only on an explicit bug/issue signal", { tags: ["unit"] }, () => {
   assert.equal(chooseRegisterFileName({ tags: ["ccusage", "bug"] }), "ISSUES.md");
   assert.equal(chooseRegisterFileName({ tags: ["ccusage", "issue"] }), "ISSUES.md");
   assert.equal(chooseRegisterFileName({ tags: ["ccusage", "urgent"] }), "TODOS.md");
@@ -121,20 +121,20 @@ test("chooseRegisterFileName switches to ISSUES.md only on an explicit bug/issue
 // findStagingAnchor
 // ---------------------------------------------------------------------------
 
-test("findStagingAnchor: no staging heading at all -> refused with a clear reason", () => {
+test("findStagingAnchor: no staging heading at all -> refused with a clear reason", { tags: ["unit"] }, () => {
   const r = findStagingAnchor(["## Open", "", "### PR-001 · x", ""]);
   assert.equal(r.ok, false);
   assert.match(r.reason, /no staging heading/);
 });
 
-test("findStagingAnchor: anchors on the last blank line in the section", () => {
+test("findStagingAnchor: anchors on the last blank line in the section", { tags: ["unit"] }, () => {
   const lines = REGISTER_BASIC.split("\n");
   const r = findStagingAnchor(lines);
   assert.equal(r.ok, true);
   assert.equal(lines[r.anchorLine - 1], "");
 });
 
-test("findStagingAnchor: an empty section with no blank line under the heading is refused", () => {
+test("findStagingAnchor: an empty section with no blank line under the heading is refused", { tags: ["unit"] }, () => {
   const r = findStagingAnchor([STAGING_HEADING, "## Open", ""]);
   assert.equal(r.ok, false);
   assert.match(r.reason, /empty/);
@@ -144,7 +144,7 @@ test("findStagingAnchor: an empty section with no blank line under the heading i
 // codeToDisposition -- the mapping table
 // ---------------------------------------------------------------------------
 
-test("codeToDisposition maps every insert.mjs refusal code onto the lane's vocabulary", () => {
+test("codeToDisposition maps every insert.mjs refusal code onto the lane's vocabulary", { tags: ["unit"] }, () => {
   assert.equal(codeToDisposition("illegal-boundary"), "held-illegal-boundary");
   assert.equal(codeToDisposition("anchor-moved"), "held-illegal-boundary");
   assert.equal(codeToDisposition("would-change-classification"), "held-would-change-classification");
@@ -158,7 +158,7 @@ test("codeToDisposition maps every insert.mjs refusal code onto the lane's vocab
 // Full-flow: dry run writes NOTHING, across a mix of dispositions.
 // ---------------------------------------------------------------------------
 
-test("dry run: writes nothing -- register, identity map and insert log are all byte-identical before/after, across new + both real refusal shapes", async (t) => {
+test("dry run: writes nothing -- register, identity map and insert log are all byte-identical before/after, across new + both real refusal shapes", { tags: ["unit"] }, async (t) => {
   const stateDir = await freshDir("sync-state-");
   const githubRoot = await freshDir("sync-gh-");
   t.after(() => cleanup(stateDir, githubRoot));
@@ -200,7 +200,7 @@ test("dry run: writes nothing -- register, identity map and insert log are all b
 // Full-flow: --apply performs the real insert, in order.
 // ---------------------------------------------------------------------------
 
-test("apply: inserts the new entry into the register, records insertedAt/insertedInto, and appends one insert-log row", async (t) => {
+test("apply: inserts the new entry into the register, records insertedAt/insertedInto, and appends one insert-log row", { tags: ["unit"] }, async (t) => {
   const stateDir = await freshDir("sync-state-");
   const githubRoot = await freshDir("sync-gh-");
   t.after(() => cleanup(stateDir, githubRoot));
@@ -248,7 +248,7 @@ test("apply: inserts the new entry into the register, records insertedAt/inserte
 // Idempotency -- the load-bearing guarantee.
 // ---------------------------------------------------------------------------
 
-test("idempotency: a second apply run against the same reminder reports already-inserted and never inserts twice", async (t) => {
+test("idempotency: a second apply run against the same reminder reports already-inserted and never inserts twice", { tags: ["unit"] }, async (t) => {
   const stateDir = await freshDir("sync-state-");
   const githubRoot = await freshDir("sync-gh-");
   t.after(() => cleanup(stateDir, githubRoot));
@@ -292,7 +292,7 @@ test("idempotency: a second apply run against the same reminder reports already-
 // must be unreachable by construction.
 // ---------------------------------------------------------------------------
 
-test("R3: if the identity-map save fails, the register line is present and insertedAt is absent -- never the reverse", async (t) => {
+test("R3: if the identity-map save fails, the register line is present and insertedAt is absent -- never the reverse", { tags: ["unit"] }, async (t) => {
   const stateDir = await freshDir("sync-state-");
   const githubRoot = await freshDir("sync-gh-");
   t.after(() => cleanup(stateDir, githubRoot));
@@ -333,7 +333,7 @@ test("R3: if the identity-map save fails, the register line is present and inser
   assert.equal(existsSync(insertLogPath(stateDir)), false, "no insert-log row may exist for an insertion the map does not know happened");
 });
 
-test("R3 confirmed the RIGHT way round: a healthy save leaves the map AND the log consistent with the register", async (t) => {
+test("R3 confirmed the RIGHT way round: a healthy save leaves the map AND the log consistent with the register", { tags: ["unit"] }, async (t) => {
   // The mutation's mirror: undo the failure and confirm the guard goes
   // green again for the stated reason, not for an unrelated one.
   const stateDir = await freshDir("sync-state-");
@@ -367,7 +367,7 @@ test("R3 confirmed the RIGHT way round: a healthy save leaves the map AND the lo
 // it, asserting the reason string, never a bare zero.
 // ---------------------------------------------------------------------------
 
-test("held-no-register: a resolvable tag with no TODOS.md anywhere reachable", async (t) => {
+test("held-no-register: a resolvable tag with no TODOS.md anywhere reachable", { tags: ["unit"] }, async (t) => {
   const stateDir = await freshDir("sync-state-");
   const githubRoot = await freshDir("sync-gh-"); // deliberately empty -- no register anywhere
   t.after(() => cleanup(stateDir, githubRoot));
@@ -388,7 +388,7 @@ test("held-no-register: a resolvable tag with no TODOS.md anywhere reachable", a
   assert.match(result.rows[0].reason, /no TODOS.md found/);
 });
 
-test("held-ambiguous-register: canonical location empty, a differently-shaped legacy register exists", async (t) => {
+test("held-ambiguous-register: canonical location empty, a differently-shaped legacy register exists", { tags: ["unit"] }, async (t) => {
   const stateDir = await freshDir("sync-state-");
   const githubRoot = await freshDir("sync-gh-");
   t.after(() => cleanup(stateDir, githubRoot));
@@ -411,7 +411,7 @@ test("held-ambiguous-register: canonical location empty, a differently-shaped le
   assert.match(result.rows[0].reason, /decision about the tree/);
 });
 
-test("held-unrecognized-shape: the canonical register exists but has no staging heading", async (t) => {
+test("held-unrecognized-shape: the canonical register exists but has no staging heading", { tags: ["unit"] }, async (t) => {
   const stateDir = await freshDir("sync-state-");
   const githubRoot = await freshDir("sync-gh-");
   t.after(() => cleanup(stateDir, githubRoot));
@@ -435,7 +435,7 @@ test("held-unrecognized-shape: the canonical register exists but has no staging 
   assert.match(result.rows[0].reason, /no staging heading/);
 });
 
-test("held-illegal-boundary: a race between resolving the anchor and writing it (simulated) refuses rather than guessing", async (t) => {
+test("held-illegal-boundary: a race between resolving the anchor and writing it (simulated) refuses rather than guessing", { tags: ["unit"] }, async (t) => {
   const stateDir = await freshDir("sync-state-");
   const githubRoot = await freshDir("sync-gh-");
   t.after(() => cleanup(stateDir, githubRoot));
@@ -495,7 +495,7 @@ test("held-illegal-boundary: a race between resolving the anchor and writing it 
 // generates its insert text and picks its anchor with no knowledge of that
 // field, this is exactly the kind of promise-in-one-file-the-other-cannot-
 // keep coupling `rule:adversarial-review-reads-the-ledger` warns about.
-test("integration with R1's proposed state: a legal insert under the staging heading is read back as proposed, not open", async (t) => {
+test("integration with R1's proposed state: a legal insert under the staging heading is read back as proposed, not open", { tags: ["unit"] }, async (t) => {
   const stateDir = await freshDir("sync-state-");
   const githubRoot = await freshDir("sync-gh-");
   t.after(() => cleanup(stateDir, githubRoot));
@@ -532,7 +532,7 @@ test("integration with R1's proposed state: a legal insert under the staging hea
 // Held-untagged / held-unknown-tag pass through unaffected.
 // ---------------------------------------------------------------------------
 
-test("held-untagged and held-unknown-tag rows pass through unaffected -- never treated as insert candidates", async (t) => {
+test("held-untagged and held-unknown-tag rows pass through unaffected -- never treated as insert candidates", { tags: ["unit"] }, async (t) => {
   const stateDir = await freshDir("sync-state-");
   const githubRoot = await freshDir("sync-gh-");
   t.after(() => cleanup(stateDir, githubRoot));
@@ -560,7 +560,7 @@ test("held-untagged and held-unknown-tag rows pass through unaffected -- never t
 // through, per reconcile.mjs's own F2 discipline.
 // ---------------------------------------------------------------------------
 
-test("an inconclusive read is passed straight through -- never treated as zero reminders / nothing to sync", async (t) => {
+test("an inconclusive read is passed straight through -- never treated as zero reminders / nothing to sync", { tags: ["unit"] }, async (t) => {
   const stateDir = await freshDir("sync-state-");
   t.after(() => cleanup(stateDir));
 
@@ -625,7 +625,7 @@ for (const apply of [false, true]) {
   });
 }
 
-test("held-delegated control: the same register WITHOUT the delegated head inserts", async (t) => {
+test("held-delegated control: the same register WITHOUT the delegated head inserts", { tags: ["unit"] }, async (t) => {
   const r = await runSyncAgainst(PLAIN_REGISTER, { apply: true });
   t.after(() => cleanup(r.stateDir, r.githubRoot));
   assert.equal(r.result.rows[0].disposition, "new", JSON.stringify(r.result.rows[0]));
@@ -634,7 +634,7 @@ test("held-delegated control: the same register WITHOUT the delegated head inser
   assert.notEqual(fullStateSnapshot(r.stateDir), r.beforeState);
 });
 
-test("REFUSAL_DISPOSITIONS lists held-delegated", async () => {
+test("REFUSAL_DISPOSITIONS lists held-delegated", { tags: ["unit"] }, async () => {
   const { REFUSAL_DISPOSITIONS } = await import("../../lib/reminders/sync.mjs");
   assert.ok(REFUSAL_DISPOSITIONS.includes("held-delegated"));
 });

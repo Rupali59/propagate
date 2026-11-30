@@ -76,13 +76,13 @@ function baseEvent(overrides = {}) {
 // ULID
 // ---------------------------------------------------------------------------
 
-test("mintEventId — two ids minted in the same millisecond differ", () => {
+test("mintEventId — two ids minted in the same millisecond differ", { tags: ["integration"] }, () => {
   const ids = new Set();
   for (let i = 0; i < 500; i++) ids.add(mintEventId());
   assert.equal(ids.size, 500, "all 500 rapid-fire ids must be unique");
 });
 
-test("mintEventId — ids sort in creation order across different milliseconds", async () => {
+test("mintEventId — ids sort in creation order across different milliseconds", { tags: ["integration"] }, async () => {
   const first = mintEventId();
   await new Promise((r) => setTimeout(r, 5));
   const second = mintEventId();
@@ -93,7 +93,7 @@ test("mintEventId — ids sort in creation order across different milliseconds",
   assert.deepEqual(sorted, [first, second, third]);
 });
 
-test("mintEventId — is a 26-char Crockford base32 string", () => {
+test("mintEventId — is a 26-char Crockford base32 string", { tags: ["integration"] }, () => {
   const id = mintEventId();
   assert.equal(id.length, 26);
   assert.match(id, /^[0-9A-HJKMNP-TV-Z]{26}$/);
@@ -103,31 +103,31 @@ test("mintEventId — is a 26-char Crockford base32 string", () => {
 // edgeId
 // ---------------------------------------------------------------------------
 
-test("edgeId — stable across calls with the same inputs", () => {
+test("edgeId — stable across calls with the same inputs", { tags: ["integration"] }, () => {
   const a = edgeId("VipinKaushik:lib/pricing.ts", "app/pricing/page.tsx", "pricing table");
   const b = edgeId("VipinKaushik:lib/pricing.ts", "app/pricing/page.tsx", "pricing table");
   assert.equal(a, b);
 });
 
-test("edgeId — differs when node_id differs", () => {
+test("edgeId — differs when node_id differs", { tags: ["integration"] }, () => {
   const a = edgeId("VipinKaushik:lib/pricing.ts", "app/pricing/page.tsx", "pricing table");
   const b = edgeId("VipinKaushik:lib/contact.ts", "app/pricing/page.tsx", "pricing table");
   assert.notEqual(a, b);
 });
 
-test("edgeId — differs when downstream differs", () => {
+test("edgeId — differs when downstream differs", { tags: ["integration"] }, () => {
   const a = edgeId("VipinKaushik:lib/pricing.ts", "app/pricing/page.tsx", "pricing table");
   const b = edgeId("VipinKaushik:lib/pricing.ts", "app/checkout/page.tsx", "pricing table");
   assert.notEqual(a, b);
 });
 
-test("edgeId — differs when why differs", () => {
+test("edgeId — differs when why differs", { tags: ["integration"] }, () => {
   const a = edgeId("VipinKaushik:lib/pricing.ts", "app/pricing/page.tsx", "pricing table");
   const b = edgeId("VipinKaushik:lib/pricing.ts", "app/pricing/page.tsx", "consultation copy");
   assert.notEqual(a, b);
 });
 
-test("edgeId — is an 8-hex-char string", () => {
+test("edgeId — is an 8-hex-char string", { tags: ["integration"] }, () => {
   const id = edgeId("a", "b", "c");
   assert.match(id, /^[0-9a-f]{8}$/);
 });
@@ -136,7 +136,7 @@ test("edgeId — is an 8-hex-char string", () => {
 // appendEvent / readEvents round-trip
 // ---------------------------------------------------------------------------
 
-test("round-trip: append then read returns every field unchanged", async () => {
+test("round-trip: append then read returns every field unchanged", { tags: ["integration"] }, async () => {
   await withScopedStore(async (stateDir) => {
     const script = `
       import { appendEvent, readEvents } from ${JSON.stringify(EVENTS_LIB_PATH)};
@@ -159,7 +159,7 @@ test("round-trip: append then read returns every field unchanged", async () => {
   });
 });
 
-test("appendEvent ignores a caller-supplied event_id/ts and mints its own", async () => {
+test("appendEvent ignores a caller-supplied event_id/ts and mints its own", { tags: ["integration"] }, async () => {
   await withScopedStore(async (stateDir) => {
     const event = baseEvent({ event_id: "should-be-ignored", ts: "1999-01-01T00:00:00.000Z" });
     const script = `
@@ -177,7 +177,7 @@ test("appendEvent ignores a caller-supplied event_id/ts and mints its own", asyn
 // Dispositions — throw conditions
 // ---------------------------------------------------------------------------
 
-test("throws on an unknown disposition, naming the event id and field", async () => {
+test("throws on an unknown disposition, naming the event id and field", { tags: ["integration"] }, async () => {
   await assert.rejects(
     appendEvent(baseEvent({ disposition: "bogus" })),
     (err) => {
@@ -189,7 +189,7 @@ test("throws on an unknown disposition, naming the event id and field", async ()
   );
 });
 
-test("throws on wontfix without reason, naming the event id", async () => {
+test("throws on wontfix without reason, naming the event id", { tags: ["integration"] }, async () => {
   const event = baseEvent({ disposition: "wontfix" });
   delete event.reason;
   await assert.rejects(appendEvent(event), (err) => {
@@ -200,7 +200,7 @@ test("throws on wontfix without reason, naming the event id", async () => {
   });
 });
 
-test("wontfix with reason is accepted (validation only — no disk write asserted here)", async () => {
+test("wontfix with reason is accepted (validation only — no disk write asserted here)", { tags: ["integration"] }, async () => {
   await withScopedStore(async (stateDir) => {
     const event = baseEvent({ disposition: "wontfix", reason: "deliberately not propagating this edit" });
     const script = `
@@ -213,7 +213,7 @@ test("wontfix with reason is accepted (validation only — no disk write asserte
   });
 });
 
-test("throws on baselined without a reason naming its evidence", async () => {
+test("throws on baselined without a reason naming its evidence", { tags: ["integration"] }, async () => {
   const event = baseEvent({ disposition: "baselined" });
   delete event.reason;
   await assert.rejects(appendEvent(event), (err) => {
@@ -224,7 +224,7 @@ test("throws on baselined without a reason naming its evidence", async () => {
   });
 });
 
-test("baselined is never indistinguishable from a real verification — still requires content pins", async () => {
+test("baselined is never indistinguishable from a real verification — still requires content pins", { tags: ["integration"] }, async () => {
   const event = baseEvent({ disposition: "baselined", reason: "co-committed in abc123" });
   delete event.source_content;
   await assert.rejects(appendEvent(event), (err) => {
@@ -233,7 +233,7 @@ test("baselined is never indistinguishable from a real verification — still re
   });
 });
 
-test("throws when source_content is missing on a pinning disposition", async () => {
+test("throws when source_content is missing on a pinning disposition", { tags: ["integration"] }, async () => {
   const event = baseEvent({ disposition: "propagated" });
   delete event.source_content;
   await assert.rejects(appendEvent(event), (err) => {
@@ -243,7 +243,7 @@ test("throws when source_content is missing on a pinning disposition", async () 
   });
 });
 
-test("throws when downstream_content is missing on a pinning disposition", async () => {
+test("throws when downstream_content is missing on a pinning disposition", { tags: ["integration"] }, async () => {
   const event = baseEvent({ disposition: "no-change-needed" });
   delete event.downstream_content;
   await assert.rejects(appendEvent(event), (err) => {
@@ -275,7 +275,7 @@ test("throws when downstream_content is missing on a pinning disposition", async
 // A test asserting that a guard rejects something must never be the thing
 // that runs unguarded against production. Scope the store, and the RED
 // phase costs nothing. See docs/GOTCHAS.md.
-test("throws when downstream_on_ref is missing on a pinning disposition", async () => {
+test("throws when downstream_on_ref is missing on a pinning disposition", { tags: ["integration"] }, async () => {
   await withScopedStore(async (stateDir) => {
     const event = baseEvent({ disposition: "propagated" });
     delete event.downstream_on_ref;
@@ -291,7 +291,7 @@ test("throws when downstream_on_ref is missing on a pinning disposition", async 
   });
 });
 
-test("throws when observed_on_ref is missing — the source half of the same pair", async () => {
+test("throws when observed_on_ref is missing — the source half of the same pair", { tags: ["integration"] }, async () => {
   await withScopedStore(async (stateDir) => {
     const event = baseEvent({ disposition: "no-change-needed" });
     delete event.observed_on_ref;
@@ -306,7 +306,7 @@ test("throws when observed_on_ref is missing — the source half of the same pai
   });
 });
 
-test("a NULL downstream_on_ref is accepted — a failed lookup is a fact, not an omission", async () => {
+test("a NULL downstream_on_ref is accepted — a failed lookup is a fact, not an omission", { tags: ["integration"] }, async () => {
   await withScopedStore(async (stateDir) => {
     const event = baseEvent({
       disposition: "propagated",
@@ -324,7 +324,7 @@ test("a NULL downstream_on_ref is accepted — a failed lookup is a fact, not an
   });
 });
 
-test("throws when a deferred event pins content — deferred must not re-pin", async () => {
+test("throws when a deferred event pins content — deferred must not re-pin", { tags: ["integration"] }, async () => {
   const event = baseEvent({ disposition: "deferred" });
   // source_content/downstream_content still present from baseEvent()
   await assert.rejects(appendEvent(event), (err) => {
@@ -337,7 +337,7 @@ test("throws when a deferred event pins content — deferred must not re-pin", a
 // N119: "decoupled" removes the edge, so nothing ever reads its pin. An UNMATCHED glob
 // has no downstream to hash, and requiring content made its removal unrecordable.
 // dryValidateEvent shares validateEvent and writes nothing, so no store is touched.
-test("decoupled validates with content, and without it (N119)", () => {
+test("decoupled validates with content, and without it (N119)", { tags: ["integration"] }, () => {
   assert.equal(dryValidateEvent(baseEvent({ disposition: "decoupled" })), null, "with content (a literal edge)");
   const bare = baseEvent({ disposition: "decoupled" });
   delete bare.source_content;
@@ -347,7 +347,7 @@ test("decoupled validates with content, and without it (N119)", () => {
   assert.equal(dryValidateEvent(nulls), null, "null content, as a row with no contentId produces");
 });
 
-test("the N119 relaxation is decoupled-only: other pinning dispositions still require content", () => {
+test("the N119 relaxation is decoupled-only: other pinning dispositions still require content", { tags: ["integration"] }, () => {
   for (const d of ["propagated", "no-change-needed", "both-reconciled"]) {
     const ev = baseEvent({ disposition: d });
     delete ev.downstream_content;
@@ -355,7 +355,7 @@ test("the N119 relaxation is decoupled-only: other pinning dispositions still re
   }
 });
 
-test("deferred with no content pinned is accepted", async () => {
+test("deferred with no content pinned is accepted", { tags: ["integration"] }, async () => {
   await withScopedStore(async (stateDir) => {
     const event = baseEvent({ disposition: "deferred", reason: "looked, postponing" });
     delete event.source_content;
@@ -372,7 +372,7 @@ test("deferred with no content pinned is accepted", async () => {
   });
 });
 
-test("every disposition round-trips except deferred requiring the inverse content rule", async () => {
+test("every disposition round-trips except deferred requiring the inverse content rule", { tags: ["integration"] }, async () => {
   // Sanity sweep: every disposition other than deferred/wontfix/baselined
   // (already covered above) accepts a fully-pinned event.
   // `rekeyed` also needs from_edge_id and reason; tests/unit/rekey.test.mjs covers it.
@@ -395,7 +395,7 @@ test("every disposition round-trips except deferred requiring the inverse conten
 // Concurrency
 // ---------------------------------------------------------------------------
 
-test("~20 concurrent appends: all land, no interleaving, no duplicate ids", async () => {
+test("~20 concurrent appends: all land, no interleaving, no duplicate ids", { tags: ["integration"] }, async () => {
   await withScopedStore(async (stateDir) => {
     const script = `
       import { appendEvent, readEvents } from ${JSON.stringify(EVENTS_LIB_PATH)};
@@ -426,7 +426,7 @@ test("~20 concurrent appends: all land, no interleaving, no duplicate ids", asyn
 // readEvents filtering
 // ---------------------------------------------------------------------------
 
-test("readEvents filters by edgeId", async () => {
+test("readEvents filters by edgeId", { tags: ["integration"] }, async () => {
   await withScopedStore(async (stateDir) => {
     const eventA = baseEvent({ edge_id: "aaaaaaaa" });
     const eventB = baseEvent({ edge_id: "bbbbbbbb" });
@@ -443,7 +443,7 @@ test("readEvents filters by edgeId", async () => {
   });
 });
 
-test("readEvents filters by since", async () => {
+test("readEvents filters by since", { tags: ["integration"] }, async () => {
   await withScopedStore(async (stateDir) => {
     const script = `
       import { appendEvent, readEvents } from ${JSON.stringify(EVENTS_LIB_PATH)};
@@ -463,7 +463,7 @@ test("readEvents filters by since", async () => {
 // Store honours PROPAGATE_STATE_DIR; default resolves outside the plugin dir
 // ---------------------------------------------------------------------------
 
-test("EVENTS_DIR honours PROPAGATE_STATE_DIR", async () => {
+test("EVENTS_DIR honours PROPAGATE_STATE_DIR", { tags: ["integration"] }, async () => {
   await withScopedStore(async (stateDir) => {
     const script = `
       import { EVENTS_DIR } from ${JSON.stringify(EVENTS_LIB_PATH)};
@@ -474,7 +474,7 @@ test("EVENTS_DIR honours PROPAGATE_STATE_DIR", async () => {
   });
 });
 
-test("EVENTS_DIR default (PROPAGATE_STATE_DIR unset) resolves outside the plugin/skill directory", async () => {
+test("EVENTS_DIR default (PROPAGATE_STATE_DIR unset) resolves outside the plugin/skill directory", { tags: ["integration"] }, async () => {
   const env = { ...process.env };
   delete env.PROPAGATE_STATE_DIR;
   const script = `
@@ -498,7 +498,7 @@ test("EVENTS_DIR default (PROPAGATE_STATE_DIR unset) resolves outside the plugin
 // Month sharding
 // ---------------------------------------------------------------------------
 
-test("shardPathForTs — different months land in different files", () => {
+test("shardPathForTs — different months land in different files", { tags: ["integration"] }, () => {
   const p1 = shardPathForTs("2026-08-14T10:00:00.000Z");
   const p2 = shardPathForTs("2026-09-01T00:00:00.000Z");
   assert.notEqual(p1, p2);
@@ -506,7 +506,7 @@ test("shardPathForTs — different months land in different files", () => {
   assert.match(p2, /2026-09\.jsonl$/);
 });
 
-test("month sharding: events in different months land in different files on disk", async () => {
+test("month sharding: events in different months land in different files on disk", { tags: ["integration"] }, async () => {
   await withScopedStore(async (stateDir) => {
     const script = `
       import { appendEvent } from ${JSON.stringify(EVENTS_LIB_PATH)};
@@ -531,7 +531,7 @@ test("month sharding: events in different months land in different files on disk
 // Corrupt lines are counted, never silently skipped
 // ---------------------------------------------------------------------------
 
-test("an unreadable/corrupt line is counted and surfaced, never silently skipped", async () => {
+test("an unreadable/corrupt line is counted and surfaced, never silently skipped", { tags: ["integration"] }, async () => {
   await withScopedStore(async (stateDir) => {
     // Append one valid event, then hand-corrupt its shard file, then read.
     const appendScript = `

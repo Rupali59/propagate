@@ -74,7 +74,7 @@ function doctor(root) {
   return { out: strip(`${r.stdout ?? ""}${r.stderr ?? ""}`), code: r.status };
 }
 
-test("doctor FAILS and names a source key that does not exist", () => {
+test("doctor FAILS and names a source key that does not exist", { tags: ["integration"] }, () => {
   const w = workspace({ sourceKey: "does-not-exist.md", createSource: false });
   try {
     const { out } = doctor(w.root);
@@ -88,7 +88,7 @@ test("doctor FAILS and names a source key that does not exist", () => {
   }
 });
 
-test("NEGATIVE CONTROL: a source key that DOES exist produces no such failure", () => {
+test("NEGATIVE CONTROL: a source key that DOES exist produces no such failure", { tags: ["integration"] }, () => {
   // Without this the check above could be satisfied by a rule that flags every source
   // key, which would make doctor red on every healthy workspace — a check that always
   // fires is as useless as one that never does.
@@ -125,7 +125,7 @@ function patternWorkspace({ sourceKey, files }) {
   return { root, cleanup: () => rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }) };
 }
 
-test("a GLOB source matching real files is silent — the six-week false positive", () => {
+test("a GLOB source matching real files is silent — the six-week false positive", { tags: ["integration"] }, () => {
   const w = patternWorkspace({ sourceKey: "notes/*.md", files: ["notes/a.md", "notes/b.md"] });
   try {
     const { out } = doctor(w.root);
@@ -139,7 +139,7 @@ test("a GLOB source matching real files is silent — the six-week false positiv
   }
 });
 
-test("a GLOB source matching NOTHING is its own outcome, never folded into 'does not exist'", () => {
+test("a GLOB source matching NOTHING is its own outcome, never folded into 'does not exist'", { tags: ["integration"] }, () => {
   // rule:discernment-checks §2 — "widen the pattern" and "restore the file" are
   // different fixes, so they must not arrive as the same sentence.
   const w = patternWorkspace({ sourceKey: "nope/*.md", files: [] });
@@ -157,7 +157,7 @@ test("a GLOB source matching NOTHING is its own outcome, never folded into 'does
   }
 });
 
-test("a Next.js bracket path is a LITERAL source, not a glob", () => {
+test("a Next.js bracket path is a LITERAL source, not a glob", { tags: ["integration"] }, () => {
   // existsSync("app/work/[slug]/page.tsx") -> true, globSync(same) -> [] because
   // `[slug]` reads as a character class. Hence literal-first in the predicate.
   const w = patternWorkspace({
@@ -176,7 +176,7 @@ test("a Next.js bracket path is a LITERAL source, not a glob", () => {
   }
 });
 
-test("a missing source is reported EXACTLY ONCE — the G20 double-print guard", () => {
+test("a missing source is reported EXACTLY ONCE — the G20 double-print guard", { tags: ["integration"] }, () => {
   // The regression this guards is not hypothetical: a second warn-level source check
   // was added 2026-09-30 and shipped, so one dead source printed twice. Counting is
   // the only assertion that can see that; `assert.match` passes on two copies.
