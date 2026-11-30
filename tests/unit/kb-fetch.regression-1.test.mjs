@@ -9,6 +9,7 @@ import { mkdtempSync, readFileSync, existsSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { kbCmd } from "../../cli/kb.mjs";
+import { makeReview } from "../helpers/kb-protocol-fixture.mjs";
 
 const PAGE = "<!doctype html><html><head><title>t</title></head><body><p>A normal page that answers in full and can be quoted later on.</p></body></html>";
 const server = http.createServer((req, res) => {
@@ -21,7 +22,7 @@ const base = `http://127.0.0.1:${server.address().port}`;
 after(() => { server.closeAllConnections?.(); return new Promise((r) => server.close(r)); });
 
 test("a body that stalls past the timeout is not_retrieved for that URL, and the rest of the batch is still fetched and written", { tags: ["component"] }, async () => {
-  const dir = path.join(mkdtempSync(path.join(os.tmpdir(), "kbf-stall-")), "review");
+  const dir = makeReview(path.join(mkdtempSync(path.join(os.tmpdir(), "kbf-stall-")), "review"));
   const out = [];
   const io = { log: (s) => out.push(String(s)), error: () => {} };
   const code = await kbCmd(["fetch", dir, `${base}/stall`, `${base}/page`, "--json"], {

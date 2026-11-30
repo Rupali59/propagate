@@ -7,6 +7,7 @@ import { mkdtempSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { kbCmd } from "../../cli/kb.mjs";
+import { makeReview } from "../helpers/kb-protocol-fixture.mjs";
 import { citationOnly, MIN_TEXT_CHARS } from "../../lib/research/fetch.mjs";
 
 const page = (body) => `<!doctype html><html><head><title>t</title></head><body>${body}</body></html>`;
@@ -34,7 +35,7 @@ after(() => new Promise((r) => server.close(r)));
 
 async function fetchOne(p) {
   const out = [];
-  await kbCmd(["fetch", path.join(mkdtempSync(path.join(os.tmpdir(), "kbc-")), "review"), `${base}${p}`, "--json"], {
+  await kbCmd(["fetch", makeReview(path.join(mkdtempSync(path.join(os.tmpdir(), "kbc-")), "review")), `${base}${p}`, "--json"], {
     io: { log: (s) => out.push(String(s)), error: () => {} },
     stateDirPath: mkdtempSync(path.join(os.tmpdir(), "kbc-state-")), contact: null, timeoutMs: 2000,
   });

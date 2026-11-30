@@ -17,6 +17,7 @@ import { APPROVAL_UNAVAILABLE, applyPlan, planAdopt, readAdoptions } from "../li
 import { applyMigrate, planMigrate } from "../lib/kb/migrate.mjs";
 import { loadReferences } from "../lib/kb/references.mjs";
 import { reviewCmd } from "../lib/kb/review/cmd.mjs";
+import { protocolGate } from "../lib/kb/review/check.mjs";
 import { discoverCmd } from "../lib/research/discover.mjs";
 import { surveyCmd } from "../lib/research/survey.mjs";
 import { watchCmd } from "../lib/research/watch.mjs";
@@ -87,6 +88,10 @@ export async function kbCmd(argv = [], inject = {}) {
   if (argv[0] === "standards") return standardsBody(argv.slice(1), inject);
   if (argv[0] === "references") return referencesCmd(argv.slice(1), inject, io, asJson);
   if (argv[0] === "search") return searchCmd(argv.slice(1), inject, io, asJson);
+  if (argv[0] === "discover" || argv[0] === "fetch") {
+    const refused = approvedProtocolGate(argv[1], inject, io, asJson);
+    if (refused !== null) return refused;
+  }
   if (argv[0] === "discover") return discoverCmd(argv.slice(1), { ...inject, io, stateDirPath: inject.stateDirPath ?? stateDir(), contact: inject.contact ?? (await kbContact(inject)) });
   if (argv[0] === "survey") return surveyCmd(argv.slice(1), { ...inject, io, stateDirPath: inject.stateDirPath ?? stateDir(), contact: inject.contact ?? (await kbContact(inject)), fetchImpl: inject.fetchImpl ?? inject.fetch });
   if (argv[0] === "watch") return watchCmd(argv.slice(1), { ...inject, io, stateDirPath: inject.stateDirPath ?? stateDir(), contact: inject.contact ?? (await kbContact(inject)) });
@@ -100,6 +105,22 @@ export async function kbCmd(argv = [], inject = {}) {
 export async function standardsCmd(argv = [], inject = {}) {
   (inject.io ?? console).error(STANDARDS_DEPRECATION);
   return kbCmd(["standards", ...argv], inject);
+}
+
+/**
+ * The #497 gate for `kb discover` and `kb fetch`: no search or fetch is spent on a review whose protocol is unapproved
+ * or not committed at HEAD, the two things `kb review check` refuses later. Runs before any network call or write.
+ * @returns {number|null} 1 refused, 2 the protocol could not be read, null to go on (a usage error falls through to the command's own)
+ */
+function approvedProtocolGate(dir, inject, io, asJson) {
+  if (!dir || dir.startsWith("--")) return null;
+  const g = protocolGate(dir, inject.gitRun);
+  const next = "get the protocol approved (approved.by), commit protocol.md, then search";
+  if (g.cannotRun) return emitFailure(fail("KB_PROTOCOL_UNREADABLE", g.cannotRun, `fix protocol.md in ${dir}, then re-run`), asJson, io);
+  if (!g.refusals.length) return null;
+  const what = g.refusals.map((r) => `${r.code}: ${r.what}`).join("; ");
+  emitFailure(fail("KB_PROTOCOL_NOT_APPROVED", what, next), asJson, io);
+  return 1;
 }
 
 /**
