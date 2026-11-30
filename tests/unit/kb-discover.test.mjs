@@ -11,6 +11,7 @@ import { discoverCmd, redact } from "../../lib/research/discover.mjs";
 import { findDiscovered } from "../../lib/kb/review/tier.mjs";
 import { recordKey } from "../../lib/research/discover-engines.mjs";
 import { kbCmd } from "../../cli/kb.mjs";
+import { makeReview } from "../helpers/kb-protocol-fixture.mjs";
 
 const FIX = path.join(import.meta.dirname, "..", "fixtures", "discover");
 const fx = (n) => readFileSync(path.join(FIX, n), "utf8");
@@ -274,7 +275,7 @@ test("an unreadable store is refused rather than overwritten", { tags: ["compone
 });
 
 test("kb discover is reachable through kbCmd and reads kbContact from integrations", { tags: ["component"] }, async () => {
-  const dir = tmp();
+  const dir = makeReview(tmp());
   const f = stub({ "api.openalex.org": [ok(fx("openalex.json"))] });
   const code = await kbCmd(["discover", dir, "agents", "--engine", "openalex"], { io: io(), fetch: f, env: {}, stateDirPath: tmp(), sleep: async () => {}, integrations: { kbContact: "cfg@example.org" }, workspaces: [] });
   assert.equal(code, 0);

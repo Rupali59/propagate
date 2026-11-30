@@ -3,7 +3,7 @@
 // literal payload with a `cwd`, the way the harness sends one.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -109,4 +109,73 @@ test("runner: a composite package.json test script is not used for a one-path en
     "package.json": JSON.stringify({ scripts: { test: "exit 99" } }),
   });
   assert.equal(runLaneChecks(root).exit, 0);
+});
+
+// Runner per path (propagate#488). Stub runners record "<name> <cwd> <argv>" and exit 0 (or the given code).
+function stubs(names, code = 0) {
+  const dir = mkdtempSync(path.join(tmpdir(), "lane-checks-stubs-"));
+  const log = path.join(dir, "calls.log");
+  for (const n of names) {
+    writeFileSync(path.join(dir, n), `#!/bin/sh\necho "${n} $(pwd -P) $*" >> "${log}"\nexit ${code}\n`);
+    chmodSync(path.join(dir, n), 0o755);
+  }
+  const calls = () => { try { return readFileSync(log, "utf8").trim().split("\n"); } catch { return []; } };
+  return { dir, calls, env: { PATH: `${dir}${path.delimiter}${process.env.PATH}` } };
+}
+const FLUTTER_PUB = "name: app\ndependencies:\n  flutter:\n    sdk: flutter\ndev_dependencies:\n  flutter_test:\n    sdk: flutter\n";
+const DART_PUB = "name: lib\ndependencies:\n  path: ^1.0.0\ndev_dependencies:\n  test: ^1.0.0\nflutter:\n  uses-material-design: true\n";
+
+test("runner: a .dart path under a flutter pubspec goes to flutter test, from the package dir", { tags: ["component"] }, () => {
+  const root = repo("app/test/a_test.dart\n", { "app/pubspec.yaml": FLUTTER_PUB, "app/test/a_test.dart": "// t" });
+  const s = stubs(["flutter", "dart"]);
+  const r = runLaneChecks(root, { env: s.env });
+  assert.equal(r.exit, 0);
+  assert.deepEqual(s.calls(), [`flutter ${realpathSync(path.join(root, "app"))} test test/a_test.dart`]);
+});
+
+test("runner: a plain-dart pubspec goes to dart test (a top-level flutter: section is not a dependency)", { tags: ["component"] }, () => {
+  const root = repo("test/b_test.dart\n", { "pubspec.yaml": DART_PUB, "test/b_test.dart": "// t" });
+  const s = stubs(["flutter", "dart"]);
+  assert.equal(runLaneChecks(root, { env: s.env }).exit, 0);
+  assert.deepEqual(s.calls(), [`dart ${realpathSync(root)} test test/b_test.dart`]);
+});
+
+test("runner: .mjs goes to node, and mixed paths are grouped one invocation per runner and package", { tags: ["component"] }, () => {
+  const root = repo("tests/a.test.mjs\napp/test/a_test.dart\napp/test/c_test.dart\nlib/test/d_test.dart\n", {
+    "tests/a.test.mjs": PASS_TEST,
+    "app/pubspec.yaml": FLUTTER_PUB, "app/test/a_test.dart": "//", "app/test/c_test.dart": "//",
+    "lib/pubspec.yaml": DART_PUB, "lib/test/d_test.dart": "//",
+  });
+  const s = stubs(["flutter", "dart"]);
+  const r = runLaneChecks(root, { env: s.env });
+  assert.equal(r.exit, 0);
+  assert.deepEqual(r.entries.map((x) => x.status), ["pass", "pass", "pass", "pass"]);
+  assert.deepEqual(s.calls().sort(), [
+    `dart ${realpathSync(path.join(root, "lib"))} test test/d_test.dart`,
+    `flutter ${realpathSync(path.join(root, "app"))} test test/a_test.dart test/c_test.dart`,
+  ]);
+});
+
+test("runner: an unknown extension is exit 2 naming the path, and nothing runs", { tags: ["component"] }, () => {
+  const root = repo("tests/x.rb\n", { "tests/x.rb": "x" });
+  const s = stubs(["flutter", "dart"]);
+  const r = runLaneChecks(root, { env: s.env });
+  assert.equal(r.exit, 2);
+  assert.match(r.entries[0].detail, /unknown extension \.rb.*tests\/x\.rb/);
+  assert.deepEqual(s.calls(), []);
+});
+
+test("runner: a .dart path with no pubspec is exit 2", { tags: ["component"] }, () => {
+  const root = repo("t/a_test.dart\n", { "t/a_test.dart": "//" });
+  const r = runLaneChecks(root, { env: stubs(["flutter", "dart"]).env });
+  assert.equal(r.exit, 2);
+  assert.match(r.entries[0].detail, /no pubspec\.yaml/);
+});
+
+test("runner: a runner that is not on PATH is exit 2, naming it and the path, before anything runs", { tags: ["component"] }, () => {
+  const root = repo("app/test/a_test.dart\n", { "app/pubspec.yaml": FLUTTER_PUB, "app/test/a_test.dart": "//" });
+  const empty = mkdtempSync(path.join(tmpdir(), "lane-checks-empty-"));
+  const r = runLaneChecks(root, { env: { PATH: empty } });
+  assert.equal(r.exit, 2);
+  assert.match(r.entries[0].detail, /`flutter` is not on PATH.*app\/test\/a_test\.dart/);
 });
