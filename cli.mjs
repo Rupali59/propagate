@@ -3825,7 +3825,9 @@ if (_invokedDirectly) {
   // is inherited by every child a test spawns, so a suite would otherwise write
   // thousands of rows into the real store), written under PROPAGATE_STATE_DIR, and
   // wrapped so a recorder failure can neither throw nor change the exit code.
-  if (!process.env.NODE_TEST_CONTEXT) {
+  // `machine` is skipped too (#485): export and import snapshot the very store this recorder appends
+  // to (runs/), so a recorded row would make a dry run write, and would land in the target of an import.
+  if (!process.env.NODE_TEST_CONTEXT && process.argv[2] !== "machine") {
     const _argv = process.argv.slice(2);
     process.on("exit", (code) => {
       try {
@@ -4086,6 +4088,9 @@ if (_invokedDirectly) {
     // the commands layer into every `propagate status` / `check` invocation.
     const { rollupCmd } = await import("./cli/rollup.mjs");
     process.exitCode = await rollupCmd(process.argv.slice(3));
+  } else if (mode === "machine") {
+    const { machineCmd } = await import("./cli/machine.mjs");
+    process.exitCode = await machineCmd(process.argv.slice(3));
   } else if (mode === "claims") {
     // Dynamic, same reason as rollup/manifest/registers/docs (D5). Phase 2
     // lane 1 — `check` only; scan/judge/render/contradict are later lanes.
