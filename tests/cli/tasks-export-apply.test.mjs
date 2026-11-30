@@ -564,3 +564,18 @@ test("JOURNAL BEFORE REGISTER: when the board add fails after the issues exist, 
     s.cleanup();
   }
 });
+
+test("SIDE-EFFECTS OFF (#485): --apply with `sideEffects: false` sends no gh write and leaves the register and journal untouched", { tags: ["integration"] }, () => {
+  const s = scenario({ registers: { [REG]: TWO_ITEMS }, config: "sideEffects: false\n" });
+  try {
+    const before = s.read(REG);
+    const r = s.run(["export", "--file", path.join(s.hub, REG), "--apply"]);
+    assert.notEqual(r.status, 0, "the command refuses");
+    assert.deepEqual(s.writes(), [], `a gh write was sent: ${JSON.stringify(s.writes())}`);
+    assert.equal(s.read(REG), before, "the register is byte-identical");
+    assert.deepEqual(s.journal(), []);
+    assert.match(r.stdout + r.stderr, /not the side-effects owner/);
+  } finally {
+    s.cleanup();
+  }
+});
