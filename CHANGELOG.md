@@ -18,6 +18,7 @@ Releases v0.15.50 to v0.15.59 were backfilled once, from their tags' ranges (`gi
 
 ### Fixed
 
+- kb: `kb discover` and `kb fetch` refuse (exit 1, no network call, nothing written) when `<dir>/protocol.md` has an empty `approved.by` or is not committed at HEAD, naming the fix, and exit 2 when the protocol cannot be read; the approval and commit tests are the ones `kb review check` applies, now shared from `lib/kb/review/check.mjs`, so a search is no longer spent on a review `check` would later refuse (#497).
 - tests: the digest-notify test no longer posts a real macOS notification on every run; `osascriptNotify` honours `PROPAGATE_OSASCRIPT_BIN` (default `/usr/bin/osascript`, the variable the attention queue already reads), and the test points it at a recorder and asserts the title and body it received (#494).
 - tests: public-text-guard reads the state dir from lib/core/paths.mjs instead of building it by hand (main was red on path-registry-literals since #484), and propagate's .lane-checks now runs path-registry-literals (#489).
 - hooks: `create-guard` handled one create per command: PostToolUse boarded only the first issue URL, and PreToolUse read flags across the whole command, so `gh api ... -F x=y` before a create was taken for `--body-file` and a second create's missing `size:` went unchecked. It now boards every created issue (one failure warns, the rest proceed) and checks each `gh issue create` segment on its own, denying and naming the one that lacks the lines (#482).

@@ -7,6 +7,7 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { kbCmd } from "../../cli/kb.mjs";
+import { makeReview } from "../helpers/kb-protocol-fixture.mjs";
 import { notRetrievedByReason, checkReview } from "../../lib/kb/review/check.mjs";
 import { parseProtocol } from "../../lib/kb/review/protocol.mjs";
 import { renderBrief } from "../../lib/kb/review/render.mjs";
@@ -45,7 +46,7 @@ after(() => { server.closeAllConnections?.(); return new Promise((r) => server.c
 
 async function fetchOne(url) {
   const out = [];
-  await kbCmd(["fetch", path.join(mkdtempSync(path.join(os.tmpdir(), "kbr-")), "review"), url, "--json"], {
+  await kbCmd(["fetch", makeReview(path.join(mkdtempSync(path.join(os.tmpdir(), "kbr-")), "review")), url, "--json"], {
     io: { log: (s) => out.push(String(s)), error: () => {} },
     stateDirPath: mkdtempSync(path.join(os.tmpdir(), "kbr-state-")), contact: null, timeoutMs: 400,
     endpoints: { wayback: `${base}/wayback/available` },
