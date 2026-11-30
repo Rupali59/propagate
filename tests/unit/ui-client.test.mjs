@@ -82,8 +82,8 @@ const BLOCKED = [
   }),
 ];
 const PARKED = [{
-  edge_id: "p1", node_id: "Keerti:p.md", state: "NEVER_VERIFIED", source: "/u/Documents/GitHub/Keerti/p.md", downstream: "/u/Documents/GitHub/Keerti/q.md",
-  sourceShort: "Keerti/p.md", downstreamShort: "Keerti/q.md", boundary: "Keerti", contentKey: "p1|s-p1|d-p1",
+  edge_id: "p1", node_id: "design-studio:p.md", state: "NEVER_VERIFIED", source: "/u/Documents/GitHub/design-studio/p.md", downstream: "/u/Documents/GitHub/design-studio/q.md",
+  sourceShort: "design-studio/p.md", downstreamShort: "design-studio/q.md", boundary: "design-studio", contentKey: "p1|s-p1|d-p1",
   reason: "waiting on the upstream rename", by: "rupali", since: "2026-09-01T00:00:00Z", ageDays: 20,
 }];
 

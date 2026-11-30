@@ -499,7 +499,7 @@ function driftSnapshot(reconcileResult, workspaces = WORKSPACES) {
  * landed -- NOTHING INVOKED THE NEW OWNER. `migrate-refs` appeared in the
  * codebase only inside error strings telling a human to run it, and in the 32
  * days after the handover nobody did: 11 of 12 registries were still frozen at
- * the handover date, and `Vipin Kaushik` alone had 32 unrecorded branch events.
+ * the handover date, and `astro-platform` alone had 32 unrecorded branch events.
  *
  * WHY THIS RIDES THE DIGEST RATHER THAN GETTING ITS OWN AGENT.
  * `rule:delegation-criteria` §2 says to prefer derive-on-demand, and this tree

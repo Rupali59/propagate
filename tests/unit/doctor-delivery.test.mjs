@@ -298,18 +298,18 @@ test("servedHashesFor batches into ONE spawn and matches plain `git hash-object`
 // ── servedCommit ────────────────────────────────────────────────────────
 
 test("servedCommit: sha present and well-formed is returned", { tags: ["integration"] }, () => {
-  const json = { plugins: { "propagate@tathya": [{ scope: "user", gitCommitSha: "28e655a3b17ccd7dd3e1a91db06d62f5cf9a323e" }] } };
-  assert.equal(servedCommit(json, "propagate@tathya"), "28e655a3b17ccd7dd3e1a91db06d62f5cf9a323e");
+  const json = { plugins: { "propagate@the-consultancy": [{ scope: "user", gitCommitSha: "28e655a3b17ccd7dd3e1a91db06d62f5cf9a323e" }] } };
+  assert.equal(servedCommit(json, "propagate@the-consultancy"), "28e655a3b17ccd7dd3e1a91db06d62f5cf9a323e");
 });
 
 test("servedCommit: absent key, null json, and a malformed sha all return null (never a guess)", { tags: ["integration"] }, () => {
-  assert.equal(servedCommit({ plugins: {} }, "propagate@tathya"), null);
-  assert.equal(servedCommit(null, "propagate@tathya"), null);
+  assert.equal(servedCommit({ plugins: {} }, "propagate@the-consultancy"), null);
+  assert.equal(servedCommit(null, "propagate@the-consultancy"), null);
   assert.equal(
-    servedCommit({ plugins: { "propagate@tathya": [{ scope: "user", gitCommitSha: "not-a-sha" }] } }, "propagate@tathya"),
+    servedCommit({ plugins: { "propagate@the-consultancy": [{ scope: "user", gitCommitSha: "not-a-sha" }] } }, "propagate@the-consultancy"),
     null,
   );
-  assert.equal(servedCommit({ plugins: { "propagate@tathya": [] } }, "propagate@tathya"), null);
+  assert.equal(servedCommit({ plugins: { "propagate@the-consultancy": [] } }, "propagate@the-consultancy"), null);
 });
 
 // ── deliveryLag ─────────────────────────────────────────────────────────
@@ -411,8 +411,8 @@ test("classifyServed: a MISSING shipped path is `incoherent` and names the count
 
 test("servedTrees finds every tree, not just the newest", { tags: ["integration"] }, (t) => {
   const root = cacheFixture(t, [
-    { marketplace: "tathya", version: "0.5.0", files: { "cli.mjs": "old" } },
-    { marketplace: "tathya", version: "0.6.1", files: { "cli.mjs": "new" } },
+    { marketplace: "the-consultancy", version: "0.5.0", files: { "cli.mjs": "old" } },
+    { marketplace: "the-consultancy", version: "0.6.1", files: { "cli.mjs": "new" } },
   ]);
   const found = servedTrees(root).map((x) => x.version).sort();
   assert.deepEqual(found, ["0.5.0", "0.6.1"], "a half-finished update leaves two — picking one would hide it");
@@ -579,26 +579,26 @@ test("remediation branches by state: `stale` names `plugin update`; `incoherent`
   // stale: version differs.
   const { root: staleRepo, headSha: staleSha } = gitRepo(t, { version: "1.0.0", files: { "cli.mjs": "v0" }, date: recent });
   commitMore(staleRepo, { files: { "cli.mjs": "v1" }, message: "shipped", date: recent });
-  const staleCache = cacheFixture(t, [{ marketplace: "tathya", version: "0.5.0", files: { "cli.mjs": "v0" } }]);
-  const staleInstalled = installedPluginsFixture(t, { "propagate@tathya": [{ scope: "user", gitCommitSha: staleSha }] });
+  const staleCache = cacheFixture(t, [{ marketplace: "the-consultancy", version: "0.5.0", files: { "cli.mjs": "v0" } }]);
+  const staleInstalled = installedPluginsFixture(t, { "propagate@the-consultancy": [{ scope: "user", gitCommitSha: staleSha }] });
   const rStale = new Reporter();
   await checkDelivery({ reporter: rStale, repoRoot: staleRepo, cacheRoot: staleCache, installedPluginsPath: staleInstalled });
   const staleEntry = rStale.entries.find((x) => x.kind === "warn" || x.kind === "fail");
-  assert.match(staleEntry.detail, /claude plugin update propagate@tathya/);
+  assert.match(staleEntry.detail, /claude plugin update propagate@the-consultancy/);
   assert.doesNotMatch(staleEntry.detail, /git status/i);
 
   // incoherent: version matches, content differs.
   const { root: incRepo, headSha: incSha } = gitRepo(t, { version: "1.0.0", files: { "cli.mjs": "v0" }, date: recent });
   commitMore(incRepo, { files: { "cli.mjs": "v1" }, message: "shipped", date: recent });
-  const incCache = cacheFixture(t, [{ marketplace: "tathya", version: "1.0.0", files: { "cli.mjs": "v0" } }]);
-  const incInstalled = installedPluginsFixture(t, { "propagate@tathya": [{ scope: "user", gitCommitSha: incSha }] });
+  const incCache = cacheFixture(t, [{ marketplace: "the-consultancy", version: "1.0.0", files: { "cli.mjs": "v0" } }]);
+  const incInstalled = installedPluginsFixture(t, { "propagate@the-consultancy": [{ scope: "user", gitCommitSha: incSha }] });
   const rInc = new Reporter();
   await checkDelivery({ reporter: rInc, repoRoot: incRepo, cacheRoot: incCache, installedPluginsPath: incInstalled });
   const incEntry = rInc.entries.find((x) => x.kind === "warn" || x.kind === "fail");
   assert.match(incEntry.detail, /bump VERSION/);
-  assert.match(incEntry.detail, /claude plugin marketplace update tathya/);
-  assert.match(incEntry.detail, /claude plugin uninstall propagate@tathya/);
-  assert.match(incEntry.detail, /claude plugin install propagate@tathya/);
+  assert.match(incEntry.detail, /claude plugin marketplace update the-consultancy/);
+  assert.match(incEntry.detail, /claude plugin uninstall propagate@the-consultancy/);
+  assert.match(incEntry.detail, /claude plugin install propagate@the-consultancy/);
   assert.doesNotMatch(incEntry.detail, /git status/i, "the incoherent branch must never point at git status — the tree is reliably clean here");
 });
 
@@ -745,7 +745,7 @@ test("in place: a directory marketplace at this repo with propagate installed PA
   // delivery failure. In place it must be neither lag, stale nor fail.
   const cache = cacheFixture(t, [
     { marketplace: "propagate", version: "1.0.0", files: { "cli.mjs": "old" } },
-    { marketplace: "tathya", version: "0.9.0", files: { "cli.mjs": "ancient" } },
+    { marketplace: "the-consultancy", version: "0.9.0", files: { "cli.mjs": "ancient" } },
   ]);
   const installedPluginsPath = installedPluginsFixture(t, {
     "propagate@propagate": [{ scope: "user", installPath: path.join(cache, "propagate", "propagate", "1.0.0"), gitCommitSha: headSha }],

@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://vipinkaushik.local/propagates.schema.json",
+  "$id": "https://astro-platform.local/propagates.schema.json",
   "title": "Propagation sidecar",
   "description": "Schema for .propagates.yml sidecars. Each sidecar covers the docs/CLAUDE.mds in its directory and declares where edits propagate.",
   "type": "object",

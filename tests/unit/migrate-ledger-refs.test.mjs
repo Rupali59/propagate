@@ -338,7 +338,7 @@ test("a transition belonging to a plain-mode-migrated row is skipped by --all-re
     statusChange("002", "done", "2026-01-02T01:00:00.000Z"),
   ]);
 
-  // Step 1: plain (working-tree) migration — matches the real Manav-portfolio
+  // Step 1: plain (working-tree) migration — matches the real film-media-portfolio
   // history (5 rows migrated this way, migrated_from carrying no ref).
   const plainResult = await migrateLedger({ fromPath, intoPath, apply: true });
   assert.equal(plainResult.migrated, 2);
@@ -429,7 +429,7 @@ function countType(rawText, type) {
  * be amended and reconciled if differentiated" (maintainer, 2026-08-21).
  *
  * Live exposure re-measured 2026-08-24, independently of the original report:
- * exactly one row in `SSJK-mb`, `source=CLAUDE.md`, `open` on
+ * exactly one row in `astro-practice-mb`, `source=CLAUDE.md`, `open` on
  * `feat/impersonate-lucide-icons` against `done` on the other four branches.
  */
 test("N41: differing final status across refs is reported as contested, not silently dropped", { tags: ["integration"] }, async () => {

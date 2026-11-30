@@ -176,7 +176,7 @@ open, with a failing input, at the time it is written.
 
 ## 3 · Logs — structured, levelled, and actually consumed
 
-`watcher.log` already exists and already contained the evidence. The SSJK-mb sidecar
+`watcher.log` already exists and already contained the evidence. The astro-practice-mb sidecar
 rejection was sitting in it while we discussed the symptom. The defect is not
 missing logs, it is that **nothing reads them and they are unstructured**.
 

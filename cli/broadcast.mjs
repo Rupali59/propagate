@@ -55,7 +55,7 @@ const remoteRepo = (remote) => /github\.com[/:]([^/\s]+\/[^/\s]+?)(?:\.git)?$/i.
 
 /**
  * The state directory of `repo`'s project. A state dir is named for its PROJECT, which is not always the checkout's
- * folder (`SSJK-astro-darpan` is state `astro-darpan`), so the join is the `.sidecar.yml` each state dir carries:
+ * folder (`astro-practice-astro-darpan` is state `astro-darpan`), so the join is the `.sidecar.yml` each state dir carries:
  * its `remote` against the repo, then its `repo_root` against the checkout's folder. State roots are the
  * `propagation/state` of the checkout itself (a workspace repo) and of every ancestor (a vault that is its own workspace has none of its own), then the hub.
  * Every root that holds a match is returned, nearest first: a vault that is its own workspace has a `state/workspace` naming

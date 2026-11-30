@@ -80,7 +80,7 @@ export function guessKind(filePath) {
 
 /**
  * Every doc under every workspace's `docs/`, deduped by resolved absolute
- * path. Workspaces nest (VipinKaushik lives under "Vipin Kaushik"), so the
+ * path. Workspaces nest (astro-platform lives under "astro-platform"), so the
  * same doc is reachable twice — counting it twice inflated an earlier
  * version of this census from 1339 to 2219.
  */

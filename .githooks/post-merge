@@ -9,7 +9,7 @@
 #
 # SINCE 2026-10-17 this repo is its own directory marketplace and the plugin loads IN PLACE, so
 # the hook below only prints a /reload-plugins hint. The rest of this header records the old,
-# cached setup, which a machine without the in-place install still has: until then the `tathya`
+# cached setup, which a machine without the in-place install still has: until then the `the-consultancy`
 # marketplace reached this repo through a symlink, which made it feel as though the plugin was
 # served from here. It was not. Claude Code COPIES into ~/.claude/plugins/cache/<mkt>/propagate/<version>/
 # at install time and serves that snapshot. Editing this repo, merging a PR and bumping

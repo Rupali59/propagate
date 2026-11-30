@@ -2577,7 +2577,7 @@ async function skills() {
 }
 
 /**
- * The quarantine/promoted tiers of the Tathya marketplace, appended to
+ * The quarantine/promoted tiers of the the-consultancy marketplace, appended to
  * `skills` output. Separate from the ~/.claude/skills inventory above because
  * they are different populations: that one is what is installed, this one is
  * what the registry is shepherding through a lifecycle.
@@ -3628,7 +3628,7 @@ async function graphCmd() {
 // "reports itself healthy while doing nothing" failure this skill exists to catch.
 //
 // `pathToFileURL` rather than a `file://` template literal: the latter does not
-// percent-encode, so any path containing a space (`Vipin Kaushik/...`) never
+// percent-encode, so any path containing a space (`astro-platform/...`) never
 // matched either.
 const _invokedDirectly = (() => {
   const argv1 = process.argv[1];

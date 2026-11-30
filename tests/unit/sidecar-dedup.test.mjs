@@ -1,7 +1,7 @@
 /**
  * doctor reports each sidecar defect exactly once, not once per containing
  * workspace (docs/ISSUES.md A2 measurement: workspace roots nest — `GitHub`
- * ⊃ `PanditPawanKaushik` ⊃ `SSJK-mb` — and `findSidecars` recursively walks
+ * ⊃ `astro-practice` ⊃ `astro-practice-mb` — and `findSidecars` recursively walks
  * a workspace's ENTIRE subtree with no awareness of nested workspace
  * boundaries, so the same `.propagates.yml` was found, and validated, by
  * every ancestor workspace independently).

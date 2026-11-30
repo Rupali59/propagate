@@ -140,7 +140,7 @@ silently dropping it is not an option under I1.
 ### The empirical result, first
 
 The proposal was: a row is *answered* when a commit touches the source and a downstream together.
-Tested against the 19 open rows in the Vipin Kaushik ledger on 2026-08-13:
+Tested against the 19 open rows in the astro-platform ledger on 2026-08-13:
 
 | | count |
 |---|---|
@@ -200,7 +200,7 @@ distinguish *no drift* from *not declared*.
 
 **`cli doctor`** — the safety net. Every I1 row above is an assertion here. Adds:
 - **coverage** — per repo: sidecar present? sources declared? docs-tree files named nowhere?
-  VipinKaushik ran with zero sidecars while every sibling had one, and nothing said so.
+  astro-platform ran with zero sidecars while every sibling had one, and nothing said so.
 - the resolved launchd label, the resolved ledger path, and the branch it evaluated against.
 
 **`cli check`** — commit-time gate. Read-only, hook-safe, already correct in shape. Must fix: argv

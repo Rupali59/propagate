@@ -20,7 +20,7 @@
  *   - Existing fields (type, id, source, change, downstream, status) intact
  *
  * The OTHER direction — workspaces WITH sibling worktrees — is covered by
- * integration smoke (T8) against the real Vipin Kaushik workspace.
+ * integration smoke (T8) against the real astro-platform workspace.
  */
 
 import { test } from "node:test";
@@ -65,12 +65,12 @@ test("regression — single canonical: correlation_id present and well-formed", 
 });
 
 test("regression — paths outside any tracked repo: correlation_id is null", { tags: ["unit"] }, () => {
-  // Workspace docs (e.g. workspace_root/docs/VIPIN.md) live outside any
+  // Workspace docs (e.g. workspace_root/docs/ASTRO-PLATFORM.md) live outside any
   // git repo because the workspace root isn't a repo. correlationKey must
   // return null so the row OMITS the field. Drain sees the absence and
   // doesn't try to dedupe.
   const map = singleCanonicalMap();
-  const corr = correlationKey("/workspace_root/docs/VIPIN.md", map);
+  const corr = correlationKey("/workspace_root/docs/ASTRO-PLATFORM.md", map);
   assert.equal(corr, null);
 });
 
@@ -86,7 +86,7 @@ test("regression — expandWorktreePaths on a path not under any repo: passthrou
 });
 
 test("regression — empty worktree map (no git repos): no crashes, sensible nulls", { tags: ["unit"] }, () => {
-  // Workspaces that contain no git repos at all (e.g. SSJK-mb workspace
+  // Workspaces that contain no git repos at all (e.g. astro-practice-mb workspace
   // where the workspace root IS a git repo but the workspace root itself
   // isn't enumerated as canonical) get an empty Map. Watcher must not
   // crash.
@@ -108,8 +108,8 @@ test("regression — row schema: no worktree fields leak for canonical-only", { 
     type: "code_drift",
     id: "001",
     source: "canonical/lib/pricing.ts",
-    change: "code-canonical edit — verify docs/VIPIN.md §Pricing still matches",
-    downstream: [{ path: "docs/VIPIN.md", why: "§Pricing", kind: "prose" }],
+    change: "code-canonical edit — verify docs/ASTRO-PLATFORM.md §Pricing still matches",
+    downstream: [{ path: "docs/ASTRO-PLATFORM.md", why: "§Pricing", kind: "prose" }],
     status: "open",
   };
   if (corr) row.correlation_id = corr;
@@ -121,7 +121,7 @@ test("regression — row schema: no worktree fields leak for canonical-only", { 
   assert.equal(row.source, "canonical/lib/pricing.ts");
   assert.equal(row.status, "open");
   assert.equal(row.downstream.length, 1);
-  assert.equal(row.downstream[0].path, "docs/VIPIN.md");
+  assert.equal(row.downstream[0].path, "docs/ASTRO-PLATFORM.md");
   assert.equal(row.downstream[0].kind, "prose");
   // No worktree field on the downstream entry (canonical).
   assert.equal(row.downstream[0].worktree, undefined);
@@ -136,18 +136,18 @@ test("regression — row schema: no worktree fields leak for canonical-only", { 
 });
 
 test("regression — workspace doc row (outside repo): no correlation_id, no worktree", { tags: ["unit"] }, () => {
-  // Edits to workspace docs (e.g. docs/VIPIN.md) fire DRIFT rows. The
+  // Edits to workspace docs (e.g. docs/ASTRO-PLATFORM.md) fire DRIFT rows. The
   // source is outside any repo. Contract: no correlation_id field, no
   // source_worktree field, downstream entries have no worktree field
   // unless they expand into a tracked repo.
   const map = singleCanonicalMap();
-  const corr = correlationKey("/workspace_root/docs/VIPIN.md", map);
+  const corr = correlationKey("/workspace_root/docs/ASTRO-PLATFORM.md", map);
   assert.equal(corr, null); // never gets attached to the row.
 
   const row = {
     type: "drift",
     id: "001",
-    source: "docs/VIPIN.md",
+    source: "docs/ASTRO-PLATFORM.md",
     change: "auto-detected edit (mtime advanced)",
     downstream: [{ path: "../somewhere/x.ts", why: "y", kind: "code" }],
     status: "open",

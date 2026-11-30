@@ -283,7 +283,7 @@ test("a workspace whose manifest throws is reported as skipped, never silently d
   assert.deepEqual(skipped, [{ workspace: "Broken", reason: "sidecar unreadable" }]);
 });
 
-test("a declared project not on disk is reported, not counted as using no services (Sindhu sipl-tms, 2026-11-05)", { tags: ["unit"] }, () => {
+test("a declared project not on disk is reported, not counted as using no services (trip-ops sipl-tms, 2026-11-05)", { tags: ["unit"] }, () => {
   const notOnDisk = [];
   const m = {
     workspace: "Ws",
@@ -297,14 +297,14 @@ test("a declared project not on disk is reported, not counted as using no servic
   assert.deepEqual(notOnDisk, [{ workspace: "Ws", project: "app", repo_root: "Ws/app" }]);
 });
 
-test("a registry row keyed by the project root matches a unit below it (SSJK-astro-darpan/tools)", { tags: ["unit"] }, () => {
+test("a registry row keyed by the project root matches a unit below it (astro-practice-astro-darpan/tools)", { tags: ["unit"] }, () => {
   const units = [{ workspace: "Ws", project: "site", rel: "site/tools", abs: "/nonexistent/Ws/site/tools" }];
   const services = [{ id: "cloudflare", detect: { deps: [], files: [], env: [], registries: [{ file: "deploy", field: "cloudflare_pages" }] } }];
   const rows = derive(units, services, { registryRows: { deploy: { "Ws/site": { cloudflare_pages: "site" } } } });
   assert.deepEqual(rows.map((r) => `${r.unit}:${r.service}:${r.evidence[0].detail}`), ["site/tools:cloudflare:deploy.yml:cloudflare_pages"]);
 });
 
-test("an ancestor row is ignored when the project has several units, and `none` is not a value (SSJK-mb/server, astro-darpan)", { tags: ["unit"] }, () => {
+test("an ancestor row is ignored when the project has several units, and `none` is not a value (astro-practice-mb/server, astro-darpan)", { tags: ["unit"] }, () => {
   const svc = [{ id: "vercel", detect: { deps: [], files: [], env: [], registries: [{ file: "deploy", field: "vercel" }] } }];
   const multi = ["server", "ui"].map((n) => ({ workspace: "Ws", project: "mb", rel: `mb/${n}`, abs: `/nonexistent/Ws/mb/${n}` }));
   assert.deepEqual(derive(multi, svc, { registryRows: { deploy: { "Ws/mb": { vercel: "mb-ui" } } } }), [], "two units: the project row names neither");

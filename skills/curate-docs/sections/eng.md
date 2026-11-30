@@ -82,7 +82,7 @@ there is one — the signature of a moved file.
 ## Known limits — read before reporting a clean run
 
 - **Backticked paths containing a space are never matched.** Workspace dirs here have spaces
-  (`Vipin Kaushik/`), so some real broken citations are invisible (`docs/GOTCHAS.md` G8).
+  (`astro-platform/`), so some real broken citations are invisible (`docs/GOTCHAS.md` G8).
 - **A path quoted as an example is indistinguishable from a citation** — docs *about* paths
   report high dangling counts that are not defects (G11).
 - **Only `.md` is graphed**; code citations are propagate's job. `.mdx`/`.rst`/`.adoc` are

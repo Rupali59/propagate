@@ -61,7 +61,7 @@ test("inbound: renders an INBOUND section listing the drifted cross-repo edge", 
       available: true,
       byWorkspace: [
         {
-          name: "Keerti-portfolio",
+          name: "design-studio-portfolio",
           rows: [{ edge_id: "e1", source: "../persona/profile.yaml", downstream: "lib/content.ts", state: "DRIFTED" }],
         },
       ],
@@ -69,14 +69,14 @@ test("inbound: renders an INBOUND section listing the drifted cross-repo edge", 
   });
   const diff = computeDiff(snapshot, priorFrom(snapshot));
   assert.equal(diff.inboundLines.length, 1);
-  assert.match(diff.inboundLines[0], /Keerti-portfolio/);
+  assert.match(diff.inboundLines[0], /design-studio-portfolio/);
   assert.match(diff.inboundLines[0], /profile\.yaml/);
   assert.match(diff.inboundLines[0], /content\.ts/);
   assert.match(diff.inboundLines[0], /DRIFTED/);
 
   const text = formatDigest(diff);
   assert.match(text, /INBOUND \(1\)/);
-  assert.match(text, /Keerti-portfolio: \.\.\/persona\/profile\.yaml → lib\/content\.ts   DRIFTED/);
+  assert.match(text, /design-studio-portfolio: \.\.\/persona\/profile\.yaml → lib\/content\.ts   DRIFTED/);
 });
 
 test("inbound: a DIVERGED edge also renders; multiple workspaces each get a line", { tags: ["unit"] }, () => {

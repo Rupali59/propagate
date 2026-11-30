@@ -165,7 +165,7 @@ test("root agent-context entry points are exempt from ORPHAN, not silently dropp
 });
 
 test("a docs index that seeds reachability but nothing links is UNLINKED-INDEX, not silently ok", () => {
-  // docs/README.md is a legitimate starting point (it is the real hub in VipinKaushik and
+  // docs/README.md is a legitimate starting point (it is the real hub in astro-platform and
   // propagate), so it must seed the BFS. But "the docs index and nothing points at it" is a
   // true finding — making it a seed must not swallow it.
   const g = graph();

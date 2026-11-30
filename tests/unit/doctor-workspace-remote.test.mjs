@@ -8,8 +8,8 @@
  * workspaces holding propagation state had no remote**, carrying 9 state files
  * that existed on one disk only.
  *
- * The sharpest case: `Anushka/thesis-frontend` HAS a remote, and its register had
- * been migrated into `Anushka/`, which did not. So the move took that file from
+ * The sharpest case: `research-app/thesis-frontend` HAS a remote, and its register had
+ * been migrated into `research-app/`, which did not. So the move took that file from
  * backed storage to unbacked storage, silently. The trade stopped being about
  * discoverability and became about durability, and nothing said so.
  *
@@ -88,7 +88,7 @@ test("ANY remote counts, not just `origin`", { tags: ["integration"] }, async ()
 });
 
 test("an EMPTY state directory is not flagged — nothing there to lose", { tags: ["integration"] }, async () => {
-  // This fired on `Khushboo` and `Rishabh` in its first version: doc-only husks
+  // This fired on `voice-ai` and `social-app` in its first version: doc-only husks
   // carrying an empty propagation/state/. Two false hits out of three would have
   // trained the reader to skip the check, costing the one real hit.
   const root = fixture({ git: true, stateFiles: 0 });

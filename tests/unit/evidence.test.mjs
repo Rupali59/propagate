@@ -92,7 +92,7 @@ test("a judgement recorded on a DIRTY tree carries a caveat; a clean one does no
 // ── the shell, which must never see a path ─────────────────────────────────
 
 test("git is invoked with an ARGUMENT ARRAY, never a shell string", { tags: ["unit"] }, async () => {
-  // Paths in this tree already contain spaces (`Vipin Kaushik/`), so this is a
+  // Paths in this tree already contain spaces (`astro-platform/`), so this is a
   // live concern rather than a theoretical one. A shell string would also make a
   // file named `;rm -rf ~` executable, and the file names come off disk.
   assert.match(SRC, /execFile/, "must use execFile");

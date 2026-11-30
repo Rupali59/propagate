@@ -16,7 +16,7 @@
  *   2. The tick is printed only when there is genuinely nothing outstanding:
  *      no actionable edges, nothing unevaluable, and nothing unverified.
  *
- * On (2): full coverage is achievable, not aspirational — PanditPawanKaushik
+ * On (2): full coverage is achievable, not aspirational — astro-practice
  * drove CLEAN 380 -> 516 with 1 DRIFTED in a single pass (their DECISIONS.md
  * 2026-08-15). And a missing tick is not an alarm: `status` has no red state
  * and exits 0 regardless. The tick is a badge to earn, not a gate to pass.

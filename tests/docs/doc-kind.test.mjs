@@ -83,7 +83,7 @@ test("supersedes parses a list or a scalar, with anchors preserved", { tags: ["c
 test("prose-only supersession is flagged — this is the 75-instance case", { tags: ["config"] }, async () => {
   const root = await tree();
   const p = path.join(root, "docs/plans/2026-06-20-a-thing.md");
-  await writeFile(p, "# Plan\n\nSupersedes the 2026-06-14 Vipin lock in `../DECISIONS.md`.\n", "utf8");
+  await writeFile(p, "# Plan\n\nSupersedes the 2026-06-14 astro-platform lock in `../DECISIONS.md`.\n", "utf8");
   const hit = proseOnlySupersession(p);
   assert.ok(hit, "a prose supersession claim with no declaration must be flagged");
   assert.equal(hit.hits.length, 1);
@@ -248,18 +248,18 @@ test("broken-path citations: narrow by design, because the naive rule was 12x no
 });
 
 test("a path resolving against the workspace root is not broken", { tags: ["config"] }, async () => {
-  // `docs/constitution/VIPIN.md` is correct from the WORKSPACE root and absent from the
+  // `docs/constitution/ASTRO-PLATFORM.md` is correct from the WORKSPACE root and absent from the
   // project root. Resolving against only one of them called 9 such citations broken.
   const ws = await mkdtemp(path.join(tmpdir(), "dockind-ws-"));
   const proj = path.join(ws, "project");
   await mkdir(path.join(ws, "docs"), { recursive: true });
   await mkdir(proj, { recursive: true });
-  await writeFile(path.join(ws, "docs", "VIPIN.md"), "# constitution\n", "utf8");
+  await writeFile(path.join(ws, "docs", "ASTRO-PLATFORM.md"), "# constitution\n", "utf8");
   const doc = path.join(proj, "CLAUDE.md");
-  await writeFile(doc, "See `docs/VIPIN.md`\n", "utf8");
+  await writeFile(doc, "See `docs/ASTRO-PLATFORM.md`\n", "utf8");
 
   assert.deepEqual(brokenPathCitations(doc, [proj, ws]), [], "workspace-root resolution must count");
-  assert.deepEqual(brokenPathCitations(doc, [proj]), ["docs/VIPIN.md"], "and without it, it reads as broken");
+  assert.deepEqual(brokenPathCitations(doc, [proj]), ["docs/ASTRO-PLATFORM.md"], "and without it, it reads as broken");
 });
 
 test("an unreadable doc returns null — not an empty array that reads as clean", { tags: ["config"] }, () => {

@@ -22,7 +22,7 @@ const ROLLUP = {
       items: [{}, {}], built: [{}], crossFiled: [{}],
     },
     {
-      owner: "Keerti", display: "Keerti",
+      owner: "design-studio", display: "design-studio",
       layout: { conforms: true, missing: [] },
       items: [], built: [], crossFiled: [], hasNoRegister: true,
     },
@@ -48,7 +48,7 @@ test("a non-conformant layout says WHAT is missing, not merely that it failed", 
 });
 
 test("hasNoRegister is its own fact — 'no register' is not 'zero open items'", { tags: ["unit"] }, () => {
-  const facts = deriveFacts(ROLLUP).filter((f) => f.owner === "Keerti");
+  const facts = deriveFacts(ROLLUP).filter((f) => f.owner === "design-studio");
   assert.ok(facts.some((f) => f.kind === "no-register"), "looked-at-nothing must be sayable");
   assert.ok(facts.some((f) => f.kind === "open"), "and found-nothing separately");
 });
@@ -57,7 +57,7 @@ test("a claim pairs only with facts about a workspace it NAMES", { tags: ["unit"
   const doc = "propagate must stay conformant with its own layout.\n\nSomething about nothing.\n";
   const { pairs, unpaired } = pairClaims(splitBlocks(doc), deriveFacts(ROLLUP));
   assert.ok(pairs.length > 0);
-  assert.ok(pairs.every((p) => p.fact.owner === "propagate"), "must not pair with Keerti facts");
+  assert.ok(pairs.every((p) => p.fact.owner === "propagate"), "must not pair with design-studio facts");
   assert.equal(unpaired.length, 1, "the claim naming no workspace is UNPAIRED, not dropped");
 });
 
@@ -73,7 +73,7 @@ test("a bare word match is enough here — deliberately looser than crossFiled",
   // nobody vets. Here every pair becomes a question somebody answers, so a false
   // pair costs one `unrelated` verdict while a missed pair loses a real
   // contradiction. The asymmetry runs the other way, so the threshold does too.
-  const doc = "Keerti runs two practices on one site.\n";
+  const doc = "design-studio runs two practices on one site.\n";
   const { pairs } = pairClaims(splitBlocks(doc), deriveFacts(ROLLUP));
   assert.ok(pairs.length > 0, "prose naming a workspace must pair without needing a path");
 });

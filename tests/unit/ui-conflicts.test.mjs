@@ -53,7 +53,7 @@ const row = (disposition, over = {}) => ({
 const HELD = [
   row("held-no-register", { tag: "#ccusage", project: "claude-usage-widget",
     reason: "no TODOS.md anywhere under claude-usage-widget" }),
-  row("held-ambiguous-register", { tag: "#vipinkaushik", project: "Vipin Kaushik",
+  row("held-ambiguous-register", { tag: "#astro-platform", project: "astro-platform",
     reason: "two candidate registers: the workspace has none, the repo root has one" }),
   row("held-unrecognized-shape"),
   row("held-would-change-classification"),

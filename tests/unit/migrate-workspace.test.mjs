@@ -5,14 +5,14 @@
  * exists because planning against the real tree surfaced a way this command
  * could destroy state:
  *
- * 1. POINTER STUBS. `Vipin Kaushik` migrated on 2026-08-21 and left a stub at
+ * 1. POINTER STUBS. `astro-platform` migrated on 2026-08-21 and left a stub at
  *    each old path saying "this file now lives at ...". A naive scan planned 15
  *    moves and would have copied each stub OVER the real file it points at —
  *    the workspace's entire state replaced by signposts to itself.
  * 2. `docs/` IS NOT A PROJECT. A workspace-level `docs/DECISIONS.md` was routed
  *    to `state/docs/` instead of `state/workspace/`.
  * 3. A NESTED WORKSPACE IS NOT A PROJECT. Planning the hub proposed moving
- *    `Keerti/STATE.md` into `GitHub/propagation/state/Keerti/`, hoisting six
+ *    `design-studio/STATE.md` into `GitHub/propagation/state/design-studio/`, hoisting six
  *    workspaces' state into their parent.
  *
  * THREE STATES, NEVER TWO. `move` / `already-migrated` / `conflict`. Collapsing
@@ -248,7 +248,7 @@ test("a CLEAN tree still migrates — the negative control", { tags: ["integrati
 // ---------------------------------------------------------------------------
 
 test("a stub whose destination exists is `already-migrated`, never moved", { tags: ["integration"] }, async (t) => {
-  // The exact Vipin Kaushik shape. Moving this would overwrite the real file.
+  // The exact astro-platform shape. Moving this would overwrite the real file.
   const ws = await workspace(t, {
     projects: { p: { "STATE.md": STUB } },
     own: { "propagation/state/p/STATE.md": REAL_STATE },
@@ -471,8 +471,8 @@ test("sidecarsNamingMoves matches the RELATIVE path, not the bare basename", { t
  * that calls this "the most destructive thing this module could get wrong"
  * protects only the workspaces that already started.
  *
- * Measured on the real hub 2026-08-24: `Tushar/` (4 artifacts, 3 nested repos)
- * and `Tathya/` (1 artifact, 3 nested repos) were both planned for hoisting
+ * Measured on the real hub 2026-08-24: `publishing/` (4 artifacts, 3 nested repos)
+ * and `the-consultancy/` (1 artifact, 3 nested repos) were both planned for hoisting
  * into `GitHub/propagation/state/`, cross-repo, history left behind.
  *
  * THE SIGNAL IS CONTAINMENT: a directory that CONTAINS git repos is a
@@ -573,7 +573,7 @@ test("--force proceeds, so the guard is provably a guard and not a dead branch",
 });
 
 test("an undeclared workspace with NO artifacts does not block the migration", { tags: ["integration"] }, async (t) => {
-  // `Rupali/` and `Anushka/` contain nested repos and zero state artifacts.
+  // `Rupali/` and `research-app/` contain nested repos and zero state artifacts.
   // Refusing there would make the hub permanently unmigratable over a directory
   // that has nothing to lose — an alarm nobody can clear is an alarm nobody reads.
   const hub = await hubFixture(t, { undeclaredHasArtifact: false });
@@ -613,7 +613,7 @@ test("a DECLARED workspace is still skipped silently, by the marker and not the 
  * registry began here" from "nothing has ever happened".
  *
  * Measured on the real hub 2026-08-24: snapshot.json held 10 projects and 63
- * refs while lifecycle.jsonl was 0 bytes. Vipin Kaushik, which was migrated by
+ * refs while lifecycle.jsonl was 0 bytes. astro-platform, which was migrated by
  * `migrate-refs` instead, carries one baseline per project.
  */
 test("the scaffolded refs registry records a baseline, not an empty log", { tags: ["integration"] }, async (t) => {
@@ -702,14 +702,14 @@ test("a self-declared pointer stub is detected even when its heading does not sa
  * `rule:state-and-decisions` states the trade in as many words: "a fresh clone
  * of a project repo gets a pointer stub rather than its state. The stub names
  * the workspace path and the pre-move SHA." The 2026-08-21 manual migration of
- * `Vipin Kaushik` and `Motherboard` left exactly those — which is why
+ * `astro-platform` and `Motherboard` left exactly those — which is why
  * `isPointerStub` exists at all, to recognise them on a later pass.
  *
  * `migrate` wrote the `.sidecar.yml` at the DESTINATION and nothing at the
  * source. So every link, gate and doc pointing at the old path broke silently.
  *
  * Measured 2026-08-24, after applying it to ten workspaces before noticing:
- * PanditPawanKaushik's own `check-doc-links` gate blocked the commit with 17
+ * astro-practice's own `check-doc-links` gate blocked the commit with 17
  * broken relative links, every one of them at a path this migration had just
  * emptied. The other nine carry the same latent breakage; PPK is simply the one
  * with a gate that reads links.
@@ -743,10 +743,10 @@ test("every moved artifact leaves a pointer stub naming its new home", { tags: [
 /**
  * N49 — an UNTRACKED artifact must be refused up front, never halfway through.
  *
- * `git mv` requires a tracked file. On Tushar (v3 Phase E, 2026-08-24) the run
+ * `git mv` requires a tracked file. On publishing (v3 Phase E, 2026-08-24) the run
  * died on the third artifact:
  *
- *     refused: Command failed: git mv Tushar/docs/GOTCHAS.md …
+ *     refused: Command failed: git mv publishing/docs/GOTCHAS.md …
  *
  * By then TWO artifacts had already moved and the scaffold files had not been
  * written — the half-migrated state migrate's own conformance message calls

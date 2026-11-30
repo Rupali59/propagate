@@ -60,7 +60,7 @@ function loadMap() {
   if (!existsSync(MAP_PATH)) {
     console.error(`no identity map at ${MAP_PATH}`);
     console.error(`Create it (it is deliberately OUTSIDE the repo so it cannot be published):`);
-    console.error(`  {"Vipin Kaushik": "workspace-a", "Keerti": "workspace-b", ...}`);
+    console.error(`  {"astro-platform": "workspace-a", "design-studio": "workspace-b", ...}`);
     console.error(`Every value must be a stable pseudonym: the incidents stay readable only if`);
     console.error(`the same workspace keeps the same name across every doc that mentions it.`);
     process.exit(2);
@@ -79,7 +79,7 @@ function loadMap() {
  * *complete* — a new client directory appearing later is scrubbed by nothing and
  * leaks silently. The watchlist is depth-1 directory names under SEARCH_ROOTS,
  * not discovered workspaces: discovery only sees directories carrying a
- * `.propagates.yml` marker, and real client names (Tathya, Khushboo, Tushar in
+ * `.propagates.yml` marker, and real client names (the-consultancy, voice-ai, publishing in
  * the production tree) leak into docs with no marker of their own. Every
  * depth-1 name must appear as a `names` key or be listed in `allow`, or the
  * build refuses and names exactly which directory is unaccounted for.

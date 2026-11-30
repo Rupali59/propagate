@@ -6,7 +6,7 @@
  * deploys from, which is a decision recorded in
  * `docs/conventions/CONTEXT-BUDGET.md` under `[active_lines]`.
  *
- * Vipin Kaushik's live snapshot flags 7 refs correctly. Regenerating without
+ * astro-platform's live snapshot flags 7 refs correctly. Regenerating without
  * this reader emits `null` for all 36 — a file that passes conformance and is
  * quietly worse than the one it replaced.
  *
@@ -21,6 +21,7 @@ import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { readActiveLines } from "../../lib/refs/active-lines.mjs";
+import { realWorkspace } from "../helpers/real-workspace.mjs";
 
 async function workspaceWith(t, budgetBody) {
   const root = await mkdtemp(path.join(tmpdir(), "active-lines-"));
@@ -42,9 +43,9 @@ Some prose first.
 
 [active_lines]
 workspace = "main"
-VipinKaushik = "production"
-"VipinKaushik-mb" = "main"
-astroacharya = "main"
+astro-platform = "production"
+"astro-platform-mb" = "main"
+astro-compute = "main"
 
 [canonical_paths]
 foo = "bar"
@@ -56,9 +57,9 @@ test("reads [active_lines], tolerating quoted and bare keys alike", { tags: ["un
   const r = readActiveLines(root);
   assert.deepEqual(r.lines, {
     workspace: "main",
-    VipinKaushik: "production",
-    "VipinKaushik-mb": "main",
-    astroacharya: "main",
+    "astro-platform": "production",
+    "astro-platform-mb": "main",
+    "astro-compute": "main",
   });
   assert.ok(r.source.endsWith("CONTEXT-BUDGET.md"));
   assert.equal(r.reason, undefined, "a successful read carries no reason");
@@ -97,7 +98,7 @@ test("a malformed config yields a reason, never a throw", { tags: ["unit"] }, as
   assert.ok(r.reason, "and it must say what it could not find");
 });
 
-test("the REAL Vipin Kaushik config yields the 7 projects its snapshot flags", { tags: ["unit"] }, () => {
+test("the REAL astro-platform config yields the 7 projects its snapshot flags", { tags: ["unit"] }, (t) => {
   // The live case this exists for. If this drifts, the regenerated snapshot
   // silently loses flags and nothing else notices.
   //
@@ -110,11 +111,12 @@ test("the REAL Vipin Kaushik config yields the 7 projects its snapshot flags", {
   // do not derive the count, or the next silent arrival goes unnoticed.
   //
   // 8 keys = 7 projects + the `workspace` key, which is not a project.
-  const vk = "/Users/rupali.b/Documents/GitHub/Vipin Kaushik";
-  const r = readActiveLines(vk);
-  if (r.reason) return; // not this machine
+  const real = realWorkspace("astro-platform");
+  if (real.skip) return t.skip(real.skip); // not this machine
+  const r = readActiveLines(real.root);
+  if (r.reason) return t.skip(`the real config could not be read: ${r.reason}`);
   assert.equal(Object.keys(r.lines).length, 8, `expected 8 declared active lines (7 projects + workspace), got ${JSON.stringify(r.lines)}`);
-  assert.equal(r.lines.VipinKaushik, "production", "VK deploys from production, not main — the case a probe gets wrong");
+  assert.ok(real.names.some((n) => r.lines[n] === "production"), `none of the real spellings is declared "production": ${JSON.stringify(r.lines)}`);
   assert.equal(r.lines.workspace, "main");
   assert.equal(r.lines["obsidian-vk-publish"], "main", "the 7th project, onboarded 2026-09-22 — named so its removal is also caught");
 });

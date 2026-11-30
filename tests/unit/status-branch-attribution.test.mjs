@@ -102,17 +102,17 @@ test("the text line groups by verifiedOn -> currentBranch and counts against the
 
 test("the line names the REPO whose branch moved, never the reader (measured 2026-11-07 on the hub)", { tags: ["integration"] }, () => {
   // From the hub on `main`, the first version printed "you are on issue-61-shared-standards": that was
-  // Keerti/retail-restock-fiori's branch, not the reader's. Groups split by repo as well as by branch pair.
+  // design-studio/retail-restock-fiori's branch, not the reader's. Groups split by repo as well as by branch pair.
   const rows = [
-    row("e1", "DRIFTED", on("a"), "/hub/Keerti/fiori/A.md", "/hub/Keerti/fiori/A2.md"),
+    row("e1", "DRIFTED", on("a"), "/hub/design-studio/fiori/A.md", "/hub/design-studio/fiori/A2.md"),
     row("e2", "DRIFTED", on("a"), "/hub/Other/repo/B.md", "/hub/Other/repo/B2.md"),
   ];
-  const repoOf = (p) => (p.startsWith("/hub/Keerti/fiori/") ? "/hub/Keerti/fiori" : "/hub/Other/repo");
+  const repoOf = (p) => (p.startsWith("/hub/design-studio/fiori/") ? "/hub/design-studio/fiori" : "/hub/Other/repo");
   const attr = branchAttribution(rows, () => "b", repoOf);
-  assert.equal(attr.otherBranch[0].repo, "/hub/Keerti/fiori");
+  assert.equal(attr.otherBranch[0].repo, "/hub/design-studio/fiori");
   const lines = branchAttributionLines(attr, "/hub");
   assert.equal(lines.length, 2, lines.join("\n"));
-  assert.ok(lines.some((l) => /^1 of 2 in Keerti\/fiori were last verified on a; that repo is now on b\./.test(l)), lines.join("\n"));
+  assert.ok(lines.some((l) => /^1 of 2 in design-studio\/fiori were last verified on a; that repo is now on b\./.test(l)), lines.join("\n"));
   assert.ok(lines.every((l) => !/\byou are on\b/.test(l)), "the reader is never named");
 });
 

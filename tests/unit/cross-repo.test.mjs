@@ -55,7 +55,7 @@ platform_contracts:
     why: sdk interface my server implements
     for: server/impl.ts
 shared_conventions:
-  - watch: ../Tathya/playbook.md
+  - watch: ../the-consultancy/playbook.md
     why: design derives from playbook
     for: DESIGN.md
 `);
@@ -64,7 +64,7 @@ shared_conventions:
   assert.equal(pushEdges[0].source, "mb.json");
   assert.equal(pushEdges[0].affects[0].path, "../Motherboard/consumer.yml");
   assert.equal(pullEdges.length, 2);
-  assert.equal(pullEdges.find((e) => e.flow === "shared_convention").watch, "../Tathya/playbook.md");
+  assert.equal(pullEdges.find((e) => e.flow === "shared_convention").watch, "../the-consultancy/playbook.md");
   assert.equal(pullEdges.find((e) => e.flow === "platform_contract").watch, "../Motherboard/sdk/iface.ts");
 });
 
@@ -76,13 +76,13 @@ test("loadCrossRepoSync returns empty for missing file", { tags: ["unit"] }, () 
 test("resolveTarget rejects a symlink escaping the partner tree", { tags: ["unit"] }, () => {
   const parent = mkdtempSync(path.join(os.tmpdir(), "xparent-"));
   const mb = path.join(parent, "Motherboard"); mkdirSync(mb, { recursive: true });
-  const outside = path.join(parent, "Youvan"); mkdirSync(outside, { recursive: true });
+  const outside = path.join(parent, "publishing"); mkdirSync(outside, { recursive: true });
   writeFileSync(path.join(outside, "secret.ts"), "x");
   symlinkSync(path.join(outside, "secret.ts"), path.join(mb, "leak.ts"));
   writeFileSync(path.join(mb, "motherboard.json"), "{}");
   __setPartnerRootsForTest([realpathSync(mb)]);
 
-  const vk = path.join(parent, "Vipin Kaushik"); mkdirSync(vk, { recursive: true });
+  const vk = path.join(parent, "astro-platform"); mkdirSync(vk, { recursive: true });
   assert.equal(resolveTarget(vk, "../Motherboard/motherboard.json").ok, true);
   const escaped = resolveTarget(vk, "../Motherboard/leak.ts");
   assert.equal(escaped.ok, false);
@@ -92,9 +92,9 @@ test("resolveTarget rejects a symlink escaping the partner tree", { tags: ["unit
 
 test("resolvePartner maps paths and Affects tokens to canonical partner", { tags: ["unit"] }, () => {
   assert.equal(resolvePartner("../Motherboard/motherboard.json"), "Motherboard");
-  assert.equal(resolvePartner("VipinKaushik-mb/server/impl.ts"), "Motherboard");
-  assert.equal(resolvePartner("../Tathya/tathya-strategy/x.md"), "Tathya");
-  assert.equal(resolvePartner("../Youvan/secret.ts"), null);
+  assert.equal(resolvePartner("astro-platform-mb/server/impl.ts"), "Motherboard");
+  assert.equal(resolvePartner("../the-consultancy/the-consultancy-strategy/x.md"), "the-consultancy");
+  assert.equal(resolvePartner("../publishing/secret.ts"), null);
 });
 
 test("discoverCrossReposSync finds repos with a cross file only", { tags: ["unit"] }, () => {
@@ -110,8 +110,8 @@ test("discoverCrossReposSync finds repos with a cross file only", { tags: ["unit
 // ─────────────────────────────────────────────────────────────────────────
 // N68. The walk used to `return` the moment it found a cross sidecar, so a
 // nested one was unreachable at ANY maxDepth. Measured 2026-09-14:
-// `Vipin Kaushik/.propagates-cross.yml` exists, so the walk stopped there and
-// `Vipin Kaushik/astro-studio/.propagates-cross.yml` — 7 declared edges, every
+// `astro-platform/.propagates-cross.yml` exists, so the walk stopped there and
+// `astro-platform/astro-studio/.propagates-cross.yml` — 7 declared edges, every
 // one resolving {ok:false, reason:"missing"} — was never enumerated. Meanwhile
 // doctor printed `✓ cross-repo edges resolve  4 edges, 0 missing`.
 //

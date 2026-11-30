@@ -121,7 +121,7 @@ test("a workspace with no propagation/ at all is attributable, not a crash", { t
 test("N82: a project directory that EXISTS and is EMPTY does not conform", { tags: ["unit"] }, async () => {
   // THE LIVE SYMPTOM. `hasProjectDir` was documented as "exists and holds at
   // least one subdirectory", and an empty subdirectory satisfied that. Measured
-  // on the real tree: Khushboo and Rishabh each hold all four other required
+  // on the real tree: voice-ai and social-app each hold all four other required
   // items plus a 0-entry `state/workspace/`, and both reported CONFORMING — a
   // workspace whose entire state tree is hollow, graded as fully migrated.
   const root = await makeWorkspace([...V3_REQUIRED]);
