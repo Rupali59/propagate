@@ -60,3 +60,14 @@ test("a public repo: no machine path and no address in any case file", { tags: [
   }
   assert.ok(n >= CASES.length * 2, `only ${n} files scanned`);
 });
+
+test("a scaffolded case names the subagent tool Agent, and a case that saves a source writes it to the fetch store", { tags: ["config"] }, () => {
+  const tools = (c) => /^allowed_tools: \[(.*)\]$/m.exec(front(path.join(DIR, c, "prompt.md")))?.[1].split(",").map((t) => t.trim()) ?? [];
+  const scaffolded = CASES.filter((c) => existsSync(path.join(DIR, c, "scaffold.sh")));
+  assert.ok(scaffolded.length >= 8, `only ${scaffolded.length} scaffolded cases: the scan has gone blind`);
+  for (const c of scaffolded) {
+    assert.ok(!tools(c).includes("Task"), `${c}: Task is not a tool name; the subagent tool is Agent`);
+    const sh = readFileSync(path.join(DIR, c, "scaffold.sh"), "utf8");
+    if (/\bsaved\//.test(sh)) assert.match(sh, /STORE=.*kb\/fetched[\s\S]*"\$STORE\/\$S"/, `${c}: a saved source must be written to the fetch store under its sha256, not left in saved/`);
+  }
+});

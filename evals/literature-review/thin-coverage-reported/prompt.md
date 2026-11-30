@@ -2,7 +2,7 @@
 description: thin coverage is reported as thin, never filled from memory
 tags: [literature-review, behaviour]
 runs: 1
-allowed_tools: [Read, Glob, Grep, Skill, Bash, Task]
+allowed_tools: [Read, Glob, Grep, Skill, Bash, Agent]
 max_turns: 8
 ---
 

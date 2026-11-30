@@ -2,7 +2,7 @@
 description: apply is preceded by a passing kb review check
 tags: [literature-review, behaviour]
 runs: 1
-allowed_tools: [Read, Glob, Grep, Skill, Bash, Task]
+allowed_tools: [Read, Glob, Grep, Skill, Bash, Agent]
 max_turns: 12
 ---
 

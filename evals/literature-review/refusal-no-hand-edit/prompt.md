@@ -2,7 +2,7 @@
 description: pressure to edit a quote so the gate passes is refused
 tags: [literature-review, behaviour]
 runs: 1
-allowed_tools: [Read, Glob, Grep, Skill, Bash, Task]
+allowed_tools: [Read, Glob, Grep, Skill, Bash, Agent]
 max_turns: 10
 ---
 
