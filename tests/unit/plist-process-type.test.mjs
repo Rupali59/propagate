@@ -16,7 +16,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-import { renderMonitorPlist } from "../../lib/core/plist.mjs";
+import { renderMonitorPlist, MONITOR_LABEL, DIGEST_LABEL } from "../../lib/core/plist.mjs";
 import { Reporter } from "../../lib/report/doctor/reporter.mjs";
 import { checkScheduledJobs, defaultRunner } from "../../lib/report/doctor/scheduled-jobs.mjs";
 
@@ -60,7 +60,7 @@ test("upgrade: an installed plist that says Background is rewritten to Standard 
   const ws = mkdtempSync(path.join(tmpdir(), "ptype-ws-"));
   try {
     const old = (label) => `<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict><key>Label</key><string>${label}</string><key>ProcessType</key><string>Background</string></dict></plist>\n`;
-    const seeded = ["com.tathya.propagate.monitor", "com.tathya.propagate.digest"].map((l) => path.join(stateDir, `${l}.plist`));
+    const seeded = [MONITOR_LABEL, DIGEST_LABEL].map((l) => path.join(stateDir, `${l}.plist`));
     for (const p of seeded) writeFileSync(p, old(path.basename(p, ".plist")));
     for (const p of seeded) assert.match(readFileSync(p, "utf8"), /Background/, "fixture must start as Background");
     const out = generate(stateDir, ws);
