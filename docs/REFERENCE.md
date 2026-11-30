@@ -1695,6 +1695,20 @@ regenerates it. `--json` emits the same result machine-readably.
 in your shell still wins over the file, so `setup` cannot silently change
 behaviour that already works on a machine that exports it.
 
+### Path forms in `config.yml` (#485)
+
+`searchRoots` entries and `integrations.*` values accept four forms, resolved by `resolveConfigPath` (`lib/core/paths.mjs`):
+
+| Written | Resolves to |
+|---|---|
+| `~/x` | the home directory plus `x` |
+| `/abs/x` | unchanged |
+| `hub:x` or relative `x` | `hubRoot` joined with `x` |
+
+A hub-relative form needs `hubRoot`. Without one the value is refused, naming the fix (set `hubRoot` in `config.yml` or use an absolute path); it does not abort the CLI, the key reads as unset, and `doctor` names it (`config path <key> unresolved`). Environment variables (`PROPAGATE_*`) keep `~` expansion only. Absolute and `~` configs resolve exactly as before, so one `config.yml` with `hub:` paths carries to a machine with a different home.
+
+`doctor` runs `config paths exist`: each path read from `config.yml` (`hubRoot`, `searchRoots[n]`, `integrations.*`) is checked on disk, and a missing one is a warning naming the key and the resolved path. A `config.yml` that names no paths prints `scanned no config paths`, which is not a pass. `rulesDir` is not covered: it still takes `~` and absolute paths only.
+
 ### `hubRoot` — the one declared fact
 
 `setup --hub <path>` records where your code lives. Things derive from it and are
