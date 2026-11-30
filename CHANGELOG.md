@@ -18,6 +18,7 @@ Releases v0.15.50 to v0.15.59 were backfilled once, from their tags' ranges (`gi
 
 ### Fixed
 
+- launchd: the monitor, digest and watcher plists use `ProcessType` `Standard` instead of `Background`, which launchd throttles so heavily that the monitor's git calls timed out; `monitor --install` and `digest --install` rewrite an existing `Background` plist, and `doctor`'s scheduled-jobs section warns on an installed plist that still says `Background`, naming the install command (#337).
 - tests: the digest-notify test no longer posts a real macOS notification on every run; `osascriptNotify` honours `PROPAGATE_OSASCRIPT_BIN` (default `/usr/bin/osascript`, the variable the attention queue already reads), and the test points it at a recorder and asserts the title and body it received (#494).
 - tests: public-text-guard reads the state dir from lib/core/paths.mjs instead of building it by hand (main was red on path-registry-literals since #484), and propagate's .lane-checks now runs path-registry-literals (#489).
 - hooks: `create-guard` handled one create per command: PostToolUse boarded only the first issue URL, and PreToolUse read flags across the whole command, so `gh api ... -F x=y` before a create was taken for `--body-file` and a second create's missing `size:` went unchecked. It now boards every created issue (one failure warns, the rest proceed) and checks each `gh issue create` segment on its own, denying and naming the one that lacks the lines (#482).
