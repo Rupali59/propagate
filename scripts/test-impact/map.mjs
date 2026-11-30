@@ -11,15 +11,18 @@
  * same way (G56): a bare `node --test` would write to the production ledger.
  *
  * Usage: node scripts/test-impact/map.mjs [--dir <record dir>] [--reuse] [--timeout <ms>]
- *                                          [--allow-red] [--no-write]
+ *                                          [--allow-red] [--no-write] [--after-merge]
  *   --reuse  build the map from an existing --dir instead of running the suite
+ *   --after-merge  the coordinator's step on main after a merge (#452): refuses unless HEAD is on main and the
+ *            tree is clean, implies --allow-red (the stale-map membership test is red until the map is
+ *            written), records, then prints the commit command. It never commits.
  */
 import { spawnSync, execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync, createWriteStream, openSync, closeSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { REPO, MAP_PATH, listTestFiles, readSize } from "./lib.mjs";
+import { REPO, MAP_PATH, listTestFiles, readSize, afterMergeRefusal } from "./lib.mjs";
 import { closure } from "./static.mjs";
 
 const RECORDER = path.join(REPO, "scripts", "test-impact", "record.mjs");
@@ -187,11 +190,19 @@ function main() {
   const val = (n) => (a.includes(n) ? a[a.indexOf(n) + 1] : undefined);
   const dir = val("--dir") ? path.resolve(val("--dir")) : mkdtempSync(path.join(os.tmpdir(), "testimpact-"));
   mkdirSync(dir, { recursive: true });
+  const afterMerge = flag("--after-merge");
+  if (afterMerge) {
+    const why = afterMergeRefusal();
+    if (why) {
+      console.error(`--after-merge refused: ${why}`);
+      process.exit(1);
+    }
+  }
   let suite;
   if (!flag("--reuse")) {
     suite = runSuite(dir, Number(val("--timeout") || 600000));
     console.log(`suite: exit=${suite.status} signal=${suite.signal} wall=${(suite.wallMs / 1000).toFixed(1)}s pass=${suite.pass} fail=${suite.fail} log=${suite.log}`);
-    if ((suite.status !== 0 || suite.fail > 0) && !flag("--allow-red")) {
+    if ((suite.status !== 0 || suite.fail > 0) && !flag("--allow-red") && !afterMerge) {
       console.error("suite is not green — a red run lacks the deps of whatever aborted, so the map is NOT written (--allow-red to override)");
       process.exit(1);
     }
@@ -207,6 +218,11 @@ function main() {
   if (!flag("--no-write")) {
     writeFileSync(MAP_PATH, JSON.stringify({ header, tests }, null, 1) + "\n");
     console.log(`wrote ${path.relative(REPO, MAP_PATH)}`);
+    if (afterMerge) {
+      if (suite && suite.fail > 1) console.error(`warning: ${suite.fail} tests failed, and only the map's membership test is expected red — investigate before committing`);
+      console.log("review `git diff --stat tests/impact-map.json`, then commit it yourself:");
+      console.log(`  git add tests/impact-map.json && git commit -m "chore(tests): re-record the impact map after merge (#452)"`);
+    }
   }
 }
 
