@@ -261,6 +261,39 @@ test("respond writes the PreToolUse deny and the PostToolUse context", { tags: [
   assert.equal(out[1].hookSpecificOutput.hookEventName, "PostToolUse");
 });
 
+// ---- command substitution and quoted examples (propagate#495) ----
+test("a create inside $( ) is boarded by PostToolUse, as a plain create is", { tags: ["integration"] }, async () => {
+  const { api, calls } = postApi();
+  const cmd = `url=$(gh issue create -R fake-owner/fake-repo --title t --body "size: S\npriority: P2"); echo "$url"`;
+  const r = await settle(post(cmd, `${URL1}\n`), { api, defaults: DEFAULTS });
+  assert.deepEqual(calls.add, [["fake-owner", 901, 555]]);
+  assert.equal(calls.set[0][3].Size, "S");
+  assert.equal(calls.set[0][3].Priority, "P2");
+  assert.match(r.context, /fake-repo#7: board 901: set/);
+});
+
+test("a create inside $( ) or backticks is checked by PreToolUse, and a create-free substitution is ignored", { tags: ["integration"] }, () => {
+  const api = preApi({ boards: [BOARD] });
+  assert.equal(decide(bash(`url=$(gh issue create -R fake-owner/fake-repo --title t --body "x"); echo "$url"`), { api }).deny, true);
+  assert.equal(decide(bash("url=`gh issue create -R fake-owner/fake-repo --title t --body \"x\"`; echo $url"), { api }).deny, true);
+  assert.deepEqual(decide(bash(`url=$(gh issue create -R fake-owner/fake-repo --title t --body "size: S\npriority: P2"); echo "$url"`), { api }), { deny: false });
+  assert.deepEqual(targets(`x=$(date); echo "$x"`), []);
+  assert.deepEqual(targets(`gh issue create -R a/b --title "$(gh issue create)" --body y`).length, 1);
+});
+
+test("a body that quotes an example size: S earlier and ends with size: XS sets XS", { tags: ["integration"] }, () => {
+  const body = "Done when: a body with `size: S` inline is not read.\nExample:\nsize: S\npriority: P0\n```\nsize: M\n```\n> size: L\n\nsize: XS\npriority: P2\ngoal: Parked";
+  assert.deepEqual(linesOf(body), { size: "XS", priority: "P2", goal: "Parked" });
+  assert.equal(linesOf("see `size: S` inline here\npriority: P1").size, null);
+  assert.equal(linesOf(`gh issue create --body "size: S\nsize: XS"`).size, "XS");
+});
+
+test("PostToolUse sets Size XS from a body that quotes an example size: S first", { tags: ["integration"] }, async () => {
+  const { api, calls } = postApi({ ghJson: () => ({ id: 555, body: "Done when: `size: S` is not read.\nsize: S\n\nsize: XS\npriority: P2", type: null }) });
+  await settle(post(CREATE("x")), { api, defaults: DEFAULTS });
+  assert.equal(calls.set[0][3].Size, "XS");
+});
+
 // ---- spawned, with a stub gh ----
 function stub(answers) {
   const dir = mkdtempSync(path.join(tmpdir(), "cg-"));
