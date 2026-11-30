@@ -61,7 +61,7 @@ function raterFile(fx, { flip = [], blank = [], model = "test-model", widen = fa
     screening[url] = {
       criteria: [
         { id: "I1", met: call === "include", quote: call === "include" ? quote : "", reason: "i1" },
-        { id: "I2", met: false },
+        { id: "I2", met: call === "include", quote: call === "include" ? quote : "", reason: "i2" },
         { id: "E1", met: call === "exclude", quote: call === "exclude" ? quote : "", reason: "e1" },
         { id: "E2", met: false },
       ],
@@ -107,16 +107,35 @@ test("new protocols say second reviewer: model, so a model rater needs no overri
 const crit = criteriaOf({ inclusion: ["I1: a", "I2: b"], exclusion: ["E1: c", "E2: d"] });
 const BODY = `Intro. ${QUOTE}. Outro text here.`;
 test("derive: an I-criterion met with a quote found is include; an E-criterion met with a quote found is exclude", { tags: ["unit"] }, () => {
-  assert.equal(deriveLabel(crit, [{ id: "I1", met: true, quote: QUOTE }, { id: "I2", met: false }, { id: "E1", met: false }, { id: "E2", met: false }], BODY).label, "include");
+  assert.equal(deriveLabel(crit, [{ id: "I1", met: true, quote: QUOTE }, { id: "I2", met: true, quote: QUOTE }, { id: "E1", met: false }, { id: "E2", met: false }], BODY).label, "include");
   assert.equal(deriveLabel(crit, [{ id: "I1", met: false }, { id: "I2", met: false }, { id: "E1", met: true, quote: QUOTE }, { id: "E2", met: false }], BODY).label, "exclude");
+});
+test("derive (#516): inclusion is cumulative: I1 met and I2 answered false is exclude, not include", { tags: ["unit"] }, () => {
+  const r = deriveLabel(crit, [{ id: "I1", met: true, quote: QUOTE }, { id: "I2", met: false }, { id: "E1", met: false }, { id: "E2", met: false }], BODY);
+  assert.equal(r.label, "exclude");
+  assert.match(r.why, /I2/);
+});
+test("derive (#516): every criterion answered false is exclude, not cannot-rate", { tags: ["unit"] }, () => {
+  assert.equal(deriveLabel(crit, [{ id: "I1", met: false }, { id: "I2", met: false }, { id: "E1", met: false }, { id: "E2", met: false }], BODY).label, "exclude");
+});
+test("derive (#516): every inclusion met with found quotes and no exclusion met is include", { tags: ["unit"] }, () => {
+  assert.equal(deriveLabel(crit, [{ id: "I1", met: true, quote: QUOTE }, { id: "I2", met: true, quote: QUOTE }, { id: "E1", met: false }, { id: "E2", met: false }], BODY).label, "include");
+});
+test("derive (#516): an inclusion met whose quote is not in the body is cannot-rate when all else is answered", { tags: ["unit"] }, () => {
+  const nope = "words that are nowhere in this saved text at all today";
+  assert.equal(deriveLabel(crit, [{ id: "I1", met: true, quote: QUOTE }, { id: "I2", met: true, quote: nope }, { id: "E1", met: false }, { id: "E2", met: false }], BODY).label, "cannot-rate");
+});
+test("derive (#516): a criterion with no answer is cannot-rate", { tags: ["unit"] }, () => {
+  const r = deriveLabel(crit, [{ id: "I1", met: true, quote: QUOTE }, { id: "I2", met: true, quote: QUOTE }, { id: "E1", met: false }], BODY);
+  assert.equal(r.label, "cannot-rate");
+  assert.match(r.why, /E2/);
 });
 test("derive: a quote the body does not hold is cannot-rate, never include or exclude", { tags: ["unit"] }, () => {
   const nope = "words that are nowhere in this saved text at all today";
   assert.equal(deriveLabel(crit, [{ id: "I1", met: true, quote: nope }, { id: "E1", met: false }], BODY).label, "cannot-rate");
   assert.equal(deriveLabel(crit, [{ id: "I1", met: false }, { id: "E1", met: true, quote: nope }], BODY).label, "cannot-rate");
   assert.equal(deriveLabel(crit, [{ id: "I1", met: true, quote: "too short" }], BODY).label, "cannot-rate", "a quote outside 6-15 words is not found");
-  assert.equal(deriveLabel(crit, [{ id: "I1", met: false }, { id: "E1", met: false }], BODY).label, "cannot-rate", "nothing met");
-  assert.equal(deriveLabel(crit, [{ id: "I1", met: true, quote: QUOTE }], null).label, "cannot-rate", "no saved body");
+  assert.equal(deriveLabel(crit, [{ id: "I1", met: true, quote: QUOTE }, { id: "I2", met: true, quote: QUOTE }, { id: "E1", met: false }, { id: "E2", met: false }], null).label, "cannot-rate", "no saved body");
 });
 test("derive: an included-looking item with an E-criterion met but unquoted is cannot-rate", { tags: ["unit"] }, () => {
   assert.equal(deriveLabel(crit, [{ id: "I1", met: true, quote: QUOTE }, { id: "E1", met: true, quote: "x" }], BODY).label, "cannot-rate");
@@ -221,7 +240,7 @@ test("--disagreements: one disagreement is within the tolerable count and prints
   const before = snapshot(fx.root);
   const r = await run(fx, ["--disagreements"]);
   assert.equal(r.code, 0, r.out + r.err);
-  assert.match(r.out, new RegExp(`MISSED-INCLUDE ${miss.url.replace(/[.]/g, "\\.")}[^\\n]*lane: exclude \\(lane secret reason[^\\n]*rater: include \\(I1 met, quote found\\)[^\\n]*rater reason: rater reason for`));
+  assert.match(r.out, new RegExp(`MISSED-INCLUDE ${miss.url.replace(/[.]/g, "\\.")}[^\\n]*lane: exclude \\(lane secret reason[^\\n]*rater: include \\(I1, I2 met, quote found\\)[^\\n]*rater reason: rater reason for`));
   assert.match(r.out, /within the tolerable count \(1 <= 1\)/);
   assert.equal(snapshot(fx.root), before, "--disagreements wrote");
 });
