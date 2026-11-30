@@ -125,6 +125,7 @@ function repoFromCwd(cwd) {
 function bodyText(command, cwd, readFile) {
   let text = command;
   const f = /(?:--body-file|(?:^|\s)-F)[=\s]+("[^"]+"|'[^']+'|\S+)/.exec(command)?.[1]?.replace(/^["']|["']$/g, "");
+  if (f && /[$`]/.test(f)) return { text, unexpanded: true, warn: `--body-file ${f} cannot read an unexpanded path (the shell expands $ and backticks after this hook reads the command), so the lines are not checked` };
   if (f && f !== "-") {
     try { text += "\n" + readFile(path.resolve(cwd || ".", f)); } catch (e) { return { text, warn: `--body-file ${f} could not be read (${String(e?.message ?? e).split("\n")[0]})` }; }
   } else if (f === "-") return { text, warn: "--body-file - reads stdin, which this hook cannot see" };
@@ -161,12 +162,12 @@ export function decide(input, { api = defaultApi(), env = process.env } = {}) {
       const linked = api.linkedBoards(owner, name, { gh });
       if (linked.error) { warns.push(`the boards linked to ${repo} could not be read (${linked.error}); the body${label} was NOT checked for size: and priority:`); return; }
       if (!linked.boards.length) { notes.push(`${repo} is linked to no board, so size: and priority: are not required`); return; }
-      const { text, warn } = bodyText(create.text, input.cwd, api.readFile ?? ((p) => readFileSync(p, "utf8")));
+      const { text, warn, unexpanded } = bodyText(create.text, input.cwd, api.readFile ?? ((p) => readFileSync(p, "utf8")));
       const l = linesOf(text);
       const missing = [];
       if (!l.size) missing.push(`size: <${SIZES.join("|")}>`);
       if (!l.priority) missing.push(`priority: <${PRIORITIES.join("|")}>`);
-      if (missing.length) denies.push(`${repo} is on a board and the issue body${label} lacks ${missing.map((m) => `a \`${m}\` line`).join(" and ")}. Put each on its own line in the body (a \`goal: <name>\` line is optional)`);
+      if (missing.length && !unexpanded) denies.push(`${repo} is on a board and the issue body${label} lacks ${missing.map((m) => `a \`${m}\` line`).join(" and ")}. Put each on its own line in the body (a \`goal: <name>\` line is optional)`);
       if (warn) warns.push(warn);
     } catch (e) {
       warns.push(`the create${label} was NOT checked for size: and priority: (${e?.message ?? e})`);
