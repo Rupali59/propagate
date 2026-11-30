@@ -126,3 +126,44 @@ test("spawned hook: stub gh says public, real map file, deny; stub says private,
   const priv = runIn(stub("true"));
   assert.equal(priv.stdout, "");
 });
+
+// #500: a body file written by a heredoc earlier in the same command. Fakes only.
+const MISSING = () => { throw Object.assign(new Error("ENOENT: no such file"), { code: "ENOENT" }); };
+const POST = "gh issue comment 1 -R fake-owner/fake-repo --body-file body.md";
+
+test("a same-command heredoc body with a mapped term is denied, naming only field and term", { tags: ["integration"] }, () => {
+  for (const cmd of [
+    `cat > body.md <<'EOF'\nspent on Acme Client\nEOF\n${POST}`,
+    `cat <<EOF > body.md\nspent on Acme Client\nEOF\n${POST}`,
+    `tee body.md <<'EOF' >/dev/null\nspent on Acme Client\nEOF\n${POST}`,
+  ]) {
+    const d = decide(bash(cmd), { ...PUBLIC, readFile: MISSING });
+    assert.equal(d.deny, true, cmd);
+    assert.match(d.reason, /fake-owner\/fake-repo is public and its body-file body\.md contains "Acme Client"/);
+    assert.doesNotMatch(d.reason, /spent on/);
+  }
+});
+
+test("a same-command heredoc body with no mapped term is allowed", { tags: ["integration"] }, () => {
+  const d = decide(bash(`cat > body.md <<'EOF'\nplain text\nEOF\n${POST}`), { ...PUBLIC, readFile: MISSING });
+  assert.deepEqual(d, { deny: false });
+});
+
+test("a missing body file that no heredoc writes is denied, not warned", { tags: ["integration"] }, () => {
+  const d = decide(bash(POST), { ...PUBLIC, readFile: MISSING });
+  assert.equal(d.deny, true);
+  assert.match(d.reason, /write the body file in an earlier call, then post, so it can be checked/);
+  // a heredoc that writes a different file does not cover it
+  assert.equal(decide(bash(`cat > other.md <<'EOF'\nx\nEOF\n${POST}`), { ...PUBLIC, readFile: MISSING }).deny, true);
+});
+
+test("an existing body file is still read and allowed when clean", { tags: ["integration"] }, () => {
+  assert.deepEqual(decide(bash(POST), { ...PUBLIC, readFile: () => "clean" }), { deny: false });
+});
+
+test("--body-file words inside a quoted --body, or after a shell comment, are not a flag", { tags: ["integration"] }, () => {
+  const none = { ...PUBLIC, readFile: MISSING };
+  assert.deepEqual(decide(bash(`gh issue create -R fake-owner/fake-repo --title t --body "use --body-file x here"`), none), { deny: false });
+  assert.deepEqual(decide(bash(`gh issue create -R fake-owner/fake-repo --title t --body 'use --body-file x'`), none), { deny: false });
+  assert.deepEqual(decide(bash(`gh issue create -R fake-owner/fake-repo --title t --body ok # --body-file nope`), none), { deny: false });
+});
