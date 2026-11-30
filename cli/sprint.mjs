@@ -12,7 +12,7 @@ import { readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 
-import { INTEGRATIONS } from "../lib/core/config.mjs";
+import { INTEGRATIONS, sideEffectsEnabled, sideEffectsSkipLine } from "../lib/core/config.mjs";
 import { pathToFileURL } from "node:url";
 
 import { readCosts, samplesPath } from "../lib/core/costs.mjs";
@@ -61,10 +61,11 @@ export function ghFetcher(gh = process.env.PROPAGATE_GH_BIN || "gh") {
     // `{paginate: true}` (`gh api --paginate --slurp`, flattened). `patch` is a write; day close reaches it only behind --apply.
     rest: {
       get: async (p, { paginate = false } = {}) => (paginate ? run(["api", "--paginate", "--slurp", p]).flat() : run(["api", p])),
-      patch: async (p, body) => run(["api", "--method", "PATCH", p, "--input", "-"], JSON.stringify(body)),
+      patch: async (p, body) => { if (!sideEffectsEnabled()) throw new Error(sideEffectsSkipLine("board PATCH")); return run(["api", "--method", "PATCH", p, "--input", "-"], JSON.stringify(body)); },
     },
     // The only method that sends a mutation. sprint review reaches it solely behind --apply.
     write: async (mutation) => {
+      if (!sideEffectsEnabled()) throw new Error(sideEffectsSkipLine("board mutation"));
       const res = run(["api", "graphql", "-f", `query=${mutation}`]);
       if (res.errors?.length) throw new Error(res.errors.map((e) => e.message).join("; "));
       return res.data;

@@ -1977,6 +1977,14 @@ Replaces each name with its map pseudonym, case-preserving and word-bounded. A d
 
 `tests/unit/no-identity-names.test.mjs` matches every `git ls-files` path and content against the map's names by case-insensitive substring and names each offending file with a count. With no map it skips, stating the reason; with a map that holds no names it fails as "could not check", never as a pass. `PROPAGATE_IDENTITY_MAP` overrides the map path. `tests/**` is excluded until the test files are rewritten after #473.
 
+### `sideEffects` — which machine owns outward effects (propagate#485)
+
+| key | env override | built-in default | meaning |
+|---|---|---|---|
+| `sideEffects` | none | `true` (absent means true) | `false` makes this machine read-only for everything that reaches outside it. Only the boolean `false` turns it off, so an existing install is unchanged. Read through `sideEffectsEnabled()` in `lib/core/config.mjs` |
+
+With `sideEffects: false` each guarded call site does nothing and prints one line, `propagate: <effect> skipped: this machine is not the side-effects owner (config sideEffects: false)`; local read-only output still works. Guarded: every macOS notification (`notify()`, which the digest, the monitor and the glance all use), `worktrees` comment posting (`postRoutes`), `broadcast --apply`, `tasks export --apply`, `release publish --apply`, and the board mutations behind `sprint review --apply` and `day close --apply`. `doctor` prints `side effects: owner` or `side effects: off (read-only machine)` under State.
+
 Values that must match a real machine are operator-local: the marketplace name (launchd label domain, promoted-skills plugin, `<plugin>@<name>` key) is `PROPAGATE_MARKETPLACE`, else `config.yml` `marketplace:`. Its built-in default is a stand-in, so set it on every machine with the launchd jobs installed.
 ## Test kinds (propagate#473)
 
