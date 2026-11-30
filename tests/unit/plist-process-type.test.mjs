@@ -36,7 +36,7 @@ function assertStandard(xml, what) {
   assert.doesNotMatch(xml, /Background/, `${what} must never say Background`);
 }
 
-test("renderMonitorPlist says ProcessType Standard and never Background", { tags: ["unit"] }, () => {
+test("renderMonitorPlist says ProcessType Standard and never Background", { tags: ["integration"] }, () => {
   assertStandard(renderMonitorPlist({ stateDir: "/tmp/x" }), "monitor plist");
 });
 
@@ -94,13 +94,13 @@ function doctorFor(processType) {
   return reporter.entries.filter((e) => e.kind === "warn");
 }
 
-test("doctor warns on an installed plist that still says Background, naming the fix", { tags: ["unit"], skip }, () => {
+test("doctor warns on an installed plist that still says Background, naming the fix", { tags: ["integration"], skip }, () => {
   const warns = doctorFor("Background");
   assert.equal(warns.length, 1, JSON.stringify(warns));
   assert.match(warns[0].detail, /ProcessType Background/);
   assert.match(warns[0].detail, /propagate monitor --install/);
 });
 
-test("doctor does not warn on a plist that says Standard", { tags: ["unit"], skip }, () => {
+test("doctor does not warn on a plist that says Standard", { tags: ["integration"], skip }, () => {
   assert.deepEqual(doctorFor("Standard"), []);
 });
