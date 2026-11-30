@@ -122,7 +122,7 @@ site("day close board PATCH (ghFetcher.rest.patch)", (s) => `
   try { await ghFetcher(${JSON.stringify(s.stub)}).rest.patch("/x", { a: 1 }); } catch {}
 `);
 
-test("sideEffectsEnabled: absent and any non-false value are on; only the boolean false is off", { tags: ["unit"] }, () => {
+test("sideEffectsEnabled: absent and any non-false value are on; only the boolean false is off", { tags: ["integration"] }, () => {
   assert.equal(sideEffectsEnabled({}), true);
   assert.equal(sideEffectsEnabled({ scheduler: "none" }), true);
   assert.equal(sideEffectsEnabled({ sideEffects: true }), true);
