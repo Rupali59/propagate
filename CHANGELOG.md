@@ -33,6 +33,7 @@ Releases v0.15.50 to v0.15.59 were backfilled once, from their tags' ranges (`gi
 
 ### Changed
 
+- ci: the hosted test workflow is re-enabled as a pilot (#511); node 22 and 24 pass on ubuntu, tests that need macOS (`plutil`) or the author's workspace tree skip with a stated reason (`tests/helpers/skip-off-platform.mjs`), and the job summary lists every skipped test (`scripts/ci-skip-summary.mjs`). Fixed on the way: `kb survey --timeout` could exit silently when nothing else held the event loop (an unref'd timer), and a skill's age could read -1 days.
 - tests: a feature branch no longer re-records `tests/impact-map.json`; the map's membership test passes with a printed warning when the only staleness is test files added or removed on a non-main branch (it stays a failure on main and when the branch cannot be read), `test:affected` always selects test files the map does not know instead of falling back to the full suite, and `scripts/test-impact/map.mjs --after-merge` is the coordinator's step on main (refuses off main or on a dirty tree, records, prints the commit command, never commits) (#452).
 
 ## [0.21.0] — 2026-11-29

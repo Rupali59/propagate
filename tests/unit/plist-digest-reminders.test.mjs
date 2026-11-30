@@ -32,6 +32,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { needsPlutil } from "../helpers/skip-off-platform.mjs";
 
 const REPO_ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const HELPER_ABS = path.join(REPO_ROOT, "tests/helpers/plist-generate.mjs");
@@ -80,7 +81,7 @@ test("writeDigestPlist emits an ARRAY of two StartCalendarInterval entries (09:0
   }
 });
 
-test("the SYSTEMS.md liveness probe EXECUTES and exits 0 against a healthy generated plist", { tags: ["integration"] }, async () => {
+test("the SYSTEMS.md liveness probe EXECUTES and exits 0 against a healthy generated plist", { tags: ["integration"], skip: needsPlutil }, async () => {
   const stateDir = await freshStateDir("plist-digest-reminders-");
   const wsRoot = await freshStateDir("plist-digest-reminders-ws-");
   try {
@@ -92,7 +93,7 @@ test("the SYSTEMS.md liveness probe EXECUTES and exits 0 against a healthy gener
   }
 });
 
-test("the SYSTEMS.md liveness probe exits NON-ZERO against a plist truncated the way G-O describes", { tags: ["integration"] }, async () => {
+test("the SYSTEMS.md liveness probe exits NON-ZERO against a plist truncated the way G-O describes", { tags: ["integration"], skip: needsPlutil }, async () => {
   // G-O, verbatim: "com.rupali.claude-usage-sample.plist was truncated from
   // 2846 bytes of XML to 94 bytes of JSON, and nobody noticed for seven
   // days." Simulate exactly that shape here -- a plist-lint failure, not a
@@ -108,7 +109,7 @@ test("the SYSTEMS.md liveness probe exits NON-ZERO against a plist truncated the
   }
 });
 
-test("the SYSTEMS.md liveness probe exits NON-ZERO against a well-formed plist with only ONE calendar entry", { tags: ["integration"] }, async () => {
+test("the SYSTEMS.md liveness probe exits NON-ZERO against a well-formed plist with only ONE calendar entry", { tags: ["integration"], skip: needsPlutil }, async () => {
   // The second, sharper failure this probe exists to catch: a REGRESSION
   // back to a bare <dict> (one fire time) would still `plutil -lint` OK --
   // that is exactly why the probe is two ANDed conditions, not one.
