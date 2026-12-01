@@ -5,7 +5,7 @@
  * Dry run by default; `--apply` writes. `secrets` is reserved for a later lane and is not implemented.
  * Exit: 0 done (or planned), 1 refused, 2 usage.
  */
-import { exportBundle, importBundle, resolveStateDir, BUNDLE_SET } from "../lib/machine/bundle.mjs";
+import { exportBundle, importBundle, recordImportRefusal, resolveStateDir, BUNDLE_SET } from "../lib/machine/bundle.mjs";
 
 const USAGE = `usage:
   propagate machine export <file.tar.gz> [--apply] [--json]   write the durable records (dry run unless --apply)
@@ -48,7 +48,16 @@ export async function machineCmd(args, env = process.env) {
   if (sub === "import") {
     if (!file) { console.error(USAGE); return 2; }
     const r = importBundle({ stateDir, inFile: file, apply });
-    if (!r.ok) { out(json, r, [`machine import refused: ${r.refused}`]); return 1; }
+    if (!r.ok) {
+      // A refusal of a real (--apply) import leaves one durable record; a dry run stays write-free.
+      let logged = null;
+      if (apply) {
+        try { logged = recordImportRefusal({ stateDir, inFile: file, result: r, exitCode: 1 }); }
+        catch (e) { console.error(`warning: could not log this refusal: ${e.message}`); }
+      }
+      out(json, r, [`machine import refused: ${r.refused}`, ...(logged ? [`refusal logged in ${logged}`] : [])]);
+      return 1;
+    }
     out(json, r, [
       `${r.applied ? "restored" : "would restore"} ${r.files} files, ${r.bytes} bytes into ${r.stateDir}`,
       `bundle made by propagate ${r.manifest.propagateVersion} at ${r.manifest.exportedAt}; every sha256 verified`,

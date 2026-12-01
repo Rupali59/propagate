@@ -14,7 +14,7 @@ import { spawnSync, execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { BUNDLE_SET, NEVER_BUNDLED } from "../../lib/machine/bundle.mjs";
+import { BUNDLE_SET, NEVER_BUNDLED, IMPORT_LOG_FILE } from "../../lib/machine/bundle.mjs";
 
 const CLI = path.join(import.meta.dirname, "../../cli.mjs");
 const tmp = (p) => mkdtempSync(path.join(tmpdir(), `machine-${p}-`));
@@ -44,13 +44,15 @@ function seedState(dir) {
   }
 }
 
-/** Every byte of a tree: path, then content. A change anywhere changes the digest. */
+/** Every byte of a tree: path, then content. A change anywhere changes the digest. The refusal log is the one
+ *  deliberate write of a refused import, asserted on its own, so the top-level file is left out of the digest. */
 function snapshot(dir) {
   const h = createHash("sha256");
   const walk = (rel) => {
     if (!existsSync(path.join(dir, rel))) return;
     for (const n of readdirSync(path.join(dir, rel)).sort()) {
       const r = rel ? `${rel}/${n}` : n;
+      if (r === IMPORT_LOG_FILE) continue;
       const st = statSync(path.join(dir, r));
       h.update(`${r}\0${st.isDirectory() ? "d" : "f"}\0`);
       if (st.isDirectory()) walk(r); else h.update(readFileSync(path.join(dir, r)));
@@ -185,6 +187,36 @@ test("import refuses a target whose events/ already holds an event, and writes n
       assert.match(r.stdout, /BEFORE any bootstrap/);
     }
     assert.equal(snapshot(dst), before);
+  } finally { for (const d of [src, dst, outDir]) rmSync(d, { recursive: true, force: true }); }
+});
+
+test("a refused import --apply logs exactly one record and writes nothing else; a dry run logs nothing", { tags: ["integration"] }, () => {
+  const src = tmp("src"), dst = tmp("dst"), outDir = tmp("out");
+  try {
+    seedState(src);
+    const tar = path.join(outDir, "b.tar.gz");
+    assert.equal(machine(src, ["export", tar, "--apply"]).status, 0);
+    put(dst, "events/2026-11.jsonl", '{"edge_id":"mine","disposition":"verified"}\n');
+    const before = snapshot(dst);
+    const log = path.join(dst, IMPORT_LOG_FILE);
+    const dry = machine(dst, ["import", tar]);
+    assert.equal(dry.status, 1);
+    assert.equal(existsSync(log), false, "a dry run must not write the log");
+    const r = machine(dst, ["import", tar, "--apply"]);
+    assert.equal(r.status, 1, `exit ${r.status}: ${r.stdout}${r.stderr}`);
+    assert.equal(snapshot(dst), before, "nothing but the log may change");
+    assert.ok(existsSync(log), "a refused --apply import must log the refusal");
+    const lines = readFileSync(log, "utf8").split("\n").filter(Boolean);
+    assert.equal(lines.length, 1, "exactly one record");
+    const rec = JSON.parse(lines[0]);
+    assert.match(rec.ts, /^\d{4}-\d\d-\d\dT/);
+    assert.equal(rec.event, "import-refused");
+    assert.equal(rec.file, path.resolve(tar));
+    assert.equal(rec.stateDir, path.resolve(dst));
+    assert.deepEqual(rec.cause, { kind: "events-present", eventFiles: 1 });
+    assert.match(rec.reason, /already holds events/);
+    assert.equal(rec.exitCode, 1);
+    assert.deepEqual(readdirSync(dst).sort(), ["events", IMPORT_LOG_FILE]);
   } finally { for (const d of [src, dst, outDir]) rmSync(d, { recursive: true, force: true }); }
 });
 
