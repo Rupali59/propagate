@@ -9,37 +9,13 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { listTestFiles, spawnsAnyWay } from "../../scripts/test-kinds-signals.mjs";
+import { listTestFiles, problemsFor } from "../../scripts/test-kinds-signals.mjs";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const FLOOR = 300;
 
 function loadKinds(root = REPO) {
   return JSON.parse(fs.readFileSync(path.join(root, "tests/kinds.json"), "utf8"));
-}
-
-/** Tags declared on the file's top-level test() calls (the option list before the callback). */
-function tagsOf(src) {
-  const out = [];
-  for (const h of src.matchAll(/^test(?:\.\w+)?\(/gm)) {
-    const head = src.slice(h.index, h.index + 400).split(/=>|function\b/)[0];
-    for (const m of head.matchAll(/\btags\s*:\s*\[([^\]]*)\]/g)) {
-      for (const t of m[1].matchAll(/["'`]([^"'`]+)["'`]/g)) out.push(t[1]);
-    }
-  }
-  return out;
-}
-
-/** Problems found in one file, given the vocabulary. [] when it is clean. */
-function problemsFor(file, src, kinds) {
-  const tags = tagsOf(src);
-  if (tags.length === 0) return [`${file}: no tag (add { tags: ["<kind>"] } to its tests)`];
-  const out = [];
-  for (const t of tags) if (!(t in kinds)) out.push(`${file}: tag "${t}" is not in tests/kinds.json`);
-  if (tags.includes("unit") && spawnsAnyWay(file, src)) {
-    out.push(`${file}: tagged unit but its code spawns a subprocess or builds a git repo`);
-  }
-  return out;
 }
 
 /** Whole-tree scan under root. Returns { files, problems }; throws when blind. */

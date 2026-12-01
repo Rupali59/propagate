@@ -5,3 +5,4 @@ tests/unit/cli-commands.test.mjs
 tests/unit/readme-commands.test.mjs
 tests/unit/no-identity-names.test.mjs
 tests/portability/path-registry-literals.test.mjs
+tests/unit/test-kinds.test.mjs
