@@ -33,6 +33,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
 import YAML from "yaml";
+import { resolveConfigPath } from "../lib/core/paths.mjs";
 
 import { RESET, DIM, RED, GREEN, YELLOW } from "./ansi.mjs";
 import {
@@ -89,6 +90,12 @@ export async function setupCmd(argv = []) {
   // --- 1. roots: explicit, else probe, else refuse to guess ------------------
   let roots = parseRootsArg(rootsArg);
   let rootsFrom = "--roots";
+  if (roots.length === 0 && hubArg && !hubArg.startsWith("--")) {
+    // The join flow (#485): `setup --hub <dir>` alone. The hub is the one declared fact, and
+    // searchRoots defaults to [hubRoot], so it is the root too (written hub-relative).
+    roots = [path.resolve(hubArg.replace(/^~(?=$|\/)/, HOME_DIR))];
+    rootsFrom = "--hub";
+  }
   if (roots.length === 0) {
     roots = probeRoots();
     rootsFrom = "probe";
@@ -165,9 +172,11 @@ export async function setupCmd(argv = []) {
   try {
     const onDisk = YAML.parse(readFileSync(CONFIG_PATH, "utf8"));
     if (Array.isArray(onDisk?.searchRoots) && onDisk.searchRoots.length) {
-      effectiveRoots = onDisk.searchRoots.map((r) =>
-        typeof r === "string" && r.startsWith("~/") ? path.join(HOME_DIR, r.slice(2)) : r,
-      );
+      // Same resolution config.mjs applies on the next invocation: `~`, absolute, or hub-relative (#485).
+      effectiveRoots = onDisk.searchRoots.map((r) => {
+        if (typeof r !== "string") return r;
+        try { return resolveConfigPath(r, hub ?? onDisk.hubRoot); } catch { return r; }
+      });
     }
   } catch (err) {
     emit(

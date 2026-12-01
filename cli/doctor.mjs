@@ -712,11 +712,22 @@ export async function doctor({ exitProcess = true } = {}) {
     problems += reporter.problems;
   }
 
+  // # Session roles — the coordinator role held by a live session, or vacant while others work (#530). Warns, never votes.
+  {
+    const { checkSessionRoles } = await import("../lib/report/doctor/session-roles.mjs");
+    const reporter = new Reporter();
+    checkSessionRoles({ reporter });
+    renderDoctorEntries(reporter.drain());
+    problems += reporter.problems;
+  }
+
   // # Config paths — every path config.yml supplied, present or named missing (#485). Warns, never votes.
   {
     const { checkConfigPaths } = await import("../lib/report/doctor/config-paths.mjs");
     const reporter = new Reporter();
     await checkConfigPaths({ reporter });
+    const { checkDurableRecords } = await import("../lib/report/doctor/config-paths.mjs");
+    await checkDurableRecords({ reporter });
     renderDoctorEntries(reporter.drain());
     problems += reporter.problems;
   }

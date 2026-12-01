@@ -55,9 +55,9 @@ test("classify: the pinned symlink warning is accepted, anything else is reporte
   assert.deepEqual(ok.pinnedWarnings, ["skills/propagate/SKILL.md symlink, #98"], "the pinned warning is counted, so the gate can say it was pinned");
   const extra = report({ contents: [{ errors: [], warnings: [
     { path: "directory", message: "1 component here was not read — x" },
-    { path: "root", message: "CLAUDE.md at the plugin root is not loaded as project context." },
+    { path: "root", message: "hooks/hooks.json declares an event this version does not know." },
   ] }] });
-  assert.deepEqual(classify(extra).unexpected, ["root: CLAUDE.md at the plugin root is not loaded as project context."]);
+  assert.deepEqual(classify(extra).unexpected, ["root: hooks/hooks.json declares an event this version does not know."]);
   assert.equal(classify(report({ success: false })).passed, false);
   const errored = classify(report({ manifest: { errors: [{ path: "name", message: "missing" }], warnings: [] } }));
   assert.equal(errored.passed, false);
@@ -93,17 +93,16 @@ test("claude plugin validate passes on propagate with only the pinned warning", 
   assert.deepEqual(r.directoryUnexpected, [], `a NEW plugin-directory finding — fix it, or pin its code in KNOWN_DIRECTORY with its reason:\n${show}`);
 });
 
-test("the live check can fail: a probe plugin with a root CLAUDE.md raises an unpinned warning", { tags: ["config"], skip: noClaude }, () => {
+test("the live check can fail: a probe plugin whose skill has no description raises an unpinned warning", { tags: ["config"], skip: noClaude }, () => {
   const dir = mkdtempSync(path.join(os.tmpdir(), "plugin-validate-"));
   try {
     mkdirSync(path.join(dir, ".claude-plugin"));
     mkdirSync(path.join(dir, "skills", "x"), { recursive: true });
     writeFileSync(path.join(dir, ".claude-plugin", "plugin.json"), JSON.stringify({ name: "probe-plugin", version: "0.0.1", description: "d", author: { name: "a" } }));
-    writeFileSync(path.join(dir, "skills", "x", "SKILL.md"), "---\nname: x\ndescription: Use when probing.\n---\nbody\n");
-    writeFileSync(path.join(dir, "CLAUDE.md"), "hi\n");
+    writeFileSync(path.join(dir, "skills", "x", "SKILL.md"), "---\nname: x\n---\nbody\n");
     const r = classify(validate(dir));
     assert.equal(r.unexpected.length, 1, JSON.stringify(r));
-    assert.match(r.unexpected[0], /^root: CLAUDE\.md at the plugin root/);
+    assert.match(r.unexpected[0], /^description: No description in frontmatter/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

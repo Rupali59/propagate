@@ -60,3 +60,27 @@ export function proposeKind(file, src) {
 export function spawnsAnyWay(file, src) {
   return spawnsProcess(src) || helperSpawns(file, src);
 }
+
+/** Tags declared on the file's top-level test() calls (the option list before the callback). */
+export function tagsOf(src) {
+  const out = [];
+  for (const h of src.matchAll(/^test(?:\.\w+)?\(/gm)) {
+    const head = src.slice(h.index, h.index + 400).split(/=>|function\b/)[0];
+    for (const m of head.matchAll(/\btags\s*:\s*\[([^\]]*)\]/g)) {
+      for (const t of m[1].matchAll(/["'`]([^"'`]+)["'`]/g)) out.push(t[1]);
+    }
+  }
+  return out;
+}
+
+/** Problems found in one test file, given the kinds vocabulary. [] when it is clean. */
+export function problemsFor(file, src, kinds) {
+  const tags = tagsOf(src);
+  if (tags.length === 0) return [`${file}: no tag (add { tags: ["<kind>"] } to its tests)`];
+  const out = [];
+  for (const t of tags) if (!(t in kinds)) out.push(`${file}: tag "${t}" is not in tests/kinds.json`);
+  if (tags.includes("unit") && spawnsAnyWay(file, src)) {
+    out.push(`${file}: tagged unit but its code spawns a subprocess or builds a git repo`);
+  }
+  return out;
+}

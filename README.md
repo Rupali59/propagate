@@ -215,6 +215,7 @@ Regenerate it with `npm run readme:commands`.
 - `propagate sessions new` — start a background Claude Code session on a board item: folder, goal and name derived (dry run unless --apply; --apply runs claude --bg, never with a bypass flag)
 - `propagate sessions stop` — stop a background session (claude stop); --force sends SIGTERM to an interactive session by its pid, re-verified first (dry run unless --apply)
 - `propagate sessions rm` — remove a stopped or done background session (claude rm; dry run unless --apply)
+- `propagate sessions role` — record which live session holds a role (the coordinator) for which repos; every session is told at start who to route findings to (dry run unless --apply)
 - `propagate attention next` — focus the Ghostty tab of the session that has waited longest for you; exit 0 focused, 1 nothing waiting, 2 could not run
 - `propagate attention list` — the sessions waiting for you, oldest first (read-only)
 - `propagate attention clear` — mark every waiting session handled (dry run unless --apply)

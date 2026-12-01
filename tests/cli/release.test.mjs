@@ -573,11 +573,11 @@ test("plugin-validate gate: the pinned report passes, and the detail says what w
 });
 
 test("plugin-validate gate: a NEW validator warning turns it red and quotes the warning", { tags: ["integration"] }, () => {
-  const f = fakeClaude(pinnedReport([{ path: "root", message: "CLAUDE.md at the plugin root is not loaded as project context" }]));
+  const f = fakeClaude(pinnedReport([{ path: "root", message: "hooks/hooks.json declares an event this version does not know" }]));
   try {
     const g = gatePluginValidate({ skillDir: SKILL_DIR, claudeBin: f.bin });
     assert.equal(g.status, "failed", g.detail);
-    assert.match(g.detail, /new validator warning: root: CLAUDE\.md at the plugin root is not loaded as project context — fix it or pin it in KNOWN_WARNINGS/);
+    assert.match(g.detail, /new validator warning: root: hooks\/hooks\.json declares an event this version does not know — fix it or pin it in KNOWN_WARNINGS/);
   } finally {
     rmSync(f.dir, { recursive: true, force: true });
   }
