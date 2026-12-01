@@ -56,7 +56,7 @@ function run(stateDir, args, { bin, pathOnly } = {}) {
   return spawnSync(process.execPath, [CLI, "machine", "secrets", ...args], { env, encoding: "utf8", timeout: 60000 });
 }
 
-test("the list shows presence and size, never contents", () => {
+test("the list shows presence and size, never contents", { tags: ["integration"] }, () => {
   const s = tmp("state");
   put(s, "identity-map.json", `{"k":"${MARKER}"}`);
   put(s, "config.yml", `token: ${MARKER}\n`);
@@ -71,7 +71,7 @@ test("the list shows presence and size, never contents", () => {
   assert.ok(!j.stdout.includes(MARKER));
 });
 
-test("--copy passes exactly the file bytes to pbcopy and prints no contents", () => {
+test("--copy passes exactly the file bytes to pbcopy and prints no contents", { tags: ["integration"] }, () => {
   const s = tmp("state"), { bin, io } = stubBin("");
   const body = `{"k":"${MARKER}"}\né`;
   put(s, "identity-map.json", body);
@@ -81,7 +81,7 @@ test("--copy passes exactly the file bytes to pbcopy and prints no contents", ()
   assert.ok(!(r.stdout + r.stderr).includes(MARKER));
 });
 
-test("--copy without a name, with an unknown name, or for an absent file does not copy", () => {
+test("--copy without a name, with an unknown name, or for an absent file does not copy", { tags: ["integration"] }, () => {
   const s = tmp("state"), { bin, io } = stubBin("");
   assert.equal(run(s, ["--copy"], { bin }).status, 2);
   assert.equal(run(s, ["--copy", "../../etc/passwd"], { bin }).status, 2);
@@ -89,7 +89,7 @@ test("--copy without a name, with an unknown name, or for an absent file does no
   assert.ok(!existsSync(path.join(io, "copied")));
 });
 
-test("--paste of invalid shape writes nothing, for every file, bad input and flag combination", () => {
+test("--paste of invalid shape writes nothing, for every file, bad input and flag combination", { tags: ["integration"] }, () => {
   const bad = { json: ["{not json", "", "42", "null"], yaml: ["a: [unclosed", "", "just a scalar", "- a\n- b\n"] };
   for (const f of SECRET_FILES) {
     for (const clip of bad[f.shape]) {
@@ -105,7 +105,7 @@ test("--paste of invalid shape writes nothing, for every file, bad input and fla
   }
 });
 
-test("--paste dry run writes nothing; --apply writes mode 0600 with exact bytes", () => {
+test("--paste dry run writes nothing; --apply writes mode 0600 with exact bytes", { tags: ["integration"] }, () => {
   const s = tmp("state"), { bin } = stubBin(`{"k":"${MARKER}"}`);
   put(s, "keep.txt", "x");
   const before = snapshot(s);
@@ -122,7 +122,7 @@ test("--paste dry run writes nothing; --apply writes mode 0600 with exact bytes"
   assert.deepEqual(readdirSync(path.join(s, "goals")), ["trusted.json"], "temp file left behind");
 });
 
-test("--paste onto an existing file needs --replace, then keeps a 0600 .bak", () => {
+test("--paste onto an existing file needs --replace, then keeps a 0600 .bak", { tags: ["integration"] }, () => {
   const s = tmp("state"), { bin } = stubBin("a: 2\n");
   put(s, "config.yml", "a: 1\n");
   const before = snapshot(s);
@@ -136,7 +136,7 @@ test("--paste onto an existing file needs --replace, then keeps a 0600 .bak", ()
   assert.equal(statSync(path.join(s, "config.yml")).mode & 0o777, 0o600);
 });
 
-test("a missing pbpaste or pbcopy exits 2 and writes nothing", () => {
+test("a missing pbpaste or pbcopy exits 2 and writes nothing", { tags: ["integration"] }, () => {
   const s = tmp("state");
   put(s, "identity-map.json", "{}");
   const before = snapshot(s);
