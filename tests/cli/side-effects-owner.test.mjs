@@ -8,8 +8,8 @@
  * same input with no `sideEffects` key and requires the record to be non-empty, so an empty record under `false` means
  * the guard held and not that the stub was never reached.
  *
- * Sites covered here: notify (terminal-notifier arm, osascript arm), postRoutes, applyBroadcast, ghFetcher.write and
- * ghFetcher.rest.patch. `tasks export` and `release publish` are covered in tasks-export-apply.test.mjs and
+ * Sites covered here: notify (terminal-notifier arm, osascript arm), postRoutes, applyBroadcast, and the board writes (ghFetcher.write,
+ * ghFetcher.rest.patch), which D1 leaves UNGUARDED. `tasks export` and `release publish` are covered in tasks-export-apply.test.mjs and
  * release-publish.test.mjs, which own their fixtures.
  *
  * MUTATION RECORDED: removing the `sideEffectsEnabled()` guard in a site turns that site's OFF test red, with a
@@ -31,6 +31,7 @@ const U = (rel) => JSON.stringify(path.join(ROOT, rel));
 /** A fresh scratch dir with a recording stub and a state dir holding `config` (null = no config.yml at all). */
 function scratch(config) {
   const dir = mkdtempSync(path.join(tmpdir(), "side-effects-"));
+  const off = config === OFF;
   const state = path.join(dir, "state");
   mkdirSync(state);
   if (config !== null) writeFileSync(path.join(state, "config.yml"), config);
@@ -39,7 +40,7 @@ function scratch(config) {
   writeFileSync(stub, `#!/bin/sh\necho "$@" >> ${JSON.stringify(record)}\necho '{}'\n`);
   chmodSync(stub, 0o755);
   const calls = () => (existsSync(record) ? readFileSync(record, "utf8").split("\n").filter(Boolean) : []);
-  return { dir, state, record, stub, calls, cleanup: () => rmSync(dir, { recursive: true, force: true }) };
+  return { dir, state, record, stub, off, calls, cleanup: () => rmSync(dir, { recursive: true, force: true }) };
 }
 
 /** Run `body` (an ES module source) in a child with the scratch config. Returns the spawn result. */
@@ -90,7 +91,12 @@ site("notify via osascript", (s) => `
 site("notify via terminal-notifier", (s) => `
   const { notify } = await import(${U("lib/report/notify.mjs")});
   await notify("t", "b", { notifier: ${JSON.stringify(s.stub)} });
-  await new Promise((r) => setTimeout(r, 600));
+  // The stub is detached, so its record lands after notify() returns. Poll for it (up to 10s, 25ms steps) instead of a
+  // fixed sleep. Under sideEffects false the record never appears, so the OFF case waits a short fixed time instead.
+  const fs = await import("node:fs");
+  const deadline = Date.now() + (${JSON.stringify(s.off)} ? 600 : 10000);
+  while (Date.now() < deadline && !(fs.existsSync(${JSON.stringify(s.record)}) && fs.readFileSync(${JSON.stringify(s.record)}, "utf8").trim())) await new Promise((r) => setTimeout(r, 25));
+  if (!${JSON.stringify(s.off)} && !fs.existsSync(${JSON.stringify(s.record)})) { console.error("timed out after 10s waiting for the detached stub to write its record"); process.exit(3); }
 `);
 
 const ROUTE = { kind: "issue-comment", repo: "o/r", issue: 1, body: "hello", head: "a".repeat(40) };
@@ -112,15 +118,29 @@ site("broadcast apply", (s) => `
   try { applyBroadcast(plan, { gh: ${JSON.stringify(s.stub)} }); } catch {}
 `);
 
-site("sprint review mutation (ghFetcher.write)", (s) => `
-  const { ghFetcher } = await import(${U("cli/sprint.mjs")});
-  try { await ghFetcher(${JSON.stringify(s.stub)}).write("mutation { x }"); } catch {}
-`);
-
-site("day close board PATCH (ghFetcher.rest.patch)", (s) => `
-  const { ghFetcher } = await import(${U("cli/sprint.mjs")});
-  try { await ghFetcher(${JSON.stringify(s.stub)}).rest.patch("/x", { a: 1 }); } catch {}
-`);
+// Board-field writes are bookkeeping, not outward side effects (#485 decision D1, 2026-12-01): with sideEffects false they
+// still reach the board, so the record is NON-empty in both modes. A guard added back turns the OFF case red.
+for (const [name, call] of [
+  ["sprint review mutation (ghFetcher.write)", 'await ghFetcher(STUB).write("mutation { x }")'],
+  ["day close board PATCH (ghFetcher.rest.patch)", 'await ghFetcher(STUB).rest.patch("/x", { a: 1 })'],
+]) {
+  for (const [mode, config] of [["sideEffects false", OFF], ["no key", "scheduler: none\n"]]) {
+    test(`${name}: with ${mode} the board write still reaches the stub (D1)`, { tags: ["integration"] }, () => {
+      const s = scratch(config);
+      try {
+        const r = child(s, `
+          const { ghFetcher } = await import(${U("cli/sprint.mjs")});
+          ${call.replace("STUB", JSON.stringify(s.stub))};
+        `);
+        assert.equal(r.status, 0, r.stderr);
+        assert.ok(s.calls().length > 0, "the board write never reached the stub");
+        assert.doesNotMatch(r.stderr, SKIP);
+      } finally {
+        s.cleanup();
+      }
+    });
+  }
+}
 
 test("sideEffectsEnabled: absent and any non-false value are on; only the boolean false is off", { tags: ["integration"] }, () => {
   assert.equal(sideEffectsEnabled({}), true);
