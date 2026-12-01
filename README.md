@@ -187,6 +187,8 @@ Regenerate it with `npm run readme:commands`.
 - `propagate init` — scaffold a sidecar in a directory
 - `propagate reload` — regenerate the v1 watcher plist (obsolete since 2026-08-14)
 - `propagate manifest` — how to stand a workspace up on another machine
+- `propagate machine export` — write the durable records to one tar for a second machine (dry run unless --apply)
+- `propagate machine import` — restore a machine export into an empty events/ (dry run unless --apply)
 - `propagate migrate` — move a workspace to the v3 layout (dry-run unless --apply)
 - `propagate migrate-refs` — migrate a workspace's ref snapshots (dry-run unless --apply)
 - `propagate refs record-pruned` — record a branch an outside tool is about to delete (dry-run unless --apply)

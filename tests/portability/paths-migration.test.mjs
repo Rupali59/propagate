@@ -183,6 +183,12 @@ test("migration equality — all 36 pre-existing config.mjs exports are byte-ide
       "planSurfaceGate",
       // `LEGACY_CONFIG_USED` added 2026-11-18 (#322): the renamed config keys that still supplied a value.
       "LEGACY_CONFIG_USED",
+      // `CONFIG_PATHS_READ` and `CONFIG_PATH_ERRORS` added 2026-11-30 (#485): every path read from config.yml, and every one
+      // resolveConfigPath refused, for doctor's "config paths exist" check.
+      "CONFIG_PATHS_READ", "CONFIG_PATH_ERRORS",
+      // `sideEffectsEnabled` and `sideEffectsSkipLine` added 2026-11-30 (#485): the owner switch (`sideEffects: false`
+      // makes a machine read-only for outward effects) and the one-line refusal every gated site prints.
+      "sideEffectsEnabled", "sideEffectsSkipLine",
     ]);
     const actualKeys = new Set(Object.keys(after).filter((k) => k !== "searchRootsExplain()"));
     const unexpected = [...actualKeys].filter((k) => !PREEXISTING.has(k) && !NEW.has(k));

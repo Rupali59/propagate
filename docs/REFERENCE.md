@@ -584,6 +584,7 @@ them stays in `cli.mjs`.
 | `rollup` | Derive **what exists and what is open** across every workspace and WRITE it to `<HUB_ROOT>/ECOSYSTEM.md` (it said `<SEARCH_ROOTS[0]>` until 2026-09-30, which is what N101 fixed in the code and this sentence outlived — `searchRoots` is ordered for the walk, not to name the tree). It exists because every other cross-project answer here is command-shaped and agents read files, not commands. Reuses `backlog()` + `inventory()` — no second walk. A hand edit is REFUSED, never clobbered. |
 | `rollup --check` | Read-only. **Four exit codes carrying three distinct facts plus a pass:** `0` current · `1` stale (exists, tree moved past it) · `2` could-not-run (**absent** — nothing to check; a fresh clone hits this by construction) · `3` hand-edited. `1` and `2` were conflated until 2026-08-31, and 1336 tests passed anyway because they asserted the message rather than the code. |
 | `rollup --force` | Discard a hand edit and regenerate. NOT a safety flag — it enables the write rather than promising to withhold it — so `rule:safety-flag-needs-a-test` governs `--dry-run`, not this. |
+| `machine export <file.tar.gz> [--apply] [--json]` / `machine import <file.tar.gz> [--apply] [--json]` | Move the durable records to a second machine (#485). The set is `BUNDLE_SET` in `lib/machine/bundle.mjs` (`events/`, `costs/`, `claims/`, `kb/fetched/`, `runs/`, `metrics.jsonl`, `release-checks.jsonl`, `SKILLS_LIFECYCLE.jsonl`, `plans/approvals.jsonl`), read from `$PROPAGATE_STATE_DIR` (else the default); a set member with nothing on disk is listed `absent` in the manifest, never skipped silently. **Dry run by default** (`--apply` writes). `export` writes a tar plus `manifest.json` (per-file path, size, sha256, counts, propagate version, export time) and refuses to overwrite a file. `import` verifies every sha256, refuses a manifest naming anything outside the set, refuses an absolute or `..` tar entry, **refuses when the target's `events/` already holds an event** (restore events BEFORE any bootstrap), and never overwrites an existing file; it then prints the next steps (`doctor`, bootstrap only after, copy the secrets by hand). Identity, trust, `config.yml`, per-machine and regenerable files never travel (`NEVER_BUNDLED`). A refused `import --apply` appends one line to `machine-import-refusals.jsonl` in the target state dir (`{ts, event, file, stateDir, reason, cause, exitCode}`; never bundled; a dry run logs nothing). Exit 0 done, 1 refused, 2 usage. `machine secrets` is reserved (not implemented). |
 | `claims check` | Five **deterministic** checks over the declared-edge corpus: expired dates, literals against declared downstreams, footer-vs-newest-inline date, rotted citations (self-line, dead branch, dead path), and `concepts:` tokens that can never fire. `lib/claims/check.mjs` may import no model client and make no network call, and a test asserts that against the module's own source. It reports CANDIDATES — the judgment step is a later lane, deliberately. |
 | `claims judge <file>` | Partition one document's blocks against the verdict store: `judged` / `unjudged` / `unanswerable` / `structure` / `orphaned`. Identity IS the sha of the normalised block text, so editing a block re-opens it automatically — no staleness field. `orphaned` is the store's decay mode: verdicts whose block no longer exists. |
 | `claims answer <file> start` | Record that an answering attempt BEGAN, returning a run id. |
@@ -1695,6 +1696,20 @@ regenerates it. `--json` emits the same result machine-readably.
 in your shell still wins over the file, so `setup` cannot silently change
 behaviour that already works on a machine that exports it.
 
+### Path forms in `config.yml` (#485)
+
+`searchRoots` entries and `integrations.*` values accept four forms, resolved by `resolveConfigPath` (`lib/core/paths.mjs`):
+
+| Written | Resolves to |
+|---|---|
+| `~/x` | the home directory plus `x` |
+| `/abs/x` | unchanged |
+| `hub:x` or relative `x` | `hubRoot` joined with `x` |
+
+A hub-relative form needs `hubRoot`. Without one the value is refused, naming the fix (set `hubRoot` in `config.yml` or use an absolute path); it does not abort the CLI, the key reads as unset, and `doctor` names it (`config path <key> unresolved`). Environment variables (`PROPAGATE_*`) keep `~` expansion only. Absolute and `~` configs resolve exactly as before, so one `config.yml` with `hub:` paths carries to a machine with a different home.
+
+`doctor` runs `config paths exist`: each path read from `config.yml` (`hubRoot`, `searchRoots[n]`, `integrations.*`) is checked on disk, and a missing one is a warning naming the key and the resolved path. A `config.yml` that names no paths prints `scanned no config paths`, which is not a pass. `rulesDir` is not covered: it still takes `~` and absolute paths only.
+
 ### `hubRoot` — the one declared fact
 
 `setup --hub <path>` records where your code lives. Things derive from it and are
@@ -1976,6 +1991,14 @@ node scripts/scrub-identity.mjs <paths...> [--apply]
 Replaces each name with its map pseudonym, case-preserving and word-bounded. A dry run by default; it prints per-file counts, never a name, and exits 2 with no map or an empty one.
 
 `tests/unit/no-identity-names.test.mjs` matches every `git ls-files` path and content against the map's names by case-insensitive substring and names each offending file with a count. With no map it skips, stating the reason; with a map that holds no names it fails as "could not check", never as a pass. `PROPAGATE_IDENTITY_MAP` overrides the map path. `tests/**` is excluded until the test files are rewritten after #473.
+
+### `sideEffects` — which machine owns outward effects (propagate#485)
+
+| key | env override | built-in default | meaning |
+|---|---|---|---|
+| `sideEffects` | none | `true` (absent means true) | `false` makes this machine read-only for everything that reaches outside it. Only the boolean `false` turns it off, so an existing install is unchanged. Read through `sideEffectsEnabled()` in `lib/core/config.mjs` |
+
+With `sideEffects: false` each guarded call site does nothing and prints one line, `propagate: <effect> skipped: this machine is not the side-effects owner (config sideEffects: false)`; local read-only output still works. Guarded: every macOS notification (`notify()`, which the digest, the monitor and the glance all use), `worktrees` comment posting (`postRoutes`), `broadcast --apply`, `tasks export --apply` and `release publish --apply`. Board-field writes (`sprint review --apply`, `day close --apply`) are bookkeeping and stay on. `doctor` prints `side effects: owner` or `side effects: off (read-only machine)` under State.
 
 Values that must match a real machine are operator-local: the marketplace name (launchd label domain, promoted-skills plugin, `<plugin>@<name>` key) is `PROPAGATE_MARKETPLACE`, else `config.yml` `marketplace:`. Its built-in default is a stand-in, so set it on every machine with the launchd jobs installed.
 ## Test kinds (propagate#473)

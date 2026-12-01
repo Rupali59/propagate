@@ -261,3 +261,31 @@ test("gh returning something that is not a list is refused, not read as 'no rele
     assert.match(r.text, /did not return a list/);
   } finally { rm(f.root); }
 });
+
+test("SIDE-EFFECTS OFF (#485): --apply with sideEffects false refuses before any gh call; the dry run still works", { tags: ["integration"] }, async () => {
+  const f = fixture();
+  const sub = mkdtempSync(path.join(tmpdir(), "rp-off-"));
+  try {
+    writeFileSync(path.join(sub, "config.yml"), "sideEffects: false\n");
+    const before = f.snapshot();
+    const script = `const { publishRelease } = await import(${JSON.stringify(new URL("../../lib/core/release-publish.mjs", import.meta.url).href)});
+const { spawnSync } = await import("node:child_process");
+const gh = (a, o = {}) => { const r = spawnSync(${JSON.stringify(path.join(f.root, "gh"))}, a, { encoding: "utf8", input: o.input }); return { status: r.status ?? 1, stdout: r.stdout ?? "", stderr: r.stderr ?? "" }; };
+const lines = [];
+const apply = publishRelease({ root: ${JSON.stringify(f.repo)}, version: "0.18.0", tag: "propagate-v0.18.0", remote: "origin", apply: true, gh, out: (l) => lines.push(l) });
+const dry = publishRelease({ root: ${JSON.stringify(f.repo)}, version: "0.18.0", tag: "propagate-v0.18.0", remote: "origin", gh, out: () => {} });
+console.log(JSON.stringify({ apply: apply.exitCode, writes: apply.writes, dry: dry.exitCode, text: lines.join("\\n") }));`;
+    const r = spawnSync(process.execPath, ["--input-type=module", "-e", script], { encoding: "utf8", env: { ...process.env, PROPAGATE_STATE_DIR: sub } });
+    assert.equal(r.status, 0, r.stderr);
+    const out = JSON.parse(r.stdout.trim().split("\n").pop());
+    assert.equal(out.apply, 1);
+    assert.equal(out.writes, 0);
+    assert.match(out.text, /not the side-effects owner/);
+    assert.equal(out.dry, 0, "the read-only dry run still works");
+    assert.deepEqual(f.calls().filter((c) => /-X/.test(c)), [], "no write call reached gh");
+    assert.equal(f.snapshot(), before + "", "release state unchanged");
+  } finally {
+    rm(f.root);
+    rm(sub);
+  }
+});

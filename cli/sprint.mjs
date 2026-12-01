@@ -63,7 +63,8 @@ export function ghFetcher(gh = process.env.PROPAGATE_GH_BIN || "gh") {
       get: async (p, { paginate = false } = {}) => (paginate ? run(["api", "--paginate", "--slurp", p]).flat() : run(["api", p])),
       patch: async (p, body) => run(["api", "--method", "PATCH", p, "--input", "-"], JSON.stringify(body)),
     },
-    // The only method that sends a mutation. sprint review reaches it solely behind --apply.
+    // The only method that sends a mutation. sprint review reaches it solely behind --apply. Board-field writes are
+    // bookkeeping, not outward side effects, so `sideEffects: false` does not guard them (#485 decision D1, 2026-12-01).
     write: async (mutation) => {
       const res = run(["api", "graphql", "-f", `query=${mutation}`]);
       if (res.errors?.length) throw new Error(res.errors.map((e) => e.message).join("; "));
