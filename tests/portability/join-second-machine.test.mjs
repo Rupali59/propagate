@@ -110,7 +110,7 @@ test("join: a configured integration that is missing fails the doctor check, nam
   assert.equal(entries.filter((e) => e.label === "config paths exist" && e.kind === "pass").length, 0, "a missing path must not also read as a pass");
 });
 
-test("join: an absolute path under another home is flagged; the machine's own home is not", { tags: ["unit"] }, async () => {
+test("join: an absolute path under another home is flagged; the machine's own home is not", { tags: ["integration"] }, async () => {
   assert.equal(foreignHome("/Users/someone/hub/x.yml", "/Users/me"), "someone");
   assert.equal(foreignHome("/home/someone/hub", "/Users/me"), "someone");
   assert.equal(foreignHome("/Users/me/hub/x.yml", "/Users/me"), null);
@@ -129,7 +129,7 @@ test("join: an absolute path under another home is flagged; the machine's own ho
   assert.equal(e.filter((x) => x.kind === "pass").length, 0);
 });
 
-test("join: durable records say present or absent-with-path; a missing state dir is 'not checked'; missing events name the fix", { tags: ["unit"] }, async () => {
+test("join: durable records say present or absent-with-path; a missing state dir is 'not checked'; missing events name the fix", { tags: ["integration"] }, async () => {
   const none = tmp("prop-join-none-");
   let r = new Reporter();
   await checkDurableRecords({ reporter: r, stateDir: path.join(none, "nope") });
