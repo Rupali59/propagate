@@ -291,6 +291,45 @@ test("GitHub URLs go through gh api; a repo URL is read from its README endpoint
   assert.equal(calls[0][0], "fake-gh");
 });
 
+// ---- #516 part 2: a repository's last commit date, derived from the API ---------------------------------------
+const ISO = "2026-03-01T10:20:30Z";
+/** A gh stand-in: the commits endpoint answers `commit`, anything else is the README text. */
+const ghWith = (commit) => (cmd, args) => {
+  if (args.at(-1).includes("/commits")) {
+    if (commit instanceof Error) throw commit;
+    return commit;
+  }
+  return "# Readme\n\nThis repository does one useful thing well.";
+};
+
+test("a repo URL records the last commit date and its API source next to the body (#516)", { tags: ["integration"] }, async () => {
+  const r = await run(["https://github.com/example-org/example-repo"], { inject: { run: ghWith(`${ISO}\n`), ghBin: "fake-gh" } });
+  const rec = r.j.records[0];
+  assert.equal(rec.classification, "ok");
+  assert.deepEqual(rec.last_commit, { date: ISO, source: "github-api:repos/example-org/example-repo/commits?per_page=1" });
+  assert.ok(existsSync(path.join(r.state, "kb", "fetched", rec.sha256)));
+});
+
+test("a non-repo URL gets no last_commit field, not a null (#516)", { tags: ["integration"] }, async () => {
+  const gh = (cmd, args) => (args.at(-1).includes("/issues/") ? "# An issue\n\nSome issue body text for the record." : ghWith(ISO)(cmd, args));
+  const r = await run(["https://github.com/example-org/example-repo/issues/7", `${base}/page`], { inject: { run: gh } });
+  assert.equal(r.j.records.length, 2);
+  for (const rec of r.j.records) assert.ok(!("last_commit" in rec), `${rec.url} has a last_commit field`);
+});
+
+test("when the commit date cannot be read the record says so and the body is still saved (#516)", { tags: ["integration"] }, async () => {
+  const e = new Error("x"); e.stderr = "gh: Server Error (HTTP 500)";
+  const r = await run(["https://github.com/example-org/example-repo"], { inject: { run: ghWith(e) } });
+  const rec = r.j.records[0];
+  assert.equal(rec.classification, "ok");
+  assert.equal(rec.last_commit.unreadable, true);
+  assert.equal("date" in rec.last_commit, false);
+  assert.match(rec.last_commit.detail, /gh api failed/);
+  assert.ok(existsSync(path.join(r.state, "kb", "fetched", rec.sha256)));
+  const odd = await run(["https://github.com/example-org/example-repo"], { inject: { run: ghWith("not a date") } });
+  assert.equal(odd.j.records[0].last_commit.unreadable, true);
+});
+
 test("gh logged out exits 2 with the fix named", { tags: ["integration"] }, async () => {
   const gh = () => { const e = new Error("x"); e.stderr = "To get started with GitHub CLI, please run:  gh auth login"; throw e; };
   const r = await run(["https://github.com/example-org/example-repo"], { inject: { run: gh } });
