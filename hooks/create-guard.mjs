@@ -19,6 +19,10 @@
  * else left empty and named) in one PATCH per board, over the Projects REST API (lib/board/fields.mjs). After a
  * `gh project item-add` it fills that item's EMPTY rule fields the same way; Size and Priority are named as missing.
  *
+ * ROLE WARNING (propagate#530, warn only): a `gh issue create -R <owner>/propagate` from a session that does not hold the live
+ * coordinator role for propagate warns, naming the coordinator to message (or the vacant line). Silent in the coordinator, and
+ * silent when no coordinator was ever recorded. It never denies: the board-field check below is the only deny.
+ *
  * FAILS OPEN, OUT LOUD. A failed board read or write allows the command and writes an additionalContext WARNING naming the
  * failure and `propagate board fill --board <n> --apply`, the repair. It never allows silently (rule:discernment-checks
  * section 2), and a failed linkedBoards read is NOT read as "no board". A bug in this hook exits 0 with no output.
@@ -28,6 +32,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { dropHeredocs } from "./background-guard.mjs";
+import { stateDir } from "../lib/core/paths.mjs";
+import { claimFor, isHeld, readRoles } from "../lib/sessions/roles-read.mjs";
 import { addItem, defaultGh, ghJson, linkedBoards, listItems, readFields, setFields } from "../lib/board/fields.mjs";
 
 export const SIZES = Object.freeze(["XS", "S", "M", "L", "XL"]);
@@ -176,6 +182,21 @@ function bodyText(command, cwd, readFile) {
   return { text };
 }
 
+/**
+ * The role warning for one create, or null. `roles` is roles-read.readRoles() (null: none recorded); a repo other than
+ * `propagate` is not this guard's concern.
+ */
+export function roleWarning(repo, sessionId, roles, io) {
+  if (!repo || repo.split("/")[1] !== "propagate" || !roles) return null;
+  const c = claimFor(roles, "coordinator", "propagate");
+  if (!c) return null;
+  const held = isHeld(c, io);
+  if (held && c.sessionId === sessionId) return null;
+  const scope = c.scope.join(" + ");
+  if (held) return `this session is not the coordinator for ${scope}; ${c.name || "the coordinator"} is (live). Send the finding to it with SendMessage (MSG <id> … EOM, rule:session-handshake) instead of filing on ${repo} yourself`;
+  return `No live coordinator for ${scope}: file on the hub board (${repo} is the coordinator's)`;
+}
+
 const defaultApi = () => ({ linkedBoards, readFields, addItem, setFields, listItems, ghJson, repoFromCwd, readFile: (p) => readFileSync(p, "utf8") });
 
 /**
@@ -184,7 +205,7 @@ const defaultApi = () => ({ linkedBoards, readFields, addItem, setFields, listIt
  * @param {{api?: object, env?: object}} [o]
  * @returns {{deny: boolean, reason?: string, warn?: string, note?: string}}
  */
-export function decide(input, { api = defaultApi(), env = process.env } = {}) {
+export function decide(input, { api = defaultApi(), env = process.env, stateDirPath, roleIo } = {}) {
   if (input?.tool_name !== "Bash") return { deny: false };
   const command = String(input.tool_input?.command ?? "");
   if (!/\bgh\b/.test(command)) return { deny: false };
@@ -196,6 +217,16 @@ export function decide(input, { api = defaultApi(), env = process.env } = {}) {
   const warns = [];
   const notes = [];
   let cwdRepo = null;
+  let roles = null;
+  try {
+    roles = readRoles(stateDirPath ?? stateDir());
+  } catch (e) {
+    warns.push(`roles.json could not be read (${e?.message ?? e}), so the coordinator check was skipped`);
+  }
+  for (const create of creates) {
+    const w = roleWarning(repoFlag(create.args), input.session_id, roles, roleIo);
+    if (w && !warns.includes(w)) warns.push(w);
+  }
   creates.forEach((create, i) => {
     const title = /(?:--title|(?:^|\s)-t)[=\s]+("(?:\\.|[^"\\])*"|'[^']*'|\S+)/.exec(create.text)?.[1]?.replace(/^["']|["']$/g, "");
     const label = creates.length > 1 ? ` (create ${i + 1}${title ? `, --title ${title}` : ""})` : "";
@@ -217,7 +248,7 @@ export function decide(input, { api = defaultApi(), env = process.env } = {}) {
       warns.push(`the create${label} was NOT checked for size: and priority: (${e?.message ?? e})`);
     }
   });
-  if (denies.length) return { deny: true, reason: `${denies.join("; ")}. To create anyway add a \`# fields-ok: <why>\` comment` };
+  if (denies.length) return { deny: true, reason: `${denies.join("; ")}. To create anyway add a \`# fields-ok: <why>\` comment${warns.length ? `. Also: ${warns.join("; ")}` : ""}` };
   if (warns.length) return { deny: false, warn: warns.join("; ") };
   if (notes.length) return { deny: false, note: [...new Set(notes)].join("; ") };
   return { deny: false };
