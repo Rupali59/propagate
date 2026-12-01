@@ -10,7 +10,7 @@ import { drawSample, readAgreement, recordAgreement, RATER_KINDS, SCREEN_VALUES,
 import { applyAdjudication } from "../../lib/kb/review/adjudicated.mjs";
 import { compareRaters, tolerableCount } from "../../lib/kb/review/disagree.mjs";
 import { renderProtocolTemplate, requiresHumanSecondReviewer } from "../../lib/kb/review/protocol.mjs";
-import { criteriaOf, deriveLabel } from "../../lib/kb/review/rater.mjs";
+import { criteriaOf, deriveLabel, lastCommitLine, raterBrief } from "../../lib/kb/review/rater.mjs";
 import { reviewCmd } from "../../lib/kb/review/cmd.mjs";
 import { applyReview } from "../../lib/kb/review/apply.mjs";
 import { checkReview } from "../../lib/kb/review/check.mjs";
@@ -170,6 +170,25 @@ test("--rater-brief is pure and carries only url, body path and the criteria: no
   for (const banned of ["decision", "reason", "lane", "L7", "included", "excluded", "Quality", "second reviewer", "lane secret"]) {
     assert.ok(!r.out.includes(banned), `the rater brief leaks "${banned}"`);
   }
+});
+
+// ---- #516 part 2: the repository's last commit date reaches the rater ---------------------------------------------
+test("the rater brief shows a repository's last commit date, and a date quote of it counts as backed (#516)", { tags: ["unit"] }, () => {
+  const fx = mk({ nExcl: 3, nIncl: 3 });
+  const lc = { date: "2026-03-01T10:20:30Z", source: "github-api:repos/o/r/commits?per_page=1" };
+  const fj = JSON.parse(readFileSync(path.join(fx.dir, "fetched.json"), "utf8"));
+  fj.records[0].last_commit = lc;
+  writeFileSync(path.join(fx.dir, "fetched.json"), JSON.stringify(fj));
+  const sample = { screening: fx.records.map((r) => ({ url: r.url })) };
+  const { brief } = raterBrief(fx.dir, sample, { stateDirPath: fx.state });
+  assert.equal(brief.items[0].last_commit, lastCommitLine(lc));
+  assert.match(brief.items[0].last_commit, /2026-03-01T10:20:30Z/);
+  assert.ok(!("last_commit" in brief.items[1]), "a non-repo item gets no field");
+  const body = readFileSync(path.join(fx.state, "kb", "fetched", fx.records[0].sha256), "utf8");
+  const two = criteriaOf({ inclusion: ["I3: within the date window"], exclusion: [] });
+  assert.equal(deriveLabel(two, [{ id: "I3", met: true, quote: lastCommitLine(lc) }], body).label, "cannot-rate", "the body alone cannot back it");
+  assert.equal(deriveLabel(two, [{ id: "I3", met: true, quote: lastCommitLine(lc) }], `${body}\n${lastCommitLine(lc)}`).label, "include");
+  assert.match(lastCommitLine({ unreadable: true, source: "s", detail: "gh api failed: x" }), /could not be read/);
 });
 
 // ---- the tolerable count ------------------------------------------------------------------------------------------
