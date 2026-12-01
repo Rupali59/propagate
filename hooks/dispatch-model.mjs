@@ -42,7 +42,8 @@ import { pathToFileURL } from "node:url";
 import { associateSession, existingAssociation, readSnapshot } from "../lib/sessions/assoc-write.mjs";
 import { gitRootOf, readLaneChecks, LANE_CHECKS_FILE } from "../lib/lanes/lane-checks.mjs";
 import { noWriteAgentTypes, normalizeAgentType } from "../lib/lanes/agent-types.mjs";
-import { diskGuard, capGuard } from "../lib/lanes/guards.mjs";
+import { diskGuard } from "../lib/lanes/guards.mjs";
+import { resolveUnits, quotaGuard, coresRefusal, admitCores, newHolder, writePending, sweepPending, findSessionAncestor, parentAlive, releaseCores } from "../lib/lanes/admission.mjs";
 
 // Re-exported: tests and callers import these from here (they moved to lib/sessions/assoc-write.mjs, #442).
 export { associateSession, existingAssociation };
@@ -151,27 +152,44 @@ const matches = (expected, actual) => actual !== null && actual.includes(expecte
  * @returns {{refs: string[], deny?: string, notes: string[], overrides: object[], moves: object[]}}
  */
 export function decide(input, snapshot, now = new Date(), guards = null) {
-  const out = { refs: [], notes: [], overrides: [], moves: [], assoc: null };
+  const out = decideInner(input, snapshot, now, guards);
+  if (out.deny) out.admit = null; // a refused dispatch never asks for units
+  return out;
+}
+
+function decideInner(input, snapshot, now, guards) {
+  const out = { refs: [], notes: [], overrides: [], laneOverrides: [], moves: [], assoc: null, admit: null };
   if (input?.tool_name !== "Agent" && input?.tool_name !== "Task") return out;
   const prompt = String(input?.tool_input?.prompt ?? "");
-  // LANE-START GUARDS (#463), code lanes only. `guards` is {statfs, lanes, limits}: null skips them (the pure callers that
-  // predate them), main() always passes it. Disk first, then the cap; a deny moves nothing and records nothing.
+  // LANE-START GUARDS (#463, #529). `guards` is {statfs, limits, quota}: null skips them (the pure callers that predate them),
+  // main() always passes it. Order: disk (code lanes only), then quota, then the declared units. A deny moves nothing and records
+  // nothing. The core admission itself is a side effect, so decide() only REQUESTS it (`out.admit`); main() makes the call after
+  // every other refusal has settled, so a refused dispatch never holds units.
   if (guards) {
     const noWrite = noWriteAgentTypes();
-    if (!noWrite.has(normalizeAgentType(input?.tool_input?.subagent_type))) {
+    const type = normalizeAgentType(input?.tool_input?.subagent_type);
+    const readOnly = noWrite.has(type);
+    if (!readOnly) {
       const disk = diskGuard({ dir: typeof input?.cwd === "string" && input.cwd ? input.cwd : process.cwd(), statfs: guards.statfs, limits: guards.limits, prompt });
       if (disk.deny) {
         out.deny = disk.deny;
         return out;
       }
       if (disk.note) out.notes.push(disk.note);
-      const cap = capGuard({ lanes: guards.lanes, limits: guards.limits, prompt, noWrite });
-      if (cap.deny) {
-        out.deny = cap.deny;
+    }
+    const u = resolveUnits({ prompt, readOnly, type });
+    out.notes.push(...u.notes);
+    const reason = /^[ \t]*lane_cap_reason:[ \t]*(\S.*)$/im.exec(prompt)?.[1].trim() ?? null;
+    if (reason) out.laneOverrides.push({ event: "lane_cap_reason", reason, units: u.units, subagent_type: input?.tool_input?.subagent_type ?? null });
+    if (guards.quota !== undefined) {
+      const quota = quotaGuard({ quota: guards.quota, units: u.units, overridden: reason });
+      if (quota.deny) {
+        out.deny = quota.deny;
         return out;
       }
-      if (cap.note) out.notes.push(cap.note);
+      if (quota.note) out.notes.push(quota.note);
     }
+    if (u.units >= 1) out.admit = { units: u.units, override: reason };
   }
   const marker = extractMarker(prompt);
   if (marker) {
@@ -276,8 +294,8 @@ function writeSnapshot(file, snapshot) {
   }
 }
 
-/** The guards' inputs, read once per dispatch: limits (config + env), statfs, and the live registry. */
-async function laneGuards(state) {
+/** The guards' inputs, read once per dispatch: limits (config + env), statfs, and the quota reading (the samples through `day open`'s computation). */
+async function laneGuards() {
   let config = {};
   try {
     config = (await import("../lib/core/config.mjs")).CONFIG ?? {};
@@ -285,8 +303,67 @@ async function laneGuards(state) {
     /* an unreadable config means the defaults, as everywhere */
   }
   const { laneLimits } = await import("../lib/lanes/guards.mjs");
-  const { liveLanes, liveDir } = await import("../lib/lanes/live.mjs");
-  return { statfs: statfsSync, limits: laneLimits({ config }), lanes: liveLanes(liveDir(state)) };
+  return { statfs: statfsSync, limits: laneLimits({ config }), quota: await readQuota() };
+}
+
+/** Quota from claude-usage-widget's samples: the SAME computation `day open` runs (loadWidget + sampleChecks). Never throws. */
+async function readQuota() {
+  try {
+    const { INTEGRATIONS } = await import("../lib/core/config.mjs");
+    const { samplesPath } = await import("../lib/core/costs.mjs");
+    const { parseSamples } = await import("../lib/report/sprint-plan.mjs");
+    const { loadWidget } = await import("../cli/sprint.mjs");
+    const { quotaOf } = await import("../lib/lanes/admission.mjs");
+    const w = await loadWidget(INTEGRATIONS.usageWidgetDir);
+    let raw = "";
+    let samplesNote = null;
+    try {
+      raw = readFileSync(samplesPath(), "utf8");
+    } catch (e) {
+      samplesNote = e?.code === "ENOENT" ? "no samples file" : `samples file unreadable (${e?.code || e})`;
+    }
+    return quotaOf({ rows: parseSamples(raw).rows, now: Date.now(), widget: w.widget, widgetMissing: w.missing, samplesNote });
+  } catch (e) {
+    return { state: "unknown", reason: `the quota reading failed (${e?.message ?? e})` };
+  }
+}
+
+/**
+ * The core admission, after decide() allowed the dispatch. Granted: the holder is written as pending, for lane-live to claim
+ * at SubagentStart. Refused: a deny (unless `lane_cap_reason`, logged). Could not ask (no test-queue, unreadable cores): a
+ * warning and the dispatch goes through UNADMITTED; it is never reported as free.
+ * @returns {{deny?: string, note?: string}}
+ */
+export function admitDispatch({ d, input, state, admit = admitCores, find = findSessionAncestor, sweep = sweepPending }) {
+  try {
+    sweep(state);
+  } catch {
+    /* a failed sweep is not a reason to refuse a dispatch */
+  }
+  const holder = newHolder(input?.session_id);
+  const parent = find();
+  const r = admit({ units: d.admit.units, holder, pid: parent?.pid });
+  if (r.state === "granted") {
+    const w = writePending(state, { holder, session_id: input?.session_id, agent_type: input?.tool_input?.subagent_type, units: d.admit.units });
+    return { note: `admitted ${d.admit.units} unit(s) as ${holder}${w.ok ? "" : ` (pending file not written: ${w.why}; the units are released only by the queue's pid reap)`}` };
+  }
+  if (r.state === "refused") {
+    if (d.admit.override) return { note: `core admission overridden: ${r.text}; reason: ${d.admit.override}` };
+    return { deny: coresRefusal({ units: d.admit.units, text: r.text }) };
+  }
+  return { note: `WARNING: could not check cores: ${r.text}; dispatch allowed UNADMITTED (never read as free)` };
+}
+
+/** Lanes whose parent session ended or whose TTL passed still hold units: give them back (idempotent). @returns {number} how many releases were attempted */
+export function releaseExpired(lanes, release = releaseCores) {
+  let n = 0;
+  for (const l of lanes?.expired ?? []) {
+    if (typeof l.holder === "string" && l.holder) {
+      release({ holder: l.holder });
+      n++;
+    }
+  }
+  return n;
 }
 
 async function main() {
@@ -301,10 +378,22 @@ async function main() {
   try {
     const { stateDir } = await import("../lib/core/paths.mjs");
     const dir = path.join(stateDir(), "day");
-    const guards = await laneGuards(stateDir());
+    const guards = await laneGuards();
+    try {
+      // #517: a lane whose parent session ended (or whose TTL passed) is expired, not counted, and gives its units back.
+      const { liveLanes, liveDir } = await import("../lib/lanes/live.mjs");
+      releaseExpired(liveLanes(liveDir(stateDir()), { parentAlive }));
+    } catch {
+      /* the reap is best effort; the queue's own pid reap is the backstop */
+    }
     const file = path.join(dir, "items.json");
     const snapshot = readSnapshot(file);
     const d = decide(input, snapshot, new Date(), guards);
+    if (!d.deny && d.admit) {
+      const a = admitDispatch({ d, input, state: stateDir() });
+      if (a.deny) d.deny = a.deny;
+      else if (a.note) d.notes.push(a.note);
+    }
     if (d.deny) {
       emit({ permissionDecision: "deny", permissionDecisionReason: `propagate dispatch-model: ${d.deny}` });
       process.exit(0);
@@ -315,6 +404,12 @@ async function main() {
       const ts = new Date().toISOString();
       appendFileSync(path.join(dir, "overrides.jsonl"), d.overrides.map((o) => JSON.stringify({ ts, ...o })).join("\n") + "\n");
       notes.push(`model override recorded for ${d.overrides.map((o) => o.ref).join(", ")}`);
+    }
+    if (d.laneOverrides.length) {
+      mkdirSync(dir, { recursive: true });
+      const ts = new Date().toISOString();
+      appendFileSync(path.join(dir, "overrides.jsonl"), d.laneOverrides.map((o) => JSON.stringify({ ts, ...o })).join("\n") + "\n");
+      notes.push("lane_cap_reason recorded (an emergency override, not the normal path: declare `units: N`)");
     }
     let changed = false;
     for (const m of d.moves) {

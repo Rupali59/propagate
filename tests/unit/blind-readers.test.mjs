@@ -118,6 +118,12 @@ const EXEMPT = [
     "lanes/lane-checks.mjs::parseLaneChecks",
     "lanes/lane-checks.mjs::readLaneChecks",
   ]],
+  ["a brief's `units: N` is never silently a number: a missing line returns `units: null` and the caller defaults by agent type and WARNS naming the default; a malformed or out-of-range value returns `bad` and is warned and treated as undeclared (lib/lanes/admission.mjs resolveUnits, tests/unit/lane-admission.test.mjs, #529)", [
+    "lanes/admission.mjs::parseUnits",
+  ]],
+  ["the pending-holder directory: a missing directory or an unreadable file is skipped and the queue's own pid reap is the backstop for the units; it returns holders it understood and never claims a lane has none because a file was corrupt in a way that holds units (lib/lanes/admission.mjs sweepPending, tests/unit/lane-admission.test.mjs, #529)", [
+    "lanes/admission.mjs::readPending",
+  ]],
   ["reads one ref's head for a refusal check; an unreadable repo returns {error}, never a bare null, and the caller exits 2 (#455)", [
     "refs/record-pruned.mjs::readLiveHead",
   ]],

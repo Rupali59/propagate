@@ -9,9 +9,8 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 import { decide } from "../../hooks/dispatch-model.mjs";
-import { laneLimits, diskGuard, capGuard } from "../../lib/lanes/guards.mjs";
+import { laneLimits, diskGuard } from "../../lib/lanes/guards.mjs";
 import { liveLanes, liveDir, registerLane } from "../../lib/lanes/live.mjs";
-import { noWriteAgentTypes } from "../../lib/lanes/agent-types.mjs";
 import { lanesCmd } from "../../cli/lanes.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -22,7 +21,7 @@ const LIMITS = { warnGiB: 40, refuseGiB: 30, maxHeavy: 3 };
 const statfsOf = (gib) => () => ({ bavail: gib * 1024, bsize: GIB / 1024 });
 const tmp = () => mkdtempSync(path.join(tmpdir(), "lane-guards-"));
 
-const dispatch = (prompt = "do the work", type = "general-purpose") => ({
+const dispatch = (prompt = "do the work\nunits: 0", type = "general-purpose") => ({
   tool_name: "Agent",
   cwd: "/nowhere",
   tool_input: { description: "x", subagent_type: type, prompt },
@@ -60,7 +59,7 @@ test("disk: the disk_reason escape allows below the floor and says so", { tags: 
 test("disk: a read-only agent type is exempt, even at 5 GiB with 3 heavy lanes live", { tags: ["integration"] }, () => {
   const full = { live: [lane("a1", "general-purpose", 5), lane("a2", "general-purpose", 6), lane("a3", "general-purpose", 7)], expired: [], unreadable: [] };
   for (const t of ["Explore", "Plan", "propagate:edge-settler"]) {
-    const d = decide(dispatch("x", t), null, new Date(), guards(5, full));
+    const d = decide(dispatch("x\nunits: 0", t), null, new Date(), guards(5, full));
     assert.equal(d.deny, undefined, `${t} must be exempt`);
     assert.deepEqual(d.notes, []);
   }
@@ -82,39 +81,21 @@ test("limits: defaults 40/30/3, config overrides, env beats config, junk falls b
   assert.deepEqual(laneLimits({ env: { PROPAGATE_LANE_WARN_GIB: "lots", PROPAGATE_LANE_MAX_HEAVY: "-2" }, config: { lanes: { disk: { warnGiB: -1 } } } }), LIMITS);
 });
 
-// ── the cap ──────────────────────────────────────────────────────────────────────────────────────────────────────
+// ── the cap is gone (#529): admission by declared units replaced the count ─────────────────────────────────────────
 
 const three = { live: [lane("aaaaaaaa11", "general-purpose", 90), lane("bbbbbbbb22", "propagate:tester", 30), lane("cccccccc33", "general-purpose", 5)], expired: [], unreadable: [] };
 
-test("cap: 3 live heavy lanes and a 4th dispatch is denied, naming all 3", { tags: ["integration"] }, () => {
+test("no count cap: 3 live heavy lanes no longer deny a 4th dispatch (units 0 asks for no cores)", { tags: ["integration"] }, () => {
   const d = decide(dispatch(), null, new Date(), guards(50, three));
-  assert.match(d.deny, /3 heavy lanes are already running \(cap 3/);
-  for (const id of ["aaaaaaaa", "bbbbbbbb", "cccccccc"]) assert.match(d.deny, new RegExp(id));
-  assert.match(d.deny, /lane_cap_reason/);
-});
-
-test("cap: 2 live allows; expired entries are not counted; light lanes are not counted", { tags: ["integration"] }, () => {
-  const two = { ...three, live: three.live.slice(0, 2) };
-  assert.equal(decide(dispatch(), null, new Date(), guards(50, two)).deny, undefined);
-  const withExpired = { ...two, expired: [lane("dddddddd44", "general-purpose", 600)] };
-  assert.equal(decide(dispatch(), null, new Date(), guards(50, withExpired)).deny, undefined);
-  const light = { live: [...two.live, lane("eeeeeeee55", "Explore", 3), lane("ffffffff66", "Plan", 3)], expired: [], unreadable: [] };
-  assert.equal(decide(dispatch(), null, new Date(), guards(50, light)).deny, undefined, "Explore and Plan are not heavy");
-});
-
-test("cap: a read-only dispatch with 3 live allows; the escape allows a code lane and says so", { tags: ["integration"] }, () => {
-  assert.equal(decide(dispatch("x", "Explore"), null, new Date(), guards(50, three)).deny, undefined);
-  const d = decide(dispatch("lane_cap_reason: reviewer needs a fourth"), null, new Date(), guards(50, three));
   assert.equal(d.deny, undefined);
-  assert.ok(d.notes.some((n) => /lane cap overridden.*reviewer needs a fourth/.test(n)));
+  assert.deepEqual(d.notes, []);
+  assert.equal(d.admit, null, "units: 0 requests no core admission");
 });
 
-test("cap: a registry error allows with a warning naming it, and unreadable files are mentioned", { tags: ["integration"] }, () => {
-  const d = decide(dispatch(), null, new Date(), guards(50, { error: "registry directory missing (x)" }));
+test("lane_cap_reason is only an emergency override: it is recorded as an event with its reason", { tags: ["integration"] }, () => {
+  const d = decide(dispatch("lane_cap_reason: reviewer needs a fourth\nunits: 0"), null, new Date(), guards(50, three));
   assert.equal(d.deny, undefined);
-  assert.ok(d.notes.some((n) => /lane cap not checked: registry directory missing/.test(n)));
-  const u = capGuard({ lanes: { live: [], expired: [], unreadable: ["junk.json"] }, limits: LIMITS, prompt: "", noWrite: noWriteAgentTypes() });
-  assert.match(u.note, /1 unreadable/);
+  assert.deepEqual(d.laneOverrides.map((o) => [o.event, o.reason, o.units]), [["lane_cap_reason", "reviewer needs a fourth", 0]]);
 });
 
 test("guards are opt-in: decide without them is the pre-#463 behaviour", { tags: ["integration"] }, () => {
@@ -135,7 +116,7 @@ test("registry: SubagentStart writes the entry, SubagentStop deletes it, leaving
   assert.equal(r.stdout, "");
   const file = path.join(liveDir(state), "lane-abc123.json");
   const e = JSON.parse(readFileSync(file, "utf8"));
-  assert.deepEqual(Object.keys(e).sort(), ["agent_id", "agent_type", "session_id", "started"]);
+  for (const k of ["agent_id", "agent_type", "session_id", "started"]) assert.ok(k in e, k);
   assert.equal(e.agent_type, "propagate:tester");
   assert.equal(liveLanes(liveDir(state)).live.length, 1);
   runHook(state, { ...start("lane-abc123"), hook_event_name: "SubagentStop" });
