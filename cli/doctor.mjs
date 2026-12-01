@@ -726,6 +726,8 @@ export async function doctor({ exitProcess = true } = {}) {
     const { checkConfigPaths } = await import("../lib/report/doctor/config-paths.mjs");
     const reporter = new Reporter();
     await checkConfigPaths({ reporter });
+    const { checkDurableRecords } = await import("../lib/report/doctor/config-paths.mjs");
+    await checkDurableRecords({ reporter });
     renderDoctorEntries(reporter.drain());
     problems += reporter.problems;
   }

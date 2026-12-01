@@ -13,7 +13,11 @@ const USAGE = `usage:
   propagate machine import <file.tar.gz> [--apply] [--json]   restore them into an empty events/ (dry run unless --apply)
   propagate machine secrets [--json]                          list the hand-copied files (presence and size, never contents)
   propagate machine secrets --copy <name>                     copy ONE file to the clipboard (pbcopy, macOS)
-  propagate machine secrets --paste <name> [--apply] [--replace]   validate the clipboard, write it 0600 (dry run unless --apply)`;
+  propagate machine secrets --paste <name> [--apply] [--replace]   validate the clipboard, write it 0600 (dry run unless --apply)
+
+joining a second machine, in order (docs/REFERENCE.md "Joining a second machine"):
+  1. propagate setup --hub <hub dir>      2. propagate machine secrets --paste <name> --apply   (each listed file)
+  3. propagate machine import <export> --apply      4. propagate doctor`;
 
 function out(json, obj, lines) {
   if (json) console.log(JSON.stringify(obj, null, 2));

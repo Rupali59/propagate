@@ -158,6 +158,7 @@ const EXEMPT = [
     "report/doctor/backlog.mjs::checkBacklog",
     "report/doctor/delivery.mjs::checkDelivery",
     "report/doctor/config-paths.mjs::checkConfigPaths",
+    "report/doctor/config-paths.mjs::checkDurableRecords",
     "edges/cited-commits.mjs::checkCitedCommits",
     "glance/acks.mjs::checkIds",
     "claims/check.mjs::checkPriceLiteralsVsCode",
