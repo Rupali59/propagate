@@ -8,7 +8,7 @@ description: Use when a question needs a literature review whose findings may re
 You are the coordinator. Researchers screen and quote; commands search, fetch, assemble and gate; a person approves
 twice. `P` is `node ${CLAUDE_PLUGIN_ROOT}/cli.mjs`. Exit 0 ok, 1 refused, 2 could not run: read the `Next:` line, never guess past a refusal.
 
-`P kb survey` is the cheap first pass; only this gated review reaches the knowledge base.
+`propagate:survey` is the cheap first pass; only this gated review reaches the knowledge base.
 
 ## The loop
 
