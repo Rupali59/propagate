@@ -82,7 +82,7 @@ const emitted = new Set(); // every failure code a test below actually saw, asse
 const noNext = [];
 
 /** Run sessionsCmd with captured output and the stub as the claude binary. */
-async function run(argv, { cfg = { fixture: FIXTURE }, state = fresh(), snapshot, ctx = CTX } = {}) {
+async function run(argv, { cfg = { fixture: FIXTURE }, state = fresh(), snapshot, ctx = CTX, roleIo } = {}) {
   const stubDir = fresh();
   const stub = makeStub(stubDir, cfg);
   const prev = process.env.PROPAGATE_CLAUDE_BIN;
@@ -90,7 +90,7 @@ async function run(argv, { cfg = { fixture: FIXTURE }, state = fresh(), snapshot
   const out = [];
   const err = [];
   try {
-    const code = await sessionsCmd(argv, { io: { log: (s) => out.push(s), error: (s) => err.push(s) }, ctx, stateDirPath: state, now: () => NOW, snapshot });
+    const code = await sessionsCmd(argv, { io: { log: (s) => out.push(s), error: (s) => err.push(s) }, ctx, stateDirPath: state, now: () => NOW, snapshot, roleIo });
     const text = out.join("\n");
     let json = null;
     if (argv.includes("--json")) json = JSON.parse(text);
@@ -186,6 +186,18 @@ test("a missing claude binary is SESSION_READER_FAILED, through the real CLI pro
   emitted.add("SESSION_READER_FAILED");
 });
 
+test("`sessions role` is a registered command: the real CLI process accepts --scope, --release and --apply (propagate#530)", { tags: ["integration"] }, () => {
+  // The first smoke of #530 found `unknown flag --scope`: lib/core/commands.mjs declares every command's flags, and an
+  // in-process test of sessionsCmd never goes through it. This one spawns the real process.
+  const stub = makeStub(fresh(), { fixture: [] });
+  const env = { ...process.env, PROPAGATE_CLAUDE_BIN: stub.bin, PROPAGATE_STATE_DIR: fresh() };
+  for (const args of [["--scope", "propagate,hub"], ["--release"], ["--scope", "x", "--apply", "--json"]]) {
+    const r = spawnSync(process.execPath, [CLI, "sessions", "role", "pid:1", "coordinator", ...args], { encoding: "utf8", env });
+    assert.doesNotMatch(r.stderr, /unknown flag/, `${args.join(" ")}: ${r.stderr}`);
+    assert.equal(r.status, 1, `no such session, a refusal and not a usage error: ${r.stderr}${r.stdout}`);
+  }
+});
+
 test("an empty array is a valid read: `0 live sessions (claude agents read <ts>)`, exit 0", { tags: ["integration"] }, async () => {
   const t = await run([], { cfg: { fixture: [] } });
   assert.equal(t.code, 0);
@@ -244,11 +256,11 @@ test("sessions: one row per session id (5), grouped by workspace, the unassociat
   assert.match(text, /^acme$/m);
   assert.match(text, /^unplaced$/m);
   assert.match(text, /^hub$/m);
-  assert.match(text, /project\s+goal\s+item\s+state\s+since\s+id\s+name/);
+  assert.match(text, /project\s+role\s+goal\s+item\s+state\s+since\s+started\s+last active\s+id\s+name/);
   assert.equal((text.match(/unassociated/g) ?? []).length, 5, "5 unassociated rows; the hint says `assoc:`, not `unassociated`");
   assert.equal(t.out.at(-1), "assoc: propagate sessions assoc <id> --from owner/repo#n");
   assert.match(text, /hub \(all\)/);
-  assert.match(text, /\(workspace root\)\s+-\s+unassociated\s+waiting\s+2h/);
+  assert.match(text, /\(workspace root\)\s+-\s+-\s+unassociated\s+waiting\s+2h/);
 });
 
 test("sessions --json carries the same data and the counts: live, unassociated, unplaced, unknown, ended", { tags: ["integration"] }, async () => {
@@ -266,7 +278,7 @@ test("an associated session shows its goal and item, and the hint disappears whe
   const t = await run([], { state });
   assert.equal(t.code, 0);
   assert.ok(!t.out.join("\n").includes("assoc: propagate"), "no hint: nothing is unassociated");
-  assert.match(t.out.join("\n"), /repo-a\s+G3\s+o\/repo-a#9\s+busy/);
+  assert.match(t.out.join("\n"), /repo-a\s+-\s+G3\s+o\/repo-a#9\s+busy/);
 });
 
 test("an association whose session is absent from claude agents reads `ended (not in claude agents)`, never dropped", { tags: ["integration"] }, async () => {
@@ -438,6 +450,39 @@ test("an association that cannot be written is SESSION_ASSOC_WRITE_FAILED (exit 
   const t = await run(["assoc", "pid:101", "--goal", "G3", "--item", "o/a#1"], { state });
   assert.equal(t.code, 1);
   assert.match(t.err[0], /^SESSION_ASSOC_WRITE_FAILED: .* Next: .*nothing was changed/);
+});
+
+// The role codes (propagate#530): the full role tests are tests/unit/session-roles.test.mjs; these three reach each code
+// through this file's runner, which the end-of-file contract check (every code in CODES is reached) reads.
+test("roles: an unreadable roles.json is SESSION_ROLES_UNREADABLE; a live holder makes a second claim SESSION_ROLE_HELD", { tags: ["integration"] }, async () => {
+  const bad = fresh();
+  mkdirSync(path.join(bad, "sessions"), { recursive: true });
+  writeFileSync(path.join(bad, "sessions", "roles.json"), "{");
+  const u = await run([], { state: bad });
+  assert.equal(u.code, 2);
+  assert.match(u.err[0], /^SESSION_ROLES_UNREADABLE: .* Next: /);
+
+  const state = fresh();
+  mkdirSync(path.join(state, "sessions"), { recursive: true });
+  writeFileSync(path.join(state, "sessions", "roles.json"), JSON.stringify({ schema_version: 1, claims: [{ role: "coordinator", scope: ["x"], sessionId: SHARED, name: "repo-a-work", pid: 101, socket: "/s/101.sock" }] }));
+  const roleIo = { alive: () => true, exists: () => true };
+  const held = await run(["role", "pid:102", "coordinator", "--scope", "x", "--apply"], { state, roleIo });
+  assert.equal(held.code, 1);
+  assert.match(held.err[0], /^SESSION_ROLE_HELD: coordinator is held by repo-a-work.* Next: /);
+});
+
+test("roles: a roles.json that cannot be written is SESSION_ROLE_WRITE_FAILED (exit 1)", { tags: ["integration"], skip: process.getuid?.() === 0 ? "root ignores file modes" : false }, async () => {
+  const state = fresh();
+  mkdirSync(path.join(state, "sessions"), { recursive: true });
+  writeFileSync(path.join(state, "sessions", "roles.json"), JSON.stringify({ schema_version: 1, claims: [] }));
+  chmodSync(path.join(state, "sessions"), 0o555); // no lock directory, no rename
+  try {
+    const t = await run(["role", "pid:102", "coordinator", "--scope", "x", "--apply"], { state, roleIo: { alive: () => true, exists: () => true } });
+    assert.equal(t.code, 1);
+    assert.match(t.err[0], /^SESSION_ROLE_WRITE_FAILED: .* Next: .*nothing was changed/);
+  } finally {
+    chmodSync(path.join(state, "sessions"), 0o755);
+  }
 });
 
 // ── the log ────────────────────────────────────────────────────────────────

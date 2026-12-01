@@ -10,8 +10,8 @@
  * `readCheckouts`, `fold` and `folderOf`, so the copies cannot drift unnoticed.
  *
  * WHAT IT READS: `$STATE/sessions/checkouts.json` (the CLI refreshes it; the hook never builds it) and
- * `$STATE/sessions/assoc.jsonl`. It NEVER calls `claude`, `readLive`, the network, or git, except ONE
- * `git rev-parse --git-common-dir` when the cwd is inside `.claude/worktrees/`. Workspace and hub are found by reading
+ * `$STATE/sessions/assoc.jsonl`. It NEVER calls `claude`, `readLive` or the network, and runs git only for ONE
+ * `git rev-parse --git-common-dir` when the cwd is inside `.claude/worktrees/` and the ref-only `rev-list --count` of the stale-checkout line below. Workspace and hub are found by reading
  * `.propagates.yml` markers on the ancestors of cwd and `hubRoot` (env or `$STATE/config.yml`), never by discovery.
  *
  * BROADCASTS (propagate#267 phase 2): it also reads `$STATE/broadcast/index.json` (the CLI writes it; the hook never builds
@@ -34,6 +34,15 @@
  * Otherwise the line is the last run's outcome (counts, `rate-limited, will retry next session`, `failed (exit N)`,
  * `partial: N of M written`). The hook itself makes no GitHub call and no board write: lib/report/day-close-auto.mjs
  * imports node builtins only. Off: PROPAGATE_DAY_CLOSE_AUTO=0 or `dayCloseAuto: false` in config.yml (the line says so).
+ *
+ * ROLES (propagate#530): it reads `$STATE/sessions/roles.json` and adds one line saying who coordinates, on EVERY start source
+ * (a compaction included). `readRolesCopy` and `isHeldCopy` are pinned to lib/sessions/roles-read.mjs by a parity test. A role is
+ * HELD only while its recorded pid answers `process.kill(pid, 0)` AND its socket file exists (builtins, under 1 ms); never a name.
+ *
+ * STALE CHECKOUT (propagate#530, D1.5): when the session's workspace or hub checkout is behind its LAST-FETCHED
+ * `origin/<default>`, one line says so. Refs only, never a fetch: one `git rev-list --count` per checkout, 500 ms timeout each,
+ * skipped when the folder has no `.git`; no remote prints nothing. This is the one place the hook runs git beyond
+ * `rev-parse --git-common-dir`.
  *
  * FAILS OPEN: any error appends one line to `$STATE/sessions/errors.log` and exits 0, printing only the glance line.
  * Output is one `additionalContext` block of at most 2,000 characters (the platform ignores over 10,000).
@@ -68,6 +77,101 @@ function readCache(dir) {
   const m = JSON.parse(readFileSync(path.join(dir, "sessions", "checkouts.json"), "utf8"));
   if (!Array.isArray(m?.checkouts)) throw new Error("checkouts.json has no checkouts array");
   return m;
+}
+
+/** null when absent; THROWS when unreadable or malformed. Same contract as lib/sessions/roles-read.mjs readRoles (parity-tested). */
+export function readRolesCopy(dir) {
+  let text;
+  try {
+    text = readFileSync(path.join(dir, "sessions", "roles.json"), "utf8");
+  } catch (e) {
+    if (e.code === "ENOENT") return null;
+    throw e;
+  }
+  const m = JSON.parse(text);
+  if (!m || typeof m !== "object" || !Array.isArray(m.claims)) throw new Error("roles.json has no claims array");
+  return m;
+}
+
+/** Same rule as lib/sessions/roles-read.mjs isHeld (parity-tested): the pid answers AND the socket exists; no pid, socket only. */
+export function isHeldCopy(claim, { alive, exists = existsSync } = {}) {
+  const live = alive ?? ((pid) => {
+    try {
+      process.kill(pid, 0);
+      return true;
+    } catch (e) {
+      return e?.code === "EPERM";
+    }
+  });
+  if (!claim || !claim.sessionId) return false;
+  if (typeof claim.socket !== "string" || !claim.socket || !exists(claim.socket)) return false;
+  if (typeof claim.pid === "number") return live(claim.pid);
+  return true;
+}
+
+/**
+ * The routing line for the roles on file, one per claim. Never throws.
+ * held and not me: `Coordinator for <scope>: <name> (live). Send <scope> findings to it with SendMessage (MSG <id> … EOM,
+ *   rule:session-handshake); do not file on <repos> yourself.`
+ * vacant: `No live coordinator for <scope>: file on the hub board.`   me: `You are the coordinator for <scope>.`
+ * Another role than coordinator gets the plain `<role> for <scope>: <name> (live).` and says nothing when vacant.
+ * @returns {string|null}
+ */
+export function roleLines(dir, sessionId, io) {
+  let roles;
+  try {
+    roles = readRolesCopy(dir);
+  } catch (e) {
+    logError(dir, `roles: ${e?.message ?? e}`);
+    return "roles unreadable: see sessions/errors.log";
+  }
+  if (!roles) return null;
+  const out = [];
+  for (const c of roles.claims) {
+    if (!c || typeof c.role !== "string" || !Array.isArray(c.scope) || !c.scope.length) continue;
+    const scope = c.scope.join(" + ");
+    const held = isHeldCopy(c, io);
+    if (c.role !== "coordinator") {
+      if (held) out.push(c.sessionId === sessionId ? `You hold the ${c.role} role for ${scope}.` : `${c.role} for ${scope}: ${c.name || "unnamed"} (live).`);
+      continue;
+    }
+    if (c.sessionId && c.sessionId === sessionId && held) out.push(`You are the coordinator for ${scope}.`);
+    else if (held) out.push(`Coordinator for ${scope}: ${c.name || "unnamed"} (live). Send ${c.scope.join(" or ")} findings to it with SendMessage (MSG <id> … EOM, rule:session-handshake); do not file on ${c.scope.join(" or ")} yourself.`);
+    else out.push(`No live coordinator for ${scope}: file on the hub board.`);
+  }
+  return out.length ? out.join("\n") : null;
+}
+
+export const GIT_TIMEOUT_MS = 500;
+
+/**
+ * One line per checkout (the session's workspace, and the hub when it is a different one) that is behind its LAST-FETCHED
+ * origin default branch. Refs only: never fetches. A folder with no `.git`, no remote, a failed or timed-out git call, or
+ * 0 commits behind prints nothing.
+ * @param {{workspaceRoot?: string, hub?: string|null}} folder
+ * @param {{git?: (dir: string, args: string[]) => string|null}} [io] tests inject
+ * @returns {string[]}
+ */
+export function staleLines(folder, { git = defaultGit } = {}) {
+  const out = [];
+  for (const dir of new Set([folder.workspaceRoot, folder.hub].filter(Boolean))) {
+    if (!existsSync(path.join(dir, ".git"))) continue;
+    const n = Number(git(dir, ["rev-list", "--count", "HEAD..origin/HEAD"]) ?? git(dir, ["rev-list", "--count", "HEAD..origin/main"]));
+    if (!Number.isInteger(n) || n <= 0) continue;
+    let def = "main";
+    try {
+      def = readFileSync(path.join(dir, ".git", "refs", "remotes", "origin", "HEAD"), "utf8").trim().replace(/^ref:\s*refs\/remotes\/origin\//, "") || "main";
+    } catch {
+      // no loose origin/HEAD: the fallback ref above was origin/main
+    }
+    out.push(`${path.basename(dir)} checkout is ${n} commit${n === 1 ? "" : "s"} behind origin: read records from origin (git show origin/${def}:<path>) or pull (hub GOTCHAS G9)`);
+  }
+  return out;
+}
+
+function defaultGit(dir, args) {
+  const r = spawnSync("git", ["-C", dir, ...args], { encoding: "utf8", timeout: GIT_TIMEOUT_MS, stdio: ["ignore", "pipe", "ignore"] });
+  return r.status === 0 ? r.stdout.trim() : null;
 }
 
 /** null when absent; THROWS when unreadable or malformed. Same contract as lib/broadcast/index.mjs readIndex. */
@@ -349,10 +453,11 @@ export function buildBlock(args) {
 }
 
 /** buildBlock plus which broadcast cut level was used (0 items, 1 counts, -1 no line), so the shown rows match the text. */
-export function compose({ folder, assoc, sessionId, files, broadcast = null, glance = null, dayLine = null }) {
+export function compose({ folder, assoc, sessionId, files, broadcast = null, glance = null, dayLine = null, notes = [] }) {
   // The glance line is LAST to be cut: its room comes off the cap before any other cut is considered (propagate#295).
   // The day-close line (propagate#339) sits just above it and is reserved the same way: an outcome is never cut away.
-  const tail2 = [dayLine, glance].filter(Boolean).join("\n");
+  // So are the role and stale-checkout lines (`notes`, propagate#530): who to send findings to is not optional context.
+  const tail2 = [...notes, dayLine, glance].filter(Boolean).join("\n");
   const cap = tail2 ? CAP - tail2.length - 1 : CAP;
   const withGlance = (r) => (tail2 ? { ...r, text: `${r.text}\n${tail2}` } : r);
   const sid = String(sessionId).slice(0, 8);
@@ -393,10 +498,13 @@ function logError(dir, err) {
 }
 
 /** @returns {string|null} the additionalContext text, or null for "inject nothing" */
-export function run(payload, dir = stateDirOf(), { dayLine = null } = {}) {
+export function run(payload, dir = stateDirOf(), { dayLine = null, io = {} } = {}) {
   // The glance line prints in EVERY folder, placed or not, and with no checkouts cache (ruling 2026-11-16).
   const glance = glanceLine(dir);
-  const bare = dayLine ? `${dayLine}\n${glance}` : glance;
+  const sessionId = String(payload?.session_id ?? "");
+  // The role line prints in every folder and on every start source, compaction included (propagate#530).
+  const roleLine = roleLines(dir, sessionId, io);
+  const bare = [roleLine, dayLine, glance].filter(Boolean).join("\n");
   let cache;
   try {
     cache = readCache(dir);
@@ -408,7 +516,6 @@ export function run(payload, dir = stateDirOf(), { dayLine = null } = {}) {
   if (!cwd) return bare;
   const folder = placeOf(cwd, cache, dir);
   if (folder.unplaced) return bare;
-  const sessionId = String(payload?.session_id ?? "");
   const assoc = sessionId ? associationFor(dir, sessionId) : null;
   // The broadcast read has its OWN try/catch: a failure drops only the broadcast line (propagate#267 review 4).
   let broadcast = null;
@@ -418,7 +525,13 @@ export function run(payload, dir = stateDirOf(), { dayLine = null } = {}) {
   } catch (e) {
     logError(dir, `broadcast: ${e?.message ?? e}`);
   }
-  const { text, level } = compose({ folder, assoc, sessionId: sessionId || "<id>", files: guidance(folder), broadcast, glance, dayLine });
+  let stale = [];
+  try {
+    stale = staleLines(folder, io);
+  } catch (e) {
+    logError(dir, `stale checkout: ${e?.message ?? e}`);
+  }
+  const { text, level } = compose({ folder, assoc, sessionId: sessionId || "<id>", files: guidance(folder), broadcast, glance, dayLine, notes: [roleLine, ...stale].filter(Boolean) });
   if (broadcast && level >= 0) {
     try {
       const attended = process.env.CLAUDE_CODE_SESSION_ATTENDED;

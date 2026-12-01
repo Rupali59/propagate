@@ -150,6 +150,7 @@ const EXEMPT = [
     "report/doctor/workspaces.mjs::checkWorkspace",
     "report/doctor/environment.mjs::checkEnvironment",
     "report/doctor/scheduled-jobs.mjs::checkScheduledJobs",
+    "report/doctor/session-roles.mjs::checkSessionRoles",
     "report/doctor/services.mjs::checkServices",
     "report/doctor/hooks.mjs::checkHooks",
     "report/doctor/instructions.mjs::checkInstructions",
@@ -189,6 +190,7 @@ const EXEMPT = [
     "skills/index-db.mjs::parseDecisionsFile",
     "skills/index-db.mjs::parseStateHeaderDate",
     "glance/acks.mjs::parseUntil",
+    "sessions/roles.mjs::parseScope",
     "broadcast/model.mjs::parseRef",
   ]],
   ["reads a file propagate itself wrote (state, ledger, cache, log); absent means empty by design, and a corrupt file is thrown or named by the reader. Classified by module, not individually mutated: the audit of these is the follow-up named in the test", [
@@ -206,6 +208,7 @@ const EXEMPT = [
     "kb/standards/versions.mjs::readVersions",
     "kb/standards/adopt.mjs::readAdoptions",
     "sessions/live.mjs::readLive",
+    "sessions/roles-read.mjs::readRoles",
     "sessions/resolve.mjs::readCheckouts",
     "rules/load-tier.mjs::readExcludes",
     "refs/snapshot.mjs::readLifecycle",

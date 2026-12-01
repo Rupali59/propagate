@@ -19,9 +19,10 @@ import { exitOf, fail, renderFailure } from "../lib/sessions/errors.mjs";
 import { readLive } from "../lib/sessions/live.mjs";
 import { loadContext } from "../lib/sessions/resolve.mjs";
 import { buildShow, renderShow, selectSession } from "../lib/sessions/show.mjs";
+import { claimRole, parseScope, releaseRole, readRoles, ROLE_RE } from "../lib/sessions/roles.mjs";
 import { buildView, renderView } from "../lib/sessions/view.mjs";
 
-const USAGE = "usage: propagate sessions [--json] | sessions show <id|name> [--json] | sessions assoc <id> (--from owner/repo#n [--goal G<n>] | --goal G<n> --item owner/repo#n) [--json] | sessions new (--from owner/repo#n | <folder> --goal G<n> --item owner/repo#n) [--name <n>] [--again] [--apply] [--json] | sessions stop <id|name> [--force] [--apply] [--json] | sessions rm <id|name> [--apply] [--json]";
+const USAGE = "usage: propagate sessions [--json] | sessions show <id|name> [--json] | sessions assoc <id> (--from owner/repo#n [--goal G<n>] | --goal G<n> --item owner/repo#n) [--json] | sessions new (--from owner/repo#n | <folder> --goal G<n> --item owner/repo#n) [--name <n>] [--again] [--apply] [--json] | sessions stop <id|name> [--force] [--apply] [--json] | sessions rm <id|name> [--apply] [--json] | sessions role <id|name> <role> (--scope <repos> | --release) [--apply] [--json]";
 const ITEM_RE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+#\d+$/;
 const GOAL_RE = /^G\d+$/;
 const SNAPSHOT_STALE_MS = 24 * 60 * 60 * 1000;
@@ -63,18 +64,24 @@ export async function sessionsCmd(argv = [], inject = {}) {
   if (sub === "new") return newCmd(argv.slice(1), inject, io);
   if (sub === "stop") return deleteCmd("stop", argv.slice(1), inject, io);
   if (sub === "rm") return deleteCmd("rm", argv.slice(1), inject, io);
+  if (sub === "role") return roleCmd(argv.slice(1), inject, io);
   const p = parse(argv, [], ["--json"]);
   if (p.error || p.pos.length) return emitFailure(p.error ?? fail("SESSION_USAGE", `unknown subcommand "${p.pos[0]}"`, USAGE), asJson, io);
   const got = await readAll(inject);
   if (!got.ok) return emitFailure(got, asJson, io);
   const now = (inject.now ?? Date.now)();
-  const view = buildView(got.live, got.fold, got.ctx);
+  const view = viewOf(got, inject);
   if (asJson) io.log(JSON.stringify({ ok: true, ...view, warnings: got.ctx.warnings }, null, 2));
   else {
     for (const w of got.ctx.warnings) io.error(`warning: ${w}`);
     for (const l of renderView(view, { now })) io.log(l);
   }
   return 0;
+}
+
+/** The view, with the roles read from roles.json (an unreadable roles.json throws: `readAll` reports it before this runs). */
+function viewOf(got, inject) {
+  return buildView(got.live, got.fold, got.ctx, { roles: got.roles, io: inject.roleIo, activity: inject.activity });
 }
 
 /** The three reads every verb needs. A failure in any is a typed failure, never a partial view. */
@@ -88,8 +95,14 @@ async function readAll(inject) {
   } catch (e) {
     return fail("SESSION_ASSOC_UNREADABLE", `could not read assoc.jsonl (${e.message})`, `check the permissions of ${path.join(stateDirPath, "sessions")}`);
   }
+  let roles;
+  try {
+    roles = readRoles(stateDirPath);
+  } catch (e) {
+    return fail("SESSION_ROLES_UNREADABLE", `could not read roles.json (${e.message})`, `check ${path.join(stateDirPath, "sessions", "roles.json")}; delete it only if it is corrupt (claims are re-made with propagate sessions role)`);
+  }
   const ctx = inject.ctx ?? loadContext({ stateDirPath, now: inject.now?.() });
-  return { ok: true, live, fold: f, ctx };
+  return { ok: true, live, fold: f, ctx, roles };
 }
 
 async function showCmd(rest, inject, io) {
@@ -98,7 +111,7 @@ async function showCmd(rest, inject, io) {
   if (p.error || p.pos.length !== 1) return emitFailure(p.error ?? fail("SESSION_USAGE", "show takes exactly one <id|name>", USAGE), asJson, io);
   const got = await readAll(inject);
   if (!got.ok) return emitFailure(got, asJson, io);
-  const view = buildView(got.live, got.fold, got.ctx);
+  const view = viewOf(got, inject);
   const pick = selectSession(p.pos[0], view, "show");
   if (!pick.ok) return emitFailure(pick, asJson, io);
   const d = buildShow(pick, got.fold, got.ctx, { now: (inject.now ?? Date.now)() });
@@ -146,7 +159,7 @@ async function assocCmd(rest, inject, io) {
 
   const got = await readAll(inject);
   if (!got.ok) return emitFailure(got, asJson, io);
-  const view = buildView(got.live, got.fold, got.ctx);
+  const view = viewOf(got, inject);
   const pick = selectSession(p.pos[0], view, "assoc");
   if (!pick.ok) return emitFailure(pick, asJson, io);
   if (!pick.session) return emitFailure(fail("SESSION_NOT_FOUND", `"${p.pos[0]}" is an ended session; only a live session can be associated`, "propagate sessions"), asJson, io);
@@ -218,7 +231,7 @@ async function deleteCmd(verb, rest, inject, io) {
   if (p.pos.length !== 1) return emitFailure(fail("SESSION_USAGE", `${verb} takes exactly one <id|name>`, USAGE), asJson, io);
   const got = await readAll(inject);
   if (!got.ok) return emitFailure(got, asJson, io);
-  const view = buildView(got.live, got.fold, got.ctx);
+  const view = viewOf(got, inject);
   const pick = selectSession(p.pos[0], view, verb);
   if (!pick.ok) return emitFailure(pick, asJson, io);
   if (!pick.session) return emitFailure(fail("SESSION_NOT_FOUND", `"${p.pos[0]}" is an ended session; there is nothing live to ${verb}`, "propagate sessions"), asJson, io);
@@ -235,6 +248,60 @@ async function deleteCmd(verb, rest, inject, io) {
   } else {
     io.log(`${res.action === "rm" ? "removed" : "stopped"} ${res.target}${res.state ? `, now ${res.state}` : ""}`);
     io.log(`next:    ${res.next}`);
+  }
+  return 0;
+}
+
+/**
+ * `sessions role <id|name> <role> --scope a,b [--apply]` claims a role for a LIVE session; `--release` gives it up. A dry
+ * run unless `--apply`. The claim records the session's id, name, pid and socket (roles-read.mjs: a role is HELD only
+ * while that pid and socket are live, never on a stored name).
+ */
+async function roleCmd(rest, inject, io) {
+  const asJson = rest.includes("--json");
+  const p = parse(rest, ["--scope"], ["--json", "--apply", "--release"]);
+  if (p.error) return emitFailure(p.error, asJson, io);
+  if (p.pos.length !== 2) return emitFailure(fail("SESSION_USAGE", "role takes a <id|name> and a <role>", USAGE), asJson, io);
+  const [target, role] = p.pos;
+  if (!ROLE_RE.test(role)) return emitFailure(fail("SESSION_USAGE", `"${role}" is not a role name (lower-case letters, digits and -)`, USAGE), asJson, io);
+  const release = p.flags["--release"] === true;
+  const scope = release ? null : parseScope(p.flags["--scope"]);
+  if (!release && !scope) return emitFailure(fail("SESSION_USAGE", "name the scope: --scope <repo>[,<repo>] (bare repo names), or --release", USAGE), asJson, io);
+  if (release && p.flags["--scope"]) return emitFailure(fail("SESSION_USAGE", "--release takes no --scope", USAGE), asJson, io);
+  const got = await readAll(inject);
+  if (!got.ok) return emitFailure(got, asJson, io);
+  const pick = selectSession(target, viewOf(got, inject), "role");
+  if (!pick.ok) return emitFailure(pick, asJson, io);
+  if (!pick.session) return emitFailure(fail("SESSION_NOT_FOUND", `"${target}" is an ended session; only a live session can hold a role`, "propagate sessions"), asJson, io);
+  const s = pick.session;
+  const apply = p.flags["--apply"] === true;
+  const stateDirPath = inject.stateDirPath ?? stateDir();
+  const label = s.name || s.id || s.sessionId.slice(0, 8);
+  if (!apply) {
+    const plan = release ? { action: "release", role, session: s.sessionId } : { action: "claim", role, scope, session: s.sessionId, name: s.name, pid: s.pid };
+    if (asJson) io.log(JSON.stringify({ ok: true, dryRun: true, plan }, null, 2));
+    else {
+      io.log(`dry run: would ${release ? `release ${role} held by` : `record ${label} as ${role} for ${scope.join(",")}`}${release ? ` ${label}` : ""}. Nothing was changed.`);
+      io.log(`apply:   propagate sessions role ${target} ${role} ${release ? "--release" : `--scope ${scope.join(",")}`} --apply`);
+    }
+    return 0;
+  }
+  let res;
+  try {
+    res = release
+      ? await releaseRole({ role, session: s, stateDirPath, io: inject.roleIo })
+      : await claimRole({ role, scope, session: s, stateDirPath, now: inject.now, io: inject.roleIo });
+  } catch (e) {
+    return emitFailure(fail("SESSION_ROLE_WRITE_FAILED", `the role was not written (${e.message})`, "retry propagate sessions role; nothing was changed"), asJson, io);
+  }
+  if (!res.ok) {
+    return emitFailure(fail("SESSION_ROLE_HELD", `${role} is held by ${res.held.name || res.held.sessionId.slice(0, 8)}, which is live`, `ask that session to release it (propagate sessions role ${res.held.sessionId.slice(0, 8)} ${role} --release --apply)`), asJson, io);
+  }
+  if (asJson) io.log(JSON.stringify({ ok: true, ...(release ? { released: res.released } : { claim: res.claim, replaced: res.replaced }) }, null, 2));
+  else if (release) io.log(res.released ? `released ${role} (was ${label})` : `${role} was not held: nothing to release`);
+  else {
+    io.log(`${label} now holds ${role} for ${scope.join(",")}${res.claim.socket ? "" : " (no socket found, so it reads vacant until one exists)"}`);
+    if (res.replaced?.sessionId && res.replaced.sessionId !== s.sessionId) io.log(`replaced a vacant claim by ${res.replaced.name || res.replaced.sessionId.slice(0, 8)}`);
   }
   return 0;
 }
