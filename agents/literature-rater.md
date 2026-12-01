@@ -24,6 +24,10 @@ verbatim, each with an id) and `items` (each a `url` and the `body_path` of its 
 `body_path` files, in full. If `body_path` is null or the file does not read, answer every criterion `met: false` for
 that item and say so in `reason`.
 
+A repository item may also carry `last_commit`, one line giving the repository's last commit date from the GitHub
+API. A README has no date of its own, so judge a date criterion for a repository from that line and quote it
+(it counts as part of the saved text). If it says the date could not be read, a date criterion is `met: false`.
+
 ## Steps
 
 1. For each item, read the whole saved text.

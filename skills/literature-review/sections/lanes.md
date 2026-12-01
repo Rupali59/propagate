@@ -12,7 +12,8 @@ per call, never several in parallel: parallel reads are matched to files by posi
 **The brief** you send each `propagate:literature-researcher` carries: the lane id, the question and its id, the
 protocol's inclusion and exclusion criteria quoted verbatim, the tool-call budget, and **every handed source as a full absolute
 path**, `<state>/kb/fetched/<sha256>`, one per line (`kb fetch` prints the sha256). Never a bare sha256 list plus a
-directory: lanes mistyped the 64-character names. Nothing else:
+directory: lanes mistyped the 64-character names. For a repository source, add the `fetched.json` record's `last_commit` date
+after its path (a README carries no date, so a date criterion is judged from it; if it is marked `unreadable`, say so and never supply one). Nothing else:
 the researcher has one tool, `Read`, and the guard confines it to those files. Run lanes in the foreground.
 
 **The lane file** is `<dir>/lanes/<id>.json`, the file name equal to the lane id. It is the researcher's JSON object

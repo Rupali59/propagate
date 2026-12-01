@@ -189,6 +189,7 @@ Regenerate it with `npm run readme:commands`.
 - `propagate manifest` — how to stand a workspace up on another machine
 - `propagate machine export` — write the durable records to one tar for a second machine (dry run unless --apply)
 - `propagate machine import` — restore a machine export into an empty events/ (dry run unless --apply)
+- `propagate machine secrets` — list, copy (--copy) or paste (--paste) the hand-copied secret and trust files via the clipboard
 - `propagate migrate` — move a workspace to the v3 layout (dry-run unless --apply)
 - `propagate migrate-refs` — migrate a workspace's ref snapshots (dry-run unless --apply)
 - `propagate refs record-pruned` — record a branch an outside tool is about to delete (dry-run unless --apply)

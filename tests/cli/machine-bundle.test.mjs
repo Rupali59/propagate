@@ -282,10 +282,9 @@ test("import refuses a tar entry that is absolute or contains ..", { tags: ["int
   } finally { for (const d of [dst, outDir, work]) rmSync(d, { recursive: true, force: true }); }
 });
 
-test("secrets is a reserved slot and usage errors exit 2", { tags: ["integration"] }, () => {
+test("usage errors exit 2 (secrets itself is covered in machine-secrets.test.mjs)", { tags: ["integration"] }, () => {
   const s = tmp("state");
   try {
-    assert.equal(machine(s, ["secrets"]).status, 2);
     assert.equal(machine(s, ["export"]).status, 2);
     assert.equal(machine(s, ["bogus"]).status, 2);
   } finally { rmSync(s, { recursive: true, force: true }); }
