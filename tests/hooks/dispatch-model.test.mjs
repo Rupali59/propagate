@@ -43,7 +43,8 @@ function sandbox({ snapshot, ghFails = false } = {}) {
     const r = spawnSync(process.execPath, [HOOK], {
       input: JSON.stringify(payload),
       encoding: "utf8",
-      env: { ...process.env, PROPAGATE_STATE_DIR: state, PROPAGATE_GH_BIN: gh, ...extraEnv },
+      // The queue and the usage reading are stubbed: a test must never admit units on, or read samples from, the real machine (#529).
+      env: { ...process.env, PROPAGATE_STATE_DIR: state, PROPAGATE_GH_BIN: gh, PROPAGATE_TEST_QUEUE_BIN: path.join(root, "no-such-test-queue"), PROPAGATE_SAMPLES_PATH: path.join(root, "no-samples.jsonl"), ...extraEnv },
     });
     const out = r.stdout.trim() ? JSON.parse(r.stdout) : null;
     return {
@@ -213,19 +214,23 @@ test("a second dispatch after a successful write makes 0 writes", { tags: ["inte
   assert.equal(sb.writes().length, 1, "still one");
 });
 
-test("no ref in the prompt: exit 0 with empty output, no write", { tags: ["integration"] }, () => {
+// Since #529 every dispatch carries admission notes (no `units:` line, no queue, no samples in the sandbox), so "silent" means
+// silent about the MODEL and the board: no deny, no move, no association.
+test("no ref in the prompt: exit 0, nothing about the model or the board, no write", { tags: ["integration"] }, () => {
   const sb = sandbox({ snapshot: SNAP() });
   const r = sb.run(dispatch("Review the diff and report.", "haiku"));
   assert.equal(r.status, 0);
-  assert.equal(r.raw, "");
+  assert.equal(r.deny, false);
+  assert.doesNotMatch(r.ctx, /model not checked|moved to|associated with|override/);
   assert.equal(sb.writes().length, 0);
 });
 
-test("a bare #n with two repos named matches no ref: exit 0, empty output", { tags: ["integration"] }, () => {
+test("a bare #n with two repos named matches no ref: exit 0, nothing about the model or the board", { tags: ["integration"] }, () => {
   const sb = sandbox({ snapshot: { generatedAt: todayIso(), items: { "a/b#5": item("Sonnet", "Ready") } } });
   const r = sb.run(dispatch("See github.com/a/b and github.com/c/d, fix #5.", "haiku"));
   assert.equal(r.status, 0);
-  assert.equal(r.raw, "");
+  assert.equal(r.deny, false);
+  assert.doesNotMatch(r.ctx, /model not checked|moved to|associated with|override/);
   assert.equal(sb.writes().length, 0);
 });
 

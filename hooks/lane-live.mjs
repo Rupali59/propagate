@@ -4,7 +4,8 @@
  *
  * START writes `<state>/lanes/live/<agent_id>.json` = {agent_id, agent_type, session_id, started}; STOP deletes it. The
  * count of running lanes is derived from these records (lib/lanes/live.mjs), and dispatch-model refuses a code lane past
- * the cap. SubagentStart cannot block, so this only records. Every agent is recorded; "heavy" is decided when counting, by
+ * the units a dispatch declared (#529). SubagentStart cannot block, so this only records, and claims the test-queue holder the
+ * dispatch admitted; SubagentStop releases it. Every agent is recorded; "heavy" is decided when counting, by
  * the one no-write list in lib/lanes/agent-types.mjs.
  *
  * Contract: stdin is the payload; exit 0 ALWAYS with nothing on stdout (garbage stdin included): a recorder must never
@@ -29,7 +30,17 @@ async function main() {
     const { stateDir } = await import("../lib/core/paths.mjs");
     state = stateDir();
     const { registerLane, unregisterLane } = await import("../lib/lanes/live.mjs");
-    const r = event === "SubagentStart" ? registerLane(state, input) : unregisterLane(state, input);
+    const adm = await import("../lib/lanes/admission.mjs");
+    let r;
+    if (event === "SubagentStart") {
+      // #529: take the units this session's dispatch admitted, and record the parent Claude process (#517).
+      const parent = adm.findSessionAncestor();
+      const holder = adm.claimPending(state, input.session_id, input.agent_type);
+      r = registerLane(state, { ...input, ...(parent ? { parent_pid: parent.pid, parent_socket: parent.socket } : {}), ...(holder ? { holder } : {}) });
+    } else {
+      r = unregisterLane(state, input);
+      if (r.ok && r.holder) adm.releaseCores({ holder: r.holder });
+    }
     if (!r.ok) throw new Error(r.why);
   } catch (e) {
     try {

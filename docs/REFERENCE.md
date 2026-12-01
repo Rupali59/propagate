@@ -1972,8 +1972,14 @@ A lane starts with no regard for disk or load unless something asks. `hooks/disp
 | Disk | `fs.statfsSync` on the payload's `cwd` volume, at decision time (never summed `du`: APFS clones double-count) | under `refuseGiB` | deny, naming the free GiB and `/clean` / `propagate worktrees --apply` | `disk_reason: <why>` |
 | | | under `warnGiB` | allow, with a warning | |
 | | | `statfs` fails | allow, with a warning naming the failure (never a silent pass) | |
-| Cap | the live-lane registry, heavy entries only | heavy lanes `>= maxHeavy` | deny, naming each running lane (agent type, short id, age) | `lane_cap_reason: <why>` |
-| | | registry unreadable or missing | allow, with a warning naming the error | |
+| Quota | the usage widget's samples, through `day open`'s computation (`sampleChecks`) | over today's cap | deny for `units` 1 or more, warn for `units: 0` | `lane_cap_reason: <why>` (logged) |
+| | | sample older than 6 h, or any part of the computation cannot run | allow, with "could not check quota" (never a silent pass) | |
+| Cores | `test-queue admit --units N --kind lane --holder <id>` for `units` 1 or more | refused | deny, naming free and needed units and `propagate lanes wait --free N` | `lane_cap_reason: <why>` (logged) |
+| | | `test-queue` missing or cores unreadable | allow, with "could not check cores", never reported as free | |
+
+**Admission replaced the count cap (#529).** A brief declares `units: N`: 0 read-only or docs, 1-2 targeted tests, 4 a full suite. No `units:` line defaults by agent type (read-only types 0, others 2) and warns naming the default; `units: 0` beside `npm test`, `node --test`, `vitest`, `pytest` or `test-queue run` warns that the claim contradicts the brief. The hook asks for the cores last, after every other refusal, so a refused dispatch holds nothing. The holder is written as pending and claimed by the lane's SubagentStart (same session and agent type); SubagentStop gives the units back. `maxHeavy` is no longer a limit on dispatch: it only labels the glance row.
+
+**A lane whose parent ended (#517).** SubagentStart records the parent Claude process: the nearest ancestor owning `/tmp/cc-socks/<pid>.sock`. The entry is expired with `expired_reason: parent session ended` when `process.kill(pid, 0)` fails or the socket is gone (the same test as session roles); an entry with no parent fields falls back to the 4 hour TTL. Expired entries are never deleted, never counted, and their units are released on the next dispatch. The queue also reaps a holder whose `--pid` (the parent) is dead.
 
 **Limits.** `lanes.disk.warnGiB` (default 40), `lanes.disk.refuseGiB` (30), `lanes.maxHeavy` (3) in `~/.propagate/config.yml`; env overrides `PROPAGATE_LANE_WARN_GIB`, `PROPAGATE_LANE_REFUSE_GIB`, `PROPAGATE_LANE_MAX_HEAVY`. Precedence env, then file, then default; an unusable value falls back to the default, and the warn limit is never below the refuse limit.
 
@@ -1981,7 +1987,10 @@ A lane starts with no regard for disk or load unless something asks. `hooks/disp
 
 ```
 propagate lanes live [--json]
+propagate lanes wait --free N [--timeout S]
 ```
+
+`lanes wait` wraps `test-queue wait`: exit 0 when N units are free, 124 on timeout, 1 when N exceeds the whole budget, 2 when cores cannot be read (a missing `test-queue` included). Run it with `run_in_background` and the parent is woken when units free.
 
 Lists the registry: one line per entry (`live` or `expired`, `heavy` or `light`, agent type, id, age) and a summary; exit 2 when the registry could not be read. The `cleaner` glance row ends with `lanes <heavy live>/<cap>` (`(+N stale)` for expired entries) and `free <GiB>` read from statfs now; an unreadable registry reads `lanes unknown`, an unreadable volume `free unknown`, never 0.
 

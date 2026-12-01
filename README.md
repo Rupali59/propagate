@@ -195,7 +195,8 @@ Regenerate it with `npm run readme:commands`.
 - `propagate refs record-pruned` — record a branch an outside tool is about to delete (dry-run unless --apply)
 - `propagate worktrees` — run the cleaner over repos (dry run unless --apply) and post the issue comments it routes
 - `propagate lane-checks` — run the repo's .lane-checks, the checks a lane runs before it reports
-- `propagate lanes live` — list the lanes the registry says are running, and any past their TTL
+- `propagate lanes live` — list the lanes the registry says are running, and any past their TTL or whose parent session ended
+- `propagate lanes wait` — wait until N core units are free (wraps test-queue wait); run it in the background after a dispatch was refused for cores
 - `propagate board fill` — fill the empty fields of the owner's boards by rule (Status, Goal, Model); lists Size, Priority as gaps (dry run unless --apply)
 - `propagate migrate-ledger` — copy a ledger to the v3 layout (dry-run by default)
 - `propagate relocate-ledger` — relocate a ledger (dry-run by default)
