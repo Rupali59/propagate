@@ -258,6 +258,13 @@ test("create-guard: the board-field deny still wins, and carries the role warnin
   assert.match(d.reason, /Also: this session is not the coordinator/);
 });
 
+test("create-guard: a `# fields-ok` escape skips the board-field check only; the coordinator warning still fires", { tags: ["integration"] }, () => {
+  // Literal command, never built through a helper: the escape is the input under test.
+  const d = decide(bash(`${CREATE} # fields-ok: tracked elsewhere`), { api: api([{ number: 901, title: "b", owner: "acme" }]), stateDirPath: rolesIn({ held: true }), roleIo: LIVE });
+  assert.equal(d.deny, false, "the escape still skips the board-field deny");
+  assert.match(d.warn ?? "", /this session is not the coordinator for propagate \+ hub/, "the escape must not silence the role warning");
+});
+
 test("create-guard: roleWarning ignores a repo that is not named propagate", { tags: ["integration"] }, () => {
   const roles = readRoles(rolesIn({ held: true }));
   assert.equal(roleWarning("acme/propagate-docs", ME, roles, LIVE), null);

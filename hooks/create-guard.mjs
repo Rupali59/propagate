@@ -211,8 +211,6 @@ export function decide(input, { api = defaultApi(), env = process.env, stateDirP
   if (!/\bgh\b/.test(command)) return { deny: false };
   const creates = targets(command).filter((t) => t.kind === "issue-create");
   if (!creates.length) return { deny: false };
-  if (escaped(dropHeredocs(command))) return { deny: false };
-
   const denies = [];
   const warns = [];
   const notes = [];
@@ -227,6 +225,8 @@ export function decide(input, { api = defaultApi(), env = process.env, stateDirP
     const w = roleWarning(repoFlag(create.args), input.session_id, roles, roleIo);
     if (w && !warns.includes(w)) warns.push(w);
   }
+  // `# fields-ok` escapes the board-field check only; the coordinator warning above still applies.
+  if (escaped(dropHeredocs(command))) return warns.length ? { deny: false, warn: warns.join("; ") } : { deny: false };
   creates.forEach((create, i) => {
     const title = /(?:--title|(?:^|\s)-t)[=\s]+("(?:\\.|[^"\\])*"|'[^']*'|\S+)/.exec(create.text)?.[1]?.replace(/^["']|["']$/g, "");
     const label = creates.length > 1 ? ` (create ${i + 1}${title ? `, --title ${title}` : ""})` : "";
