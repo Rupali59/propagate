@@ -721,6 +721,15 @@ export async function doctor({ exitProcess = true } = {}) {
     problems += reporter.problems;
   }
 
+  // # Ended-owner locks — worktrees locked by a session that has ended (#523). Reports only; never unlocks.
+  {
+    const { checkEndedLocks } = await import("../lib/report/doctor/ended-locks.mjs");
+    const reporter = new Reporter();
+    checkEndedLocks({ reporter });
+    renderDoctorEntries(reporter.drain());
+    problems += reporter.problems;
+  }
+
   // # Config paths — every path config.yml supplied, present or named missing (#485). Warns, never votes.
   {
     const { checkConfigPaths } = await import("../lib/report/doctor/config-paths.mjs");

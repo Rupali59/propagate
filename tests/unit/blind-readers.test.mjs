@@ -157,6 +157,7 @@ const EXEMPT = [
     "report/doctor/environment.mjs::checkEnvironment",
     "report/doctor/scheduled-jobs.mjs::checkScheduledJobs",
     "report/doctor/session-roles.mjs::checkSessionRoles",
+    "report/doctor/ended-locks.mjs::checkEndedLocks",
     "report/doctor/services.mjs::checkServices",
     "report/doctor/hooks.mjs::checkHooks",
     "report/doctor/instructions.mjs::checkInstructions",
@@ -172,6 +173,7 @@ const EXEMPT = [
   ]],
   ["parses one scalar or one line and returns null/a named shape for a non-match; it reports no count that a misread could turn into 0", [
     "research/fetch.mjs::parseRobots",
+    "report/doctor/ended-locks.mjs::parseLocked",
     "tasks/plan.mjs::parseGithubRemote",
     "tasks/tracker.mjs::parsePaginatedArrays",
     "core/setup.mjs::parseRootsArg",
@@ -216,6 +218,7 @@ const EXEMPT = [
     "kb/standards/adopt.mjs::readAdoptions",
     "sessions/live.mjs::readLive",
     "sessions/roles-read.mjs::readRoles",
+    "sessions/ends.mjs::readEnds",
     "sessions/resolve.mjs::readCheckouts",
     "rules/load-tier.mjs::readExcludes",
     "refs/snapshot.mjs::readLifecycle",

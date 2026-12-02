@@ -49,12 +49,12 @@
  * Takes effect only after `/reload-plugins` or a new session.
  */
 import { spawnSync } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, readFileSync, realpathSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { stateDir } from "../lib/core/paths.mjs";
+import { CLAUDE_HOME, stateDir } from "../lib/core/paths.mjs";
 import { catchUpDecision, guideLine as dayCloseGuideLine, startCatchUp, ymd as dayYmd } from "../lib/report/day-close-auto.mjs";
 
 export const CAP = 2000;
@@ -94,19 +94,46 @@ export function readRolesCopy(dir) {
 }
 
 /** Same rule as lib/sessions/roles-read.mjs isHeld (parity-tested): the pid answers AND the socket exists; no pid, socket only. */
-export function isHeldCopy(claim, { alive, exists = existsSync } = {}) {
-  const live = alive ?? ((pid) => {
-    try {
-      process.kill(pid, 0);
-      return true;
-    } catch (e) {
-      return e?.code === "EPERM";
-    }
-  });
+export function isHeldCopy(claim, io = {}) {
+  const { alive, exists = existsSync } = io;
+  const live = alive ?? defaultAliveCopy;
   if (!claim || !claim.sessionId) return false;
-  if (typeof claim.socket !== "string" || !claim.socket || !exists(claim.socket)) return false;
-  if (typeof claim.pid === "number") return live(claim.pid);
-  return true;
+  const recorded = typeof claim.socket === "string" && claim.socket && exists(claim.socket) && (typeof claim.pid !== "number" || live(claim.pid));
+  if (recorded) return true;
+  if (typeof claim.pid !== "number") return false;
+  return (io.resolve ?? ((id) => resolveLiveSessionCopy(id, { alive: live, exists })))(claim.sessionId) !== null;
+}
+
+function defaultAliveCopy(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (e) {
+    return e?.code === "EPERM";
+  }
+}
+
+/** Same rule as lib/sessions/roles-read.mjs resolveLiveSession (parity-tested): the live session file naming this id (a resumed session's new pid). */
+export function resolveLiveSessionCopy(sessionId, { alive = defaultAliveCopy, exists = existsSync, sessionsDir = path.join(CLAUDE_HOME, "sessions"), sockDir = "/tmp/cc-socks", list = readdirSync, read = (f) => readFileSync(f, "utf8") } = {}) {
+  let names;
+  try {
+    names = list(sessionsDir);
+  } catch {
+    return null;
+  }
+  for (const n of names) {
+    if (!/^\d+\.json$/.test(n)) continue;
+    let m;
+    try {
+      m = JSON.parse(read(path.join(sessionsDir, n)));
+    } catch {
+      continue;
+    }
+    if (m?.sessionId !== sessionId || typeof m.pid !== "number" || !alive(m.pid)) continue;
+    const socket = path.join(sockDir, `${m.pid}.sock`);
+    if (exists(socket)) return { pid: m.pid, socket };
+  }
+  return null;
 }
 
 /**
