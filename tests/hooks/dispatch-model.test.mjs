@@ -53,6 +53,8 @@ function sandbox({ snapshot, ghFails = false } = {}) {
       ctx: out?.hookSpecificOutput?.additionalContext ?? "",
       deny: out?.hookSpecificOutput?.permissionDecision === "deny",
       reason: out?.hookSpecificOutput?.permissionDecisionReason ?? "",
+      updated: out?.hookSpecificOutput?.updatedInput ?? null,
+      decision: out?.hookSpecificOutput?.permissionDecision ?? null,
     };
   };
   return {
@@ -479,4 +481,54 @@ test("live smoke: a malformed payload is allowed", { tags: ["integration"] }, ()
   assert.equal(r.stdout, "");
   assert.equal(decide({ tool_name: "Agent" }, null).deny, undefined);
   assert.equal(decide(null, null).deny, undefined);
+});
+
+// #533 and #524: two lines a brief may be missing. Both are context, never a refusal, and tested through the real hook process.
+const briefInput = (prompt, type = "general-purpose") => ({ tool_name: "Agent", tool_input: { description: "x", subagent_type: type, prompt, model: "sonnet" } });
+const TIMEOUT_WARN = /no timeout guidance \(#533\)/;
+const GBRAIN_LINE = /gbrain: load code_def, code_refs and code_blast/;
+
+test("#533: a brief naming a test command with no timeout guidance gets the warning, and is not denied", { tags: ["integration"] }, () => {
+  const sb = sandbox({});
+  const r = sb.run(briefInput("Do the work. Run npm test when done."));
+  assert.equal(r.deny, false);
+  assert.match(r.ctx, TIMEOUT_WARN);
+  assert.match(r.ctx, /--max-run 540/);
+  assert.match(r.ctx, /do not report early/);
+});
+for (const guidance of ["Run it with timeout: 600000.", "Use test-queue run --profile lane --max-run 540 -- npm test", "explicit 600000 ms timeout"]) {
+  test(`#533: timeout guidance (${guidance}) silences the warning`, { tags: ["integration"] }, () => {
+    const sb = sandbox({});
+    assert.doesNotMatch(sb.run(briefInput(`Run npm test.\n${guidance}`)).ctx, TIMEOUT_WARN);
+  });
+}
+test("#533: no test command, no warning; a read-only agent type is exempt", { tags: ["integration"] }, () => {
+  const sb = sandbox({});
+  assert.doesNotMatch(sb.run(briefInput("Just edit the doc.")).ctx, TIMEOUT_WARN);
+  assert.doesNotMatch(sb.run(briefInput("Run npm test.", "Plan")).ctx, TIMEOUT_WARN);
+});
+
+test("#524: a served-issue lane's brief ends with the gbrain line, other fields survive, no permission decision is made", { tags: ["integration"] }, () => {
+  const sb = sandbox({});
+  for (const type of ["general-purpose", "Explore"]) {
+    const input = { tool_name: "Agent", tool_input: { description: "d", subagent_type: type, prompt: "issue: o/r#7\nFix it.", model: "sonnet", run_in_background: true, name: "n" } };
+    const r = sb.run(input);
+    assert.equal(r.deny, false);
+    assert.match(r.updated.prompt, /^issue: o\/r#7\nFix it\.\n\n/);
+    assert.match(r.updated.prompt, new RegExp(GBRAIN_LINE.source + "[^\\n]*$"), "the line is the end of the brief");
+    assert.equal((r.updated.prompt.match(/gbrain: load/g) ?? []).length, 1, "exactly one line");
+    const { prompt: _a, ...rest } = r.updated;
+    const { prompt: _b, ...expected } = input.tool_input;
+    assert.deepEqual(rest, expected, "every other tool_input field is carried through unchanged");
+    assert.equal(r.decision, null, "never allow (auto-approve) or ask: the normal permission flow decides");
+  }
+});
+test("#524: no updatedInput when the brief names the tools, has no issue line, is another agent type, or the dispatch is denied", { tags: ["integration"] }, () => {
+  const sb = sandbox({});
+  assert.equal(sb.run(briefInput("issue: o/r#7\nUse code_def first.")).updated, null);
+  assert.equal(sb.run(briefInput("Fix it.")).updated, null, "no issue line: not a served lane");
+  assert.equal(sb.run(briefInput("issue: o/r#7\nFix it.", "Plan")).updated, null);
+  const denied = sb.run({ tool_name: "Agent", tool_input: { description: "x", subagent_type: "general-purpose", prompt: "issue: Rupali59/propagate#7\nFix it." } });
+  assert.equal(denied.deny, true, "a propagate code lane with no live-smoke line is refused");
+  assert.equal(denied.updated, null, "a deny emits no updatedInput");
 });

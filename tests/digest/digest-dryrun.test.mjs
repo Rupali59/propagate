@@ -27,6 +27,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import path from "node:path";
 
 import { refsUncommittedForTest, mirrorProtectionForTest } from "../../digest.mjs";
+import { assertUnderTmp } from "../helpers/tmp-git.mjs";
 
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const DIGEST = readFileSync(path.join(REPO, "digest.mjs"), "utf8");
@@ -247,7 +248,7 @@ test("mirrorProtection RUNS, and tells committed-not-pushed apart from pushed", 
     const bare = path.join(tmp, "origin.git");
     const work = path.join(tmp, "work");
     const g = (root, ...a) => spawnSync("git", ["-C", root, ...a], { encoding: "utf8" });
-    spawnSync("git", ["init", "-q", "--bare", bare], { encoding: "utf8" });
+    spawnSync("git", ["init", "-q", "--bare", assertUnderTmp(bare)], { encoding: "utf8" });
     spawnSync("git", ["clone", "-q", bare, work], { encoding: "utf8" });
     g(work, "config", "user.email", "t@t");
     g(work, "config", "user.name", "t");

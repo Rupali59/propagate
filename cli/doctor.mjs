@@ -676,6 +676,15 @@ export async function doctor({ exitProcess = true } = {}) {
     problems += reporter.problems;
   }
 
+  // # Checkout — is the repository hosting this plugin flagged core.bare=true? Shared by every worktree; set twice by something unidentified on 2026-12-01 (#532).
+  {
+    const { checkCoreBare } = await import("../lib/report/doctor/core-bare.mjs");
+    const reporter = new Reporter();
+    checkCoreBare({ reporter, repoRoot: SKILL_DIR });
+    renderDoctorEntries(reporter.drain());
+    problems += reporter.problems;
+  }
+
   // # Registers — adjacent to # Backlog and deliberately separate from it.
   // Backlog answers "can every register be READ and every handover CLOSED";
   // this answers "has a register grown past the point anyone opens it". A file

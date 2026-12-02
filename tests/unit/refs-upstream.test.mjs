@@ -21,12 +21,13 @@ import { mkdtemp, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { enumerateRefs } from "../../lib/edges/refs.mjs";
+import { assertUnderTmp } from "../helpers/tmp-git.mjs";
 
 test("a branch WITH an upstream reports it; one without reports null", { tags: ["integration"] }, async (t) => {
   const remote = await mkdtemp(path.join(tmpdir(), "rem-"));
   const root = await mkdtemp(path.join(tmpdir(), "loc-"));
   t.after(() => Promise.all([rm(remote, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }), rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 })]));
-  execFileSync("git", ["init", "-q", "--bare", "-b", "main", remote]);
+  execFileSync("git", ["init", "-q", "--bare", "-b", "main", assertUnderTmp(remote)]);
   execFileSync("git", ["init", "-q", "-b", "main", root]);
   const g = (...a) => execFileSync("git", ["-C", root, ...a], { stdio: ["ignore", "pipe", "pipe"] });
   g("config", "user.email", "t@e.st"); g("config", "user.name", "t");

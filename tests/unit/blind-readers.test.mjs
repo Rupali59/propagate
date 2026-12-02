@@ -18,6 +18,7 @@ import { spawnSync } from "node:child_process";
 
 import { isUnread, unread } from "../../lib/core/unread.mjs";
 import { checkCmd } from "../../cli/goals.mjs";
+import { scrubGitLocationEnv } from "../../lib/core/git-location-env.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const LIB = path.join(ROOT, "lib");
@@ -164,6 +165,7 @@ const EXEMPT = [
     "report/doctor/kb.mjs::checkStandards",
     "report/doctor/backlog.mjs::checkBacklog",
     "report/doctor/delivery.mjs::checkDelivery",
+    "report/doctor/core-bare.mjs::checkCoreBare",
     "report/doctor/config-paths.mjs::checkConfigPaths",
     "report/doctor/config-paths.mjs::checkDurableRecords",
     "edges/cited-commits.mjs::checkCitedCommits",
@@ -173,6 +175,7 @@ const EXEMPT = [
   ]],
   ["parses one scalar or one line and returns null/a named shape for a non-match; it reports no count that a misread could turn into 0", [
     "research/fetch.mjs::parseRobots",
+    "report/doctor/core-bare.mjs::readCoreBare",
     "report/doctor/ended-locks.mjs::parseLocked",
     "tasks/plan.mjs::parseGithubRemote",
     "tasks/tracker.mjs::parsePaginatedArrays",
@@ -338,7 +341,8 @@ test("command: settle <file> --check <unreadable proposals> is never exit 0", { 
 
 test("command: check --changed on a tree it cannot resolve is never exit 0", { tags: ["integration"] }, () => {
   const w = hostileWorkspace();
-  spawnSync("git", ["init", "-q", "."], { cwd: w.root });
+  // The env is scrubbed: under a hook's inherited GIT_DIR this call re-inits the HOSTING repo and sets core.bare (#532).
+  spawnSync("git", ["init", "-q", "."], { cwd: w.root, env: scrubGitLocationEnv() });
   const r = cli(["check", "--changed"], w, w.root);
   assert.notEqual(r.code, 0, r.out);
   assert.match(r.out, /error|workspace|unread/i);

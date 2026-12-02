@@ -11,6 +11,7 @@ import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { makeChain, runCli, storeSnapshot, cleanup, git } from "../helpers/verify-fixture.mjs";
+import { assertUnderTmp } from "../helpers/tmp-git.mjs";
 
 const verifyAB = (fx, reason, extra = []) =>
   runCli(["verify", "--edge", fx.edgeAB.edge_id, "--disposition", "propagated", "--reason", reason, ...extra], fx.env);
@@ -74,7 +75,7 @@ test("a checkout behind its upstream warns, and still proceeds", { tags: ["integ
   t.after(() => cleanup(fx.searchRoot, fx.stateDir));
   const remote = await mkdtemp(path.join(tmpdir(), "verify-cited-remote-"));
   t.after(() => cleanup(remote));
-  git(["init", "-q", "--bare", "-b", "main"], remote);
+  git(["init", "-q", "--bare", "-b", "main"], assertUnderTmp(remote));
   git(["remote", "add", "origin", remote], fx.ws);
   git(["push", "-q", "-u", "origin", "main"], fx.ws);
   // Advance the remote from a second clone, then fetch: ws is now behind.
