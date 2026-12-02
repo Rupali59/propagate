@@ -54,7 +54,7 @@ function skillJoinTargets(src) {
 
 test("hooks/ contains the hooks the plugin ships", { tags: ["config"] }, () => {
   const names = hookFiles().map((f) => path.basename(f)).sort();
-  assert.deepEqual(names, ["agent-guard.mjs", "agent-nudge.mjs", "background-guard.mjs", "close-guard.mjs", "create-guard.mjs", "dispatch-model.mjs", "doc-authority.mjs", "gotcha-guard.mjs", "handshake-guard.mjs", "lane-live.mjs", "load-rules.mjs", "plan-goal.mjs", "public-text-guard.mjs", "rule-guard.mjs", "session-end.mjs", "session-guide.mjs", "session-title.mjs", "subagent-cost.mjs"],
+  assert.deepEqual(names, ["agent-guard.mjs", "agent-nudge.mjs", "background-guard.mjs", "close-guard.mjs", "create-guard.mjs", "dispatch-model.mjs", "doc-authority.mjs", "gotcha-guard.mjs", "handshake-guard.mjs", "instructions-loaded.mjs", "lane-live.mjs", "load-rules.mjs", "plan-goal.mjs", "public-text-guard.mjs", "rule-guard.mjs", "session-end.mjs", "session-guide.mjs", "session-title.mjs", "subagent-cost.mjs"],
     "a hook was added or removed without updating this assertion");
 });
 
@@ -164,7 +164,7 @@ test("hooks.json declares exactly 25 registrations, and every command resolves",
   // tool_input, verified live 2026-08-28. Narrowing this matcher would leave the rule
   // loaded and unable to fire, which reads identically to "no violations".
   const ruleMatchers = seen.filter((r) => r.command.includes("rule-guard")).map((r) => r.matcher);
-  assert.deepEqual(ruleMatchers, ["Agent|Task|ExitPlanMode", "Bash"],
+  assert.deepEqual(ruleMatchers, ["Agent|Task|ExitPlanMode", "Bash", "Bash"], // vercel and doppler registrations (#543)
     "rule-guard must stay registered against Agent|Task|ExitPlanMode, and on Bash for shell-command triggers");
   // The Bash registration is narrowed by an `if` (the owner's option b, 2026-11-13): rule-guard runs only for
   // commands mentioning vercel. A rule whose trigger is another shell command needs this widened.
