@@ -43,7 +43,7 @@ import { associateSession, existingAssociation, readSnapshot } from "../lib/sess
 import { gitRootOf, readLaneChecks, LANE_CHECKS_FILE } from "../lib/lanes/lane-checks.mjs";
 import { noWriteAgentTypes, normalizeAgentType } from "../lib/lanes/agent-types.mjs";
 import { diskGuard } from "../lib/lanes/guards.mjs";
-import { resolveUnits, quotaGuard, coresRefusal, admitCores, newHolder, writePending, sweepPending, findSessionAncestor, parentAlive, releaseCores } from "../lib/lanes/admission.mjs";
+import { TEST_COMMAND, resolveUnits, quotaGuard, coresRefusal, admitCores, newHolder, writePending, sweepPending, findSessionAncestor, parentAlive, releaseCores } from "../lib/lanes/admission.mjs";
 
 // Re-exported: tests and callers import these from here (they moved to lib/sessions/assoc-write.mjs, #442).
 export { associateSession, existingAssociation };
@@ -138,6 +138,34 @@ function laneChecksDeny(input, prompt, ref) {
   );
 }
 
+/**
+ * TEST TIMEOUT LINE (#533). A code lane whose brief names a test or suite command but carries no timeout guidance gets a
+ * WARNING (never a deny). The harness moves a subagent's foreground command to the background at about 180 s and resumes the
+ * lane when it completes; the failure that remains is a lane reporting early (it has ONE report). "Timeout guidance" is
+ * `--max-run`, or the word `timeout` within 40 characters of a digit on the same line. Read-only agent types are exempt.
+ */
+const TIMEOUT_GUIDANCE = /--max-run\b|\btimeout\b[^\n]{0,40}\d|\d[^\n]{0,40}\btimeout\b/i;
+export function timeoutNote(prompt, type) {
+  if (readOnlyAgentTypes().has(type)) return null;
+  if (!TEST_COMMAND.test(prompt) || TIMEOUT_GUIDANCE.test(prompt)) return null;
+  return (
+    "WARNING: the brief names a test or suite command but gives no timeout guidance (#533). Add a line: run tests in the foreground " +
+    "with an explicit timeout of 600000 ms through `test-queue run --profile lane --max-run 540`; if the harness moves the command to " +
+    "the background, wait for its completion notice, do not poll and do not report early (a lane has one report)."
+  );
+}
+
+/**
+ * GBRAIN CODE TOOLS (#524). A lane dispatch for a served issue (general-purpose or Explore) gets ONE added line of context: load
+ * gbrain's code_def, code_refs and code_blast with ToolSearch and use them before grepping for a symbol or editing a function.
+ * Context, never a refusal. A brief that already names `code_def`, `code_refs` or `code_blast` is left alone.
+ */
+export function gbrainNote(prompt, type) {
+  if (type !== "general-purpose" && type !== "Explore") return null;
+  if (/\bcode_(?:def|refs|blast)\b/.test(prompt)) return null;
+  return "gbrain: load code_def, code_refs and code_blast with ToolSearch (select:mcp__gbrain__code_def,mcp__gbrain__code_refs,mcp__gbrain__code_blast) and use them before grepping for a symbol or editing a function (#524)";
+}
+
 const actualModel = (input) => {
   const m = input?.tool_input?.model;
   return typeof m === "string" && m.trim() ? m.trim().toLowerCase() : null;
@@ -191,6 +219,8 @@ function decideInner(input, snapshot, now, guards) {
     }
     if (u.units >= 1) out.admit = { units: u.units, override: reason };
   }
+  const tn = timeoutNote(prompt, normalizeAgentType(input?.tool_input?.subagent_type));
+  if (tn) out.notes.push(tn);
   const marker = extractMarker(prompt);
   if (marker) {
     if (!marker.ref) {
@@ -198,6 +228,8 @@ function decideInner(input, snapshot, now, guards) {
       return out;
     }
     out.refs = [marker.ref]; // the served issue; every other cited issue is reading material
+    const g = gbrainNote(prompt, normalizeAgentType(input?.tool_input?.subagent_type));
+    if (g) out.notes.push(g);
     const smoke = liveSmokeDeny(input, prompt, marker.ref);
     if (smoke) {
       out.deny = smoke;

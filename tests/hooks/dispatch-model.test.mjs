@@ -480,3 +480,41 @@ test("live smoke: a malformed payload is allowed", { tags: ["integration"] }, ()
   assert.equal(decide({ tool_name: "Agent" }, null).deny, undefined);
   assert.equal(decide(null, null).deny, undefined);
 });
+
+// #533 and #524: two lines a brief may be missing. Both are context, never a refusal, and tested through the real hook process.
+const briefInput = (prompt, type = "general-purpose") => ({ tool_name: "Agent", tool_input: { description: "x", subagent_type: type, prompt, model: "sonnet" } });
+const TIMEOUT_WARN = /no timeout guidance \(#533\)/;
+const GBRAIN_LINE = /gbrain: load code_def, code_refs and code_blast/;
+
+test("#533: a brief naming a test command with no timeout guidance gets the warning, and is not denied", { tags: ["integration"] }, () => {
+  const sb = sandbox({});
+  const r = sb.run(briefInput("Do the work. Run npm test when done."));
+  assert.equal(r.deny, false);
+  assert.match(r.ctx, TIMEOUT_WARN);
+  assert.match(r.ctx, /--max-run 540/);
+  assert.match(r.ctx, /do not report early/);
+});
+for (const guidance of ["Run it with timeout: 600000.", "Use test-queue run --profile lane --max-run 540 -- npm test", "explicit 600000 ms timeout"]) {
+  test(`#533: timeout guidance (${guidance}) silences the warning`, { tags: ["integration"] }, () => {
+    const sb = sandbox({});
+    assert.doesNotMatch(sb.run(briefInput(`Run npm test.\n${guidance}`)).ctx, TIMEOUT_WARN);
+  });
+}
+test("#533: no test command, no warning; a read-only agent type is exempt", { tags: ["integration"] }, () => {
+  const sb = sandbox({});
+  assert.doesNotMatch(sb.run(briefInput("Just edit the doc.")).ctx, TIMEOUT_WARN);
+  assert.doesNotMatch(sb.run(briefInput("Run npm test.", "Plan")).ctx, TIMEOUT_WARN);
+});
+
+test("#524: a served-issue lane gets the gbrain line; a brief naming the tools is left alone", { tags: ["integration"] }, () => {
+  const sb = sandbox({});
+  for (const type of ["general-purpose", "Explore"]) {
+    const r = sb.run(briefInput("issue: o/r#7\nFix it.", type));
+    assert.equal(r.deny, false);
+    assert.match(r.ctx, GBRAIN_LINE);
+  }
+  assert.doesNotMatch(sb.run(briefInput("issue: o/r#7\nUse code_def first.")).ctx, GBRAIN_LINE);
+  assert.doesNotMatch(sb.run(briefInput("Fix it.")).ctx, GBRAIN_LINE, "no issue line: not a served lane");
+  assert.doesNotMatch(sb.run(briefInput("issue: o/r#7\nFix it.", "Plan")).ctx, GBRAIN_LINE, "other agent types are not touched");
+  assert.equal((sb.run(briefInput("issue: o/r#7\nFix it.")).ctx.match(/gbrain: load/g) ?? []).length, 1, "exactly one line");
+});
