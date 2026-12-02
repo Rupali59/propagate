@@ -100,7 +100,7 @@ test("doc-authority distinguishes ABSENT from BROKEN", { tags: ["config"] }, () 
  * silently stop guarding every shell command while the check still passed. That is the
  * doc-authority failure shape reproduced inside the verification written to catch it.
  */
-test("hooks.json declares exactly 23 registrations, and every command resolves", { tags: ["config"] }, () => {
+test("hooks.json declares exactly 25 registrations, and every command resolves", { tags: ["config"] }, () => {
   const manifest = JSON.parse(readFileSync(path.join(HOOKS, "hooks.json"), "utf8"));
   const seen = [];
   for (const [event, groups] of Object.entries(manifest.hooks)) {
@@ -113,9 +113,10 @@ test("hooks.json declares exactly 23 registrations, and every command resolves",
 
   // 13 -> 14: close-guard (#280) is a new Bash registration, narrowed by an `if`.
   // 14 -> 15: session-title (#442) is the first UserPromptSubmit registration.
-  assert.equal(seen.length, 23,
-    `expected 23 registrations, found ${seen.length}. gotcha-guard is registered twice by ` +
+  assert.equal(seen.length, 25,
+    `expected 25 registrations, found ${seen.length}. gotcha-guard is registered twice by ` +
       `design (Edit|Write and Bash); collapsing it to one silently stops guarding Bash.`);
+  // 23 -> 25: rule-guard on Bash for doppler, and instructions-loaded (InstructionsLoaded), #543.
   // 21 -> 23: handshake-guard (SendMessage) and session-end (SessionEnd), #523.
   // 20 -> 21: public-text-guard (#481), PreToolUse on Bash.
   // 18 -> 20: lane-live (#463) on SubagentStart and SubagentStop.

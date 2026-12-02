@@ -271,7 +271,15 @@ async function rulesCmd() {
 
   if (sub === "selftest") {
     const res = selftest({ rulesDir: RULES_DIR });
+    // Trigger coverage (#543): each triggered rule's fires_on must be admitted by a hooks.json registration of rule-guard.
+    // PROPAGATE_HOOKS_JSON points the check at another manifest (the mutation test narrows a copy).
+    const { triggerCoverage } = await import("./lib/rules/trigger-coverage.mjs");
+    const cov = triggerCoverage({ rulesDir: RULES_DIR, hooksFile: process.env.PROPAGATE_HOOKS_JSON || undefined });
+    res.coverage = cov;
+    if (cov.problems.length) res.pass = false, res.failures.push(...cov.problems.map((p) => `trigger coverage: ${p}`));
     if (asJson) return void console.log(JSON.stringify(res, null, 2));
+    console.log(`  ${cov.problems.length ? RED + "✗" : GREEN + "✓"}${RESET} trigger coverage — ${cov.count} triggered rule(s)${cov.problems.length ? `, ${cov.problems.length} problem(s)` : ", each fires_on admitted by a rule-guard registration"}`);
+    for (const p of cov.problems) console.log(`      ${RED}✗${RESET} ${p}`);
 
     // Probe checks are per-SAMPLE (108 of them for 18 rules), so they are folded
     // to one line per rule. Rendering them raw is not merely noisy — before this

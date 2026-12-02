@@ -16,7 +16,7 @@
  * snoozes them with --until, in `$STATE/glance-acks.json`; `propagate glance unack <id>...` removes that. An acked item
  * is shown as acked and not notified; its verdict is unchanged (lib/glance/acks.mjs). Exit 0 written, 2 usage error.
  */
-import { stateDir } from "../lib/core/paths.mjs";
+import { stateDir, CLAUDE_GOTCHA_GUARD_LOG, CLAUDE_RULE_GUARD_LOG } from "../lib/core/paths.mjs";
 import { INTEGRATIONS, CONFIG } from "../lib/core/config.mjs";
 import { laneLimits } from "../lib/lanes/guards.mjs";
 import { runGlance, exitCodeOf } from "../lib/glance/compute.mjs";
@@ -32,6 +32,7 @@ export function envPaths(env = process.env) {
   // The cleaner checkout for the cleaner row (#446): env, else integrations.cleanerDir, else null (the row is skipped).
   const cleanerDir = env.PROPAGATE_CLEANER_DIR || INTEGRATIONS.cleanerDir;
   if (cleanerDir) p.cleanerDir = cleanerDir;
+  p.guardLogs = [env.GOTCHA_GUARD_LOG || CLAUDE_GOTCHA_GUARD_LOG, CLAUDE_RULE_GUARD_LOG]; // pruned by retention (#543)
   p.maxHeavy = laneLimits({ env, config: CONFIG }).maxHeavy; // the cleaner row's `lanes N/<cap>` (#463)
   return p;
 }
