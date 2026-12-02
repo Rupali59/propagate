@@ -43,7 +43,7 @@ import { associateSession, existingAssociation, readSnapshot } from "../lib/sess
 import { gitRootOf, readLaneChecks, LANE_CHECKS_FILE } from "../lib/lanes/lane-checks.mjs";
 import { noWriteAgentTypes, normalizeAgentType } from "../lib/lanes/agent-types.mjs";
 import { diskGuard } from "../lib/lanes/guards.mjs";
-import { resolveUnits, quotaGuard, coresRefusal, admitCores, newHolder, writePending, sweepPending, findSessionAncestor, parentAlive, releaseCores } from "../lib/lanes/admission.mjs";
+import { TEST_COMMAND, resolveUnits, quotaGuard, coresRefusal, admitCores, newHolder, writePending, sweepPending, findSessionAncestor, parentAlive, releaseCores } from "../lib/lanes/admission.mjs";
 
 // Re-exported: tests and callers import these from here (they moved to lib/sessions/assoc-write.mjs, #442).
 export { associateSession, existingAssociation };
@@ -138,6 +138,34 @@ function laneChecksDeny(input, prompt, ref) {
   );
 }
 
+/**
+ * TEST TIMEOUT LINE (#533). A code lane whose brief names a test or suite command but carries no timeout guidance gets a
+ * WARNING (never a deny). The harness moves a subagent's foreground command to the background at about 180 s and resumes the
+ * lane when it completes; the failure that remains is a lane reporting early (it has ONE report). "Timeout guidance" is
+ * `--max-run`, or the word `timeout` within 40 characters of a digit on the same line. Read-only agent types are exempt.
+ */
+const TIMEOUT_GUIDANCE = /--max-run\b|\btimeout\b[^\n]{0,40}\d|\d[^\n]{0,40}\btimeout\b/i;
+export function timeoutNote(prompt, type) {
+  if (readOnlyAgentTypes().has(type)) return null;
+  if (!TEST_COMMAND.test(prompt) || TIMEOUT_GUIDANCE.test(prompt)) return null;
+  return (
+    "WARNING: the brief names a test or suite command but gives no timeout guidance (#533). Add a line: run tests in the foreground " +
+    "with an explicit timeout of 600000 ms through `test-queue run --profile lane --max-run 540`; if the harness moves the command to " +
+    "the background, wait for its completion notice, do not poll and do not report early (a lane has one report)."
+  );
+}
+
+/**
+ * GBRAIN CODE TOOLS (#524). A lane dispatch for a served issue (general-purpose or Explore) gets ONE line APPENDED TO ITS BRIEF: load
+ * gbrain's code_def, code_refs and code_blast with ToolSearch and use them before grepping for a symbol or editing a function.
+ * Never a refusal. A brief that already names `code_def`, `code_refs` or `code_blast` is left alone.
+ */
+export function gbrainNote(prompt, type) {
+  if (type !== "general-purpose" && type !== "Explore") return null;
+  if (/\bcode_(?:def|refs|blast)\b/.test(prompt)) return null;
+  return "gbrain: load code_def, code_refs and code_blast with ToolSearch (select:mcp__gbrain__code_def,mcp__gbrain__code_refs,mcp__gbrain__code_blast) and use them before grepping for a symbol or editing a function (#524)";
+}
+
 const actualModel = (input) => {
   const m = input?.tool_input?.model;
   return typeof m === "string" && m.trim() ? m.trim().toLowerCase() : null;
@@ -153,12 +181,15 @@ const matches = (expected, actual) => actual !== null && actual.includes(expecte
  */
 export function decide(input, snapshot, now = new Date(), guards = null) {
   const out = decideInner(input, snapshot, now, guards);
-  if (out.deny) out.admit = null; // a refused dispatch never asks for units
+  if (out.deny) {
+    out.admit = null; // a refused dispatch never asks for units
+    out.promptLine = null; // and never rewrites the brief
+  }
   return out;
 }
 
 function decideInner(input, snapshot, now, guards) {
-  const out = { refs: [], notes: [], overrides: [], laneOverrides: [], moves: [], assoc: null, admit: null };
+  const out = { refs: [], notes: [], overrides: [], laneOverrides: [], moves: [], assoc: null, admit: null, promptLine: null };
   if (input?.tool_name !== "Agent" && input?.tool_name !== "Task") return out;
   const prompt = String(input?.tool_input?.prompt ?? "");
   // LANE-START GUARDS (#463, #529). `guards` is {statfs, limits, quota}: null skips them (the pure callers that predate them),
@@ -191,6 +222,8 @@ function decideInner(input, snapshot, now, guards) {
     }
     if (u.units >= 1) out.admit = { units: u.units, override: reason };
   }
+  const tn = timeoutNote(prompt, normalizeAgentType(input?.tool_input?.subagent_type));
+  if (tn) out.notes.push(tn);
   const marker = extractMarker(prompt);
   if (marker) {
     if (!marker.ref) {
@@ -198,6 +231,8 @@ function decideInner(input, snapshot, now, guards) {
       return out;
     }
     out.refs = [marker.ref]; // the served issue; every other cited issue is reading material
+    const g = gbrainNote(prompt, normalizeAgentType(input?.tool_input?.subagent_type));
+    if (g) out.promptLine = g; // appended to the LANE's brief by main() through updatedInput (#524)
     const smoke = liveSmokeDeny(input, prompt, marker.ref);
     if (smoke) {
       out.deny = smoke;
@@ -438,7 +473,17 @@ async function main() {
         notes.push(`snapshot status not updated (${e.message}): a second dispatch may write again`);
       }
     }
-    if (notes.length) emit({ additionalContext: `propagate dispatch-model: ${notes.join("; ")}` });
+    // #524: the line goes to the LANE by rewriting tool_input.prompt. updatedInput REPLACES the whole input, so every other field
+    // is carried through. permissionDecision is deliberately OMITTED: "allow" would auto-approve a call that might otherwise prompt,
+    // and "ask" would force a prompt on calls that would not. Omitted, the normal permission flow decides (hooks docs, PreToolUse
+    // decision control: "Combine with allow to auto-approve, or ask to show the modified input"; omission is the one that does neither).
+    const out = {};
+    if (d.promptLine) {
+      out.updatedInput = { ...input.tool_input, prompt: `${String(input.tool_input?.prompt ?? "").replace(/\s+$/, "")}\n\n${d.promptLine}` };
+      notes.push("gbrain code-tools line appended to the lane brief (#524)");
+    }
+    if (notes.length) out.additionalContext = `propagate dispatch-model: ${notes.join("; ")}`;
+    if (Object.keys(out).length) emit(out);
   } catch (e) {
     emit({ additionalContext: `propagate dispatch-model: hook error, dispatch allowed UNCHECKED: ${e?.message ?? e}` });
   }
