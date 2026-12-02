@@ -29,6 +29,7 @@ function real(p) {
 }
 
 import { enumerateRefs, findLedgersUnder, refsForEdge } from "../../lib/edges/refs.mjs";
+import { assertUnderTmp } from "../helpers/tmp-git.mjs";
 
 function git(args, cwd) {
   return execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
@@ -304,7 +305,7 @@ test("includeRemoteOnly adds branches that exist only on origin", { tags: ["inte
   t.after(() => rm(origin, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }));
   t.after(() => rm(clone, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }));
 
-  execFileSync("git", ["init", "-q", "--bare", origin]);
+  execFileSync("git", ["init", "-q", "--bare", assertUnderTmp(origin)]);
   const seed = await mkdtemp(path.join(tmpdir(), "seed-"));
   t.after(() => rm(seed, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }));
   const g = (cwd, ...a) => execFileSync("git", ["-C", cwd, ...a], { stdio: ["ignore", "pipe", "pipe"] });
@@ -349,7 +350,7 @@ test("a remote-only branch names its upstream, and does not fake a tracking stat
   const seed = await mkdtemp(path.join(tmpdir(), "seed2-"));
   const clone = await mkdtemp(path.join(tmpdir(), "clone2-"));
   for (const d of [origin, seed, clone]) t.after(() => rm(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }));
-  execFileSync("git", ["init", "-q", "--bare", origin]);
+  execFileSync("git", ["init", "-q", "--bare", assertUnderTmp(origin)]);
   const g = (cwd, ...a) => execFileSync("git", ["-C", cwd, ...a], { stdio: ["ignore", "pipe", "pipe"] });
   // See the sibling test above: pin the branch explicitly rather than relying
   // on init.defaultBranch, which is "main" only via this machine's Apple-CLT

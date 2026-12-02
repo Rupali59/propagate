@@ -13,6 +13,7 @@ import { decide, roleWarning } from "../../hooks/create-guard.mjs";
 import { isHeldCopy, readRolesCopy, roleLines, run as runHook, staleLines } from "../../hooks/session-guide.mjs";
 import { folderLabel, titleFor } from "../../hooks/session-title.mjs";
 import { isHeld, readRoles } from "../../lib/sessions/roles-read.mjs";
+import { assertUnderTmp } from "../helpers/tmp-git.mjs";
 
 const HOOK = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "hooks", "session-guide.mjs");
 const scratch = realpathSync(mkdtempSync(path.join(tmpdir(), "roles-hook-")));
@@ -130,7 +131,7 @@ const git = (cwd, ...args) => {
 function repos() {
   const root = fresh();
   const origin = path.join(root, "origin.git");
-  git(root, "init", "--bare", "-b", "main", origin);
+  git(root, "init", "--bare", "-b", "main", assertUnderTmp(origin));
   const seed = path.join(root, "seed");
   git(root, "clone", origin, seed);
   writeFileSync(path.join(seed, ".propagates.yml"), "workspace: true\n");

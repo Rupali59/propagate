@@ -15,6 +15,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 
 import { publishRelease, extractChangelogSection, previousRelease } from "../../lib/core/release-publish.mjs";
+import { assertUnderTmp } from "../helpers/tmp-git.mjs";
 
 const rm = (d) => rmSync(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
 const g = (cwd, ...args) => execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
@@ -50,7 +51,7 @@ function fixture({ annotated = true, pushed = true, tag = "propagate-v0.18.0", v
   g(repo, "add", "-A");
   g(repo, "commit", "-q", "-m", "chore(release): v0.18.0");
   if (annotated) g(repo, "tag", "-a", tag, "-m", tag); else g(repo, "tag", tag);
-  g(root, "init", "-q", "--bare", remote);
+  g(root, "init", "-q", "--bare", assertUnderTmp(remote));
   g(repo, "remote", "add", "origin", remote);
   if (pushed) g(repo, "push", "-q", "origin", "refs/tags/" + tag);
   // the stub gh
