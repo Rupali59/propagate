@@ -17,6 +17,7 @@ import path from "node:path";
 
 import { Reporter } from "../../lib/report/doctor/reporter.mjs";
 import { checkUnrecorded, isRecordPath, parseStatus, SEVERITY } from "../../lib/report/doctor/unrecorded.mjs";
+import { assertUnderTmp } from "../helpers/tmp-git.mjs";
 
 const DAY = 86400000;
 const NOW = Date.now();
@@ -46,7 +47,7 @@ function mkRepo(parent, name) {
 /** Give `dir` a bare remote (kept outside the scan roots) and set main's upstream. */
 function withUpstream(dir, bareParent) {
   const bare = path.join(bareParent, `${path.basename(dir)}.git`);
-  sh(bareParent, "init", "-q", "--bare", bare);
+  sh(bareParent, "init", "-q", "--bare", assertUnderTmp(bare));
   sh(dir, "remote", "add", "origin", bare);
   sh(dir, "push", "-q", "-u", "origin", "main");
 }
