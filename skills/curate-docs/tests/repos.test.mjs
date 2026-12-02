@@ -1,39 +1,31 @@
 /**
- * Genericity, asserted against real repos rather than claimed.
+ * Genericity, asserted against fixtures of each repo SHAPE rather than against repos on one disk.
  *
- * Phase 1 hardcoded the hub to STATE.md. A seven-repo survey found that correct in ONE.
- * These assert SHAPE, never frozen counts — a count here would fail every time someone
- * writes a doc, and a test that cries wolf gets deleted.
+ * Phase 1 hardcoded the hub to STATE.md. A survey of seven real repos found that correct in ONE.
+ * The shapes the survey found are rebuilt here under the OS temp dir, so the rows run the same on
+ * any machine and in CI. An earlier version pointed at named repos on the maintainer's disk; after
+ * the identity scrub those paths could not exist, every row skipped, and the completeness guard
+ * failed every gate (#540).
  *
- * A repo that is not on this machine is NAMED AND COUNTED as skipped. A table row that
- * silently does not run is the check that cannot fail (rule:discernment-checks §1).
+ * These assert SHAPE, never frozen counts — a count here would fail every time someone writes a
+ * doc, and a test that cries wolf gets deleted.
+ *
+ * A fixture that was not built is NAMED AND COUNTED as skipped. A table row that silently does not
+ * run is the check that cannot fail (rule:discernment-checks §1).
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import os from "node:os";
 import { fileURLToPath } from "node:url";
+import { privateRoot } from "./_tmp.mjs";
 
-const CLI = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "cli.mjs");
-const GH = path.join(os.homedir(), "Documents", "GitHub");
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const CLI = path.join(HERE, "..", "cli.mjs");
+const THIS_REPO = path.resolve(HERE, "..", "..", "..");
 
-// This repo is public, so the real workspace names are not in it (#486): the paths below carry
-// the identity map's pseudonyms, and the operator-local map ($PROPAGATE_STATE_DIR/identity-map.json)
-// turns each back into the real directory at run time. With no map the rows skip, named and counted.
-const ALIASES = (() => {
-  try {
-    const raw = JSON.parse(readFileSync(path.join(process.env.PROPAGATE_STATE_DIR || path.join(os.homedir(), ".propagate"), "identity-map.json"), "utf8"));
-    return Object.entries(raw.names ?? raw).map(([real, alias]) => [alias, real]);
-  } catch {
-    return [];
-  }
-})();
-const unalias = (dir) => ALIASES.reduce((acc, [alias, real]) => acc.split(`${path.sep}${alias}`).join(`${path.sep}${real}`), dir);
-
-function run(dirIn, mode = "report", ...extra) {
-  const dir = unalias(dirIn);
+function run(dir, mode = "report", ...extra) {
   try {
     return { code: 0, out: execFileSync("node", [CLI, mode, dir, ...extra], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }) };
   } catch (e) {
@@ -41,67 +33,144 @@ function run(dirIn, mode = "report", ...extra) {
   }
 }
 
+function put(root, rel, body = "") {
+  const f = path.join(root, rel);
+  mkdirSync(path.dirname(f), { recursive: true });
+  writeFileSync(f, body);
+}
+
+/** A fixture is a directory plus the name of the shape it stands for. */
+const FIXTURES = new Map();
+function fixture(name, build) {
+  const root = privateRoot("curate-repos-");
+  build(root);
+  FIXTURES.set(name, root);
+  return root;
+}
+
+// STATE.md is the hub; git decides what is a doc, so a duplicated worktree tree must not be counted.
+fixture("state-hub", (r) => {
+  execFileSync("git", ["init", "-q", r], { stdio: "ignore" });
+  put(r, "STATE.md", "# State\n\n- [plan](docs/plan.md)\n- [design](docs/design.md)\n");
+  put(r, "docs/plan.md", "# Plan\n");
+  put(r, "docs/design.md", "# Design\n");
+  put(r, ".worktrees/copy/STATE.md", "# State\n\n- [plan](docs/plan.md)\n");
+  put(r, ".worktrees/copy/docs/plan.md", "# Plan\n");
+  put(r, "node_modules/pkg/README.md", "# pkg\n");
+});
+
+// STATE.md links nothing; the doc that actually routes is docs/README.md.
+fixture("docs-readme-hub", (r) => {
+  put(r, "STATE.md", "# State\n\nNothing linked here.\n");
+  put(r, "docs/README.md", "# Index\n\n- [a](a.md)\n- [b](b.md)\n");
+  put(r, "docs/a.md", "# A\n");
+  put(r, "docs/b.md", "# B\n");
+});
+
+// No root README at all: CLAUDE.md is the entry point.
+fixture("claude-md-hub", (r) => {
+  put(r, "CLAUDE.md", "# Project\n\n- [notes](docs/notes.md)\n- [api](docs/api.md)\n");
+  put(r, "docs/notes.md", "# Notes\n");
+  put(r, "docs/api.md", "# API\n");
+});
+
+// SKILL.md is the hub of a skill-shaped repo.
+fixture("skill-md-hub", (r) => {
+  put(r, "SKILL.md", "# Skill\n\n- [one](sections/one.md)\n- [two](sections/two.md)\n- [three](sections/three.md)\n");
+  put(r, "sections/one.md", "# One\n");
+  put(r, "sections/two.md", "# Two\n");
+  put(r, "sections/three.md", "# Three\n");
+});
+
+// A single file that links nothing has no hub to grade against.
+fixture("single-file", (r) => {
+  put(r, "README.md", "# Only file\n\nNo links anywhere.\n");
+});
+
+// An Obsidian vault is a [[wikilink]] corpus.
+fixture("obsidian-vault", (r) => {
+  put(r, ".obsidian/app.json", "{}\n");
+  put(r, "Home.md", "# Home\n\nSee [[Other note]] and [[Third]].\n");
+  put(r, "Other note.md", "# Other\n\nBack to [[Home]].\n");
+});
+
+// The control: an ordinary repo whose README links its docs.
+fixture("readme-hub", (r) => {
+  put(r, "README.md", "# Repo\n\n- [guide](docs/guide.md)\n- [ref](docs/ref.md)\n");
+  put(r, "docs/guide.md", "# Guide\n");
+  put(r, "docs/ref.md", "# Ref\n");
+});
+
+const ran = [];
 const skipped = [];
-function onRepo(name, dirIn, fn) {
-  test(name, (t) => {
-    const dir = unalias(dirIn);
-    if (!existsSync(dir)) {
-      skipped.push(dir);
-      t.diagnostic(`SKIPPED — ${dir} is not on this machine`);
+/** Runs `fn(dir)` against a fixture, or against this repo when `name` is "this-repo". A directory that is
+ *  missing is recorded as skipped so the completeness guard can see it. */
+function onShape(title, name, fn) {
+  test(title, (t) => {
+    const dir = name === "this-repo" ? THIS_REPO : FIXTURES.get(name);
+    if (!dir || !existsSync(dir)) {
+      skipped.push(name);
+      t.diagnostic(`SKIPPED — no fixture built for shape "${name}"`);
       return;
     }
-    fn();
+    fn(dir);
+    ran.push(name);
   });
 }
 
-// --- the four repos whose real hub is NOT STATE.md, or not only STATE.md ---
+// --- the shapes whose real hub is NOT STATE.md, or not only STATE.md ---
 
-onRepo("Motherboard: STATE.md seeds, and no doc is counted twice via .worktrees", path.join(GH, "Motherboard"), () => {
-  const { code, out } = run(path.join(GH, "Motherboard"));
+onShape("STATE.md seeds, and no doc is counted twice via .worktrees", "state-hub", (dir) => {
+  const { code, out } = run(dir);
   assert.equal(code, 0);
   assert.match(out, /hub `[^`]*STATE\.md/);
   assert.match(out, /discovery: git \(/, "git excludes worktrees and submodules for free");
   // Read the node list, not the rendered tables: a doc legitimately appears in several
-  // tables (its kind section, dangling, relinkable), so scraping markdown counted 173 rows
-  // for 65 docs and the ASSERTION was wrong, not the tool (rule:discernment-checks §4).
-  const rows = JSON.parse(run(path.join(GH, "Motherboard"), "graph", "--json").out.replace(/^[^[]*/, ""));
+  // tables (its kind section, dangling, relinkable), so scraping markdown counts rows, not docs.
+  const rows = JSON.parse(run(dir, "graph", "--json").out.replace(/^[^[]*/, ""));
   const paths = rows.map((r) => r.path);
+  assert.ok(paths.length > 0, "the graph listed no docs — the fixture was not read");
   assert.equal(new Set(paths).size, paths.length, "a path appearing twice means a worktree was double-counted");
   assert.ok(!paths.some((p) => p.includes(".worktrees/")), "worktrees duplicate whole doc trees");
   assert.ok(!paths.some((p) => p.includes("node_modules")));
 });
 
-onRepo("astro-platform: docs/README.md seeds — its STATE.md links nothing", path.join(GH, "astro-platform/astro-platform"), () => {
-  const { code, out } = run(path.join(GH, "astro-platform/astro-platform"));
+onShape("docs/README.md seeds — a STATE.md that links nothing is not the hub", "docs-readme-hub", (dir) => {
+  const { code, out } = run(dir);
   assert.equal(code, 0);
   assert.match(out, /hub `[^`]*docs\/README\.md/,
     "the hardcoded single STATE.md hub would have made this repo read as almost entirely detached");
 });
 
-onRepo("astro-practice-mb: CLAUDE.md seeds despite there being no root README", path.join(GH, "astro-practice/astro-practice-mb"), () => {
-  const dir = path.join(GH, "astro-practice/astro-practice-mb");
+onShape("CLAUDE.md seeds despite there being no root README", "claude-md-hub", (dir) => {
   assert.ok(!existsSync(path.join(dir, "README.md")), "premise: this repo has no root README");
   const { code, out } = run(dir);
   assert.equal(code, 0);
   assert.match(out, /hub `[^`]*CLAUDE\.md/);
 });
 
-// 2026-08-22: was ~/.claude/skills/propagate, a symlink INTO this repo. The plugin
-// cutover deleted that symlink (propagate now ships as propagate@the-consultancy), so the row
-// silently stopped running — which this file's own "no repo was silently skipped" guard
-// caught immediately. Point at the repo itself; it was always the real target.
-onRepo("propagate: SKILL.md seeds, and the result is not mostly orphans", path.join(GH, "propagate"), () => {
-  const { code, out } = run(path.join(GH, "propagate"));
+onShape("SKILL.md seeds, and the result is not mostly orphans", "skill-md-hub", (dir) => {
+  const { code, out } = run(dir);
   assert.equal(code, 0);
   assert.match(out, /hub `[^`]*SKILL\.md/);
   const [, docs, orphans] = /(\d+) markdown files[\s\S]*?\*\*(\d+) orphan\*\*/.exec(out);
   assert.ok(Number(orphans) < Number(docs) / 2, `${orphans}/${docs} orphaned — a hub was probably missed`);
 });
 
-// --- the two repos that must NOT be analysed as if they were ordinary ---
+// This repo is always present, so one row runs against a real tree on every machine. It asserts the
+// property (a hub was found, and most docs are reachable), not a doc count.
+onShape("this repo: a hub is found and the result is not mostly orphans", "this-repo", (dir) => {
+  const { code, out } = run(dir);
+  assert.equal(code, 0);
+  assert.match(out, /hub `[^`]+`/);
+  assert.doesNotMatch(out, /hub: none/);
+  const [, docs, orphans] = /(\d+) markdown files[\s\S]*?\*\*(\d+) orphan\*\*/.exec(out);
+  assert.ok(Number(orphans) < Number(docs) / 2, `${orphans}/${docs} orphaned — a hub was probably missed`);
+});
 
-onRepo("a single-file repo is hubless, says so LOUDLY, and exits non-zero when asked to grade", path.join(GH, "publishing/publishing"), () => {
-  const dir = path.join(GH, "publishing/publishing");
+// --- the shapes that must NOT be analysed as if they were ordinary ---
+
+onShape("a single-file repo is hubless, says so LOUDLY, and exits non-zero when asked to grade", "single-file", (dir) => {
   const rep = run(dir);
   assert.equal(rep.code, 0);
   assert.match(rep.out, /hub: none/);
@@ -111,40 +180,29 @@ onRepo("a single-file repo is hubless, says so LOUDLY, and exits non-zero when a
   assert.match(orph.out, /suppressed/i);
 });
 
-onRepo("an Obsidian vault is REFUSED, not silently reported clean", path.join(GH, "Rupali/Obsidian"), () => {
-  const dir = path.join(GH, "Rupali/Obsidian");
+onShape("an Obsidian vault is REFUSED, not silently reported clean", "obsidian-vault", (dir) => {
   assert.ok(existsSync(path.join(dir, ".obsidian")), "premise: this is a vault");
   const { code, out } = run(dir);
   assert.equal(code, 5);
-  assert.match(out, /wikilink/, "554 files this extractor cannot see must not read as a clean run");
+  assert.match(out, /wikilink/, "files this extractor cannot see must not read as a clean run");
 });
 
 // --- a repo with an ordinary shape, as the control ---
 
-onRepo("design-studio-job-radar has a hub and is graded normally", path.join(GH, "design-studio/design-studio-job-radar"), () => {
-  const { code, out } = run(path.join(GH, "design-studio/design-studio-job-radar"));
+onShape("a repo whose README links its docs has a hub and is graded normally", "readme-hub", (dir) => {
+  const { code, out } = run(dir);
   assert.equal(code, 0);
-  assert.doesNotMatch(out, /hub: none/,
-    "the survey called this hubless; measured, its README does link — the survey was wrong, not the tool");
+  assert.doesNotMatch(out, /hub: none/);
+  assert.match(out, /hub `[^`]*README\.md/);
 });
 
-test("no repo was silently skipped", (t) => {
-  // This whole file's premise is Rupali's own dev laptop: a `~/Documents/GitHub`
-  // tree holding Motherboard, astro-platform, astro-practice, publishing, Rupali
-  // and this repo, side by side. Every `onRepo` row already reports absence
-  // attributably (SKIPPED + the missing path) when ONE of those directories is
-  // missing — that is deliberate, per this file's own header. But GH itself
-  // being absent is a different fact: it means this is not that machine at
-  // all (a GitHub Actions runner, a fresh clone elsewhere, a contributor's
-  // box), and in that world EVERY row is expected to skip, which is not the
-  // "a row silently stopped running" regression this test exists to catch —
-  // that regression is only meaningful when the surrounding tree is present
-  // and one row within it went missing anyway (as happened with `propagate`
-  // itself on 2026-08-22, see the comment above its row).
-  if (!existsSync(GH)) {
-    t.diagnostic(`SKIPPED — ${GH} does not exist on this machine (not Rupali's dev tree, e.g. CI) — ` +
-      `the completeness invariant below cannot be checked here`);
-    return;
-  }
+// The expected set is derived from the fixtures built above, not typed here.
+const ROW_FLOOR = 8;
+test("no shape was silently skipped", () => {
+  const expected = [...FIXTURES.keys(), "this-repo"];
+  assert.ok(expected.length >= ROW_FLOOR,
+    `only ${expected.length} shapes registered (floor ${ROW_FLOOR}) — the fixture set has gone blind, it has not found nothing`);
   assert.deepEqual(skipped, [], `these rows did not run: ${skipped.join(", ")}`);
+  assert.deepEqual([...ran].sort(), [...expected].sort(),
+    "rows that ran differ from shapes registered — a row was dropped or never reached its fixture");
 });
