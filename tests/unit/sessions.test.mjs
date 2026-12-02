@@ -256,7 +256,7 @@ test("sessions: one row per session id (5), grouped by workspace, the unassociat
   assert.match(text, /^acme$/m);
   assert.match(text, /^unplaced$/m);
   assert.match(text, /^hub$/m);
-  assert.match(text, /project\s+role\s+goal\s+item\s+state\s+since\s+started\s+last active\s+id\s+name/);
+  assert.match(text, /project\s+role\s+goal\s+item\s+state\s+since\s+started\s+last active\s+stalled\?\s+id\s+name/);
   assert.equal((text.match(/unassociated/g) ?? []).length, 5, "5 unassociated rows; the hint says `assoc:`, not `unassociated`");
   assert.equal(t.out.at(-1), "assoc: propagate sessions assoc <id> --from owner/repo#n");
   assert.match(text, /hub \(all\)/);
@@ -267,7 +267,7 @@ test("sessions --json carries the same data and the counts: live, unassociated, 
   const t = await run(["--json"]);
   assert.equal(t.json.ok, true);
   assert.equal(t.json.sessions.length, 5);
-  assert.deepEqual(t.json.counts, { live: 5, unassociated: 5, unplaced: 1, unknown: 0, ended: 0 });
+  assert.deepEqual(t.json.counts, { live: 5, unassociated: 5, unplaced: 1, unknown: 0, stalled: 0, ended: 0 });
 });
 
 test("an associated session shows its goal and item, and the hint disappears when none is unassociated", { tags: ["integration"] }, async () => {
