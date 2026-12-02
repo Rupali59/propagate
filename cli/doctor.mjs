@@ -739,6 +739,15 @@ export async function doctor({ exitProcess = true } = {}) {
     problems += reporter.problems;
   }
 
+  // # Stalled sessions — busy sessions whose transcript has been silent for N minutes (#538). Warns, never votes.
+  {
+    const { checkSessionStalls } = await import("../lib/report/doctor/session-stalls.mjs");
+    const reporter = new Reporter();
+    checkSessionStalls({ reporter });
+    renderDoctorEntries(reporter.drain());
+    problems += reporter.problems;
+  }
+
   // # Config paths — every path config.yml supplied, present or named missing (#485). Warns, never votes.
   {
     const { checkConfigPaths } = await import("../lib/report/doctor/config-paths.mjs");

@@ -194,7 +194,7 @@ test("sessions role --apply claims; the table then shows the role, started and l
   assert.equal(a.code, 0, a.err.join("\n"));
   assert.match(a.text, /alpha now holds coordinator for propagate,hub/);
   const t = await cli([], { state, sockDir, home });
-  assert.match(t.text, /project\s+role\s+goal\s+item\s+state\s+since\s+started\s+last active\s+id\s+name/);
+  assert.match(t.text, /project\s+role\s+goal\s+item\s+state\s+since\s+started\s+last active\s+stalled\?\s+id\s+name/);
   assert.match(t.text, /repo-a\s+coordinator\s+/, "alpha holds it");
   assert.match(t.text, /repo-a\s+-\s+-\s+unassociated/, "beta holds nothing: ROLE is a dash");
 });
@@ -259,7 +259,7 @@ test("started and last active are never blank: a missing transcript or start tim
 
 test("the text table prints `unknown` for a session with no transcript", { tags: ["integration"] }, async () => {
   const t = await cli([]);
-  assert.match(t.text, /unknown\s+\S+\s+alpha/, "last active unknown precedes the id and name");
+  assert.match(t.text, /unknown\s+activity unknown \(no transcript\)\s+\S+\s+alpha/, "last active unknown, then the stalled? reading, precede the id and name");
 });
 
 test("buildView: ROLE is the role the session HOLDS live, and a dead holder shows none", { tags: ["unit"] }, () => {

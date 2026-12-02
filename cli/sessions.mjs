@@ -20,9 +20,10 @@ import { readLive } from "../lib/sessions/live.mjs";
 import { loadContext } from "../lib/sessions/resolve.mjs";
 import { buildShow, renderShow, selectSession } from "../lib/sessions/show.mjs";
 import { claimRole, parseScope, releaseRole, readRoles, ROLE_RE } from "../lib/sessions/roles.mjs";
+import { stallMinutes } from "../lib/sessions/stall.mjs";
 import { buildView, renderView } from "../lib/sessions/view.mjs";
 
-const USAGE = "usage: propagate sessions [--json] | sessions show <id|name> [--json] | sessions assoc <id> (--from owner/repo#n [--goal G<n>] | --goal G<n> --item owner/repo#n) [--json] | sessions new (--from owner/repo#n | <folder> --goal G<n> --item owner/repo#n) [--name <n>] [--again] [--apply] [--json] | sessions stop <id|name> [--force] [--apply] [--json] | sessions rm <id|name> [--apply] [--json] | sessions role <id|name> <role> (--scope <repos> | --release) [--apply] [--json]";
+const USAGE = "usage: propagate sessions [--json] [--stall-min <n>] | sessions show <id|name> [--json] | sessions assoc <id> (--from owner/repo#n [--goal G<n>] | --goal G<n> --item owner/repo#n) [--json] | sessions new (--from owner/repo#n | <folder> --goal G<n> --item owner/repo#n) [--name <n>] [--again] [--apply] [--json] | sessions stop <id|name> [--force] [--apply] [--json] | sessions rm <id|name> [--apply] [--json] | sessions role <id|name> <role> (--scope <repos> | --release) [--apply] [--json]";
 const ITEM_RE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+#\d+$/;
 const GOAL_RE = /^G\d+$/;
 const SNAPSHOT_STALE_MS = 24 * 60 * 60 * 1000;
@@ -65,13 +66,16 @@ export async function sessionsCmd(argv = [], inject = {}) {
   if (sub === "stop") return deleteCmd("stop", argv.slice(1), inject, io);
   if (sub === "rm") return deleteCmd("rm", argv.slice(1), inject, io);
   if (sub === "role") return roleCmd(argv.slice(1), inject, io);
-  const p = parse(argv, [], ["--json"]);
+  const p = parse(argv, ["--stall-min"], ["--json"]);
   if (p.error || p.pos.length) return emitFailure(p.error ?? fail("SESSION_USAGE", `unknown subcommand "${p.pos[0]}"`, USAGE), asJson, io);
   const got = await readAll(inject);
   if (!got.ok) return emitFailure(got, asJson, io);
   const now = (inject.now ?? Date.now)();
-  const view = viewOf(got, inject);
-  if (asJson) io.log(JSON.stringify({ ok: true, ...view, warnings: got.ctx.warnings }, null, 2));
+  const raw = p.flags["--stall-min"];
+  if (raw !== undefined && !(Number(raw) > 0)) return emitFailure(fail("SESSION_USAGE", "--stall-min needs a number of minutes above 0", USAGE), asJson, io);
+  const stallMin = stallMinutes(raw);
+  const view = viewOf(got, inject, { now, stallMin });
+  if (asJson) io.log(JSON.stringify({ ok: true, stallMin, ...view, warnings: got.ctx.warnings }, null, 2));
   else {
     for (const w of got.ctx.warnings) io.error(`warning: ${w}`);
     for (const l of renderView(view, { now })) io.log(l);
@@ -80,8 +84,8 @@ export async function sessionsCmd(argv = [], inject = {}) {
 }
 
 /** The view, with the roles read from roles.json (an unreadable roles.json throws: `readAll` reports it before this runs). */
-function viewOf(got, inject) {
-  return buildView(got.live, got.fold, got.ctx, { roles: got.roles, io: inject.roleIo, activity: inject.activity });
+function viewOf(got, inject, { now = (inject.now ?? Date.now)(), stallMin = stallMinutes() } = {}) {
+  return buildView(got.live, got.fold, got.ctx, { roles: got.roles, io: inject.roleIo, activity: inject.activity, now, stallMin, alive: inject.alive, readText: inject.readText });
 }
 
 /** The three reads every verb needs. A failure in any is a typed failure, never a partial view. */

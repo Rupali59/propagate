@@ -158,6 +158,7 @@ const EXEMPT = [
     "report/doctor/environment.mjs::checkEnvironment",
     "report/doctor/scheduled-jobs.mjs::checkScheduledJobs",
     "report/doctor/session-roles.mjs::checkSessionRoles",
+    "report/doctor/session-stalls.mjs::checkSessionStalls",
     "report/doctor/ended-locks.mjs::checkEndedLocks",
     "report/doctor/services.mjs::checkServices",
     "report/doctor/hooks.mjs::checkHooks",
@@ -261,6 +262,7 @@ const EXEMPT = [
     "claims/runs.mjs::readRuns",
   ]],
   ["an I/O or subprocess wrapper that reports failure in its own result (ok:false, error, null) rather than a count", [
+    "report/doctor/session-stalls.mjs::readSessionFiles",
     "core/git-env.mjs::readOnlyGitEnv",
     "report/day.mjs::readBackQuery",
     "report/day.mjs::readBoards",
