@@ -71,6 +71,7 @@ import { fileURLToPath } from "node:url";
 // CLAUDE_RULE_GUARD_LOG are the pure defaults (no env/config.yml layering, which
 // this file never had either) — importing paths.mjs costs ~what "node:path" costs,
 // not the 100-470ms lib/core/config.mjs pays for its unconditional workspace scan.
+import { traceFields } from "../lib/guard/log.mjs";
 import { HOME, CLAUDE_RULES as RULES_DIR, CLAUDE_RULE_GUARD_LOG as LOG } from "../lib/core/paths.mjs";
 
 /** Cap on rules shown at once. Noise is a hiding place (propagate GOTCHAS G23). */
@@ -260,7 +261,7 @@ function main() {
   const { entries, bad } = loadTriggeredRules();
   const hits = entries.filter((e) => e.re.test(subject));
 
-  logLine(`tool=${payload?.tool_name || "?"} rules=${entries.length} bad=${bad.length} hits=${hits.length}`);
+  logLine(`tool=${payload?.tool_name || "?"} rules=${entries.length} bad=${bad.length} hits=${hits.length}${traceFields(payload, hits)}`);
 
   if (hits.length === 0) process.exit(0); // silence is correct: most calls are compliant
 

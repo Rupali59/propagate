@@ -54,7 +54,7 @@ function skillJoinTargets(src) {
 
 test("hooks/ contains the hooks the plugin ships", { tags: ["config"] }, () => {
   const names = hookFiles().map((f) => path.basename(f)).sort();
-  assert.deepEqual(names, ["agent-guard.mjs", "agent-nudge.mjs", "background-guard.mjs", "close-guard.mjs", "create-guard.mjs", "dispatch-model.mjs", "doc-authority.mjs", "gotcha-guard.mjs", "handshake-guard.mjs", "lane-live.mjs", "load-rules.mjs", "plan-goal.mjs", "public-text-guard.mjs", "rule-guard.mjs", "session-end.mjs", "session-guide.mjs", "session-title.mjs", "subagent-cost.mjs"],
+  assert.deepEqual(names, ["agent-guard.mjs", "agent-nudge.mjs", "background-guard.mjs", "close-guard.mjs", "create-guard.mjs", "dispatch-model.mjs", "doc-authority.mjs", "gotcha-guard.mjs", "handshake-guard.mjs", "instructions-loaded.mjs", "lane-live.mjs", "load-rules.mjs", "plan-goal.mjs", "public-text-guard.mjs", "rule-guard.mjs", "session-end.mjs", "session-guide.mjs", "session-title.mjs", "subagent-cost.mjs"],
     "a hook was added or removed without updating this assertion");
 });
 
@@ -100,7 +100,7 @@ test("doc-authority distinguishes ABSENT from BROKEN", { tags: ["config"] }, () 
  * silently stop guarding every shell command while the check still passed. That is the
  * doc-authority failure shape reproduced inside the verification written to catch it.
  */
-test("hooks.json declares exactly 23 registrations, and every command resolves", { tags: ["config"] }, () => {
+test("hooks.json declares exactly 25 registrations, and every command resolves", { tags: ["config"] }, () => {
   const manifest = JSON.parse(readFileSync(path.join(HOOKS, "hooks.json"), "utf8"));
   const seen = [];
   for (const [event, groups] of Object.entries(manifest.hooks)) {
@@ -113,9 +113,10 @@ test("hooks.json declares exactly 23 registrations, and every command resolves",
 
   // 13 -> 14: close-guard (#280) is a new Bash registration, narrowed by an `if`.
   // 14 -> 15: session-title (#442) is the first UserPromptSubmit registration.
-  assert.equal(seen.length, 23,
-    `expected 23 registrations, found ${seen.length}. gotcha-guard is registered twice by ` +
+  assert.equal(seen.length, 25,
+    `expected 25 registrations, found ${seen.length}. gotcha-guard is registered twice by ` +
       `design (Edit|Write and Bash); collapsing it to one silently stops guarding Bash.`);
+  // 23 -> 25: rule-guard on Bash for doppler, and instructions-loaded (InstructionsLoaded), #543.
   // 21 -> 23: handshake-guard (SendMessage) and session-end (SessionEnd), #523.
   // 20 -> 21: public-text-guard (#481), PreToolUse on Bash.
   // 18 -> 20: lane-live (#463) on SubagentStart and SubagentStop.
@@ -163,7 +164,7 @@ test("hooks.json declares exactly 23 registrations, and every command resolves",
   // tool_input, verified live 2026-08-28. Narrowing this matcher would leave the rule
   // loaded and unable to fire, which reads identically to "no violations".
   const ruleMatchers = seen.filter((r) => r.command.includes("rule-guard")).map((r) => r.matcher);
-  assert.deepEqual(ruleMatchers, ["Agent|Task|ExitPlanMode", "Bash"],
+  assert.deepEqual(ruleMatchers, ["Agent|Task|ExitPlanMode", "Bash", "Bash"], // vercel and doppler registrations (#543)
     "rule-guard must stay registered against Agent|Task|ExitPlanMode, and on Bash for shell-command triggers");
   // The Bash registration is narrowed by an `if` (the owner's option b, 2026-11-13): rule-guard runs only for
   // commands mentioning vercel. A rule whose trigger is another shell command needs this widened.

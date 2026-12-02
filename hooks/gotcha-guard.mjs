@@ -49,6 +49,7 @@ import { fileURLToPath } from "node:url";
 
 // The parser lives in lib/ so the reconcile path can reuse it — see that file's
 // header for why the dependency points this way and not the other.
+import { traceFields } from "../lib/guard/log.mjs";
 import {
   HOME,
   LOG,
@@ -197,7 +198,7 @@ function main() {
   // one still delivers, because a resolved hazard can regress; an absent or unknown Status delivers too.
   const hits = entries.filter((e) => e.trigger.test(subject) && !SILENT_STATES.includes(statusOf(e)?.state) && !ENFORCED_ELSEWHERE.includes(e.id));
 
-  logLine(`tool=${payload?.tool_name || "?"} sources=${sources.length} entries=${entries.length} bad=${badCount} hits=${hits.length}`);
+  logLine(`tool=${payload?.tool_name || "?"} sources=${sources.length} entries=${entries.length} bad=${badCount} hits=${hits.length}${traceFields(payload, hits)}`);
 
   if (hits.length === 0) process.exit(0); // silence is correct: most calls are not hazardous
 

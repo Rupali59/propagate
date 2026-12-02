@@ -1,6 +1,6 @@
 {
   "_comment": [
-    "TWENTY-THREE registrations, not twelve hooks (handshake-guard SendMessage and session-end SessionEnd added #523, public-text-guard added #481, lane-live SubagentStart and SubagentStop added #463, create-guard Pre and Post added #460, attention-queue Notification added #445, session-title added #442, close-guard 2026-11-27, #280). gotcha-guard.mjs and rule-guard.mjs are each registered TWICE, against",
+    "TWENTY-FIVE registrations, not twelve hooks (rule-guard Bash doppler and instructions-loaded InstructionsLoaded added #543, handshake-guard SendMessage and session-end SessionEnd added #523, public-text-guard added #481, lane-live SubagentStart and SubagentStop added #463, create-guard Pre and Post added #460, attention-queue Notification added #445, session-title added #442, close-guard 2026-11-27, #280). gotcha-guard.mjs and rule-guard.mjs are each registered TWICE, against",
     "different matchers (Edit|Write and Bash), because it guards two different hazard",
     "classes. A verification phrased as 'all four hooks fire' counts it once and would",
     "pass green while the Bash matcher silently stopped firing — the same shape as the",
@@ -113,14 +113,31 @@
           "trigger is a shell command (`vercel --prod`). The owner chose option (b): register on Bash with an `if` condition,",
           "so rule-guard runs only for commands mentioning vercel and not on every shell command (measured 208-323 ms each).",
           "Widen the `if` the moment another rule declares a Bash trigger, or the new trigger loads and can never fire.",
-          "Verified live after /reload-plugins: see the commit that added this."
+          "Verified live after /reload-plugins: see the commit that added this.",
+          "#543: rule:doppler-holds-config declared a Bash trigger and this `if` never admitted it, so it could not fire. CHOSEN: one",
+          "registration per trigger keyword (the next group is the doppler one), NOT a derived `if` and NOT dropping it. An `if` takes a",
+          "single glob with no alternation, and hooks.json is static, so deriving would need a generator that rewrites it. Dropping the",
+          "`if` costs 208-323 ms on every shell command. The `--for <word>` argument is ignored by rule-guard: it only makes each",
+          "registration's command string distinct so Claude Code cannot fold them into one. `rules selftest` checks that every",
+          "triggered rule's fires_on is admitted by some registration, so the next trigger that is not covered turns it red."
         ],
         "matcher": "Bash",
         "hooks": [
           {
             "type": "command",
             "if": "Bash(*vercel*)",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/rule-guard.mjs\""
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/rule-guard.mjs\" --for vercel"
+          }
+        ]
+      },
+      {
+        "_comment": "rule-guard on Bash for rule:doppler-holds-config (#543). See the vercel registration above for why this is a second registration.",
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "Bash(*doppler*)",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/rule-guard.mjs\" --for doppler"
           }
         ]
       },
@@ -277,6 +294,21 @@
           {
             "type": "command",
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/lane-live.mjs\""
+          }
+        ]
+      }
+    ],
+    "InstructionsLoaded": [
+      {
+        "_comment": [
+          "instructions-loaded, added #543. Appends {ts, session_id, agent_id, file_path, load_reason, cwd, memory_type} to",
+          "$STATE/rules/loaded-YYYY-MM.jsonl: which instruction files Claude Code actually loaded. Observability only (no decision",
+          "control, async); writes in-process, never fails a session. `instructions --calibrate` reads it. Needs /reload-plugins."
+        ],
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/instructions-loaded.mjs\""
           }
         ]
       }

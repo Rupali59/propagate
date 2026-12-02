@@ -37,6 +37,7 @@ import {
   evaluateBudget,
   calibrate,
 } from "../lib/report/instructions.mjs";
+import { loadedLogFiles } from "../lib/rules/loaded-log.mjs";
 import { RESET, DIM, RED, GREEN, YELLOW, BOLD } from "./ansi.mjs";
 
 const n = (x) => x.toLocaleString("en-US");
@@ -66,8 +67,11 @@ export async function instructionsCmd(args, inject = {}) {
   if (args.includes("--gate")) return gateCmd({ out, err: inject.err ?? ((s) => console.error(s)), roots, registryFile, home, inject });
 
   if (args.includes("--calibrate")) {
-    const logPath = value(args, "--log") ?? defaultLogPath();
-    const result = calibrate({ logPath, model: createBudgetModel({ home }) });
+    const given = value(args, "--log");
+    const logPath = given ?? defaultLogPath();
+    // Without --log, read the legacy file AND the monthly files the InstructionsLoaded hook writes (#543).
+    const logPaths = given ? [given] : [logPath, ...loadedLogFiles(STATE_DIR || STATE_DIR_DEFAULT)];
+    const result = calibrate({ logPath, logPaths, model: createBudgetModel({ home }) });
     if (asJson) out(JSON.stringify(result, null, 2));
     else out(renderCalibration(result));
     if (result.status !== "ok") return 2;
