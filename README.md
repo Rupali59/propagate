@@ -162,6 +162,7 @@ Regenerate it with `npm run readme:commands`.
 - `propagate glance unack` — remove an acknowledgement or snooze from glance items
 - `propagate doctor` — health checks over the install, workspaces and ledgers
 - `propagate monitor` — one monitor pass (--dry-run to preview)
+- `propagate spare-quota` — on the weekly reset morning, start the configured background sessions when the week has room (dry run unless --apply; --install writes the launchd plist only)
 - `propagate usage` — which commands are run and how often they fail (--backfill derives history from transcripts)
 - `propagate release` — release gate checks (--check); never publishes
 - `propagate release notes` — Keep a Changelog draft from the commits since the last tag (--write fills CHANGELOG.md; --write --version X releases it)

@@ -174,6 +174,10 @@ const EXEMPT = [
     "claims/check.mjs::checkPriceLiteralsVsCode",
     "claims/check.mjs::checkFooterVsInline",
   ]],
+  ["returns its failure as data a caller must read, never a count or an empty answer: readSamplerTail returns `unreadable` (a reason string) for a missing, empty or unreadable file, and parseConfig returns `error` for a config it did not understand; tests/unit/spare-quota-decide.test.mjs and spare-quota-cmd.test.mjs feed both an input they must refuse, and the run skips as usage unknown or exits 2 rather than starting work", [
+    "spare-quota/run.mjs::readSamplerTail",
+    "spare-quota/run.mjs::parseConfig",
+  ]],
   ["parses one scalar or one line and returns null/a named shape for a non-match; it reports no count that a misread could turn into 0", [
     "research/fetch.mjs::parseRobots",
     "report/doctor/core-bare.mjs::readCoreBare",
