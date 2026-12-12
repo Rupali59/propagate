@@ -508,27 +508,24 @@ test("#533: no test command, no warning; a read-only agent type is exempt", { ta
   assert.doesNotMatch(sb.run(briefInput("Run npm test.", "Plan")).ctx, TIMEOUT_WARN);
 });
 
-test("#524: a served-issue lane's brief ends with the gbrain line, other fields survive, no permission decision is made", { tags: ["integration"] }, () => {
+// #556: the hook never rewrites the Agent input (auto mode refuses a hook-changed call). The gbrain line moved to SubagentStart.
+test("#556: dispatch-model never emits updatedInput, for every agent type it handles, with and without code_def in the brief", { tags: ["integration"] }, () => {
   const sb = sandbox({});
-  for (const type of ["general-purpose", "Explore"]) {
-    const input = { tool_name: "Agent", tool_input: { description: "d", subagent_type: type, prompt: "issue: o/r#7\nFix it.", model: "sonnet", run_in_background: true, name: "n" } };
-    const r = sb.run(input);
-    assert.equal(r.deny, false);
-    assert.match(r.updated.prompt, /^issue: o\/r#7\nFix it\.\n\n/);
-    assert.match(r.updated.prompt, new RegExp(GBRAIN_LINE.source + "[^\\n]*$"), "the line is the end of the brief");
-    assert.equal((r.updated.prompt.match(/gbrain: load/g) ?? []).length, 1, "exactly one line");
-    const { prompt: _a, ...rest } = r.updated;
-    const { prompt: _b, ...expected } = input.tool_input;
-    assert.deepEqual(rest, expected, "every other tool_input field is carried through unchanged");
-    assert.equal(r.decision, null, "never allow (auto-approve) or ask: the normal permission flow decides");
+  const types = ["general-purpose", "Explore", "Plan", "claude-code-guide", "propagate:tester"];
+  const briefs = ["issue: o/r#7\nFix it.", "issue: o/r#7\nUse code_def first.", "Fix it.", "issue: o/r#7\nFix it. Run npm test."];
+  let n = 0;
+  for (const type of types) {
+    for (const prompt of briefs) {
+      const r = sb.run(briefInput(prompt, type));
+      n++;
+      assert.equal(r.updated, null, `${type} / ${JSON.stringify(prompt)}: updatedInput must be absent`);
+      assert.doesNotMatch(r.raw, /updatedInput/, "not even as a key");
+      assert.doesNotMatch(r.raw, GBRAIN_LINE, "the line is no longer delivered here");
+      assert.equal(r.decision, null);
+    }
   }
-});
-test("#524: no updatedInput when the brief names the tools, has no issue line, is another agent type, or the dispatch is denied", { tags: ["integration"] }, () => {
-  const sb = sandbox({});
-  assert.equal(sb.run(briefInput("issue: o/r#7\nUse code_def first.")).updated, null);
-  assert.equal(sb.run(briefInput("Fix it.")).updated, null, "no issue line: not a served lane");
-  assert.equal(sb.run(briefInput("issue: o/r#7\nFix it.", "Plan")).updated, null);
+  assert.equal(n, types.length * briefs.length, "the loop ran every case");
   const denied = sb.run({ tool_name: "Agent", tool_input: { description: "x", subagent_type: "general-purpose", prompt: "issue: Rupali59/propagate#7\nFix it." } });
-  assert.equal(denied.deny, true, "a propagate code lane with no live-smoke line is refused");
-  assert.equal(denied.updated, null, "a deny emits no updatedInput");
+  assert.equal(denied.deny, true, "the checks are kept: a propagate code lane with no live-smoke line is still refused");
+  assert.equal(denied.updated, null);
 });
