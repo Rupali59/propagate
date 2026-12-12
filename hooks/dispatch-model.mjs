@@ -155,17 +155,6 @@ export function timeoutNote(prompt, type) {
   );
 }
 
-/**
- * GBRAIN CODE TOOLS (#524). A lane dispatch for a served issue (general-purpose or Explore) gets ONE line APPENDED TO ITS BRIEF: load
- * gbrain's code_def, code_refs and code_blast with ToolSearch and use them before grepping for a symbol or editing a function.
- * Never a refusal. A brief that already names `code_def`, `code_refs` or `code_blast` is left alone.
- */
-export function gbrainNote(prompt, type) {
-  if (type !== "general-purpose" && type !== "Explore") return null;
-  if (/\bcode_(?:def|refs|blast)\b/.test(prompt)) return null;
-  return "gbrain: load code_def, code_refs and code_blast with ToolSearch (select:mcp__gbrain__code_def,mcp__gbrain__code_refs,mcp__gbrain__code_blast) and use them before grepping for a symbol or editing a function (#524)";
-}
-
 const actualModel = (input) => {
   const m = input?.tool_input?.model;
   return typeof m === "string" && m.trim() ? m.trim().toLowerCase() : null;
@@ -183,13 +172,12 @@ export function decide(input, snapshot, now = new Date(), guards = null) {
   const out = decideInner(input, snapshot, now, guards);
   if (out.deny) {
     out.admit = null; // a refused dispatch never asks for units
-    out.promptLine = null; // and never rewrites the brief
   }
   return out;
 }
 
 function decideInner(input, snapshot, now, guards) {
-  const out = { refs: [], notes: [], overrides: [], laneOverrides: [], moves: [], assoc: null, admit: null, promptLine: null };
+  const out = { refs: [], notes: [], overrides: [], laneOverrides: [], moves: [], assoc: null, admit: null };
   if (input?.tool_name !== "Agent" && input?.tool_name !== "Task") return out;
   const prompt = String(input?.tool_input?.prompt ?? "");
   // LANE-START GUARDS (#463, #529). `guards` is {statfs, limits, quota}: null skips them (the pure callers that predate them),
@@ -231,8 +219,6 @@ function decideInner(input, snapshot, now, guards) {
       return out;
     }
     out.refs = [marker.ref]; // the served issue; every other cited issue is reading material
-    const g = gbrainNote(prompt, normalizeAgentType(input?.tool_input?.subagent_type));
-    if (g) out.promptLine = g; // appended to the LANE's brief by main() through updatedInput (#524)
     const smoke = liveSmokeDeny(input, prompt, marker.ref);
     if (smoke) {
       out.deny = smoke;
@@ -473,15 +459,10 @@ async function main() {
         notes.push(`snapshot status not updated (${e.message}): a second dispatch may write again`);
       }
     }
-    // #524: the line goes to the LANE by rewriting tool_input.prompt. updatedInput REPLACES the whole input, so every other field
-    // is carried through. permissionDecision is deliberately OMITTED: "allow" would auto-approve a call that might otherwise prompt,
-    // and "ask" would force a prompt on calls that would not. Omitted, the normal permission flow decides (hooks docs, PreToolUse
-    // decision control: "Combine with allow to auto-approve, or ask to show the modified input"; omission is the one that does neither).
+    // #556: this hook NEVER returns updatedInput. Auto mode reviews the Agent call before a hook runs, so a rewritten input is refused
+    // ("a hook changed this call's input after auto mode reviewed it") and the parent must resend it. The gbrain code-tools line of
+    // #524 now reaches the lane at SubagentStart instead (hooks/lane-live.mjs, lib/lanes/gbrain-note.mjs).
     const out = {};
-    if (d.promptLine) {
-      out.updatedInput = { ...input.tool_input, prompt: `${String(input.tool_input?.prompt ?? "").replace(/\s+$/, "")}\n\n${d.promptLine}` };
-      notes.push("gbrain code-tools line appended to the lane brief (#524)");
-    }
     if (notes.length) out.additionalContext = `propagate dispatch-model: ${notes.join("; ")}`;
     if (Object.keys(out).length) emit(out);
   } catch (e) {

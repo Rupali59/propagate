@@ -267,7 +267,8 @@
         "_comment": [
           "lane-live, added 2026-11-29 (#463). Writes $PROPAGATE_STATE_DIR/lanes/live/<agent_id>.json; its",
           "SubagentStop registration below deletes it. dispatch-model counts the entries to cap heavy lanes.",
-          "SubagentStart cannot block; this only records. Fails open and silent."
+          "SubagentStart cannot block; this only records. Fails open and silent. It also emits the gbrain code-tools line (#524) as",
+          "additionalContext for general-purpose and Explore lanes (#556): dispatch-model may not rewrite the Agent input."
         ],
         "hooks": [
           {

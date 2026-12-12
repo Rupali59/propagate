@@ -8,8 +8,11 @@
  * dispatch admitted; SubagentStop releases it. Every agent is recorded; "heavy" is decided when counting, by
  * the one no-write list in lib/lanes/agent-types.mjs.
  *
- * Contract: stdin is the payload; exit 0 ALWAYS with nothing on stdout (garbage stdin included): a recorder must never
- * change how a session runs. A failed write is one line in `<state>/lanes/errors.log`, so "no entry" is attributable.
+ * SubagentStart also emits the gbrain code-tools line as `additionalContext` for general-purpose and Explore lanes (#524, #556;
+ * lib/lanes/gbrain-note.mjs). It is the ONLY stdout this hook ever writes, one JSON object, and it is written after the record.
+ *
+ * Contract: stdin is the payload; exit 0 ALWAYS, with nothing on stdout except that one line (garbage stdin included): a recorder
+ * must never change how a session runs. A failed write is one line in `<state>/lanes/errors.log`, so "no entry" is attributable.
  * The event comes from the payload's `hook_event_name`.
  */
 import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
@@ -50,6 +53,15 @@ async function main() {
       }
     } catch {
       /* nothing more to do */
+    }
+  }
+  if (event === "SubagentStart") {
+    try {
+      const { gbrainLine } = await import("../lib/lanes/gbrain-note.mjs");
+      const line = gbrainLine(input?.agent_type);
+      if (line) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "SubagentStart", additionalContext: line } }) + "\n");
+    } catch {
+      /* the line is advice; a failure to emit it must not change the run */
     }
   }
   process.exit(0);
