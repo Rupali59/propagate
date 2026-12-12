@@ -572,3 +572,31 @@ test("E3: G56 still denies a bare node --test in a propagate checkout, ahead of 
   assert.equal(r.deny, true);
   assert.match(r.reason, /G56/);
 });
+
+// ── propagate#559: `pgrep -f` in an until/while condition matches the loop's own shell and never ends ──
+test("pgrep -f in an until/while condition is denied, with the way out", { tags: ["integration"] }, async () => {
+  for (const c of [
+    'until ! pgrep -f "flutter test x"; do sleep 5; done',
+    'while pgrep -f "npm test" >/dev/null; do sleep 2; done',
+  ]) {
+    const d = await decide(main(c));
+    assert.equal(d.deny, true, c);
+    assert.match(d.reason, /pgrep-loop/);
+    assert.match(d.reason, /kill -0/);
+    assert.match(d.reason, /pgrep -x/);
+    assert.match(d.reason, /pgrep-ok/);
+    assert.equal((await decide(sub(c))).deny, true, `a subagent too: ${c}`);
+  }
+});
+
+test("pgrep outside a loop condition, pgrep -x in a loop, kill -0 and the escape are allowed", { tags: ["integration"] }, async () => {
+  for (const c of [
+    "while kill -0 123; do sleep 5; done",
+    "pgrep -f node | head",
+    "until ! pgrep -x node; do sleep 1; done",
+    'until ! pgrep -f "flutter test x"; do sleep 5; done # pgrep-ok: testing',
+  ]) {
+    assert.equal((await decide(main(c))).deny, false, c);
+  }
+  assert.equal((await decide(main('until ! pgrep -f "x"; do sleep 5; done # pgrep-ok:'))).deny, true, "a bare escape still denies");
+});
