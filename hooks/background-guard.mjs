@@ -34,7 +34,8 @@
  *   G56: `node --test` where the cwd or a path argument sits in a propagate checkout (nearest package.json `name` is
  *        "claude-propagate"; read from disk, never a hard-coded path) without a NON-EMPTY PROPAGATE_STATE_DIR in the same
  *        command (an empty one falls back to the production store, lib/core/paths.mjs).
- *   Escape: a `# G72-ok: <reason>` or `# G56-ok: <reason>` comment, reason non-empty.
+ *   pgrep-loop (propagate#559): `pgrep -f` inside an `until`/`while` condition never ends (it matches its own shell).
+ *   Escape: a `# G72-ok: <reason>`, `# G56-ok: <reason>` or `# pgrep-ok: <reason>` comment, reason non-empty.
  *   Heredoc bodies (`$(cat <<'EOF' ... EOF)`, `-F - <<EOF`) are dropped before parsing, so a commit message holding a
  *   newline or `;` cannot trigger. VERIFIED by tests: both denies and the allows. INFERRED: the payload carries `cwd`
  *   (hooks docs "Common input fields"); absent, process.cwd() is used.
@@ -199,6 +200,17 @@ function g72(bare) {
   return null;
 }
 
+// propagate#559: `pgrep -f` in an until/while condition. The loop's own shell carries the pattern in its command line, so
+// `pgrep -f` always finds it and the loop never ends. The condition is the text from the keyword to the first `;` or
+// newline (the `do`). `-x` (exact name) in the same flag cluster does not match the loop's shell, so it is allowed.
+const PGREP_F = /\b(?:until|while)\b[^;\n]*?\bpgrep\s+(?:-[A-Za-z]+\s+)*?(?:-[A-Za-z]*f[A-Za-z]*|--full)(?=\s|$)/;
+/** G-pgrep. Returns a reason or null. `bare` is the heredoc-free, quote-free command. */
+function pgrepLoop(bare) {
+  const m = PGREP_F.exec(bare);
+  if (!m || /\bpgrep\s+(?:-[A-Za-z]+\s+)*?-[A-Za-z]*x/.test(m[0])) return null;
+  return "pgrep-loop: `pgrep -f` in an until/while condition matches the loop's own shell, so the loop never ends; wait for the harness completion notice, or `while kill -0 $PID`, or `pgrep -x <exact name>` (escape: # pgrep-ok: why)";
+}
+
 /** The nearest package.json `name` at or above `p` (an existing file's directory, or the nearest existing ancestor). */
 function packageName(p) {
   let d = p;
@@ -254,6 +266,10 @@ export function gotchaDeny(input) {
       // the script of `bash -c '...'` is judged as a script: its own `set -e` guards its own push (propagate#420)
       const r = g72(bare) ?? (inner === null ? null : g72(stripQuotes(dropHeredocs(inner))));
       if (r) return { rule: "g72", reason: r };
+    }
+    if (!escapeOk(raw, "pgrep")) {
+      const r = pgrepLoop(bare) ?? (inner === null ? null : pgrepLoop(stripQuotes(dropHeredocs(inner))));
+      if (r) return { rule: "pgrep-loop", reason: r };
     }
     if (!escapeOk(raw, "G56")) { const r = g56(raw, bare, cwd); if (r) return { rule: "g56", reason: r }; }
   } catch {
