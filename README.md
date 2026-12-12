@@ -194,7 +194,7 @@ Regenerate it with `npm run readme:commands`.
 - `propagate migrate` — move a workspace to the v3 layout (dry-run unless --apply)
 - `propagate migrate-refs` — migrate a workspace's ref snapshots (dry-run unless --apply)
 - `propagate refs record-pruned` — record a branch an outside tool is about to delete (dry-run unless --apply)
-- `propagate worktrees` — run the cleaner over repos (dry run unless --apply) and post the issue comments it routes
+- `propagate worktrees` — run the cleaner over repos (dry run unless --apply) and post the issue comments it routes; --release-landed-locks also unlocks landed lanes; --install writes the daily launchd plist only
 - `propagate lane-checks` — run the repo's .lane-checks, the checks a lane runs before it reports
 - `propagate lanes live` — list the lanes the registry says are running, and any past their TTL or whose parent session ended
 - `propagate lanes wait` — wait until N core units are free (wraps test-queue wait); run it in the background after a dispatch was refused for cores
