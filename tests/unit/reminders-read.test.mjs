@@ -13,6 +13,7 @@ import { existsSync } from "node:fs";
 import { mkdtemp, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import vm from "node:vm";
 
 import { classify, buildScript } from "../../lib/reminders/osascript.mjs";
 import { extractTags, splitLines } from "../../lib/reminders/parse.mjs";
@@ -352,4 +353,45 @@ test("F5: modifiedAt is carried through for diagnostics but never drives complet
   assert.equal(item.modifiedAt, "2026-09-20T00:00:00.000Z");
   assert.equal(item.completed, false);
   assert.equal(item.completedAt, null);
+});
+
+// #553: addressing Reminders through JXA launches the app. The generated script
+// must quit it afterwards when, and only when, the read itself opened it.
+// Runs the real generated script in a vm against a fake Application, so the
+// test measures the quit side effect, not the script's text.
+function runWithFakeApp({ running, listThrows = false }) {
+  const calls = { quit: 0 };
+  const app = {
+    running: () => running,
+    quit: () => { calls.quit++; },
+    lists: { byName: () => {
+      if (listThrows) throw new Error("Can't get list (-1728)");
+      const rs = {};
+      rs.id = () => ["x-1"]; rs.name = () => ["a"]; rs.body = () => [null]; rs.completed = () => [false];
+      rs.completionDate = () => [null]; rs.modificationDate = () => [new Date("2026-12-12T00:00:00Z")];
+      return { reminders: rs };
+    } },
+  };
+  let threw = null, out = null;
+  try {
+    out = vm.runInNewContext(buildScript("Claude"), { Application: () => app, JSON });
+  } catch (e) { threw = e; }
+  return { calls, out, threw };
+}
+
+test("#553: a read that launched Reminders quits it afterwards", { tags: ["unit"] }, () => {
+  const r = runWithFakeApp({ running: false });
+  assert.deepEqual(JSON.parse(r.out), [{ id: "x-1", name: "a", body: "", completed: false, completionDate: null, modificationDate: "2026-12-12T00:00:00.000Z" }]);
+  assert.equal(r.calls.quit, 1, "Reminders was not running before the read, so the read must quit it");
+});
+
+test("#553: a read leaves Reminders open when the maintainer already had it open", { tags: ["unit"] }, () => {
+  const r = runWithFakeApp({ running: true });
+  assert.equal(r.calls.quit, 0, "Reminders was already running, so the read must not quit it");
+});
+
+test("#553: a failed read (missing list) still quits the app it launched, and still fails", { tags: ["unit"] }, () => {
+  const r = runWithFakeApp({ running: false, listThrows: true });
+  assert.ok(r.threw, "the missing-list error must still propagate to classify()");
+  assert.equal(r.calls.quit, 1);
 });
