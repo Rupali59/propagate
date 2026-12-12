@@ -4089,6 +4089,10 @@ if (_invokedDirectly) {
     await graphIndexCmd();
   } else if (mode === "monitor") {
     await monitorCmd();
+  } else if (mode === "spare-quota") {
+    // Dynamic like sessions. Dry run unless --apply; --apply starts work only through `sessions new --apply`.
+    const { spareQuotaCmd } = await import("./cli/spare-quota.mjs");
+    process.exitCode = await spareQuotaCmd(process.argv.slice(3));
   } else if (mode === "usage") {
     process.exitCode = await usageCmd(process.argv.slice(3));
   } else if (mode === "rollup") {
