@@ -1,6 +1,6 @@
 {
   "_comment": [
-    "TWENTY-FIVE registrations, not twelve hooks (rule-guard Bash doppler and instructions-loaded InstructionsLoaded added #543, handshake-guard SendMessage and session-end SessionEnd added #523, public-text-guard added #481, lane-live SubagentStart and SubagentStop added #463, create-guard Pre and Post added #460, attention-queue Notification added #445, session-title added #442, close-guard 2026-11-27, #280). gotcha-guard.mjs and rule-guard.mjs are each registered TWICE, against",
+    "TWENTY-SEVEN registrations, not twelve hooks (worktree-create WorktreeCreate and worktree-remove WorktreeRemove added #560, rule-guard Bash doppler and instructions-loaded InstructionsLoaded added #543, handshake-guard SendMessage and session-end SessionEnd added #523, public-text-guard added #481, lane-live SubagentStart and SubagentStop added #463, create-guard Pre and Post added #460, attention-queue Notification added #445, session-title added #442, close-guard 2026-11-27, #280). gotcha-guard.mjs and rule-guard.mjs are each registered TWICE, against",
     "different matchers (Edit|Write and Bash), because it guards two different hazard",
     "classes. A verification phrased as 'all four hooks fire' counts it once and would",
     "pass green while the Bash matcher silently stopped firing — the same shape as the",
@@ -309,6 +309,35 @@
           {
             "type": "command",
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/instructions-loaded.mjs\""
+          }
+        ]
+      }
+    ],
+    "WorktreeCreate": [
+      {
+        "_comment": [
+          "worktree-create, added 2026-12-12 (#560). Replaces Claude Code's plain `git worktree add`: copy-on-write node_modules,",
+          "a lock naming the session, a record in $STATE/worktrees.jsonl. Prints the path as the last stdout line. Needs /reload-plugins."
+        ],
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/worktree-create.mjs\"",
+            "timeout": 600
+          }
+        ]
+      }
+    ],
+    "WorktreeRemove": [
+      {
+        "_comment": [
+          "worktree-remove, added 2026-12-12 (#560). Removes only a clean, landed worktree, never with a force flag; otherwise keeps it",
+          "and unlocks it for the cleaner. Claude Code does not run it for a finished subagent's worktree (docs). Needs /reload-plugins."
+        ],
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/worktree-remove.mjs\""
           }
         ]
       }
