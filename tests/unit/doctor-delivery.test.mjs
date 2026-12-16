@@ -50,6 +50,8 @@ import {
   SHIPPED_EXCLUDE_FILES,
   activeInstallPath,
   inPlaceMarketplace,
+  enabledPropagateIds,
+  warnDuplicateRegistration,
 } from "../../lib/report/doctor/delivery.mjs";
 import { Reporter } from "../../lib/report/doctor/reporter.mjs";
 import { DELIVERY_MAX_COMMITS, DELIVERY_MAX_DAYS } from "../../lib/core/config.mjs";
@@ -811,4 +813,89 @@ test("in place: a missing or corrupt known_marketplaces.json falls back WITH A N
     assert.match(note.detail, new RegExp(what));
     assert.ok(r.entries.some((e) => e.kind === "pass" && /identical/.test(e.detail)), `${what}: the cache comparison must still run`);
   }
+});
+
+// ── #568: propagate listed by ANOTHER marketplace, and enabled under two ids ──
+
+/** A hub directory marketplace that lists propagate at `./propagate`, a symlink to `target`. */
+function hubMarketplaceFixture(t, target) {
+  const hub = mkdtempSync(path.join(tmpdir(), "delivery-hub-"));
+  t.after(() => rmSync(hub, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }));
+  mkdirSync(path.join(hub, ".claude-plugin"), { recursive: true });
+  writeFileSync(path.join(hub, ".claude-plugin", "marketplace.json"), JSON.stringify({ plugins: [{ name: "quarantine", source: "./quarantine" }, { name: "propagate", source: "./propagate", version: "1.0.0" }] }));
+  symlinkSync(target, path.join(hub, "propagate"));
+  return hub;
+}
+
+function settingsFixture(t, content) {
+  const dir = mkdtempSync(path.join(tmpdir(), "delivery-settings-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }));
+  const p = path.join(dir, "settings.json");
+  if (content !== undefined) writeFileSync(p, JSON.stringify(content));
+  return p;
+}
+
+test("#568 in place: a hub marketplace that LISTS propagate (propagate@hub) serves this repo in place", { tags: ["integration"] }, async (t) => {
+  const { root: repo } = gitRepo(t, { version: "1.0.0", files: { "cli.mjs": "x" } });
+  const { root: other } = gitRepo(t, { version: "1.0.0", files: { "cli.mjs": "x" } });
+  const hub = hubMarketplaceFixture(t, repo);
+  const installed = { plugins: { "propagate@hub": [{ scope: "user" }] } };
+  assert.equal(inPlaceMarketplace({ knownMarketplaces: { hub: dirMarketplace(hub) }, installedPlugins: installed, repoRoot: repo }), "hub");
+  assert.equal(inPlaceMarketplace({ knownMarketplaces: { hub: dirMarketplace(hub) }, installedPlugins: installed, repoRoot: other }), null, "the listing points at a different checkout");
+  assert.equal(inPlaceMarketplace({ knownMarketplaces: { hub: dirMarketplace(hub) }, installedPlugins: { plugins: {} }, repoRoot: repo }), null, "listed but nothing installed from it serves nothing");
+
+  const cache = cacheFixture(t, []);
+  const r = new Reporter();
+  await checkDelivery({
+    reporter: r, repoRoot: repo, cacheRoot: cache,
+    installedPluginsPath: installedPluginsFixture(t, installed.plugins),
+    knownMarketplacesPath: knownMarketplacesFixture(t, { hub: dirMarketplace(hub) }),
+    settingsPath: null,
+  });
+  assert.match(r.entries.find((e) => e.kind === "pass")?.detail ?? "", /propagate@hub is served in place/);
+});
+
+test("#568 doctor: enabled under two ids at once is a WARN naming both ids", { tags: ["integration"] }, (t) => {
+  const installed = { plugins: { "propagate@propagate": [{}], "propagate@hub": [{}], "other@hub": [{}] } };
+  const both = { enabledPlugins: { "propagate@propagate": true, "propagate@hub": true, "other@hub": true } };
+  assert.deepEqual(enabledPropagateIds({ installedPlugins: installed, settings: both }), ["propagate@propagate", "propagate@hub"]);
+
+  const r = new Reporter();
+  warnDuplicateRegistration({ reporter: r, installedPlugins: installed, settingsPath: settingsFixture(t, both) });
+  const warn = r.entries.find((e) => e.kind === "warn");
+  assert.equal(warn?.label, "propagate enabled under two ids");
+  assert.match(warn.detail, /propagate@propagate and propagate@hub/);
+  assert.equal(r.problems, 0, "a warning, never a failure");
+});
+
+test("#568 doctor: one id enabled, the other disabled or merely installed, is silent", { tags: ["integration"] }, (t) => {
+  const installed = { plugins: { "propagate@propagate": [{}], "propagate@hub": [{}] } };
+  for (const enabledPlugins of [
+    { "propagate@propagate": false, "propagate@hub": true },
+    { "propagate@hub": true },
+    {},
+  ]) {
+    const r = new Reporter();
+    warnDuplicateRegistration({ reporter: r, installedPlugins: installed, settingsPath: settingsFixture(t, { enabledPlugins }) });
+    assert.equal(r.entries.some((e) => e.kind === "warn"), false, JSON.stringify(enabledPlugins));
+  }
+});
+
+test("#568 doctor: an unreadable settings file says so, it never reads as 'enabled once'", { tags: ["integration"] }, (t) => {
+  const r = new Reporter();
+  warnDuplicateRegistration({ reporter: r, installedPlugins: { plugins: {} }, settingsPath: settingsFixture(t, undefined) });
+  const info = r.entries.find((e) => e.kind === "info");
+  assert.match(info?.detail ?? "", /could not read .*missing.*cannot tell/);
+});
+
+test("#568 doctor: checkDelivery runs the duplicate check when given a settings path", { tags: ["integration"] }, async (t) => {
+  const { root: repo } = gitRepo(t, { version: "1.0.0", files: { "cli.mjs": "x" } });
+  const r = new Reporter();
+  await checkDelivery({
+    reporter: r, repoRoot: repo, cacheRoot: cacheFixture(t, []),
+    installedPluginsPath: installedPluginsFixture(t, { "propagate@propagate": [{ scope: "user" }], "propagate@hub": [{ scope: "user" }] }),
+    knownMarketplacesPath: null,
+    settingsPath: settingsFixture(t, { enabledPlugins: { "propagate@propagate": true, "propagate@hub": true } }),
+  });
+  assert.ok(r.entries.some((e) => e.kind === "warn" && e.label === "propagate enabled under two ids"), JSON.stringify(r.entries));
 });

@@ -1777,7 +1777,7 @@ sidecar, `bootstrap` baselines **edges**, `setup` configures **the machine**.
 once the served tree is too far behind. Two bounds decide "too far".
 
 **Not when propagate is served in place (2026-10-17).** If `~/.claude/plugins/known_marketplaces.json`
-has a `directory` marketplace whose realpath is this repo and `propagate@<it>` is installed, Claude
+has a `directory` marketplace whose realpath is this repo, or whose listing for `propagate` resolves to it (#568), and `propagate@<it>` is installed, Claude
 Code loads the working tree: there is no copy to lag, so the section passes ("served in place; edits
 apply on `/reload-plugins`") and every cache tree is only a LEFTOVER warning. The bounds below then
 apply to nothing; they are for a plugin installed from a marketplace that copies.
