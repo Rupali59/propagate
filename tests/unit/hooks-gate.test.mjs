@@ -8,7 +8,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, readdirSync, statSync } from "node:fs";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -365,9 +365,121 @@ test("the hook resolves propagate from the directory marketplace before a stale 
     assert.ok(line, "the snippet must consult known_marketplaces.json");
     const js = line.slice(line.indexOf("node -e '") + "node -e '".length, line.lastIndexOf("'"));
     const out = execFileSync(process.execPath, ["-e", js], { env: { ...process.env, HOME: home }, encoding: "utf8" });
-    assert.equal(out, path.join(live, "cli.mjs"));
+    assert.equal(out, `OK ${path.join(live, "cli.mjs")}`);
     rmSync(path.join(home, ".claude", "plugins", "known_marketplaces.json"));
     const fallback = execFileSync(process.execPath, ["-e", js], { env: { ...process.env, HOME: home }, encoding: "utf8" });
-    assert.equal(fallback, path.join(stale, "cli.mjs"), "with no directory marketplace it falls back to installPath");
+    assert.equal(fallback, `OK ${path.join(stale, "cli.mjs")}`, "with no directory marketplace it falls back to installPath");
   } finally { rmSync(home, { recursive: true, force: true }); }
+});
+
+// ── #568: the CLI is resolved from ANY marketplace that lists propagate, not only the one named `propagate` ──
+
+/** A directory marketplace at `<home>/<dir>` listing propagate at `<entrySource>`, with a cli.mjs there (unless `cli: false`). */
+function listedMarketplace(home, dir, entrySource, { cli = true } = {}) {
+  const root = path.join(home, dir);
+  mkdirSync(path.join(root, ".claude-plugin"), { recursive: true });
+  writeFileSync(path.join(root, ".claude-plugin", "marketplace.json"), JSON.stringify({ plugins: [{ name: "other", source: "./other" }, { name: "propagate", source: entrySource, version: "1.0.0" }] }));
+  const plugRoot = path.resolve(root, entrySource);
+  mkdirSync(plugRoot, { recursive: true });
+  if (cli) writeFileSync(path.join(plugRoot, "cli.mjs"), "process.exit(0);\n");
+  return { root, cli: path.join(plugRoot, "cli.mjs") };
+}
+
+function claudeFiles(home, { known, installed, settings }) {
+  mkdirSync(path.join(home, ".claude", "plugins"), { recursive: true });
+  if (known) writeFileSync(path.join(home, ".claude", "plugins", "known_marketplaces.json"), JSON.stringify(known));
+  if (installed) writeFileSync(path.join(home, ".claude", "plugins", "installed_plugins.json"), JSON.stringify({ plugins: installed }));
+  if (settings) writeFileSync(path.join(home, ".claude", "settings.json"), JSON.stringify(settings));
+}
+
+const dirSource = (p) => ({ source: { source: "directory", path: p } });
+
+/** Runs the resolver lifted from the snippet itself (what ships) against a fixture HOME; returns its stdout. */
+function resolveIn(home) {
+  const line = GATE_SNIPPET.split("\n").find((l) => l.includes("known_marketplaces.json"));
+  assert.ok(line, "the snippet must consult known_marketplaces.json");
+  const js = line.slice(line.indexOf("node -e '") + "node -e '".length, line.lastIndexOf("'"));
+  return execFileSync(process.execPath, ["-e", js], { env: { ...process.env, HOME: home }, encoding: "utf8" });
+}
+
+/** Runs the whole snippet as a hook; returns {status, stderr}. */
+function runHook(home) {
+  const hook = path.join(home, "hook.sh");
+  writeFileSync(hook, `#!/bin/sh\n${GATE_SNIPPET}exit 0\n`);
+  const r = spawnSync("sh", [hook], { encoding: "utf8", env: { ...process.env, HOME: home, PROPAGATE_CLI: "" } });
+  return { status: r.status, stderr: r.stderr };
+}
+
+function withHome(fn) {
+  const home = mkdtempSync(path.join(tmpdir(), "hooks-resolve-"));
+  try { return fn(home); } finally { rmSync(home, { recursive: true, force: true }); }
+}
+
+test("resolver #568: today's id, the marketplace named propagate, still resolves", { tags: ["integration"] }, () => {
+  withHome((home) => {
+    const m = listedMarketplace(home, "own", "./");
+    claudeFiles(home, { known: { propagate: dirSource(m.root) } });
+    assert.equal(resolveIn(home), `OK ${path.join(home, "own", "cli.mjs")}`);
+  });
+});
+
+test("resolver #568: propagate listed in another marketplace (propagate@<other>) resolves through the listing", { tags: ["integration"] }, () => {
+  withHome((home) => {
+    const hub = listedMarketplace(home, "hub", "./propagate");
+    claudeFiles(home, { known: { hub: dirSource(hub.root) } });
+    assert.equal(resolveIn(home), `OK ${hub.cli}`);
+  });
+});
+
+test("resolver #568: both registrations present NAMES the duplicate and never picks one", { tags: ["integration"] }, () => {
+  withHome((home) => {
+    const own = listedMarketplace(home, "own", "./");
+    const hub = listedMarketplace(home, "hub", "./propagate");
+    claudeFiles(home, { known: { propagate: dirSource(own.root), hub: dirSource(hub.root) } });
+    assert.equal(resolveIn(home), "DUP propagate@propagate and propagate@hub");
+    const r = runHook(home);
+    assert.equal(r.status, 0, "a duplicate never blocks a commit");
+    assert.match(r.stderr, /enabled under two ids \(propagate@propagate and propagate@hub\)/);
+    assert.doesNotMatch(r.stderr, /not found/, "the notice must say why, not claim it is missing");
+  });
+});
+
+test("resolver #568: the cut-over resolves, because an id set to false in enabledPlugins is disabled", { tags: ["integration"] }, () => {
+  withHome((home) => {
+    const own = listedMarketplace(home, "own", "./");
+    const hub = listedMarketplace(home, "hub", "./propagate");
+    claudeFiles(home, { known: { propagate: dirSource(own.root), hub: dirSource(hub.root) }, settings: { enabledPlugins: { "propagate@propagate": false, "propagate@hub": true } } });
+    assert.equal(resolveIn(home), `OK ${hub.cli}`);
+  });
+});
+
+test("resolver #568: neither registration is an attributable skip, never an empty path read as success", { tags: ["integration"] }, () => {
+  withHome((home) => {
+    // A marketplace that lists propagate but has no cli.mjs where the entry points does not count.
+    const empty = listedMarketplace(home, "hub", "./propagate", { cli: false });
+    claudeFiles(home, { known: { hub: dirSource(empty.root) }, installed: {} });
+    assert.equal(resolveIn(home), "");
+    const r = runHook(home);
+    assert.equal(r.status, 0);
+    assert.match(r.stderr, /instructions --gate skipped: propagate not found/);
+  });
+});
+
+test("resolver #568: with no directory marketplace it falls back to the installPath of whichever propagate@<marketplace> is installed", { tags: ["integration"] }, () => {
+  withHome((home) => {
+    const plug = path.join(home, "cache-copy");
+    mkdirSync(plug);
+    writeFileSync(path.join(plug, "cli.mjs"), "// fake\n");
+    claudeFiles(home, { installed: { "propagate@hub": [{ installPath: plug }] } });
+    assert.equal(resolveIn(home), `OK ${path.join(plug, "cli.mjs")}`);
+  });
+});
+
+test("resolver #568: two installed copies under different ids is also a named duplicate", { tags: ["integration"] }, () => {
+  withHome((home) => {
+    const a = path.join(home, "a"), b = path.join(home, "b");
+    for (const d of [a, b]) { mkdirSync(d); writeFileSync(path.join(d, "cli.mjs"), "// fake\n"); }
+    claudeFiles(home, { installed: { "propagate@propagate": [{ installPath: a }], "propagate@hub": [{ installPath: b }] } });
+    assert.equal(resolveIn(home), "DUP propagate@propagate and propagate@hub");
+  });
 });

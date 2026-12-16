@@ -12,7 +12,7 @@
     "propagate/hooks/*.mjs changed nothing until `claude plugin update propagate@<marketplace>`",
     "ran and the session restarted (the running gotcha-guard.mjs was a week-old snapshot",
     "while both manifests said 0.2.0). Now the repo is its own directory marketplace",
-    "(`propagate@propagate`) and loads in place: an edit here applies on `/reload-plugins`",
+    "(`propagate@propagate`, or `propagate@<other>` when another directory marketplace lists it) and loads in place: an edit here applies on `/reload-plugins`",
     "or the next session start, with no update step. That also means a HALF-FINISHED hook",
     "edit is live: finish hook edits behind the test gate before any reload (GOTCHAS G80).",
     "The version bump still matters for the manifests that must agree, not for delivery.",

@@ -65,7 +65,15 @@ INPLACE=$(ROOT="$ROOT" node -e '
     const root = fs.realpathSync(process.env.ROOT);
     for (const [name, m] of Object.entries(k)) {
       const s = m && m.source;
-      if (s && s.source === "directory" && s.path && fs.realpathSync(s.path) === root) { console.log(name); break; }
+      if (!(s && s.source === "directory" && s.path)) continue;
+      // Either the marketplace IS this repo, or its listing for propagate points at it (#568: a hub
+      // marketplace lists propagate under another id).
+      let at = s.path;
+      try {
+        const e = JSON.parse(fs.readFileSync(path.join(s.path, ".claude-plugin/marketplace.json"), "utf8")).plugins.find((p) => p && p.name === "propagate");
+        if (e && typeof e.source === "string" && fs.realpathSync(path.resolve(s.path, e.source)) === root) at = root;
+      } catch {}
+      try { if (fs.realpathSync(at) === root) { console.log(name); break; } } catch {}
     }
   } catch {}
 ' 2>/dev/null)

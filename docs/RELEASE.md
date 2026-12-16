@@ -126,7 +126,21 @@ directory marketplace (`claude plugin marketplace add <this repo>`, then `claude
 propagate@propagate`), so Claude Code serves the working tree. There is no `claude plugin update`
 and no hub manifest bump; after a release, run `/reload-plugins` in open sessions. The hub's
 `skills-marketplace/` no longer lists propagate, so a fifth manifest only exists on a machine that
-still has one (`release --check` reports it as optional). Before 2026-10-17 the hub manifest was the
+still has one (`release --check` reports it as optional).
+
+**Two registrations are supported (#568).** The id is not part of the contract; being a `directory`
+marketplace whose listing for `propagate` resolves to this repo is. (1) The repo as its own
+marketplace: `propagate@propagate`, listing source `./`. (2) Another directory marketplace, such as
+a hub, that lists propagate as one entry among several (`propagate@<other>`, listing source a path
+that resolves to this repo, a symlink included). The resolver in the instruction-budget gate hook
+(`PROPAGATE_RESOLVER_JS`), `doctor`'s in-place test and `release --check` all look propagate up by
+that listing, not by the key. Enable exactly one id: with both enabled every hook runs twice,
+`doctor` warns (`propagate enabled under two ids`), and the gate hook names both ids and skips
+rather than pick one. Cut over by adding the new listing, setting the old id to `false` in
+`enabledPlugins` (a `false` id no longer counts), then `/reload-plugins`. `release --check`'s
+version-manifests gate treats every OTHER marketplace listing propagate as a manifest: its version
+must equal `VERSION`, and its source must be a `directory` that resolves to this repo; a
+github, git or cached source is reported as failed, because that is the 0.15.16 failure. Before 2026-10-17 the hub manifest was the
 one `claude plugin update` read: releases 0.15.17-0.15.21 skipped it and the installed plugin stayed
 on 0.15.16 for 18 days (2026-10-13). A bump that misses one ships a plugin whose
 manifest version does not match its code, or a marketplace listing that lags

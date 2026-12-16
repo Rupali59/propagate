@@ -27,7 +27,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync, execFileSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, existsSync, readdirSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, existsSync, readdirSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -857,6 +857,75 @@ test("gate 1: a hub without propagate while a DIFFERENT directory is the marketp
     const g = gateVersionManifests({ skillDir: dir, hubMarketplacePath: hubPath(dir), ...claudeRecords(dir, tmpdir()) });
     assert.match(g.detail, /UNCHECKED/);
     assert.doesNotMatch(g.detail, /not a delivery path/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+  }
+});
+
+// #568: a marketplace OTHER than this repo's own that lists propagate is a manifest too. Fixtures only.
+function externalListing(dir, { version, entrySource = "./propagate", target = dir, kind = "directory" } = {}) {
+  const ext = path.join(dir, "ext");
+  mkdirSync(path.join(ext, ".claude-plugin"), { recursive: true });
+  writeFileSync(path.join(ext, ".claude-plugin", "marketplace.json"), JSON.stringify({ plugins: [{ name: "propagate", source: entrySource, version }] }));
+  if (kind === "directory") symlinkSync(target, path.join(ext, "propagate"));
+  const known = path.join(dir, "known_marketplaces.json");
+  const entry = kind === "directory" ? { source: { source: "directory", path: ext } } : { source: { source: kind, repo: "x/y" }, installLocation: ext };
+  writeFileSync(known, JSON.stringify({ ext: entry }));
+  return { knownMarketplacesPath: known, installedPluginsPath: path.join(dir, "installed_plugins.json") };
+}
+
+test("gate 1 #568: an external marketplace listing propagate at VERSION, as a directory of this repo, passes and is named", { tags: ["integration"] }, () => {
+  const dir = manifestFixture({ version: "1.2.3" });
+  try {
+    const g = gateVersionManifests({ skillDir: dir, hubMarketplacePath: hubPath(dir), ...externalListing(dir, { version: "1.2.3" }) });
+    assert.equal(g.status, "passed", JSON.stringify(g));
+    assert.match(g.detail, /marketplace "ext" lists 1\.2\.3 from this repo/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+  }
+});
+
+test("gate 1 #568: an external listing whose version differs from VERSION fails, naming both", { tags: ["integration"] }, () => {
+  const dir = manifestFixture({ version: "1.2.3" });
+  try {
+    const g = gateVersionManifests({ skillDir: dir, hubMarketplacePath: hubPath(dir), ...externalListing(dir, { version: "1.2.2" }) });
+    assert.equal(g.status, "failed", JSON.stringify(g));
+    assert.match(g.detail, /marketplace "ext" lists propagate 1\.2\.2, VERSION is 1\.2\.3/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+  }
+});
+
+test("gate 1 #568: an external listing that points at ANOTHER directory fails: it serves a different copy", { tags: ["integration"] }, () => {
+  const dir = manifestFixture({ version: "1.2.3" });
+  const elsewhere = tmp("propagate-release-elsewhere-");
+  try {
+    const g = gateVersionManifests({ skillDir: dir, hubMarketplacePath: hubPath(dir), ...externalListing(dir, { version: "1.2.3", target: elsewhere }) });
+    assert.equal(g.status, "failed", JSON.stringify(g));
+    assert.match(g.detail, /not this repo: it serves a different copy/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+    rmSync(elsewhere, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+  }
+});
+
+test("gate 1 #568: an external listing from a github (cached) source fails even at the right version: the 0.15.16 failure", { tags: ["integration"] }, () => {
+  const dir = manifestFixture({ version: "1.2.3" });
+  try {
+    const g = gateVersionManifests({ skillDir: dir, hubMarketplacePath: hubPath(dir), ...externalListing(dir, { version: "1.2.3", kind: "github", entrySource: "./" }) });
+    assert.equal(g.status, "failed", JSON.stringify(g));
+    assert.match(g.detail, /from a github source \(a cached copy\), not a directory/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+  }
+});
+
+test("gate 1 #568: a fixture skillDir is never judged against the machine's own marketplaces", { tags: ["integration"] }, () => {
+  const dir = manifestFixture({ version: "1.2.3" });
+  try {
+    const g = gateVersionManifests({ skillDir: dir, hubMarketplacePath: hubPath(dir) });
+    assert.equal(g.status, "passed", JSON.stringify(g));
+    assert.doesNotMatch(g.detail, /marketplace "/);
   } finally {
     rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
   }
