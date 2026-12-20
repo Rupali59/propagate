@@ -376,13 +376,15 @@
       {
         "_comment": [
           "create-guard PostToolUse, added 2026-11-29 (#460). After a successful `gh issue create` or `gh project item-add`,",
-          "adds the issue to its linked boards and sets Status, Size, Priority, Goal, Model over REST. Failure warns with the repair."
+          "adds the issue to its linked boards and sets Status, Size, Priority, Goal, Model over REST. Failure warns with the repair.",
+          "`async: true` since #580: the board write (median 5 s) no longer holds the turn; a failure is also recorded and shown by the next create."
         ],
         "matcher": "Bash",
         "hooks": [
           {
             "type": "command",
             "if": "Bash(*gh *)",
+            "async": true,
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/create-guard.mjs\""
           }
         ]

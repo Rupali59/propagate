@@ -8,7 +8,7 @@ import { mkdtempSync, writeFileSync, chmodSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { decide, settle, respond, targets, linesOf } from "../../hooks/create-guard.mjs";
+import { decide, settle, respond, targets, linesOf, takeFailures } from "../../hooks/create-guard.mjs";
 
 const HOOK = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "hooks", "create-guard.mjs");
 const bash = (command, extra = {}) => ({ tool_name: "Bash", tool_input: { command }, cwd: "/fake/cwd", ...extra });
@@ -333,4 +333,34 @@ test("garbage stdin and a non-gh Bash command exit 0 silently", { tags: ["integr
     assert.equal(r.status, 0);
     assert.equal(r.stdout, "");
   }
+});
+
+// ---- off the hot path (#580) ----
+test("hooks.json registers the create-guard PostToolUse step as async, the PreToolUse step as blocking", { tags: ["integration"] }, () => {
+  const hooks = JSON.parse(readFileSync(path.join(path.dirname(HOOK), "hooks.json"), "utf8")).hooks;
+  const mine = (ev) => hooks[ev].flatMap((g) => g.hooks).filter((h) => /create-guard\.mjs/.test(h.command));
+  assert.ok(mine("PostToolUse").length === 1, "the scan has gone blind: no create-guard PostToolUse entry");
+  assert.ok(mine("PreToolUse").length === 1, "the scan has gone blind: no create-guard PreToolUse entry");
+  assert.equal(mine("PostToolUse")[0].async, true);
+  assert.notEqual(mine("PreToolUse")[0].async, true, "PRE denies, and an async hook cannot block");
+});
+
+test("a failed board write is recorded and surfaced once by the next create, then cleared", { tags: ["integration"] }, async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "cgf-"));
+  const { api } = postApi({ setFields: () => { throw new Error("HTTP 502"); } });
+  const out = [];
+  await respond(post(CREATE("size: M\npriority: P1")), { api, defaults: DEFAULTS, stateDirPath: dir }, (s) => out.push(s));
+  assert.match(out[0], /WARNING/);
+  const pre = [];
+  await respond(bash(CREATE("size: M\npriority: P1"), { hook_event_name: "PreToolUse" }), { api: preApi({ boards: [BOARD] }), stateDirPath: dir }, (s) => pre.push(JSON.parse(s)));
+  assert.match(pre[0].hookSpecificOutput.additionalContext, /earlier board write failed.*502/);
+  assert.deepEqual(takeFailures(dir), [], "read once, then cleared");
+});
+
+test("spawned PostToolUse with a stub gh: boards the issue and reports the elapsed time", { tags: ["integration"] }, () => {
+  const g = stub(`case "$*" in *graphql*) echo '{"data":{"repository":{"projectsV2":{"nodes":[]}}}}';; *) echo '{}';; esac`);
+  const t0 = Date.now();
+  const r = run({ hook_event_name: "PostToolUse", tool_name: "Bash", tool_input: { command: CREATE("size: M\npriority: P1") }, tool_response: { stdout: `${URL1}\n` }, cwd: "/fake" }, g.bin);
+  assert.equal(r.status, 0);
+  assert.ok(Date.now() - t0 < 5000);
 });

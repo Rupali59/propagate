@@ -28,7 +28,7 @@
  * section 2), and a failed linkedBoards read is NOT read as "no board". A bug in this hook exits 0 with no output.
  */
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { dropHeredocs } from "./background-guard.mjs";
 import { stateDir } from "../lib/core/paths.mjs";
@@ -394,14 +394,43 @@ export async function settle(input, o = {}) {
   }
 }
 
+/**
+ * The PostToolUse step runs with `async: true` in hooks.json (Claude Code docs, hooks "Run hooks in the background"), so it no longer holds the
+ * session's turn (propagate#580). An async hook's output is delivered on the next turn, but a session that ends first (or a `-p` run, which cancels
+ * running async hooks) would lose a failure, so a WARNING is also recorded here and the next PreToolUse create surfaces it once.
+ */
+const failuresFile = (dir) => path.join(dir ?? stateDir(), "create-guard-failures.jsonl");
+
+export function recordFailure(context, dir) {
+  try {
+    const f = failuresFile(dir);
+    mkdirSync(path.dirname(f), { recursive: true });
+    appendFileSync(f, JSON.stringify({ ts: new Date().toISOString(), context }) + "\n");
+  } catch { /* the context is still written to stdout */ }
+}
+
+/** Failures recorded by earlier PostToolUse runs, read and cleared. */
+export function takeFailures(dir) {
+  const f = failuresFile(dir);
+  let text;
+  try { text = readFileSync(f, "utf8"); } catch { return []; }
+  try { rmSync(f, { force: true }); } catch { /* read once more next time */ }
+  return text.split("\n").filter(Boolean).map((l) => { try { return JSON.parse(l).context; } catch { return null; } }).filter(Boolean);
+}
+
 /** Branch on `hook_event_name`, write the hook output. */
 export async function respond(input, o = {}, write = (s) => process.stdout.write(s)) {
   if (input?.hook_event_name === "PostToolUse") {
     const r = await settle(input, o);
+    if (r.context && / WARNING/.test(r.context.slice(0, 40))) recordFailure(r.context, o.stateDirPath);
     if (r.context) write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: r.context } }));
     return r;
   }
   const d = decide(input, o);
+  if (/\bgh\b/.test(String(input?.tool_input?.command ?? ""))) {
+    const pending = takeFailures(o.stateDirPath);
+    if (pending.length) d.warn = [d.warn, `an earlier board write failed: ${pending.join(" ")}`].filter(Boolean).join("; ");
+  }
   if (d.deny) write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: `propagate create-guard: ${d.reason}.` } }));
   else if (d.warn) write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", additionalContext: `propagate create-guard WARNING: ${d.warn}.` } }));
   else if (d.note) write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", additionalContext: `propagate create-guard: ${d.note}.` } }));
