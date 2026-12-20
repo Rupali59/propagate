@@ -11,7 +11,7 @@ paths:
 ---
 **When you choose which guards to mutate, aim first at the ones whose test input comes from a shared fixture builder.** That is where unreachable guards concentrate: the builder cannot construct the hostile case, so the guard never fires in any test.
 
-This is a targeting heuristic. Mutating a guard and confirming it goes red already applies (`team-discernment-checks.md` section 1, `team-safety-flag-needs-a-test.md`); nobody mutates every guard, and this says where to point.
+This is a targeting heuristic. Mutating a guard and confirming it goes red already applies (`team-discernment-checks.md` §1, `team-safety-flag-needs-a-test.md`); nobody mutates every guard, and this says where to point.
 
 ## How to apply
 

@@ -8,7 +8,7 @@ A wrong presence claim is corrected by the next person who opens the file. A wro
 
 ## How to apply
 
-1. Read the project's current-state and decision notes before concluding anything is absent. A thing absent on purpose and a thing absent by accident need opposite responses.
+1. Read the project's current-state and decision notes, where the repo keeps them, before concluding anything is absent. A thing absent on purpose and a thing absent by accident need opposite responses.
 2. Name the branch in the claim. "Absent on `main`" is a finding; "absent" is a guess.
 3. To ask "did this land", use `git cherry main feature` (`+` not upstream, `-` already there, by patch id) and say which two refs you compared. `git merge-base --is-ancestor` and `git log a..b` reason about ancestry, and a squash merge has none, so landed work reads as missing.
 4. A surprising absence gets a second method before it is reported, not a second look with the same tool.
