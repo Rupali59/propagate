@@ -41,12 +41,15 @@ import path from "node:path";
 import { associateSession, existingAssociation, readSnapshot } from "../lib/sessions/assoc-write.mjs";
 import { gitRootOf, readLaneChecks, LANE_CHECKS_FILE } from "../lib/lanes/lane-checks.mjs";
 import { noWriteAgentTypes, normalizeAgentType } from "../lib/lanes/agent-types.mjs";
-import { diskGuard } from "../lib/lanes/guards.mjs";
-import { TEST_COMMAND, resolveUnits, quotaGuard, coresRefusal, admitCores, newHolder, writePending, sweepPending, findSessionAncestor, parentAlive, releaseCores } from "../lib/lanes/admission.mjs";
+import { diskGuard, LIVE_SMOKE_RE, LIVE_SMOKE_REASON_RE, LANE_CHECKS_RE, LANE_CHECKS_REASON_RE, LANE_CAP_REASON_RE, MODEL_REASON_RE } from "../lib/lanes/guards.mjs";
+import { TEST_COMMAND, TIMEOUT_GUIDANCE, TIMEOUT_GUIDANCE_TEXT, resolveUnits, quotaGuard, coresRefusal, admitCores, newHolder, writePending, sweepPending, findSessionAncestor, parentAlive, releaseCores } from "../lib/lanes/admission.mjs";
 import { isMain } from "../lib/core/is-main.mjs";
 
 // Re-exported: tests and callers import these from here (they moved to lib/sessions/assoc-write.mjs, #442).
 export { associateSession, existingAssociation };
+// Re-exported so tests derive the line-key patterns from the hook's own (the brief builder never imports the hook).
+export { LIVE_SMOKE_RE, LIVE_SMOKE_REASON_RE, LANE_CHECKS_RE, LANE_CHECKS_REASON_RE, LANE_CAP_REASON_RE, MODEL_REASON_RE, TIMEOUT_GUIDANCE };
+export { DISK_REASON_RE } from "../lib/lanes/guards.mjs";
 
 export const MOVE_FROM = Object.freeze(["Backlog", "Ready"]);
 const REPO = "[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+";
@@ -109,7 +112,7 @@ function liveSmokeDeny(input, prompt, ref) {
   if (!/\/propagate#\d+$/.test(ref)) return null;
   const type = String(input?.tool_input?.subagent_type ?? "general-purpose").replace(/^propagate:/, "");
   if (readOnlyAgentTypes().has(type)) return null;
-  if (/^[ \t]*live-smoke:[ \t]*\S/im.test(prompt) || /^[ \t]*live_smoke_reason:[ \t]*\S/im.test(prompt)) return null;
+  if (LIVE_SMOKE_RE.test(prompt) || LIVE_SMOKE_REASON_RE.test(prompt)) return null;
   return (
     `${ref} is a propagate issue and this dispatch (${type}) can write code, but the brief has no live smoke (#409). ` +
     `Add a line \`live-smoke: <command that runs the change against real data>\` (the lane's report must paste its output), ` +
@@ -130,7 +133,7 @@ function laneChecksDeny(input, prompt, ref) {
   if (!root || readLaneChecks(root) === null) return null;
   const type = String(input?.tool_input?.subagent_type ?? "general-purpose").replace(/^propagate:/, "");
   if (readOnlyAgentTypes().has(type)) return null;
-  if (/^[ \t]*lane-checks:[ \t]*\S/im.test(prompt) || /^[ \t]*lane_checks_reason:[ \t]*\S/im.test(prompt)) return null;
+  if (LANE_CHECKS_RE.test(prompt) || LANE_CHECKS_REASON_RE.test(prompt)) return null;
   return (
     `${ref} is served from a repo with a ${LANE_CHECKS_FILE} file and this dispatch (${type}) can write code, but the brief has no lane checks (#453). ` +
     `Add a line \`lane-checks: <the command the lane runs before it reports, e.g. propagate lane-checks>\` (the report must paste its output), ` +
@@ -144,14 +147,11 @@ function laneChecksDeny(input, prompt, ref) {
  * lane when it completes; the failure that remains is a lane reporting early (it has ONE report). "Timeout guidance" is
  * `--max-run`, or the word `timeout` within 40 characters of a digit on the same line. Read-only agent types are exempt.
  */
-const TIMEOUT_GUIDANCE = /--max-run\b|\btimeout\b[^\n]{0,40}\d|\d[^\n]{0,40}\btimeout\b/i;
 export function timeoutNote(prompt, type) {
   if (readOnlyAgentTypes().has(type)) return null;
   if (!TEST_COMMAND.test(prompt) || TIMEOUT_GUIDANCE.test(prompt)) return null;
   return (
-    "WARNING: the brief names a test or suite command but gives no timeout guidance (#533). Add a line: run tests in the foreground " +
-    "with an explicit timeout of 600000 ms through `test-queue run --profile lane --max-run 540`; if the harness moves the command to " +
-    "the background, wait for its completion notice, do not poll and do not report early (a lane has one report)."
+    `WARNING: the brief names a test or suite command but gives no timeout guidance (#533). Add a line: ${TIMEOUT_GUIDANCE_TEXT}`
   );
 }
 
@@ -198,7 +198,7 @@ function decideInner(input, snapshot, now, guards) {
     }
     const u = resolveUnits({ prompt, readOnly, type });
     out.notes.push(...u.notes);
-    const reason = /^[ \t]*lane_cap_reason:[ \t]*(\S.*)$/im.exec(prompt)?.[1].trim() ?? null;
+    const reason = LANE_CAP_REASON_RE.exec(prompt)?.[1].trim() ?? null;
     if (reason) out.laneOverrides.push({ event: "lane_cap_reason", reason, units: u.units, subagent_type: input?.tool_input?.subagent_type ?? null });
     if (guards.quota !== undefined) {
       const quota = quotaGuard({ quota: guards.quota, units: u.units, overridden: reason });
@@ -247,7 +247,7 @@ function decideInner(input, snapshot, now, guards) {
   }
 
   const actual = actualModel(input);
-  const reason = /^\s*model_reason:[ \t]*(\S.*)$/im.exec(prompt)?.[1].trim() ?? null;
+  const reason = MODEL_REASON_RE.exec(prompt)?.[1].trim() ?? null;
   const denied = [];
   const checked = [];
   for (const ref of out.refs) {
