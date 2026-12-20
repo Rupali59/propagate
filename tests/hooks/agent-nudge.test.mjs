@@ -2,7 +2,7 @@
 // big enough, and never otherwise (never inside a subagent, never for a small or all-NEVER_VERIFIED worklist).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
@@ -207,4 +207,40 @@ test("the real hook process: taskNudge from config.yml, joined with the settle n
   assert.match(JSON.parse(both.stdout).hookSpecificOutput.additionalContext, /Landed/);
   const off = spawnSync(process.execPath, [HOOK], { input: JSON.stringify(land("git commit -m x", "[main abc1234] x", { session_id: "s3" })), encoding: "utf8", env: { ...process.env, PROPAGATE_STATE_DIR: tmpState() } });
   assert.equal(off.stdout, "", "no config.yml: off");
+});
+
+// ── landings are read from the COMMAND and its success, not from output (propagate#584) ──────────────
+const gitIn = (cwd, ...a) => execFileSync("git", ["-C", cwd, "-c", "user.name=t", "-c", "user.email=t@example.com", ...a], { encoding: "utf8" });
+const repoWithCommit = () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "task-nudge-repo-"));
+  gitIn(dir, "init", "-q");
+  gitIn(dir, "commit", "-q", "--allow-empty", "-m", "x");
+  return { dir, sha7: gitIn(dir, "rev-parse", "--short=7", "HEAD").trim() };
+};
+
+test("task nudge fires on a quiet `git commit -q` (empty stdout), sha from git, with -C and cd forms", { tags: ["integration"] }, () => {
+  const { dir, sha7 } = repoWithCommit();
+  const quiet = (command, cwd) => land(command, "", { cwd });
+  const fire = (p) => taskNudge(p, { config: ON, dir: tmpState(), now: new Date() }); // the commit is real, so the clock is too
+  assert.match(fire(quiet('git commit -q -m "x"', dir)), new RegExp(`commit \`${sha7}\``));
+  assert.match(fire(quiet('git add -A && git commit -q -m x && git push -q', dir)), new RegExp(`commit \`${sha7}\``));
+  assert.match(fire(quiet(`git -C ${dir} commit -q -m x`, "/")), new RegExp(`commit \`${sha7}\``));
+  assert.match(fire(quiet(`cd ${dir} && git commit -q -m x`, "/")), new RegExp(`commit \`${sha7}\``));
+  // a commit that was rejected leaves an old HEAD: no nudge
+  const old = mkdtempSync(path.join(tmpdir(), "task-nudge-old-"));
+  gitIn(old, "init", "-q");
+  execFileSync("git", ["-C", old, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "--allow-empty", "-m", "old"], { env: { ...process.env, GIT_AUTHOR_DATE: "2020-01-01T00:00:00Z", GIT_COMMITTER_DATE: "2020-01-01T00:00:00Z" } });
+  assert.equal(fire(quiet("git commit -q -m x 2>&1 | tail -1", old)), null);
+});
+
+test("task nudge fires on `gh pr merge <n>` whose output is piped, with no gitOperation", { tags: ["integration"] }, () => {
+  assert.match(fire(land("gh pr merge 12 --squash --delete-branch 2>&1 | tail -1", "")), /^Landed: PR #12 merged\./);
+  assert.match(fire(land('gh pr merge 12 -R o/r --body "b 7" --squash', "")), /PR #12 merged/);
+  assert.equal(fire(land("gh pr merge 12 --auto", "")), null);
+  assert.equal(fire(land("gh pr merge 12", "X Pull request is not mergeable")), null);
+});
+
+test("task nudge is silent for a read-only command whose output only says a PR merged", { tags: ["integration"] }, () => {
+  assert.equal(fire(land(`node -e "console.log('PR #3 merged')"`, "PR #3 merged")), null);
+  assert.equal(fire(land("node -e x", "PR #3 merged", { tool_response: { stdout: "PR #3 merged", gitOperation: { pr: { number: 3, action: "merged" } } } })), null);
 });
