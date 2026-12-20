@@ -54,6 +54,29 @@ test("exit 2 yields one could-not-run line carrying the first message line", { t
   assert.match(lines[0], /^could not run — ga credentials expired$/);
 });
 
+// #579: the reason used to be the first raw line of stderr+stdout, so a check that exited 2
+// with pretty JSON on stdout and nothing on stderr read `could not run — {`.
+test("exit 2 with a JSON could_not on stdout reads that reason, not the opening brace", { tags: ["unit"] }, async () => {
+  const body = `printf '{\\n  "could_not": "ga token refused",\\n  "findings": []\\n}\\n'; exit 2`;
+  const { lines } = await run(stub("json2.sh", body));
+  assert.deepEqual(lines, ["could not run — ga token refused"]);
+});
+
+test("exit 2 with JSON lacking could_not and no stderr says no reason, never the brace", { tags: ["unit"] }, async () => {
+  const { lines } = await run(stub("json2b.sh", `printf '{\\n  "findings": []\\n}\\n'; exit 2`));
+  assert.deepEqual(lines, ["could not run — exit 2 with no reason"]);
+});
+
+test("exit 2 with nothing at all says no reason", { tags: ["unit"] }, async () => {
+  const { lines } = await run(stub("silent2.sh", `exit 2`));
+  assert.deepEqual(lines, ["could not run — exit 2 with no reason"]);
+});
+
+test("exit 2 prefers the JSON reason over stderr", { tags: ["unit"] }, async () => {
+  const { lines } = await run(stub("both2.sh", `echo noise >&2; echo '{"could_not":"registry unreadable"}'; exit 2`));
+  assert.deepEqual(lines, ["could not run — registry unreadable"]);
+});
+
 test("timeout yields could-not-run, not silence", { tags: ["unit"] }, async () => {
   const { lines } = await run(stub("slow.sh", `sleep 5`), 300);
   assert.equal(lines.length, 1);
