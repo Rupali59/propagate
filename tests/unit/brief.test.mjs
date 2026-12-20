@@ -68,7 +68,8 @@ const issueOf = (title = "Build the brief builder", body = "Do it.", login = "ow
 const ioFor = (issue = issueOf()) => ({
   readFile: (p) => readFileSync(p, "utf8"),
   exists: (p) => existsSync(p),
-  run: (cmd, args, opts) => (cmd === "gh" ? { status: 0, stdout: JSON.stringify(issue), stderr: "" } : spawnSync(cmd, args, opts)),
+  // Matched by argv, not by binary name: the suite sets PROPAGATE_GH_BIN to a stub, so the command is not "gh".
+  run: (cmd, args, opts) => (args[0] === "issue" && args[1] === "view" ? { status: 0, stdout: JSON.stringify(issue), stderr: "" } : spawnSync(cmd, args, opts)),
   noWrite: () => noWriteAgentTypes(),
   hubStateDir,
   readLaneChecks,
