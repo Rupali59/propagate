@@ -42,6 +42,7 @@
     "cli/",
     "lib/",
     "scripts/propagate-update-check",
+    "scripts/attention-queue/",
     "docs/",
     "SKILL.md",
     "STATE.md",
