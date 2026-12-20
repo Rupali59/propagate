@@ -854,7 +854,10 @@ function accessLines(acc) {
  * DEPLOY — runs the hub's `scripts/deploy-check.sh --vercel --json` (path
  * overridable with PROPAGATE_DEPLOY_CHECK, timeout with
  * PROPAGATE_DEPLOY_TIMEOUT_MS, default 60s). Read-only. Expected payload:
- * `{ projects: [...], findings: [{kind, project, detail}], could_not?: "<reason>" }`;
+ * `{ projects: [...], findings: [{check, project, evidence, suppressed_by?}], could_not: "<reason>"|null }`
+ * (the hub scripts' shared finding shape: `check`, as access-check uses). A finding
+ * with `suppressed_by` is expected (the registry row says so) and is dropped here,
+ * so the digest shows only new ones; the hub exits 0 when every finding is expected;
  * every field is read defensively and a missing one is said so in the output
  * (`notes`) rather than crashing or reading as clean. Unlike ACCESS this section
  * always renders: findings, "clean (N projects checked)" or "could not run: <reason>".
@@ -892,9 +895,11 @@ async function deploySnapshot(dryRun, timeoutMs) { // eslint-disable-line no-unu
     notes.push("output has no findings array");
     findings = [];
   }
+  const suppressed = findings.filter((x) => x && typeof x === "object" && x.suppressed_by != null).length;
+  findings = findings.filter((x) => !(x && typeof x === "object" && x.suppressed_by != null));
   if (r.status === 1 && findings.length === 0) return { error: "exit 1 but no findings in output" };
   if (r.status === 0 && findings.length > 0) return { error: "exit 0 but findings in output" };
-  const out = { findings, notes };
+  const out = { findings, notes, suppressed };
   if (Array.isArray(parsed.projects)) out.checked = parsed.projects.length;
   else if (!Array.isArray(parsed)) notes.push("output has no projects list");
   return out;
@@ -912,10 +917,10 @@ function deployLines(dep) {
   const lines = [];
   const counts = new Map();
   for (const f of findings) {
-    const o = f !== null && typeof f === "object" ? f : { detail: String(f) };
-    const kind = typeof o.kind === "string" && o.kind ? o.kind : "UNKNOWN_KIND";
+    const o = f !== null && typeof f === "object" ? f : { evidence: String(f) };
+    const kind = typeof o.check === "string" && o.check ? o.check : "UNKNOWN_KIND";
     if (DEPLOY_NAMED_KINDS.has(kind)) {
-      lines.push([kind, o.project ?? "(no project named)", o.detail ?? ""].filter((x) => x !== "").join("  ").slice(0, 140));
+      lines.push([kind, o.project ?? "(no project named)", o.evidence ?? ""].filter((x) => x !== "").join("  ").slice(0, 140));
     } else {
       counts.set(kind, (counts.get(kind) || 0) + 1);
     }
@@ -928,6 +933,7 @@ function deployLines(dep) {
       typeof dep.checked === "number" ? `clean (${dep.checked} projects checked)` : "clean (project count not reported)",
     );
   }
+  if (dep.suppressed > 0) lines.push(`${dep.suppressed} expected (quieted by the registry)`);
   for (const n of dep.notes || []) lines.push(`note: ${n}`);
   return lines;
 }

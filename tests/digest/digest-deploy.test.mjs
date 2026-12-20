@@ -39,11 +39,11 @@ test("findings: PROD_ERROR and PUBLIC_IDLE are named by project, other kinds onl
   const json = JSON.stringify({
     projects: ["alpha-site", "beta-api", "gamma-docs", "delta-app"],
     findings: [
-      { kind: "PROD_ERROR", project: "alpha-site", detail: "last prod build failed" },
-      { kind: "PUBLIC_IDLE", project: "beta-api", detail: "no deploy in 90d" },
-      { kind: "EMPTY_PREVIEW", project: "gamma-docs", detail: "x" },
-      { kind: "EMPTY_PREVIEW", project: "delta-app", detail: "y" },
-      { kind: "SHARED_DB", project: "delta-app", detail: "z" },
+      { check: "PROD_ERROR", project: "alpha-site", evidence: "last prod build failed" },
+      { check: "PUBLIC_IDLE", project: "beta-api", evidence: "no deploy in 90d" },
+      { check: "EMPTY_PREVIEW", project: "gamma-docs", evidence: "x" },
+      { check: "EMPTY_PREVIEW", project: "delta-app", evidence: "y" },
+      { check: "SHARED_DB", project: "delta-app", evidence: "z" },
     ],
   });
   const { lines } = await run(stub("find.sh", `echo '${json}'; exit 1`));
@@ -99,7 +99,7 @@ test("unparseable output reads could not run", { tags: ["unit"] }, async () => {
 test("exit and payload disagreeing is a broken check, not a result", { tags: ["unit"] }, async () => {
   const a = await run(stub("d1.sh", `echo '{"projects":["a"],"findings":[]}'; exit 1`));
   assert.deepEqual(a.lines, ["could not run: exit 1 but no findings in output"]);
-  const b = await run(stub("d2.sh", `echo '{"findings":[{"kind":"PROD_ERROR","project":"a"}]}'`));
+  const b = await run(stub("d2.sh", `echo '{"findings":[{"check":"PROD_ERROR","project":"a"}]}'`));
   assert.deepEqual(b.lines, ["could not run: exit 0 but findings in output"]);
 });
 
@@ -108,12 +108,12 @@ test("missing fields are reported in the output, never a crash or a silent clean
   assert.deepEqual(noProjects.lines, ["clean (project count not reported)", "note: output has no projects list"]);
   const noFindings = await run(stub("nf.sh", `echo '{"projects":["a"]}'`));
   assert.deepEqual(noFindings.lines, ["clean (1 projects checked)", "note: output has no findings array"]);
-  const odd = await run(stub("odd.sh", `echo '{"projects":["a"],"findings":[{"project":"a"},{"kind":"PROD_ERROR"}]}'; exit 1`));
+  const odd = await run(stub("odd.sh", `echo '{"projects":["a"],"findings":[{"project":"a"},{"check":"PROD_ERROR"}]}'; exit 1`));
   assert.deepEqual(odd.lines, ["PROD_ERROR  (no project named)", "1 UNKNOWN_KIND"]);
 });
 
 test("long finding lines are truncated to 140 chars", { tags: ["unit"] }, () => {
-  const [l] = deployLinesForTest({ findings: [{ kind: "PROD_ERROR", project: "p", detail: "y".repeat(500) }] });
+  const [l] = deployLinesForTest({ findings: [{ check: "PROD_ERROR", project: "p", evidence: "y".repeat(500) }] });
   assert.equal(l.length, 140);
 });
 
@@ -136,4 +136,16 @@ test("end to end: DEPLOY renders on a clean day too, unlike ACCESS", { tags: ["u
   assert.match(clean, /DEPLOY:\n {2}clean \(4 projects checked\)/);
   const sick = formatDigest(computeDiff(snapshotWith({ error: "boom" }), null));
   assert.match(sick, /DEPLOY:\n {2}could not run: boom/);
+});
+
+test("expected findings (suppressed_by) are dropped and counted, and exit 0 with only those reads as clean", { tags: ["unit"] }, async () => {
+  const { lines } = await run(stub("quiet.sh", `echo '{"could_not":null,"projects":["a","b"],"findings":[{"check":"IDLE","project":"a","evidence":"x","suppressed_by":"stable-site"}]}'; exit 0`));
+  assert.deepEqual(lines, ["clean (2 projects checked)", "1 expected (quieted by the registry)"]);
+  const { lines: mixed } = await run(stub("mixed.sh", `echo '{"could_not":null,"projects":["a","b"],"findings":[{"check":"PROD_ERROR","project":"a","evidence":"build failed"},{"check":"IDLE","project":"b","evidence":"y","suppressed_by":"stable-site"}]}'; exit 1`));
+  assert.deepEqual(mixed, ["PROD_ERROR  a  build failed", "1 expected (quieted by the registry)"]);
+});
+
+test("a null could_not is not a reason to stop", { tags: ["unit"] }, async () => {
+  const { lines } = await run(stub("nullcn.sh", `echo '{"could_not":null,"projects":["a"],"findings":[]}'; exit 0`));
+  assert.deepEqual(lines, ["clean (1 projects checked)"]);
 });
