@@ -86,6 +86,7 @@ export const networkFrom = (commands) => Object.freeze(
         label: `${name} (reaches GitHub)`,
         re: new RegExp(START + PROPAGATE + words + String.raw`(?=\s|$)` + ext + guard),
         example: `propagate ${name}`,
+        ...(c.gate === true ? { gate: true } : {}),
       };
     }),
 );
@@ -333,6 +334,12 @@ export async function judge(input, load = defaultLoad) {
 
   // propagate#428: gates run in the coordinator's main session only, so two subagents never queue for the same lock
   if (isSub && segmentsOf(command).some((x) => gateRunRe.test(x))) return { deny: true, event: "deny", rule: "sub-gate", label: null, reason: "gates run only in the coordinator's main session (#428); a subagent runs a lane profile" };
+
+  // propagate#510: a registered command marked `gate: true` (merge batch gate, merge batch land) is main-session only too
+  if (isSub && NAMES_PROPAGATE.test(command)) {
+    const g = (await networkPatterns(load)).filter((h) => h.gate === true).find((h) => segmentsOf(command).some((x) => h.re.test(x)));
+    if (g) return { deny: true, event: "deny", rule: "sub-gate", label: g.label, reason: `\`${g.label}\` runs only in the coordinator's main session (#510); a subagent never gates or lands` };
+  }
 
   if (isSub && bg) return { deny: true, event: "deny", rule: "sub-bg", label: null, reason: "a subagent runs long commands in the FOREGROUND with an explicit timeout; a backgrounded subagent command has ended, not paused, because its completion notice routes to the parent (rule:delegation-criteria §3)" };
 
