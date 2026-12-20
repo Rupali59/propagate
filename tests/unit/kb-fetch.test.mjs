@@ -397,17 +397,21 @@ test("SAFETY: bodies land only under $STATE/kb/fetched; <dir> holds fetched.json
 
 test("SAFETY: a store inside <dir>, or <dir> inside the store, is refused before any byte is written", { tags: ["integration"] }, async () => {
   const dir = makeReview(tmp("kbf-dir-"));
-  const before = JSON.stringify(snapshot(dir));
+  const before = snapshot(dir);
   const inside = await run([`${base}/page`], { dir, state: path.join(dir, "state") });
   assert.equal(inside.code, 2);
   assert.equal(inside.j.code, "FETCH_STORE_UNSAFE");
-  assert.equal(JSON.stringify(snapshot(dir)), before, "the refused run wrote something");
+  const after = snapshot(dir);
+  const changed = Object.keys({ ...before, ...after }).filter((k) => before[k] !== after[k]);
+  assert.deepEqual(changed, [], "the refused run wrote something");
   const state = tmp("kbf-state-");
   const nested = makeReview(path.join(state, "kb", "fetched", "review"));
-  const stateBefore = JSON.stringify(snapshot(state));
+  const stateBefore = snapshot(state);
   const around = await run([`${base}/page`], { dir: nested, state });
   assert.equal(around.code, 2);
-  assert.equal(JSON.stringify(snapshot(state)), stateBefore, "the refused run wrote something into the store");
+  const stateAfter = snapshot(state);
+  const changedInStore = Object.keys({ ...stateBefore, ...stateAfter }).filter((k) => stateBefore[k] !== stateAfter[k]);
+  assert.deepEqual(changedInStore, [], "the refused run wrote something into the store");
 });
 
 test("SAFETY: a store inside a git work tree is refused, and nothing is written", { tags: ["integration"] }, async () => {

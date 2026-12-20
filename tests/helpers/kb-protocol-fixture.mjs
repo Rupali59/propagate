@@ -19,6 +19,11 @@ export function makeReview(dir, { approved = true, committed = true } = {}) {
   const body = approved ? text.replace("approved: {by: null, date: null}", "approved: {by: maintainer, date: 2026-11-30}") : text;
   writeFileSync(path.join(dir, "protocol.md"), body);
   git(dir, ["init", "-q"]);
+  // `git commit` starts a DETACHED `git maintenance run --auto` that outlives it and briefly creates
+  // .git/objects/maintenance.lock. A test that snapshots the review directory then sees a file appear that no command
+  // under test wrote (#525). Persisted in the repo's config so a test can assert it, and so the commit below obeys it.
+  git(dir, ["config", "maintenance.auto", "false"]);
+  git(dir, ["config", "gc.auto", "0"]);
   if (committed) {
     git(dir, ["add", "protocol.md"]);
     git(dir, ["commit", "-q", "-m", "protocol"]);
