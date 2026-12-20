@@ -8,7 +8,7 @@ import path from "node:path";
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 
-import { nudge, NUDGE_AT } from "../../hooks/agent-nudge.mjs";
+import { nudge, NUDGE_AT, taskNudge } from "../../hooks/agent-nudge.mjs";
 
 const HOOK = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "hooks", "agent-nudge.mjs");
 const worklist = (n, extra = {}) => JSON.stringify({ file: "/w/r/a.md", fileShort: "a.md", items: Array.from({ length: n }, (_, i) => ({ edge_id: `e${i}` })), ...extra });
@@ -105,4 +105,106 @@ test("a derive that fails stays silent and exits 0", { tags: ["integration"] }, 
   const r = s.run({ session_id: "x", tool_name: "Bash", tool_input: { command: 7 }, tool_response: 3, cwd: null });
   assert.equal(r.status, 0);
   assert.equal(r.stdout, "");
+});
+
+// ── the third job: ask the session to update its task list when work lands (propagate#574) ──────────
+const ON = { taskNudge: true };
+const T0 = new Date("2026-12-20T10:00:00Z");
+const minutes = (n) => new Date(T0.getTime() + n * 60_000);
+const tmpState = () => mkdtempSync(path.join(tmpdir(), "task-nudge-"));
+const land = (command, stdout, extra = {}) => ({ session_id: "s1", tool_name: "Bash", tool_input: { command }, tool_response: { stdout }, ...extra });
+const withOp = (gitOperation, extra = {}) => land("gh pr merge 12", "ok", { tool_response: { stdout: "ok", gitOperation }, ...extra });
+const TAIL = "If this finishes a task, mark it completed; if not, note on the in-progress task where it stopped.";
+const fire = (p, opts = {}) => taskNudge(p, { config: ON, dir: tmpState(), now: T0, ...opts });
+
+test("task nudge fires: a commit with git's header, with its sha7 and the exact line", { tags: ["integration"] }, () => {
+  assert.equal(fire(land('git commit -m "feat: x"', "[main abc1234def] feat: x\n 1 file changed")), `Landed: commit \`abc1234\`. ${TAIL}`);
+  assert.match(fire(land("git commit -m x", "[feat/x 1a2b3c4d] x")), /commit `1a2b3c4`/);
+  assert.match(fire(land("git commit -m x", "[main (root-commit) abc1234] x")), /commit `abc1234`/);
+  assert.match(fire(land("git commit -m x", "[detached HEAD abc1234] x")), /commit `abc1234`/);
+});
+
+test("task nudge fires: git -C <path> and -c options before commit, and a commit after && in a chain", { tags: ["integration"] }, () => {
+  assert.match(fire(land("git -C /w/repo commit -m x", "[main abc1234] x")), /commit `abc1234`/);
+  assert.match(fire(land("git -c user.name=a -C /w/repo commit -m x", "[main abc1234] x")), /commit `abc1234`/);
+  assert.match(fire(land("git add -A && git commit -m x", "[main abc1234] x")), /commit `abc1234`/);
+});
+
+test("task nudge fires: gitOperation commit committed, pr merged, branch merged", { tags: ["integration"] }, () => {
+  assert.match(fire(land("git commit -m x", "", { tool_response: { stdout: "", gitOperation: { commit: { sha: "9f8e7d6c5b", kind: "committed" } } } })), /commit `9f8e7d6`/);
+  assert.equal(fire(withOp({ pr: { number: 12, action: "merged" } })), `Landed: PR #12 merged. ${TAIL}`);
+  assert.equal(fire(withOp({ branch: { ref: "feat/x", action: "merged" } })), `Landed: branch feat/x merged. ${TAIL}`);
+  assert.match(fire(withOp({ pr: { number: 12, action: "merged" }, branch: { ref: "feat/x", action: "merged" } })), /PR #12 merged, branch feat\/x merged\./);
+});
+
+test("task nudge fires in an --agent main session (agent_type set, no agent_id)", { tags: ["integration"] }, () => {
+  assert.match(fire(land("git commit -m x", "[main abc1234] x", { agent_type: "reviewer" })), /Landed/);
+});
+
+test("task nudge is silent: a rejected commit behind | tail -1, and heredoc text naming merge and --dry-run", { tags: ["integration"] }, () => {
+  assert.equal(fire(land('git commit -m "x" 2>&1 | tail -1', "pre-commit hook failed")), null);
+  assert.equal(fire(land("git commit -m x", "nothing to commit")), null);
+  const heredoc = 'git commit -F - <<EOF\nmerge the thing; git commit --dry-run\nEOF';
+  assert.equal(fire(land(heredoc, "hook refused")), null);
+  // a header with no git commit segment is not a commit (a log line, an echo)
+  assert.equal(fire(land("echo hi", "[main abc1234] x")), null);
+  assert.equal(fire(land("git commit --dry-run -m x", "[main abc1234] x")), null);
+});
+
+test("task nudge is silent: amended, cherry-picked, rebased, auto-merge-enabled, git pull", { tags: ["integration"] }, () => {
+  assert.equal(fire(land("git commit --amend --no-edit", "[main abc1234] x")), null);
+  assert.equal(fire(land("git commit --amend", "[main abc1234] x", { tool_response: { stdout: "[main abc1234] x", gitOperation: { commit: { sha: "abc1234", kind: "amended" } } } })), null);
+  assert.equal(fire(land("git cherry-pick abc", "[main def5678] x", { tool_response: { stdout: "[main def5678] x", gitOperation: { commit: { kind: "cherry-picked" } } } })), null);
+  assert.equal(fire(withOp({ branch: { ref: "main", action: "rebased" } })), null);
+  assert.equal(fire(withOp({ pr: { number: 12, action: "auto-merge-enabled" } })), null);
+  assert.equal(fire(land("git pull", "Updating abc..def\nFast-forward")), null);
+});
+
+test("task nudge is silent: a backgrounded command, a subagent (agent_id), and the opt-in off", { tags: ["integration"] }, () => {
+  assert.equal(fire(land("git commit -m x", "[main abc1234] x", { tool_response: { stdout: "[main abc1234] x", backgroundTaskId: "b1" } })), null);
+  assert.equal(fire(land("git commit -m x", "[main abc1234] x", { agent_id: "a1", agent_type: "general-purpose" })), null);
+  const p = land("git commit -m x", "[main abc1234] x");
+  assert.equal(taskNudge(p, { config: {}, dir: tmpState(), now: T0 }), null);
+  assert.equal(taskNudge(p, { config: { taskNudge: false }, dir: tmpState(), now: T0 }), null);
+  assert.equal(taskNudge(p, { config: { taskNudge: "yes" }, dir: tmpState(), now: T0 }), null);
+});
+
+test("task nudge debounce: a second landing inside 10 minutes adds nothing; the next nudge names everything held back", { tags: ["integration"] }, () => {
+  const dir = tmpState();
+  const go = (sha, at, extra) => taskNudge(land("git commit -m x", `[main ${sha}] x`, extra), { config: ON, dir, now: minutes(at) });
+  assert.match(go("aaaaaaa", 0), /commit `aaaaaaa`\./);
+  assert.equal(go("bbbbbbb", 3), null);
+  assert.equal(taskNudge(withOp({ pr: { number: 7, action: "merged" } }), { config: ON, dir, now: minutes(5) }), null);
+  assert.equal(go("ccccccc", 9), null);
+  const next = go("ddddddd", 11);
+  for (const part of ["`bbbbbbb`", "PR #7 merged", "`ccccccc`", "`ddddddd`"]) assert.ok(next.includes(part), `${part} in: ${next}`);
+  assert.ok(!next.includes("aaaaaaa"), "the one already nudged is not repeated");
+  assert.equal(go("eeeeeee", 12), null, "the window restarts at the nudge");
+  // another session is independent
+  assert.match(taskNudge(land("git commit -m x", "[main fffffff] x", { session_id: "s2" }), { config: ON, dir, now: minutes(12) }), /fffffff/);
+});
+
+test("task nudge: no session id means no debounce; an fs error stays silent", { tags: ["integration"] }, () => {
+  const dir = tmpState();
+  const p = land("git commit -m x", "[main abc1234] x", { session_id: undefined });
+  assert.match(taskNudge(p, { config: ON, dir, now: T0 }), /Landed/);
+  assert.match(taskNudge(p, { config: ON, dir, now: minutes(1) }), /Landed/);
+  const file = path.join(tmpState(), "occupied");
+  writeFileSync(file, "x"); // a FILE where the state dir should be: mkdir/write fail
+  assert.equal(taskNudge(land("git commit -m x", "[main abc1234] x"), { config: ON, dir: file, now: T0 }), null);
+});
+
+test("the real hook process: taskNudge from config.yml, joined with the settle nudge in one additionalContext", { tags: ["integration"] }, () => {
+  const state = tmpState();
+  writeFileSync(path.join(state, "config.yml"), "taskNudge: true\n");
+  const run = (p) => spawnSync(process.execPath, [HOOK], { input: JSON.stringify(p), encoding: "utf8", env: { ...process.env, PROPAGATE_STATE_DIR: state } });
+  const r = run(land("git commit -m x", "[main abc1234] x"));
+  assert.equal(r.status, 0);
+  assert.match(JSON.parse(r.stdout).hookSpecificOutput.additionalContext, /^Landed: commit `abc1234`\./);
+  const both = run({ ...payload(worklist(4)), session_id: "s9", tool_input: { command: "node cli.mjs settle a.md --json; git commit -m x" }, tool_response: { stdout: worklist(4) + "\n[main abc1234] x" } });
+  assert.equal(both.status, 0);
+  // the settle nudge parses the LAST stdout line, so the header line hides the worklist: only the landing line is asserted here
+  assert.match(JSON.parse(both.stdout).hookSpecificOutput.additionalContext, /Landed/);
+  const off = spawnSync(process.execPath, [HOOK], { input: JSON.stringify(land("git commit -m x", "[main abc1234] x", { session_id: "s3" })), encoding: "utf8", env: { ...process.env, PROPAGATE_STATE_DIR: tmpState() } });
+  assert.equal(off.stdout, "", "no config.yml: off");
 });
