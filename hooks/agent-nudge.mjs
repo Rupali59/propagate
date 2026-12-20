@@ -28,6 +28,7 @@
  * session per 10 minutes; what landed meanwhile is named in the next one. It cannot see merges done on GitHub or in
  * another session, nor lane commits made in their own worktrees.
  */
+import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -109,38 +110,93 @@ const COMMIT_HEADER = /^\[(?:detached HEAD|\S+)(?: \(root-commit\))? ([0-9a-f]{7
 // git options that sit between `git` and the subcommand; the first four take a separate value.
 const GIT_VALUE_OPTS = new Set(["-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path"]);
 
-/** The subcommand and its arguments of a `git ...` segment, global options skipped; null for any other command. */
+/** The subcommand, arguments and `-C` directories of a `git ...` segment, global options skipped; null for any other command. */
 function gitCall(seg) {
   const toks = tokens(seg).map(unquote);
   while (toks.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(toks[0])) toks.shift();
   if (toks[0] !== "git") return null;
   let i = 1;
-  while (i < toks.length && toks[i].startsWith("-")) i += GIT_VALUE_OPTS.has(toks[i]) ? 2 : 1;
-  return i < toks.length ? { sub: toks[i], args: toks.slice(i + 1) } : null;
+  const dirs = [];
+  while (i < toks.length && toks[i].startsWith("-")) {
+    if (toks[i] === "-C" && toks[i + 1] !== undefined) dirs.push(toks[i + 1]);
+    i += GIT_VALUE_OPTS.has(toks[i]) ? 2 : 1;
+  }
+  return i < toks.length ? { sub: toks[i], args: toks.slice(i + 1), dirs } : null;
 }
 
-/** The sha of a commit this payload proves landed, or null. Needs the command AND git's header in the output. */
-function commitSha(command, out) {
-  const m = COMMIT_HEADER.exec(out);
-  if (!m) return null;
-  const hit = segments(command).some((seg) => {
+// `gh pr merge` flags that take a separate value, so the value is not mistaken for the PR number.
+const GH_VALUE_OPTS = new Set(["-b", "--body", "-F", "--body-file", "-t", "--subject", "-A", "--author-email", "-R", "--repo", "--match-head-commit"]);
+
+/** The merge a `gh pr merge [<n>] ...` segment performs: `{ number }` (number null for the current branch), or null. */
+function ghMerge(seg) {
+  const toks = tokens(seg).map(unquote);
+  while (toks.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(toks[0])) toks.shift();
+  if (toks[0] !== "gh" || toks[1] !== "pr" || toks[2] !== "merge") return null;
+  let number = null;
+  for (let i = 3; i < toks.length; i++) {
+    const t = toks[i];
+    if (t === "|" || t === "|&" || t === ">" || t === ">>" || t === "2>&1") break;
+    if (t === "--auto" || t === "--disable-auto") return null; // queued or cancelled, nothing landed
+    if (GH_VALUE_OPTS.has(t)) i++;
+    else if (!t.startsWith("-") && number === null) number = /^#?(\d+)$/.exec(t)?.[1] ?? /\/pull\/(\d+)/.exec(t)?.[1] ?? null;
+  }
+  return { number };
+}
+
+const isRealCommit = (g) => g?.sub === "commit" && !g.args.some((a) => a === "--amend" || a === "--dry-run");
+
+/** The directory a `git commit` segment runs in: the payload cwd moved by earlier `cd <dir>` segments and its own `-C`. */
+function commitDir(command, cwd) {
+  let dir = typeof cwd === "string" && cwd ? cwd : null;
+  for (const seg of segments(command)) {
+    const toks = tokens(seg).map(unquote);
+    if (toks[0] === "cd" && toks[1]) dir = dir ? path.resolve(dir, toks[1]) : path.isAbsolute(toks[1]) ? toks[1] : null;
     const g = gitCall(seg);
-    return g?.sub === "commit" && !g.args.some((a) => a === "--amend" || a === "--dry-run");
-  });
-  return hit ? m[1] : null;
+    if (!isRealCommit(g)) continue;
+    let d = dir;
+    for (const c of g.dirs) d = d ? path.resolve(d, c) : path.isAbsolute(c) ? c : null;
+    return d;
+  }
+  return dir;
+}
+
+const FRESH_COMMIT_S = 120;
+
+/** `git log -1` of the commit's directory: its short sha, only when HEAD was committed just now (a rejected commit leaves an old HEAD). One git call. */
+function headSha(dir, now) {
+  if (!dir) return null;
+  try {
+    const out = execFileSync("git", ["-C", dir, "log", "-1", "--format=%h %ct"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 2000 }).trim();
+    const [sha, ct] = out.split(" ");
+    return /^[0-9a-f]{4,40}$/.test(sha) && Math.abs(now.getTime() / 1000 - Number(ct)) <= FRESH_COMMIT_S ? sha : null;
+  } catch {
+    return null;
+  }
 }
 
 /** What landed in this payload, as short phrases (`commit \`abc1234\``, `PR #12 merged`, `branch x merged`). */
-function landedItems(input) {
+function landedItems(input, now) {
   const r = input.tool_response;
-  if (r && typeof r === "object" && r.backgroundTaskId) return [];
+  if (r && typeof r === "object" && (r.backgroundTaskId || r.interrupted === true || r.is_error === true)) return [];
+  const command = String(input.tool_input?.command ?? "");
+  const segs = segments(command);
+  const calls = segs.map(gitCall);
+  const merges = segs.map(ghMerge).filter(Boolean);
+  const commits = calls.filter(isRealCommit);
+  const gitLanding = calls.some((g) => g && (g.sub === "commit" || g.sub === "merge"));
+  // the engine's gitOperation is trusted only when the command itself is a landing command; output that merely mentions one is not
+  if (!commits.length && !merges.length && !gitLanding) return [];
+  const out = stdoutOf(r);
   const op = r && typeof r === "object" ? r.gitOperation : null;
   const items = [];
   if (op?.pr?.action === "merged") items.push(op.pr.number ? `PR #${op.pr.number} merged` : "PR merged");
+  else if (merges.length && !op && !/\b(failed|error|not mergeable|cannot be merged)\b/i.test(out)) {
+    for (const m of merges) items.push(m.number ? `PR #${m.number} merged` : "PR merged");
+  }
   if (op?.branch?.action === "merged" && op.branch.ref) items.push(`branch ${op.branch.ref} merged`);
   const kind = op?.commit?.kind;
-  if (kind === "committed" || (!kind && !items.length)) {
-    const sha = (typeof op?.commit?.sha === "string" && op.commit.sha) || commitSha(String(input.tool_input?.command ?? ""), stdoutOf(r));
+  if (commits.length && (!kind || kind === "committed")) {
+    const sha = (typeof op?.commit?.sha === "string" && op.commit.sha) || headSha(commitDir(command, input.cwd), now) || COMMIT_HEADER.exec(out)?.[1];
     if (sha) items.push(`commit \`${sha.slice(0, 7)}\``);
     else if (kind === "committed") items.push("a commit");
   }
@@ -156,7 +212,7 @@ function landedItems(input) {
 export function taskNudge(input, { config = CONFIG, dir = stateDir(), now = new Date() } = {}) {
   try {
     if (config?.taskNudge !== true || input?.agent_id || input?.tool_name !== "Bash") return null;
-    const items = landedItems(input);
+    const items = landedItems(input, now);
     if (!items.length) return null;
     const line = (all) =>
       `Landed: ${[...new Set(all)].join(", ")}. If this finishes a task, mark it completed; if not, note on the in-progress task where it stopped.`;
