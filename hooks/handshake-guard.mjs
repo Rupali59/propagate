@@ -15,7 +15,7 @@
  * Needs /reload-plugins after hooks.json changes.
  */
 import { readFileSync } from "node:fs";
-import { pathToFileURL } from "node:url";
+import { isMain } from "../lib/core/is-main.mjs";
 
 const MSG_RE = /^MSG\s+\S+/;
 const END_RE = /^(EOM|CONT)$/;
@@ -36,7 +36,7 @@ export function handshakeWarning(input) {
   return `propagate handshake WARNING (rule:session-handshake): this SendMessage lacks ${missing.join(" and ")}. Without them the receiver cannot tell a complete message from a cut-off one, and the sender cannot tell "received" from "never arrived". Send it anyway only if it is not a cross-session hand-off; otherwise add the lines. The receiver replies \`ACK <id>\` before acting.`;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMain(import.meta.url)) {
   try {
     const w = handshakeWarning(JSON.parse(readFileSync(0, "utf8") || "{}"));
     if (w) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", additionalContext: w } }));

@@ -30,12 +30,13 @@
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 
 import { associateSession, goalFromSnapshot } from "../lib/sessions/assoc-write.mjs";
 import { deriveItem, segments, tokens, unquote } from "../lib/sessions/derive.mjs";
 import { CONFIG } from "../lib/core/config.mjs";
 import { stateDir } from "../lib/core/paths.mjs";
+import { isMain } from "../lib/core/is-main.mjs";
 
 // #253: `propagate` is not on PATH; skills call `node ${CLAUDE_PLUGIN_ROOT}/cli.mjs`. A hook gets
 // CLAUDE_PLUGIN_ROOT in its env, so the nudge names the absolute CLI it can actually run.
@@ -183,7 +184,7 @@ export function taskNudge(input, { config = CONFIG, dir = stateDir(), now = new 
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMain(import.meta.url)) {
   try {
     const input = JSON.parse(readFileSync(0, "utf8") || "{}");
     deriveAssociation(input);

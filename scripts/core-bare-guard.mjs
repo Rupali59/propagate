@@ -16,9 +16,9 @@
  * not be read (could-not-look is not a pass).
  */
 import { spawnSync, execFileSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { scrubGitLocationEnv } from "../lib/core/git-location-env.mjs";
+import { isMain } from "../lib/core/is-main.mjs";
 
 export const EXIT_FLIPPED = 97;
 export const EXIT_UNREADABLE = 98;
@@ -62,6 +62,6 @@ function main(argv) {
   return r.status ?? 1;
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url))) {
+if (isMain(import.meta.url)) {
   process.exit(main(process.argv.slice(2)));
 }

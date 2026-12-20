@@ -11,6 +11,7 @@
 import { readFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { isMain } from "../lib/core/is-main.mjs";
 
 const STRUCTURAL = /\b(orphan(s|ed)?|unlinked|unreferenced|broken[ -]links?|dead[ -]links?|dangling|no inbound)\b/i;
 const MAX_SPAN = 5;
@@ -87,4 +88,4 @@ export function main(argv) {
   return r.ok ? 0 : 1;
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exitCode = main(process.argv);
+if (isMain(import.meta.url)) process.exitCode = main(process.argv);

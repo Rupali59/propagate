@@ -37,13 +37,13 @@
 import { readFileSync, statfsSync, writeFileSync, renameSync, mkdirSync, appendFileSync, rmSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
 
 import { associateSession, existingAssociation, readSnapshot } from "../lib/sessions/assoc-write.mjs";
 import { gitRootOf, readLaneChecks, LANE_CHECKS_FILE } from "../lib/lanes/lane-checks.mjs";
 import { noWriteAgentTypes, normalizeAgentType } from "../lib/lanes/agent-types.mjs";
 import { diskGuard } from "../lib/lanes/guards.mjs";
 import { TEST_COMMAND, resolveUnits, quotaGuard, coresRefusal, admitCores, newHolder, writePending, sweepPending, findSessionAncestor, parentAlive, releaseCores } from "../lib/lanes/admission.mjs";
+import { isMain } from "../lib/core/is-main.mjs";
 
 // Re-exported: tests and callers import these from here (they moved to lib/sessions/assoc-write.mjs, #442).
 export { associateSession, existingAssociation };
@@ -471,4 +471,4 @@ async function main() {
   process.exit(0);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();
+if (isMain(import.meta.url)) await main();

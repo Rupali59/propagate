@@ -69,6 +69,7 @@ import {
 // same two-ledger reasoning backlog.mjs:836-846 already gives for not
 // copying an item between registers, one layer down at a single constant).
 import { artifactPath as rollupArtifactPath } from "./cli/rollup.mjs";
+import { isMain } from "./lib/core/is-main.mjs";
 
 const HOME = os.homedir();
 const DIGEST_STATE_PATH = path.join(HOME, ".claude", "propagate-digest-state.json");
@@ -2236,7 +2237,7 @@ async function runDigest({ dryRun, stdoutOnly, indexDb }) {
   }
 }
 
-const _invokedDirectly = process.argv[1] && import.meta.url === `file://${process.argv[1]}`;
+const _invokedDirectly = isMain(import.meta.url);
 if (_invokedDirectly) {
   main().catch((err) => {
     process.stderr.write(`[propagate-digest] fatal: ${err.stack || err.message}\n`);

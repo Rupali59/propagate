@@ -11,9 +11,10 @@
 import { spawn } from "node:child_process";
 import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 
 import { stateDir } from "../lib/core/paths.mjs";
+import { isMain } from "../lib/core/is-main.mjs";
 
 async function write(text) {
   const dir = stateDir();
@@ -32,7 +33,7 @@ async function write(text) {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMain(import.meta.url)) {
   try {
     if (process.argv[2] === "--write") {
       await write(readFileSync(0, "utf8"));

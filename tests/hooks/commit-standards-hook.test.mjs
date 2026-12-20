@@ -1,6 +1,6 @@
 /**
  * #527: the pre-commit hook enforces commit-time standards on STAGED files. A temp repo gets the real hook, the real
- * scripts/commit-standards.mjs and its two imports, and a stub cli.mjs that passes the older steps (drift, caps,
+ * scripts/commit-standards.mjs and its imports (public-scrub, is-main), and a stub cli.mjs that passes the older steps (drift, caps,
  * instructions, lane-checks), so what is measured here is the new standards step alone.
  * The identity fixture is a made-up name in a temp map, never a real one.
  */
@@ -24,7 +24,7 @@ function makeRepo(dropKindsStep = false) {
   git(root, ["init", "-q"]);
   git(root, ["config", "user.email", "t@example.com"]);
   git(root, ["config", "user.name", "t"]);
-  for (const f of [".githooks/pre-commit", "scripts/commit-standards.mjs", "scripts/test-kinds-signals.mjs", "lib/core/public-scrub.mjs", "tests/kinds.json"]) {
+  for (const f of [".githooks/pre-commit", "scripts/commit-standards.mjs", "scripts/test-kinds-signals.mjs", "lib/core/public-scrub.mjs", "lib/core/is-main.mjs", "tests/kinds.json"]) {
     fs.mkdirSync(path.dirname(path.join(root, f)), { recursive: true });
     fs.copyFileSync(path.join(REPO, f), path.join(root, f));
   }

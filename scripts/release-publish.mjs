@@ -17,6 +17,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { publishRelease, defaultGh } from "../lib/core/release-publish.mjs";
+import { isMain } from "../lib/core/is-main.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -51,6 +52,6 @@ export function main(argv, { out = console.log, err = console.error, root = ROOT
   return res.exitCode;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
+if (isMain(import.meta.url)) {
   process.exitCode = main(process.argv.slice(2));
 }

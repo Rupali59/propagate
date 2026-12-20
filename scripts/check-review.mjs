@@ -24,9 +24,9 @@
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { pathToFileURL } from "node:url";
 
 import { decide } from "../hooks/agent-guard.mjs";
+import { isMain } from "../lib/core/is-main.mjs";
 
 const AGENT = "adversarial-reviewer";
 export const DEMO_TIMEOUT_MS = 30_000;
@@ -162,6 +162,6 @@ export async function main(argv, io = console) {
   return r.ok ? 0 : 1;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMain(import.meta.url)) {
   process.exit(await main(process.argv.slice(2)));
 }

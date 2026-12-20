@@ -12,6 +12,7 @@ import os from "node:os";
 import path from "node:path";
 import { problemsFor } from "./test-kinds-signals.mjs";
 import { normalizeMap, findIdentityHits } from "../lib/core/public-scrub.mjs";
+import { isMain } from "../lib/core/is-main.mjs";
 
 const git = (args) => execFileSync("git", args, { encoding: "utf8", maxBuffer: 1 << 26 });
 
@@ -53,7 +54,7 @@ export function run(root = git(["rev-parse", "--show-toplevel"]).trim()) {
   return lines;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (isMain(import.meta.url)) {
   const lines = run();
   for (const l of lines) process.stderr.write(`commit-standards: ${l}\n`);
   process.exit(lines.length ? 1 : 0);

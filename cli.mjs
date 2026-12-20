@@ -198,6 +198,7 @@ import { persistReleaseCheck } from "./lib/core/release-record.mjs";
 import { RESET, DIM, RED, GREEN, YELLOW, BOLD } from "./cli/ansi.mjs";
 import { actionSuffix, marksSuffix } from "./lib/report/doctor/structure.mjs";
 import { ACTION_KINDS } from "./lib/report/doctor/reporter.mjs";
+import { isMain } from "./lib/core/is-main.mjs";
 
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -3638,15 +3639,7 @@ async function graphCmd() {
 // `pathToFileURL` rather than a `file://` template literal: the latter does not
 // percent-encode, so any path containing a space (`astro-platform/...`) never
 // matched either.
-const _invokedDirectly = (() => {
-  const argv1 = process.argv[1];
-  if (!argv1) return false;
-  try {
-    return import.meta.url === pathToFileURL(realpathSync(argv1)).href;
-  } catch {
-    return false; // argv[1] not a resolvable path (bundled/eval) -- do not dispatch
-  }
-})();
+const _invokedDirectly = isMain(import.meta.url); // lib/core/is-main.mjs (#577)
 /**
  * graph-index — build the queryable graph projection over the state ledger.
  *

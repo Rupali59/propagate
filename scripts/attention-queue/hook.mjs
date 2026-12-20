@@ -11,10 +11,10 @@
  */
 import { readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
-import { pathToFileURL } from "node:url";
 
 import { stateDir } from "../../lib/core/paths.mjs";
 import { append, normTty, queueFile } from "./queue.mjs";
+import { isMain } from "../../lib/core/is-main.mjs";
 
 export function findTty(startPid, ps = process.env.PROPAGATE_PS_BIN || "ps") {
   let pid = startPid;
@@ -28,7 +28,7 @@ export function findTty(startPid, ps = process.env.PROPAGATE_PS_BIN || "ps") {
   return "";
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMain(import.meta.url)) {
   try {
     const input = JSON.parse(readFileSync(0, "utf8") || "{}");
     if (!input?.agent_type && input?.hook_event_name === "Notification" && typeof input.session_id === "string" && input.session_id) {

@@ -49,7 +49,7 @@
 import { readFileSync, readdirSync, statSync, mkdirSync, appendFileSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
+import { isMain } from "../lib/core/is-main.mjs";
 
 export const PLAN_WINDOW_MS = 15 * 60 * 1000;
 const GOAL_LINE = /^\s*\**\s*goal\s*:?\s*\**\s*:?\s*(G\d+)\b/im;
@@ -426,4 +426,4 @@ async function main() {
   process.exit(0);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();
+if (isMain(import.meta.url)) await main();

@@ -6,6 +6,10 @@ Releases v0.15.50 to v0.15.59 were backfilled once, from their tags' ranges (`gi
 
 ## [Unreleased]
 
+### Fixed
+
+- hooks: every hook and entry point now decides "was I run directly?" through one helper, `lib/core/is-main.mjs` `isMain(import.meta.url)`, which resolves symlinks on both sides. Since the plugin began being served through a symlinked marketplace directory, Node resolved `import.meta.url` but not `process.argv[1]`, so 17 of the 22 registered hook scripts (every guard, the task nudge, worktree creation, session association) exited 0 with no output: silently off, and indistinguishable from a quiet healthy hook. 35 entry points converted, including the three hand-rolled copies of the fix; `doctor` gains `hooks fire on the served path`, which runs a warn-only hook from the served root and requires its output, not exit 0; a derived test fails on any new raw comparison (#577)
+
 ### Added
 
 - hooks: `agent-nudge` gains an opt-in third job (`taskNudge: true` in `config.yml`): when a commit or merge lands in the main session it adds one line asking the session to update its task list. Merges come from the engine's `gitOperation`; a commit counts when a `git commit` command is paired with git's `[<branch> <sha>]` header in its output; amended, cherry-picked, rebased, backgrounded and subagent payloads are silent, and one line is sent per session per 10 minutes naming everything held back. No new hook registration (#574)
