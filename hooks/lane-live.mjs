@@ -17,7 +17,7 @@
  */
 import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
+import { isMain } from "../lib/core/is-main.mjs";
 
 async function main() {
   let input;
@@ -67,4 +67,4 @@ async function main() {
   process.exit(0);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();
+if (isMain(import.meta.url)) await main();

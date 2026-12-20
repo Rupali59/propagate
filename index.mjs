@@ -36,6 +36,7 @@ import {
   runReadOnlySql,
 } from "./lib/skills/index-db.mjs";
 import { scanSkills, probeTranscripts } from "./lib/skills/skills-scan.mjs";
+import { isMain } from "./lib/core/is-main.mjs";
 
 export const DB_PATH = path.join(SKILL_DIR, "index.db");
 
@@ -154,7 +155,7 @@ function main() {
   process.exit(1);
 }
 
-const _invokedDirectly = process.argv[1] && import.meta.url === `file://${process.argv[1]}`;
+const _invokedDirectly = isMain(import.meta.url);
 if (_invokedDirectly) {
   main();
 }

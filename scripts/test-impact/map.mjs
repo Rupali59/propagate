@@ -21,9 +21,9 @@ import { spawnSync, execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync, createWriteStream, openSync, closeSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { REPO, MAP_PATH, listTestFiles, readSize, afterMergeRefusal } from "./lib.mjs";
 import { closure } from "./static.mjs";
+import { isMain } from "../../lib/core/is-main.mjs";
 
 const RECORDER = path.join(REPO, "scripts", "test-impact", "record.mjs");
 
@@ -226,4 +226,4 @@ function main() {
   }
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main();
+if (isMain(import.meta.url)) main();

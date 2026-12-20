@@ -18,7 +18,6 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
 
 import {
   ATTRIBUTION,
@@ -30,6 +29,7 @@ import {
   summarizeTranscript,
   shardPathForTs,
 } from "../lib/core/costs.mjs";
+import { isMain } from "../lib/core/is-main.mjs";
 
 /** From propagate#188's comment, "Back-fill rows, 2026-11-05". Tokens are final-request sizes. */
 export const WIDGET_LANES = [
@@ -146,6 +146,6 @@ function main(argv) {
   return 0;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+if (isMain(import.meta.url)) {
   process.exit(main(process.argv.slice(2)));
 }

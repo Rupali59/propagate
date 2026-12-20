@@ -28,9 +28,9 @@
 import { spawnSync, execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { REPO, MAP_PATH, TEST_ROOTS, listTestFiles, readSize } from "./lib.mjs";
 import { TEST_GLOBS } from "./map.mjs";
+import { isMain } from "../../lib/core/is-main.mjs";
 
 // Changed paths that no test reads and that cannot change a test's outcome. This is an
 // EXEMPTION list on purpose (rule:derive-dont-curate): forgetting an entry costs a full
@@ -210,4 +210,4 @@ function main() {
   process.exit(run(sel.selected.map((s) => s.test)));
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main();
+if (isMain(import.meta.url)) main();

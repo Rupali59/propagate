@@ -11,11 +11,12 @@
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 
 import { checkBump, renderBody, groupNotes, applyToChangelog, CHANGELOG_HEADER } from "../lib/core/release-kind.mjs";
 import { lastTag, messagesSince, showAt } from "../lib/core/release-git.mjs";
+import { isMain } from "../lib/core/is-main.mjs";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -109,6 +110,6 @@ export function releaseNotesCmd(args, { root = REPO_ROOT, date = new Date().toIS
   return 0;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href && process.argv[2] === "hook") {
+if (isMain(import.meta.url) && process.argv[2] === "hook") {
   process.exitCode = commitMsgHook(process.argv[3]);
 }

@@ -19,8 +19,8 @@
  */
 import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { REPO, listTestFiles, rel } from "./lib.mjs";
+import { isMain } from "../../lib/core/is-main.mjs";
 
 const FROM_RE = /\b(?:import|export)\b[^;'"`]*?\bfrom\s*["']([^"']+)["']/g;
 const BARE_IMPORT_RE = /(?:^|[;\n])\s*import\s*["']([^"']+)["']/g;
@@ -98,7 +98,7 @@ export function closure(entryRel, repo = REPO) {
   return { deps: [...seen].sort(), unresolved, external };
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta.url)) {
   const files = process.argv.length > 2 ? process.argv.slice(2).map((f) => rel(path.resolve(f))) : listTestFiles();
   let withDeps = 0;
   let unresolvedTotal = 0;

@@ -30,11 +30,11 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
 import { dropHeredocs } from "./background-guard.mjs";
 import { stateDir } from "../lib/core/paths.mjs";
 import { claimFor, isHeld, readRoles } from "../lib/sessions/roles-read.mjs";
 import { addItem, defaultGh, ghJson, linkedBoards, listItems, readFields, setFields } from "../lib/board/fields.mjs";
+import { isMain } from "../lib/core/is-main.mjs";
 
 export const SIZES = Object.freeze(["XS", "S", "M", "L", "XL"]);
 export const PRIORITIES = Object.freeze(["P0", "P1", "P2", "P3"]);
@@ -408,7 +408,7 @@ export async function respond(input, o = {}, write = (s) => process.stdout.write
   return d;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMain(import.meta.url)) {
   try {
     await respond(JSON.parse(readFileSync(0, "utf8") || "{}"));
   } catch {

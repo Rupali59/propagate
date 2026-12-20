@@ -18,6 +18,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { planAliases, applyAliases, legacyTagsYaml } from "../lib/core/release-tags.mjs";
+import { isMain } from "../lib/core/is-main.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
@@ -59,6 +60,6 @@ export function main(argv, { out = console.log, err = console.error } = {}) {
   return bad ? 1 : 0;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
+if (isMain(import.meta.url)) {
   process.exitCode = main(process.argv.slice(2));
 }

@@ -6,7 +6,7 @@
  * it). Never a force flag. Every outcome is a line in `<state>/worktrees.jsonl`. Output other than stderr is unused.
  */
 import { readFileSync } from "node:fs";
-import { pathToFileURL } from "node:url";
+import { isMain } from "../lib/core/is-main.mjs";
 
 async function main() {
   let input;
@@ -30,4 +30,4 @@ async function main() {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();
+if (isMain(import.meta.url)) await main();

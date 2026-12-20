@@ -6,6 +6,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { renderReadmeCommands } from "../lib/core/commands.mjs";
+import { isMain } from "../lib/core/is-main.mjs";
 
 export const START = "<!-- commands:start -->";
 export const END = "<!-- commands:end -->";
@@ -18,7 +19,7 @@ export function spliceCommands(readme, body) {
   return `${readme.slice(0, a + START.length)}\n\n${body}\n${readme.slice(b)}`;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta.url)) {
   const file = join(dirname(fileURLToPath(import.meta.url)), "..", "README.md");
   const cur = readFileSync(file, "utf8");
   const next = spliceCommands(cur, renderReadmeCommands());

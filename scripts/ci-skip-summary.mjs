@@ -7,7 +7,7 @@
  * Usage: node scripts/ci-skip-summary.mjs <suite.tap>   (Markdown on stdout; exit 2 on an unreadable or blind scan)
  */
 import { readFileSync } from "node:fs";
-import { pathToFileURL } from "node:url";
+import { isMain } from "../lib/core/is-main.mjs";
 
 const ESC = String.fromCharCode(27);
 
@@ -36,7 +36,7 @@ export function renderSummary({ total, skipped }) {
   return out.join("\n") + "\n";
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+if (isMain(import.meta.url)) {
   let text;
   try {
     text = readFileSync(process.argv[2], "utf8");

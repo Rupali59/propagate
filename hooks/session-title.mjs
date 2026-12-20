@@ -20,11 +20,11 @@
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
 
 import { existingAssociation } from "../lib/sessions/assoc-write.mjs";
 import { stateDir } from "../lib/core/paths.mjs";
 import { readRoles, roleOfSession } from "../lib/sessions/roles-read.mjs";
+import { isMain } from "../lib/core/is-main.mjs";
 
 // An earlier prefix: `<owner>/<repo>#<n>` (#442), optionally led by a `<label> · ` (this version), then ` · ` or the end.
 const PREFIX = /^(?:[^·\n]{1,40} · )?[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+#\d+(?: · |$)/;
@@ -57,7 +57,7 @@ export function titleFor(input, logText, { roles = null, io } = {}) {
   return rest ? `${head} · ${rest}` : head;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMain(import.meta.url)) {
   try {
     const input = JSON.parse(readFileSync(0, "utf8") || "{}");
     let text = "";

@@ -20,8 +20,8 @@
  */
 import { readFileSync, realpathSync } from "node:fs";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
 import { stateDir } from "../lib/core/paths.mjs";
+import { isMain } from "../lib/core/is-main.mjs";
 
 export const READ_ONLY = Object.freeze(["edge-settler", "doc-curator", "adversarial-reviewer"]);
 
@@ -135,7 +135,7 @@ export function decide(input) {
   return { deny: false };
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMain(import.meta.url)) {
   let input = {};
   try {
     input = JSON.parse(readFileSync(0, "utf8") || "{}");

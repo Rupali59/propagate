@@ -26,8 +26,8 @@
  */
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { pathToFileURL } from "node:url";
 import { dropHeredocs } from "./background-guard.mjs";
+import { isMain } from "../lib/core/is-main.mjs";
 
 export const REQUIRED = Object.freeze(["Size", "Finished", "Minutes", "Tokens"]);
 
@@ -175,7 +175,7 @@ export function respond(input, o = {}, write = (s) => process.stdout.write(s)) {
   return d;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMain(import.meta.url)) {
   try {
     respond(JSON.parse(readFileSync(0, "utf8") || "{}"));
   } catch {

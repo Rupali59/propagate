@@ -23,9 +23,9 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
 import { dropHeredocs } from "./background-guard.mjs";
 import { stateDir as pathsStateDir } from "../lib/core/paths.mjs";
+import { isMain } from "../lib/core/is-main.mjs";
 
 const TTL_MS = 24 * 3600 * 1000;
 // The state dir comes from lib/core/paths.mjs, never a literal here (#489, path-registry-literals). `env` stays a
@@ -265,7 +265,7 @@ export function respond(input, o = {}, write = (s) => process.stdout.write(s)) {
   return d;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMain(import.meta.url)) {
   try {
     respond(JSON.parse(readFileSync(0, "utf8") || "{}"));
   } catch {

@@ -45,7 +45,6 @@
 
 import { readFileSync, existsSync, realpathSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
 // The parser lives in lib/ so the reconcile path can reuse it — see that file's
 // header for why the dependency points this way and not the other.
@@ -63,6 +62,7 @@ import {
   partitionStubs,
   sourcesFor,
 } from "../lib/gotchas/parse.mjs";
+import { isMain } from "../lib/core/is-main.mjs";
 
 /** Gotchas enforced as a deny in hooks/background-guard.mjs (propagate#410): printing them here too would double-warn. */
 const ENFORCED_ELSEWHERE = ["G56", "G72"];
@@ -253,14 +253,7 @@ function main() {
  * realpathSync throws on a missing path; argv[1] always exists when set, but the
  * try/catch keeps a deleted-mid-run script from bricking the hook.
  */
-const isDirectRun = (() => {
-  if (!process.argv[1]) return false;
-  try {
-    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
-  } catch {
-    return path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
-  }
-})();
+const isDirectRun = isMain(import.meta.url); // lib/core/is-main.mjs — the shared form of this fix (#577)
 
 if (isDirectRun) {
   try {

@@ -55,8 +55,8 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
 import { createHash } from "node:crypto";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
 import { stateDir as defaultStateDir } from "../lib/core/paths.mjs";
+import { isMain } from "../lib/core/is-main.mjs";
 
 export const TIMEOUT_MS = 120000;
 
@@ -427,7 +427,7 @@ export async function respond(input, { load = defaultLoad, write = (s) => proces
   return j;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMain(import.meta.url)) {
   try {
     const input = JSON.parse(readFileSync(0, "utf8") || "{}");
     await respond(input);

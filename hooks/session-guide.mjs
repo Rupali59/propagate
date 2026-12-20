@@ -52,10 +52,10 @@ import { spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
 
 import { CLAUDE_HOME, stateDir } from "../lib/core/paths.mjs";
 import { catchUpDecision, guideLine as dayCloseGuideLine, startCatchUp, ymd as dayYmd } from "../lib/report/day-close-auto.mjs";
+import { isMain } from "../lib/core/is-main.mjs";
 
 export const CAP = 2000;
 
@@ -602,7 +602,7 @@ export function dayCloseStep(dir, { env = process.env, now = Date.now() } = {}) 
   }
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+if (isMain(import.meta.url)) {
   const dir = stateDirOf();
   try {
     let raw = "";

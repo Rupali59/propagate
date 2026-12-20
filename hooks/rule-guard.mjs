@@ -61,9 +61,8 @@
  * distinguishable from "never ran" (rule:discernment-checks §2).
  */
 
-import { readFileSync, existsSync, readdirSync, appendFileSync, realpathSync } from "node:fs";
+import { readFileSync, existsSync, readdirSync, appendFileSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 // Registry read, not a recomputed literal — see lib/core/paths.mjs's header and
 // the plan this hook implements (~/.claude/plans/i-saw-it-what-starry-sparkle.md
 // §1-2, N96): this hook, load-rules.mjs and doctor's discovery.mjs each computed
@@ -73,6 +72,7 @@ import { fileURLToPath } from "node:url";
 // not the 100-470ms lib/core/config.mjs pays for its unconditional workspace scan.
 import { traceFields } from "../lib/guard/log.mjs";
 import { HOME, CLAUDE_RULES as RULES_DIR, CLAUDE_RULE_GUARD_LOG as LOG } from "../lib/core/paths.mjs";
+import { isMain } from "../lib/core/is-main.mjs";
 
 /** Cap on rules shown at once. Noise is a hiding place (propagate GOTCHAS G23). */
 const MAX_SHOWN = 2;
@@ -286,13 +286,7 @@ function main() {
  * gotcha-guard AND its selftest silently dead on the served path. A check that
  * cannot fire, in the check whose job is to fire (gotcha-guard.mjs:193-215).
  */
-const isDirectRun = (() => {
-  try {
-    return realpathSync(fileURLToPath(import.meta.url)) === realpathSync(process.argv[1] || "");
-  } catch {
-    return false;
-  }
-})();
+const isDirectRun = isMain(import.meta.url); // lib/core/is-main.mjs (#577)
 
 if (isDirectRun) {
   try {
