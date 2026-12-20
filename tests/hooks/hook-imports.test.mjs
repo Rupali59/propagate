@@ -116,6 +116,8 @@ test("hooks.json declares exactly 27 registrations, and every command resolves",
   assert.equal(seen.length, 27,
     `expected 27 registrations, found ${seen.length}. gotcha-guard is registered twice by ` +
       `design (Edit|Write and Bash); collapsing it to one silently stops guarding Bash.`);
+  // #574: agent-nudge's third job (the task-list line) rides this registration; dropping it silences the nudge and the derive.
+  assert.ok(seen.some((s) => s.event === "PostToolUse" && s.matcher === "Bash" && /agent-nudge\.mjs/.test(s.command)), "PostToolUse (Bash) must run hooks/agent-nudge.mjs (#251, #442, #574)");
   // 25 -> 27: worktree-create (WorktreeCreate) and worktree-remove (WorktreeRemove), #560.
   // 23 -> 25: rule-guard on Bash for doppler, and instructions-loaded (InstructionsLoaded), #543.
   // 21 -> 23: handshake-guard (SendMessage) and session-end (SessionEnd), #523.
