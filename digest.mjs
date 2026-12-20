@@ -770,6 +770,23 @@ async function eventsBackupSnapshot(dryRun) {
 }
 
 /**
+ * Why a hub check could not run, from its spawnSync result. In order: the
+ * `could_not` string of a JSON object on stdout, else the first non-blank
+ * stderr line, else "exit N with no reason". Never a raw stdout line: a check
+ * that prints pretty JSON and exits 2 has `{` as its first line, and taking
+ * that made ACCESS read `could not run — {` on 13 of the 1-18 Dec digests (#579).
+ */
+function couldNotReason(r) {
+  let fromJson = null;
+  try {
+    const j = JSON.parse(r.stdout || "");
+    if (j && typeof j.could_not === "string" && j.could_not.trim()) fromJson = j.could_not.trim();
+  } catch { /* not JSON: fall through to stderr */ }
+  const err = String(r.stderr || "").split("\n").map((l) => l.trim()).find(Boolean);
+  return (fromJson || err || `exit ${r.status} with no reason`).slice(0, 200);
+}
+
+/**
  * ACCESS — runs the hub's `scripts/access-check.sh --json` and reports findings.
  *
  * READ-ONLY, so `dryRun` is accepted for symmetry with the other snapshots and
@@ -799,10 +816,7 @@ async function accessSnapshot(dryRun, timeoutMs) { // eslint-disable-line no-unu
   }
   if (r.error) return { error: String(r.error.message ?? r.error).slice(0, 200) };
 
-  if (r.status !== 0 && r.status !== 1) {
-    const first = `${r.stderr || ""}\n${r.stdout || ""}`.split("\n").map((l) => l.trim()).find(Boolean);
-    return { error: (first || `exit ${r.status} with no output`).slice(0, 200) };
-  }
+  if (r.status !== 0 && r.status !== 1) return { error: couldNotReason(r) };
 
   let parsed;
   try {
@@ -833,6 +847,89 @@ function accessLines(acc) {
     );
     return [check ?? "finding", ...kv].join("  ").slice(0, 140);
   });
+}
+
+
+/**
+ * DEPLOY — runs the hub's `scripts/deploy-check.sh --vercel --json` (path
+ * overridable with PROPAGATE_DEPLOY_CHECK, timeout with
+ * PROPAGATE_DEPLOY_TIMEOUT_MS, default 60s). Read-only. Expected payload:
+ * `{ projects: [...], findings: [{kind, project, detail}], could_not?: "<reason>" }`;
+ * every field is read defensively and a missing one is said so in the output
+ * (`notes`) rather than crashing or reading as clean. Unlike ACCESS this section
+ * always renders: findings, "clean (N projects checked)" or "could not run: <reason>".
+ */
+async function deploySnapshot(dryRun, timeoutMs) { // eslint-disable-line no-unused-vars
+  const script =
+    process.env.PROPAGATE_DEPLOY_CHECK ||
+    (HUB_ROOT ? path.join(HUB_ROOT, "scripts", "deploy-check.sh") : null);
+  if (!script) return { reason: "hub-root-unconfigured, so deploy-check.sh cannot be located" };
+  if (!existsSync(script)) return { reason: `deploy-check.sh not found at ${script}` };
+
+  const envMs = Number(process.env.PROPAGATE_DEPLOY_TIMEOUT_MS);
+  const ms = timeoutMs ?? (envMs > 0 ? envMs : 60_000);
+  const r = spawnSync("bash", [script, "--vercel", "--json"], { encoding: "utf8", timeout: ms });
+  if (r.error?.code === "ETIMEDOUT" || r.signal) {
+    return { error: `timed out after ${Math.round((ms / 1000) * 10) / 10}s` };
+  }
+  if (r.error) return { error: String(r.error.message ?? r.error).slice(0, 200) };
+  if (r.status !== 0 && r.status !== 1) return { error: couldNotReason(r) };
+
+  let parsed;
+  try {
+    parsed = JSON.parse(r.stdout);
+  } catch {
+    return { error: "unreadable output" };
+  }
+  if (parsed === null || typeof parsed !== "object") return { error: "unreadable output" };
+  if (typeof parsed.could_not === "string" && parsed.could_not.trim()) {
+    return { error: parsed.could_not.trim().slice(0, 200) };
+  }
+  const notes = [];
+  let findings = Array.isArray(parsed) ? parsed : parsed.findings;
+  if (!Array.isArray(findings)) {
+    if (r.status === 1) return { error: "exit 1 but no findings array in output" };
+    notes.push("output has no findings array");
+    findings = [];
+  }
+  if (r.status === 1 && findings.length === 0) return { error: "exit 1 but no findings in output" };
+  if (r.status === 0 && findings.length > 0) return { error: "exit 0 but findings in output" };
+  const out = { findings, notes };
+  if (Array.isArray(parsed.projects)) out.checked = parsed.projects.length;
+  else if (!Array.isArray(parsed)) notes.push("output has no projects list");
+  return out;
+}
+
+/** Finding kinds listed by project; every other kind is only counted. */
+const DEPLOY_NAMED_KINDS = new Set(["PROD_ERROR", "PUBLIC_IDLE"]);
+
+/** Pure: render a deploySnapshot() result to digest lines. Always non-empty for a snapshot. */
+function deployLines(dep) {
+  if (!dep) return [];
+  if (dep.error) return [`could not run: ${dep.error}`];
+  if (dep.reason) return [`could not run: ${dep.reason}`];
+  const findings = dep.findings || [];
+  const lines = [];
+  const counts = new Map();
+  for (const f of findings) {
+    const o = f !== null && typeof f === "object" ? f : { detail: String(f) };
+    const kind = typeof o.kind === "string" && o.kind ? o.kind : "UNKNOWN_KIND";
+    if (DEPLOY_NAMED_KINDS.has(kind)) {
+      lines.push([kind, o.project ?? "(no project named)", o.detail ?? ""].filter((x) => x !== "").join("  ").slice(0, 140));
+    } else {
+      counts.set(kind, (counts.get(kind) || 0) + 1);
+    }
+  }
+  if (counts.size > 0) {
+    lines.push([...counts].map(([k, n]) => `${n} ${k}`).join(", "));
+  }
+  if (findings.length === 0) {
+    lines.push(
+      typeof dep.checked === "number" ? `clean (${dep.checked} projects checked)` : "clean (project count not reported)",
+    );
+  }
+  for (const n of dep.notes || []) lines.push(`note: ${n}`);
+  return lines;
 }
 
 
@@ -907,6 +1004,13 @@ async function buildSnapshot(indexDb = null, { dryRun = false } = {}) {
   } catch (err) {
     // Same belt-and-suspenders as eventsBackup: a bug here loses one section, not the digest.
     access = { error: String(err?.message ?? err) };
+  }
+
+  let deploy;
+  try {
+    deploy = await deploySnapshot(dryRun);
+  } catch (err) {
+    deploy = { error: String(err?.message ?? err) };
   }
 
   const metrics = await metricsSnapshot();
@@ -990,6 +1094,7 @@ async function buildSnapshot(indexDb = null, { dryRun = false } = {}) {
     refs,
     eventsBackup,
     access,
+    deploy,
     metrics,
     inbound,
     drift,
@@ -1633,6 +1738,9 @@ export function computeDiff(snapshot, prior) {
   // ── Access ────────────────────────────────────────────────────────────
   // Empty on a healthy day (hub DECISIONS 2026-08-10); could-not-run is a line.
   const accessLinesOut = accessLines(snapshot.access);
+  // DEPLOY always renders when the snapshot carries it (#579): a clean line is a
+  // result, and a missing section would read the same as a check that stopped.
+  const deployLinesOut = deployLines(snapshot.deploy);
 
   // ── Skills ────────────────────────────────────────────────────────────
   // Diff-only, for the same reason disk is threshold-only: a block that
@@ -1899,6 +2007,7 @@ export function computeDiff(snapshot, prior) {
     refsLines,
     backupLines,
     accessLines: accessLinesOut,
+    deployLines: deployLinesOut,
     metricLines,
     inboundLines,
     driftLines,
@@ -2012,6 +2121,13 @@ export function formatDigest(diff) {
   if (accessOut.length > 0) {
     lines.push(`ACCESS:`);
     for (const l of accessOut) lines.push(`  ${l}`);
+    lines.push("");
+  }
+
+  const deployOut = diff.deployLines || [];
+  if (deployOut.length > 0) {
+    lines.push(`DEPLOY:`);
+    for (const l of deployOut) lines.push(`  ${l}`);
     lines.push("");
   }
 
@@ -2266,4 +2382,7 @@ export {
   mirrorProtection as mirrorProtectionForTest,
   accessSnapshot as accessSnapshotForTest,
   accessLines as accessLinesForTest,
+  deploySnapshot as deploySnapshotForTest,
+  deployLines as deployLinesForTest,
+  couldNotReason as couldNotReasonForTest,
 };
