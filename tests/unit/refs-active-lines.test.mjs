@@ -98,7 +98,7 @@ test("a malformed config yields a reason, never a throw", { tags: ["unit"] }, as
   assert.ok(r.reason, "and it must say what it could not find");
 });
 
-test("the REAL astro-platform config yields the 7 projects its snapshot flags", { tags: ["unit"] }, (t) => {
+test("the REAL astro-platform config yields the 8 projects its snapshot flags", { tags: ["unit"] }, (t) => {
   // The live case this exists for. If this drifts, the regenerated snapshot
   // silently loses flags and nothing else notices.
   //
@@ -110,13 +110,15 @@ test("the REAL astro-platform config yields the 7 projects its snapshot flags", 
   // `[active_lines]` block, then bump the number and NAME the newcomer below —
   // do not derive the count, or the next silent arrival goes unnoticed.
   //
-  // 8 keys = 7 projects + the `workspace` key, which is not a project.
+  // 9 keys = 8 projects + the `workspace` key, which is not a project. Fired again on
+  // 2026-12-20 (#583): one project retired, two joined; `manuscript-mcp` is the 8th.
   const real = realWorkspace("astro-platform");
   if (real.skip) return t.skip(real.skip); // not this machine
   const r = readActiveLines(real.root);
   if (r.reason) return t.skip(`the real config could not be read: ${r.reason}`);
-  assert.equal(Object.keys(r.lines).length, 8, `expected 8 declared active lines (7 projects + workspace), got ${JSON.stringify(r.lines)}`);
+  assert.equal(Object.keys(r.lines).length, 9, `expected 9 declared active lines (8 projects + workspace), got ${JSON.stringify(r.lines)}`);
   assert.ok(real.names.some((n) => r.lines[n] === "production"), `none of the real spellings is declared "production": ${JSON.stringify(r.lines)}`);
   assert.equal(r.lines.workspace, "main");
   assert.equal(r.lines["obsidian-vk-publish"], "main", "the 7th project, onboarded 2026-09-22 — named so its removal is also caught");
+  assert.equal(r.lines["manuscript-mcp"], "main", "the 8th project, onboarded 2026-12-20 (#583) — named so its removal is also caught");
 });
