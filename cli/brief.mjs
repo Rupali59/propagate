@@ -6,13 +6,13 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 
-import { buildBrief } from "../lib/lanes/brief.mjs";
+import { buildBrief, PREAMBLE_SCHEMA } from "../lib/lanes/brief.mjs";
 import { AGENTS_DIR, noWriteAgentTypes } from "../lib/lanes/agent-types.mjs";
 import { gitRootOf, readLaneChecks } from "../lib/lanes/lane-checks.mjs";
 import { hubStateDir } from "../lib/core/hub-state.mjs";
 
 const USAGE =
-  'usage: propagate brief <owner/repo#N> --repo <dir> --tasks <file> [--agent-type <t>] [--units <n>] [--owner <tag>] [--type <conventional type>] [--slug <words>] [--plan <path>] [--live-smoke "<cmd>" | --live-smoke-reason "<why>"] [--model-reason "<why>"] [--attempt <n>] [--json]';
+  'usage: propagate brief <owner/repo#N> --repo <dir> --tasks <file> [--agent-type <t>] [--units <n>] [--owner <tag>] [--type <conventional type>] [--slug <words>] [--plan <path>] [--live-smoke "<cmd>" | --live-smoke-reason "<why>"] [--model-reason "<why>"] [--attempt <n>] [--json] | --schema';
 
 const VALUE_FLAGS = {
   "--repo": "repo", "--tasks": "tasksFile", "--agent-type": "agentType", "--units": "units", "--owner": "owner", "--type": "type",
@@ -25,14 +25,17 @@ export async function briefCmd(args, inject = {}) {
   const err = inject.err ?? ((s) => console.error(s));
   const o = {};
   let json = false;
+  let schema = false;
   let ref = null;
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
     if (a === "--json") json = true;
+    else if (a === "--schema") schema = true;
     else if (Object.hasOwn(VALUE_FLAGS, a) && args[i + 1] !== undefined) o[VALUE_FLAGS[a]] = args[++i];
     else if (!a.startsWith("--") && ref === null) ref = a;
     else { err(`brief: unknown or incomplete argument ${a}\n${USAGE}`); return 2; }
   }
+  if (schema) { out(`${PREAMBLE_SCHEMA}\n`); return 0; }
   if (ref === null) { err(`brief: an issue (owner/repo#N) is required\n${USAGE}`); return 2; }
   const { HUB_ROOT } = await import("../lib/core/config.mjs");
   const { stateDir } = await import("../lib/core/paths.mjs");
