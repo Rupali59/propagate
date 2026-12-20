@@ -4027,6 +4027,9 @@ if (_invokedDirectly) {
   } else if (mode === "waiting") {
     const { waitingCmd } = await import("./cli/waiting.mjs");
     process.exitCode = await waitingCmd(process.argv.slice(3));
+  } else if (mode === "merge") {
+    const { mergeCmd } = await import("./cli/merge.mjs");
+    process.exitCode = await mergeCmd(process.argv.slice(3));
   } else if (mode === "queue") {
     const { queueCmd } = await import("./cli/queue.mjs");
     process.exitCode = await queueCmd(process.argv.slice(3));

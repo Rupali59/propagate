@@ -38,7 +38,7 @@ test("the derivation has a floor, and every network command is denied in the for
       const d = await decide(main(spelling));
       assert.equal(d.deny, true, `network command "${name}" is not denied in the foreground: ${spelling}`);
       assert.equal((await decide(main(spelling, { run_in_background: true }))).deny, false, `"${spelling}" must pass backgrounded`);
-      assert.equal((await decide(sub(spelling, { timeout: 600000 }))).deny, false, `"${spelling}" must pass in a subagent foreground`);
+      assert.equal((await decide(sub(spelling, { timeout: 600000 }))).deny, c.gate === true, `"${spelling}" in a subagent foreground (only a gate: true command is denied, #510)`);
     }
     assert.equal((await decide(main(`git commit -m "propagate ${name}"`))).deny, false, `a quoted mention of "${name}" must not count`);
     for (const f of c.offline ?? []) assert.equal((await decide(main(`propagate ${name} ${f}`))).deny, false, `"${name} ${f}" skips GitHub and must pass`);
