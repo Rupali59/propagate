@@ -4,10 +4,11 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, writeFileSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
+import { sessionsCmd } from "../../cli/sessions.mjs";
 import { spareQuotaCmd } from "../../cli/spare-quota.mjs";
 import { parseConfig, sessionsNewArgs } from "../../lib/spare-quota/run.mjs";
 
@@ -56,7 +57,7 @@ test("a dry run never invokes the runner and writes nothing but the run record",
     const r = await run(fx, [], () => { calls++; return ok; });
     assert.equal(r.code, 0);
     assert.equal(calls, 0, "the runner must never be called without --apply");
-    assert.match(r.out, /would run: propagate sessions new --from some-org\/some-repo#12 --goal G3 --item some-org\/some-repo#12 --name spare translations --apply/);
+    assert.match(r.out, /would run: propagate sessions new --from some-org\/some-repo#12 --goal G3 --name spare translations --apply/);
     assert.deepEqual(listFiles(fx.dir), [...before, "state"].sort(), "only the state dir (the run log) appears");
     assert.deepEqual(listFiles(fx.stateDir), ["spare-quota.jsonl"]);
     const rec = JSON.parse(readFileSync(path.join(fx.stateDir, "spare-quota.jsonl"), "utf8").trim());
@@ -72,7 +73,7 @@ test("--apply invokes sessions new with exactly the configured args, and records
     const seen = [];
     const r = await run(fx, ["--apply"], (args) => { seen.push(args); return ok; });
     assert.equal(r.code, 0);
-    assert.deepEqual(seen, [["sessions", "new", "--from", "some-org/some-repo#12", "--goal", "G3", "--item", "some-org/some-repo#12", "--name", "spare translations", "--apply"]]);
+    assert.deepEqual(seen, [["sessions", "new", "--from", "some-org/some-repo#12", "--goal", "G3", "--name", "spare translations", "--apply"]]);
     const rec = JSON.parse(readFileSync(path.join(fx.stateDir, "spare-quota.jsonl"), "utf8").trim());
     assert.equal(rec.mode, "apply");
     assert.equal(rec.executed, true);
@@ -126,4 +127,34 @@ test("config validation refuses a job that could be read as a flag", { tags: ["c
   assert.match(parseConfig("threshold: 150\njobs: []\n").error, /threshold/);
   assert.equal(parseConfig("jobs: []\n").config.threshold, 85);
   assert.deepEqual(sessionsNewArgs({ from: "a/b#1", goal: "G1", item: "a/b#1" }).slice(-1), ["--apply"]);
+});
+
+test("sessions new accepts the args built for both config forms: an item, and a folder", { tags: ["component"] }, async () => {
+  // The runner is stubbed above, so nothing else runs these args through the command that receives them.
+  const root = realpathSync(mkdtempSync(path.join(tmpdir(), "spare-quota-args-")));
+  const repo = path.join(root, "ws-a", "repo-a");
+  mkdirSync(repo, { recursive: true });
+  const ctx = { workspaces: [{ name: "ws-a", root: path.join(root, "ws-a") }], checkouts: [{ path: repo, repo: "o/repo-a" }], hubRoot: path.join(root, "hub-none"), warnings: [] };
+  try {
+    for (const from of ["o/repo-a#12", repo]) {
+      const args = sessionsNewArgs({ from, goal: "G3", item: "o/repo-a#12", name: "spare translations" });
+      const err = [], out = [];
+      const code = await sessionsCmd(args.slice(1).filter((a) => a !== "--apply"), { ctx, snapshot: null, stateDirPath: path.join(root, "state"), now: () => NOW.getTime(), io: { log: (m) => out.push(m), error: (m) => err.push(m) } });
+      assert.equal(code, 0, `${from}: ${err.join(" ")}`);
+      assert.match(out.join("\n"), /o\/repo-a(#|\/issues\/)12/);
+    }
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test("a failed launch prints the reason, not only the exit code", { tags: ["component"] }, async () => {
+  const fx = fixture();
+  try {
+    const r = await run(fx, ["--apply"], () => ({ status: 2, stdout: "", stderr: "SESSION_USAGE: name the work\n", error: null }));
+    assert.equal(r.code, 1);
+    assert.match(r.err, /failed \(exit 2\).*\n.*SESSION_USAGE: name the work/);
+  } finally { rmSync(fx.dir, { recursive: true, force: true }); }
+});
+
+test("an item form that disagrees with item is a config error", { tags: ["component"] }, () => {
+  assert.match(parseConfig("jobs:\n  - {from: a/b#1, goal: G1, item: a/b#2}\n").error, /from/);
 });
