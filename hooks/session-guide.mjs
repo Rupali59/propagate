@@ -318,12 +318,42 @@ const PTR = " · propagate broadcast status";
 const short = (s) => String(s).split("/").pop();
 const clip = (s, n) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
+/** `ack`, `nack` or null: the index's `acked`, else the newest local row (lib/broadcast/deliver.mjs readAcks writes them). */
+const ackKind = (c, acks) => c.acked?.kind ?? [...acks].reverse().find((r) => String(r.child).toLowerCase() === `${c.repo}#${c.number}`.toLowerCase())?.kind ?? null;
+
+/**
+ * Every row of `$STATE/broadcast/acks-YYYY-MM.jsonl`; [] when none, an unreadable line skipped. Same contract as
+ * lib/broadcast/deliver.mjs readAcks (parity-tested): change one, change both.
+ */
+export function readAcksCopy(dir) {
+  const d = path.join(dir, "broadcast");
+  let names = [];
+  try {
+    names = readdirSync(d).filter((f) => /^acks-\d{4}-\d{2}\.jsonl$/.test(f)).sort();
+  } catch (e) {
+    if (e.code !== "ENOENT") throw e;
+  }
+  const rows = [];
+  for (const n of names) {
+    for (const line of readFileSync(path.join(d, n), "utf8").split("\n")) {
+      if (!line.trim()) continue;
+      try {
+        const r = JSON.parse(line);
+        if (r && typeof r.child === "string") rows.push(r);
+      } catch {
+        // skipped
+      }
+    }
+  }
+  return rows;
+}
+
 /**
  * What the session is told about broadcasts. `groups` are the parents with children in this session's repos (the hub
  * session matches every child). Returns null when there is nothing to say. `levels[i]` is the line at cut level i:
  * 0 lists items, 1 counts only, then no line at all.
  */
-export function broadcastFor(folder, index, now = Date.now()) {
+export function broadcastFor(folder, index, now = Date.now(), acks = []) {
   if (!index) return null;
   const mine = new Set((folder.repos ?? []).map((r) => r.toLowerCase()));
   const byKey = new Map(); // keys compared case-insensitively: one parent seen twice is one group
@@ -349,7 +379,7 @@ export function broadcastFor(folder, index, now = Date.now()) {
   }
   const label = (g) => `${short(g.key.split("#")[0])}#${g.key.split("#")[1]} "${clip(g.title, 60)}"`;
   const items = (g) => {
-    const shownKids = g.kids.slice(0, 3).map((c) => `${short(c.repo)}#${c.number}${c.goal === null ? " (goal not set)" : ""}${c.acked ? (c.acked.kind === "nack" ? " (declined)" : " (acked)") : ""}`);
+    const shownKids = g.kids.slice(0, 3).map((c) => `${short(c.repo)}#${c.number}${c.goal === null ? " (goal not set)" : ""}${ackKind(c, acks) === "nack" ? " (declined)" : ackKind(c, acks) ? " (acked)" : ""}`);
     return shownKids.join(", ") + (g.kids.length > 3 ? `, +${g.kids.length - 3} more` : "");
   };
   const l0 = `Broadcast: ${groups.map((g) => `${label(g)} → ${g.kids.length} here: ${items(g)}`).join(" ; ")}${warn}${trunc}${PTR}`;
@@ -550,7 +580,7 @@ export function run(payload, dir = stateDirOf(), { dayLine = null, io = {} } = {
   let broadcast = null;
   const now = Date.now();
   try {
-    broadcast = broadcastFor(folder, readIndexCopy(dir), now);
+    broadcast = broadcastFor(folder, readIndexCopy(dir), now, readAcksCopy(dir));
   } catch (e) {
     logError(dir, `broadcast: ${e?.message ?? e}`);
   }

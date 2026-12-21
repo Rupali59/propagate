@@ -12,7 +12,7 @@ import path from "node:path";
 import { folderOf, readCheckouts } from "../../lib/sessions/resolve.mjs";
 import { guidanceFor } from "../../lib/sessions/show.mjs";
 import { fold } from "../../lib/sessions/assoc.mjs";
-import { placeOf, guidance, run as runHook, readIndexCopy, broadcastFor, compose, CAP, readGlanceCopy, glanceLine, GLANCE_MAX } from "../../hooks/session-guide.mjs";
+import { placeOf, guidance, run as runHook, readIndexCopy, readAcksCopy, broadcastFor, compose, CAP, readGlanceCopy, glanceLine, GLANCE_MAX } from "../../hooks/session-guide.mjs";
 import { readIndex, foldShown } from "../../lib/broadcast/index.mjs";
 import { readGlance, writeGlance, glancePath } from "../../lib/glance/store.mjs";
 
@@ -548,4 +548,18 @@ test("broadcastFor (#267): an acked or declined child is marked, and the stale c
   const limit = signalByName("broadcast").staleAfterMs;
   assert.match(broadcastFor(folder, idx(limit + 1000), now).levels[0], /^Broadcast: stale \(/);
   assert.doesNotMatch(broadcastFor(folder, idx(limit - 3600000), now).levels[0], /^Broadcast: stale \(/);
+});
+
+test("broadcastFor (#267): a child acked only in the local log is marked too, and readAcksCopy agrees with deliver.mjs readAcks", { tags: ["integration"] }, async () => {
+  const { readAcks, appendAck } = await import("../../lib/broadcast/deliver.mjs");
+  const dir = mkdtempSync(path.join(tmpdir(), "sg-acks-"));
+  assert.deepEqual(readAcksCopy(dir), readAcks(dir), "absent reads []");
+  appendAck(dir, { ts: "2026-12-21T09:00:00.000Z", session_id: "s", child: "acme/a#11", kind: "ack", line: "x" });
+  appendAck(dir, { ts: "2026-12-21T09:01:00.000Z", session_id: "s", child: "acme/a#12", kind: "nack", line: "y" });
+  writeFileSync(path.join(dir, "broadcast", "acks-2026-12.jsonl"), "{bad\n", { flag: "a" });
+  assert.deepEqual(readAcksCopy(dir), readAcks(dir));
+  const now = Date.parse("2026-12-21T10:00:00Z");
+  const index = { generatedAt: new Date(now - 3600000).toISOString(), truncated: false, parents: { "acme/hub#1": { title: "P", children: [11, 12, 13].map((n) => ({ repo: "acme/a", number: n, title: "c", state: "open" })) } } };
+  assert.match(broadcastFor({ repos: ["acme/a"] }, index, now, readAcksCopy(dir)).levels[0], /a#11 \(acked\), a#12 \(declined\), a#13 may|a#13 /);
+  assert.doesNotMatch(broadcastFor({ repos: ["acme/a"] }, index, now).levels[0], /acked|declined/, "without the log, nothing is marked");
 });

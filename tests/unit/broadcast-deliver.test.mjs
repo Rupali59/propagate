@@ -108,3 +108,30 @@ test("readAcks and appendAck round-trip, skip an unreadable line, and an absent 
   assert.equal(rows.length, 1);
   assert.equal(rows[0].session_id, "s1");
 });
+
+test("hubRootOf: hubRoot wins; a SINGLE searchRoots entry (block or inline) is the hub, as in lib/core/config.mjs; two stay null", { tags: ["integration"] }, async () => {
+  const { hubRootOf, searchRootsOf } = await import("../../lib/broadcast/deliver.mjs");
+  const saved = process.env.PROPAGATE_HUB_ROOT;
+  process.env.PROPAGATE_HUB_ROOT = "";
+  try {
+    const st = (yml) => {
+      const d = mkdtempSync(path.join(root, "cfg-"));
+      if (yml !== null) writeFileSync(path.join(d, "config.yml"), yml);
+      return d;
+    };
+    assert.equal(hubRootOf(st(`hubRoot: ${hub}\nsearchRoots:\n  - ${plain}\n`)), hub, "hubRoot first");
+    assert.equal(hubRootOf(st(`other: 1\nsearchRoots:\n  - ${hub}  # the hub\nnext: 2\n`)), hub, "one block entry");
+    assert.equal(hubRootOf(st(`searchRoots: ["${hub}"]\n`)), hub, "one inline entry, quoted");
+    assert.equal(hubRootOf(st(`searchRoots:\n  - ${hub}\n  - ${plain}\n`)), null, "two roots: which is the hub would be a guess");
+    assert.equal(hubRootOf(st(`searchRoots:\n  - relative/dir\n`)), null, "a relative root is not inferred");
+    assert.equal(hubRootOf(st(null)), null, "no config.yml");
+    assert.deepEqual(searchRootsOf("searchRoots:\n  - a\n  - 'b'\nx: 1\n"), ["a", "b"]);
+    assert.deepEqual(searchRootsOf("x: 1\n"), [], "absent key");
+    // the exemption itself follows: with only searchRoots declared, the hub repo is exempt
+    const s = st(`searchRoots:\n  - ${hub}\n`);
+    assert.equal(unacked({ target: path.join(hub, "propagation"), index: indexOf(kids), cache, hubRoot: hubRootOf(s), now: NOW }).state, "none");
+  } finally {
+    if (saved === undefined) delete process.env.PROPAGATE_HUB_ROOT;
+    else process.env.PROPAGATE_HUB_ROOT = saved;
+  }
+});

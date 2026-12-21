@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { bashTarget, decide, targetOf } from "../../hooks/broadcast-gate.mjs";
+import { bashTarget, decide, gitCall, targetOf } from "../../hooks/broadcast-gate.mjs";
 import { remind } from "../../hooks/broadcast-remind.mjs";
 import { initUnderTmp } from "../helpers/tmp-git.mjs";
 
@@ -143,4 +143,37 @@ test("real stdin run: the gate prints a deny for an Edit in the child's repo, an
   const after = run(edit(path.join(a, "x.js")));
   assert.equal(after.status, 0);
   assert.equal(after.stdout, "", "after the ack the same payload prints nothing");
+});
+
+test("gate: git global options before the subcommand do not bypass it (--no-pager, -P, -c k=v, --git-dir, --work-tree, -C)", { tags: ["integration"] }, () => {
+  const s = state();
+  for (const c of ["git --no-pager commit -m x", "git -P commit -m x", "git -c user.name=x commit -m x", "git -c a=b -c c=d push", `git --git-dir=${a}/.git commit -m x`, `git --work-tree=${a} push`, `git -C ${a} --no-pager commit -m x`, `git -c a=b -C ${a} push`, "git --paginate commit"]) {
+    assert.equal(d(bash(c, a), s).deny, true, `${c} must be denied`);
+  }
+  assert.equal(d(bash(`git -C ${a} --no-pager status`, plain), s).deny, false, "a global option does not make status a commit");
+  assert.equal(d(bash("git --no-pager log", a), s).deny, false);
+  assert.deepEqual(gitCall("git -C /x -C ../y -c a=b commit"), { sub: "commit", dir: "../y" }, "the last -C wins, as in git");
+});
+
+test("gate: a quoted or unparseable -C falls back to the cwd, never to ungated", { tags: ["integration"] }, () => {
+  const s = state();
+  for (const c of [`git -C "${a}" commit -m x`, "git -C $REPO commit -m x", "git -C ~/x push", "git -C 'a b' commit"]) {
+    assert.notEqual(bashTarget(c, a), null, `${c} is still a gated command`);
+    assert.equal(bashTarget(c, a).target, a, `${c} falls back to the cwd`);
+    assert.equal(d(bash(c, a), s).deny, true, `${c} is denied in a child's repo`);
+  }
+  assert.doesNotThrow(() => bashTarget("git -C", a), "a bare trailing -C is not a crash");
+});
+
+test("gate: git commit-tree, push-like and other near-miss subcommands are not commit or push", { tags: ["integration"] }, () => {
+  const s = state();
+  for (const c of ["git commit-tree HEAD^{tree} -m x", "git push-to-checkout x", "git commit-graph write", "git pushd", "git committed"]) {
+    assert.equal(bashTarget(c, a), null, `${c} is not gated`);
+    assert.equal(d(bash(c, a), s).deny, false);
+  }
+  assert.equal(gitCall("git commit").sub, "commit");
+  assert.equal(gitCall("git commit -m x && git push").sub, "commit");
+  assert.equal(gitCall("echo hi"), null);
+  assert.equal(d(bash("git commit", a), s).deny, true, "bare commit at the end of the string");
+  assert.equal(d(bash("git push", a), s).deny, true, "bare push at the end of the string");
 });

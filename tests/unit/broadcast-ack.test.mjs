@@ -188,3 +188,34 @@ test("broadcast new: a destination in the coordinator's scope is HELD, the other
   const free = planBroadcast({ title: "Check", goal: "G3", hub: "acme/hub", children: [{ repo: "acme/a", title: "t", body: "b" }], stateDirPath: root, gh, roles: null });
   assert.equal(free.children[0].held, null);
 });
+
+// ── a FULL refresh must not erase a stored ack whose comment fell out of the last 20 ─────────────────────────────────
+const searchWith = (comments) => ({ search: { issueCount: 1, nodes: [{ number: 1, title: "P", repository: { nameWithOwner: "acme/hub" }, subIssues: { totalCount: 1, nodes: [{ number: 11, title: "c", state: "OPEN", repository: { nameWithOwner: "acme/a" }, comments: { nodes: comments } }] } }] } });
+const STORED = { kind: "ack", at: "2026-12-20T00:00:00Z", line: "on it" };
+const storedIndex = (dir) => writeIndex({ generatedAt: "2026-12-19T00:00:00.000Z", readStartedAt: "x", truncated: false, parents: { "acme/hub#1": { title: "P", children: [{ repo: "acme/a", number: 11, title: "c", state: "open", acked: STORED }] } } }, dir);
+const ackedIn = (dir) => JSON.parse(readFileSync(path.join(dir, "broadcast", "index.json"), "utf8")).parents["acme/hub#1"].children[0].acked;
+
+test("full refresh through `broadcast status` keeps a stored ack the new read cannot see", { tags: ["integration"] }, async () => {
+  const dir = path.join(root, `full${n++}`);
+  storedIndex(dir);
+  const gh = (args) => (args[0] === "issue" && args[1] === "list" ? { status: 0, stdout: "[]", stderr: "" } : { status: 0, stdout: "[]", stderr: "" });
+  const io = { log: () => {}, error: () => {} };
+  const code = await broadcastCmd(["status", "--hub", "acme/hub"], { io, gh, stateDirPath: dir, broadcastOwner: "acme", now: NOW, fetcher: { graphql: async () => searchWith([{ body: "unrelated", createdAt: "2026-12-21T00:00:00Z" }]) } });
+  assert.equal(code, 0);
+  assert.deepEqual(ackedIn(dir), STORED, "the ack fell out of the last 20 comments; the stored one is carried over");
+  // and a NEWER marker in the read still wins over the stored ack
+  await broadcastCmd(["status", "--hub", "acme/hub"], { io, gh, stateDirPath: dir, broadcastOwner: "acme", now: NOW, fetcher: { graphql: async () => searchWith([{ body: "<!-- propagate-broadcast-ack kind=nack -->\nNACK acme/a#11 (2026-12-21) declined: no", createdAt: "2026-12-21T00:00:00Z" }]) } });
+  assert.equal(ackedIn(dir).kind, "nack");
+});
+
+test("full refresh through `day open` (refreshBroadcastIndex) keeps a stored ack the new read cannot see", { tags: ["integration"] }, async () => {
+  const { refreshBroadcastIndex } = await import("../../cli/day.mjs");
+  const dir = path.join(root, `day${n++}`);
+  storedIndex(dir);
+  const r = { graphqlCalls: 0, notes: [] };
+  await refreshBroadcastIndex(r, { fetcher: { graphql: async () => searchWith([]) }, now: NOW, inject: { broadcastOwner: "acme", stateDirPath: dir } });
+  assert.equal(r.graphqlCalls, 1);
+  assert.deepEqual(r.notes, []);
+  assert.equal(JSON.parse(readFileSync(path.join(dir, "broadcast", "index.json"), "utf8")).generatedAt, new Date(NOW).toISOString(), "the index WAS refreshed");
+  assert.deepEqual(ackedIn(dir), STORED);
+});

@@ -16,8 +16,10 @@
  * and a distinct `--for` argument (the argument is ignored here; it keeps the registrations from being folded). A command
  * matching two registrations (`git commit && git push`) runs the hook twice, about 208-323 ms each; accepted.
  *
- * KNOWN GAPS (a strong gate on the common paths, not a sandbox): quoted, `~`, `$VAR` or backtick paths; `;` separators
- * after the first command; subshells and `pushd`; writes through `sed -i` or redirects; MCP file writers.
+ * KNOWN GAPS (a strong gate on the common paths, not a sandbox): quoted, `~`, `$VAR` or backtick paths (they fall back to
+ * the cwd, never to ungated); a `cd <dir>` that is not the leading `cd <dir> &&` of the command; `-R <repo>` of `gh pr` and
+ * the repo a `merge batch land` acts on, which are judged by the cwd; `;` separators after the first command; subshells and
+ * `pushd`; writes through `sed -i` or redirects; MCP file writers.
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -42,8 +44,38 @@ const stripHeredocs = (cmd) => {
   }
   return out.join("\n");
 };
-const stripQuotes = (s) => s.replace(/'[^']*'|"(?:\\.|[^"\\])*"/g, " ");
-const plainPath = (p) => (p && !/[$`~*?"'\\]/.test(p) ? p : null);
+// A quoted string becomes a placeholder token (not a space), so `git -C "a b" commit` keeps `-C` and its value paired.
+const QUOTED = "__Q__";
+const stripQuotes = (s) => s.replace(/'[^']*'|"(?:\\.|[^"\\])*"/g, QUOTED);
+const plainPath = (p) => (p && p !== QUOTED && !p.includes(QUOTED) && !/[$`~*?"'\\]/.test(p) ? p : null);
+
+/**
+ * The first `git` call in `s` that names a subcommand: its subcommand, and the `-C <dir>` it carries (the last one wins, as
+ * in git). Global options before the subcommand are skipped: `-C <dir>`, `-c k=v`, `--git-dir=..`, `--work-tree=..`,
+ * `--no-pager`, `-P`, `--paginate`, `--no-optional-locks` and any other `-x` / `--long[=v]`. The subcommand must be followed
+ * by whitespace or the end of the string, so `git commit-tree` and `git push-x` are not `commit` / `push`. A `-C` whose value
+ * cannot be parsed contributes no dir, so the target falls back to the cwd; it never makes the call ungated.
+ * @returns {{sub: string, dir: string|null}|null}
+ */
+export function gitCall(s) {
+  for (const m of s.matchAll(/(?:^|[\s;&|(])git((?:\s+[^\s;&|()]+)*)/g)) {
+    const toks = m[1].trim().split(/\s+/).filter(Boolean);
+    let dir = null;
+    for (let i = 0; i < toks.length; i++) {
+      const t = toks[i];
+      if (t === "-C") {
+        dir = toks[++i] ?? null;
+      } else if (t === "-c" || t === "--exec-path" || t === "--namespace" || t === "--super-prefix" || t === "--config-env") {
+        i++;
+      } else if (t.startsWith("-")) {
+        // --no-pager, -P, --git-dir=x, --work-tree=x, --paginate, ...
+      } else {
+        return { sub: t, dir };
+      }
+    }
+  }
+  return null;
+}
 
 /**
  * The directory a gated Bash command acts in, or null when the command is not gated.
@@ -51,14 +83,14 @@ const plainPath = (p) => (p && !/[$`~*?"'\\]/.test(p) ? p : null);
  */
 export function bashTarget(command, cwd) {
   const s = stripQuotes(stripHeredocs(command));
-  const gitC = /(?:^|[\s;&|(])git\s+(?:-c\s+\S+\s+)*(?:-C\s+(\S+)\s+)?(?:-c\s+\S+\s+)*(commit|push)\b/.exec(s);
-  const gated = gitC || /(?:^|[\s;&|(])gh\s+pr\s+(?:create|merge)\b/.test(s) || /(?:^|[\s;&|(])merge\s+batch\s+land\b/.test(s);
+  const git = gitCall(s);
+  const gated = (git && (git.sub === "commit" || git.sub === "push")) || /(?:^|[\s;&|(])gh\s+pr\s+(?:create|merge)\b/.test(s) || /(?:^|[\s;&|(])merge\s+batch\s+land\b/.test(s);
   if (!gated) return null;
   let base = cwd;
   const cd = /^\s*cd\s+(\S+)\s*&&/.exec(s);
   const cdDir = cd ? plainPath(cd[1]) : null;
   if (cdDir) base = path.resolve(cwd, cdDir);
-  const c = gitC?.[1] ? plainPath(gitC[1]) : null;
+  const c = git?.dir ? plainPath(git.dir) : null;
   return { target: c ? path.resolve(base, c) : base };
 }
 

@@ -405,7 +405,13 @@ async function updateIndex({ number, hub, res, dir, inject, io, now }) {
     }
     const owner = inject.broadcastOwner === undefined ? hubOwnerOf() : inject.broadcastOwner;
     if (!owner) return void io.error("broadcast status: the local index was not refreshed (no owner could be derived from the hub's origin)");
-    const r = await refreshIndex({ fetcher: inject.fetcher ?? ghFetcher(), owner, now });
+    let previous = null;
+    try {
+      previous = readIndex(dir);
+    } catch {
+      // an unreadable old index has no acks to carry
+    }
+    const r = await refreshIndex({ fetcher: inject.fetcher ?? ghFetcher(), owner, now, previous });
     if (!r.ok) return void io.error(`broadcast status: the local index was not refreshed: ${r.error}`);
     writeIndex(r.index, dir, { prune: true });
     if (r.index.truncated) io.error("broadcast status: the index is truncated (more than 50 broadcasts or 100 sub-issues in one): some items are not listed");
