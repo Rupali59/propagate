@@ -41,14 +41,15 @@ import path from "node:path";
 import { associateSession, existingAssociation, readSnapshot } from "../lib/sessions/assoc-write.mjs";
 import { gitRootOf, readLaneChecks, LANE_CHECKS_FILE } from "../lib/lanes/lane-checks.mjs";
 import { noWriteAgentTypes, normalizeAgentType } from "../lib/lanes/agent-types.mjs";
-import { diskGuard, LIVE_SMOKE_RE, LIVE_SMOKE_REASON_RE, LANE_CHECKS_RE, LANE_CHECKS_REASON_RE, LANE_CAP_REASON_RE, MODEL_REASON_RE } from "../lib/lanes/guards.mjs";
+import { diskGuard, designStepGuard, LIVE_SMOKE_RE, LIVE_SMOKE_REASON_RE, LANE_CHECKS_RE, LANE_CHECKS_REASON_RE, LANE_CAP_REASON_RE, MODEL_REASON_RE, DESIGN_STEP_RE, DESIGN_STEP_REASON_RE } from "../lib/lanes/guards.mjs";
+import { uiPathsIn } from "../lib/design/ui-paths.mjs";
 import { TEST_COMMAND, TIMEOUT_GUIDANCE, TIMEOUT_GUIDANCE_TEXT, resolveUnits, quotaGuard, coresRefusal, admitCores, newHolder, writePending, sweepPending, findSessionAncestor, parentAlive, releaseCores } from "../lib/lanes/admission.mjs";
 import { isMain } from "../lib/core/is-main.mjs";
 
 // Re-exported: tests and callers import these from here (they moved to lib/sessions/assoc-write.mjs, #442).
 export { associateSession, existingAssociation };
 // Re-exported so tests derive the line-key patterns from the hook's own (the brief builder never imports the hook).
-export { LIVE_SMOKE_RE, LIVE_SMOKE_REASON_RE, LANE_CHECKS_RE, LANE_CHECKS_REASON_RE, LANE_CAP_REASON_RE, MODEL_REASON_RE, TIMEOUT_GUIDANCE };
+export { LIVE_SMOKE_RE, LIVE_SMOKE_REASON_RE, LANE_CHECKS_RE, LANE_CHECKS_REASON_RE, LANE_CAP_REASON_RE, MODEL_REASON_RE, DESIGN_STEP_RE, DESIGN_STEP_REASON_RE, TIMEOUT_GUIDANCE };
 export { DISK_REASON_RE } from "../lib/lanes/guards.mjs";
 
 export const MOVE_FROM = Object.freeze(["Backlog", "Ready"]);
@@ -177,7 +178,7 @@ export function decide(input, snapshot, now = new Date(), guards = null) {
 }
 
 function decideInner(input, snapshot, now, guards) {
-  const out = { refs: [], notes: [], overrides: [], laneOverrides: [], moves: [], assoc: null, admit: null };
+  const out = { refs: [], notes: [], overrides: [], laneOverrides: [], designEvents: [], moves: [], assoc: null, admit: null };
   if (input?.tool_name !== "Agent" && input?.tool_name !== "Task") return out;
   const prompt = String(input?.tool_input?.prompt ?? "");
   // LANE-START GUARDS (#463, #529). `guards` is {statfs, limits, quota}: null skips them (the pure callers that predate them),
@@ -212,6 +213,11 @@ function decideInner(input, snapshot, now, guards) {
   }
   const tn = timeoutNote(prompt, normalizeAgentType(input?.tool_input?.subagent_type));
   if (tn) out.notes.push(tn);
+  // DESIGN STEP (#528): warn only, so it runs before any early return below and never changes a verdict.
+  const type = normalizeAgentType(input?.tool_input?.subagent_type);
+  const ds = designStepGuard({ prompt, readOnly: noWriteAgentTypes().has(type), uiPathsIn, type: input?.tool_input?.subagent_type });
+  if (ds.note) out.notes.push(ds.note);
+  if (ds.event) out.designEvents.push(ds.event);
   const marker = extractMarker(prompt);
   if (marker) {
     if (!marker.ref) {
@@ -431,6 +437,12 @@ async function main() {
       const ts = new Date().toISOString();
       appendFileSync(path.join(dir, "overrides.jsonl"), d.laneOverrides.map((o) => JSON.stringify({ ts, ...o })).join("\n") + "\n");
       notes.push("lane_cap_reason recorded (an emergency override, not the normal path: declare `units: N`)");
+    }
+    if (d.designEvents.length) {
+      mkdirSync(dir, { recursive: true });
+      const ts = new Date().toISOString();
+      appendFileSync(path.join(dir, "overrides.jsonl"), d.designEvents.map((o) => JSON.stringify({ ts, ...o })).join("\n") + "\n");
+      if (d.designEvents.some((e) => e.event === "design_step_reason")) notes.push("design_step_reason recorded");
     }
     let changed = false;
     for (const m of d.moves) {

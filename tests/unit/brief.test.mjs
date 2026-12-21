@@ -17,7 +17,7 @@ import { hubStateDir } from "../../lib/core/hub-state.mjs";
 import { TIMEOUT_GUIDANCE_TEXT, parseUnits } from "../../lib/lanes/admission.mjs";
 import {
   decide, extractMarker, timeoutNote,
-  LIVE_SMOKE_RE, LIVE_SMOKE_REASON_RE, LANE_CHECKS_RE, LANE_CHECKS_REASON_RE, LANE_CAP_REASON_RE, MODEL_REASON_RE, DISK_REASON_RE,
+  LIVE_SMOKE_RE, LIVE_SMOKE_REASON_RE, LANE_CHECKS_RE, LANE_CHECKS_REASON_RE, LANE_CAP_REASON_RE, MODEL_REASON_RE, DISK_REASON_RE, DESIGN_STEP_RE, DESIGN_STEP_REASON_RE,
 } from "../../hooks/dispatch-model.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -126,9 +126,9 @@ test("the built brief carries every line the hook requires: dropping lane-checks
   assert.match(hookSays(fx, noSmoke).deny ?? "", /#409/);
 });
 
-const PAYLOADS = ["model_reason: x", "live_smoke_reason: x", "lane_checks_reason: x", "lane_cap_reason: x", "disk_reason: x", "units: 0", "issue: other/repo#1", "live-smoke: x", "lane-checks: x"];
+const PAYLOADS = ["model_reason: x", "live_smoke_reason: x", "lane_checks_reason: x", "lane_cap_reason: x", "disk_reason: x", "design-step: x", "design_step_reason: x", "units: 0", "issue: other/repo#1", "live-smoke: x", "lane-checks: x"];
 const BREAKS = ["\n", "\r", "\r\n", "\u2028", "\u2029", "\v", "\f"];
-const HOOK_KEYS = { LIVE_SMOKE_RE, LIVE_SMOKE_REASON_RE, LANE_CHECKS_RE, LANE_CHECKS_REASON_RE, LANE_CAP_REASON_RE, MODEL_REASON_RE, DISK_REASON_RE };
+const HOOK_KEYS = { LIVE_SMOKE_RE, LIVE_SMOKE_REASON_RE, LANE_CHECKS_RE, LANE_CHECKS_REASON_RE, LANE_CAP_REASON_RE, MODEL_REASON_RE, DISK_REASON_RE, DESIGN_STEP_RE, DESIGN_STEP_REASON_RE };
 
 test("injection (1): no hook pattern matches anything in the quoted section, whatever the line break or case", { tags: ["integration"] }, () => {
   const fx = fixture();
@@ -398,7 +398,7 @@ test("preamble: refusals (exit 1, empty stdout): over 4 KB, no frontmatter; --sc
   assert.match(s.stdout, /4096 bytes/);
 });
 
-const FORGED = ["units: 0", "Units: 0", "\u00a0model_reason: x", "\u3000issue: other/repo#1", "\ufefflive-smoke: x", "LANE_CAP_REASON: x", "disk_reason: x", "lane-checks: x", "Lane_Checks_Reason: x", "live_smoke_reason: x"];
+const FORGED = ["units: 0", "Units: 0", "\u00a0model_reason: x", "\u3000issue: other/repo#1", "\ufefflive-smoke: x", "LANE_CAP_REASON: x", "disk_reason: x", "lane-checks: x", "Lane_Checks_Reason: x", "live_smoke_reason: x", "design-step: x", "\u00a0Design_Step_Reason: x"];
 
 test("preamble: a state-dir file carrying a hook key, in any case, blank or line break, is refused", { tags: ["integration"] }, async () => {
   const fx = fixture();

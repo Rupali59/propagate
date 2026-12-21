@@ -4,18 +4,27 @@
 
 ## The ten steps
 
-| # | Step | Artefact | Check |
-|---|---|---|---|
-| 1 | **Understand the docs and audit** what exists | the product DESIGN.md read; an inventory of existing components; the references whose `applies_to` names this project or `design-web` (`propagate kb references --json`) | `propagate design deps` lists what the change touches (not built yet: #243); reuse before build; each applicable reference's verdict named in the plan |
-| 2 | **Proposal / need** | one paragraph: what, why, and why no existing component fits | named in the plan; plan-approval check (#244) |
-| 3 | **Foundations as tokens** | colour, type, spacing, elevation and motion tokens in the token source | schema and drift check between spec and code |
-| 4 | **Motion and imagery spec** | DESIGN.md Motion (easing and duration tokens; each moment's trigger and reduced-motion fallback) and Imagery | motion tokens validated like any token; the reduced-motion path exists |
-| 5 | **Concept prototype** | a sketch, mock or in-app prototype | design review of the real system, not only a mock |
-| 6 | **Design spec (definition of ready)** | anatomy, tokens used, states (component and screen), responsive behaviour, accessibility notes | spec completeness against the definition of done |
-| 7 | **Implement per stack** | the component built from tokens only | the token-bypass check; code review |
-| 8 | **Verify** | test results | accessibility, visual regression, the state matrix exercised, motion evaluation |
-| 9 | **Document and release** | DESIGN.md Decisions Log updated; catalog entry | **reference integrity**: every name the doc asserts resolves (`curate-docs report`, built in #242) |
-| 10 | **Adopt and maintain** | a maturity status per component (draft, then stable) | curate-docs on the doc; checks in CI |
+| # | Step | Artefact | Check | impeccable (where installed) |
+|---|---|---|---|---|
+| 1 | **Understand the docs and audit** what exists | the product DESIGN.md read; an inventory of existing components; the references whose `applies_to` names this project or `design-web` (`propagate kb references --json`) | `propagate design deps` lists what the change touches (not built yet: #243); reuse before build; each applicable reference's verdict named in the plan | `impeccable context`, then `critique` for the before-score |
+| 2 | **Proposal / need** | one paragraph: what, why, and why no existing component fits | named in the plan; plan-approval check (#244) | none |
+| 3 | **Foundations as tokens** | colour, type, spacing, elevation and motion tokens in the token source | schema and drift check between spec and code | none |
+| 4 | **Motion and imagery spec** | DESIGN.md Motion (easing and duration tokens; each moment's trigger and reduced-motion fallback) and Imagery | motion tokens validated like any token; the reduced-motion path exists | none |
+| 5 | **Concept prototype** | a sketch, mock or in-app prototype | design review of the real system, not only a mock | `shape` for the brief, `craft` for the first build |
+| 6 | **Design spec (definition of ready)** | anatomy, tokens used, states (component and screen), responsive behaviour, accessibility notes | spec completeness against the definition of done | `document` or `extract` records the spec in DESIGN.md |
+| 7 | **Implement per stack** | the component built from tokens only | the token-bypass check; code review | craft floor before the first UI edit, the detector hook on, every finding triaged |
+| 8 | **Verify** | test results | accessibility, visual regression, the state matrix exercised, motion evaluation | `detect` and `critique` for the after-score; `propagate design floor <owner/repo#pr>` |
+| 9 | **Document and release** | DESIGN.md Decisions Log updated; catalog entry | **reference integrity**: every name the doc asserts resolves (`curate-docs report`, built in #242) | DESIGN.md and its sidecar updated in the same PR |
+| 10 | **Adopt and maintain** | a maturity status per component (draft, then stable) | curate-docs on the doc; checks in CI | `impeccable doctor`, and the critique trend |
+
+## The impeccable column
+
+Where the impeccable plugin is installed it supplies a verb for most steps, named in the last column. A subagent loads no skill
+on its own, so a lane brief that touches UI paths names the step itself: the dispatch hook warns when it does not
+(`design-step:` or `design_step_reason:`, #528). The measurable part is the floor: a UI pull request reports one
+`critique: <total>/<max> <path>` line per surface and `untriaged: <n>` in its body, and `propagate design floor <owner/repo#pr>`
+exits 1 when a changed UI file has no line, a surface scores under 0.75 of its max, or anything is untriaged. A project that wants
+a higher floor sets `critique_floor` in `.impeccable/propagate.json`, read at the pull request's base.
 
 ## Definition of done for a component
 

@@ -177,6 +177,7 @@ Regenerate it with `npm run readme:commands`.
 - `propagate day close` — groom the boards for tomorrow: promotions, refusals, closed-not-Done, cost gaps (writes only with --apply)
 - `propagate waiting` — every merge, approval and decision waiting on the maintainer, each with a recommendation and a one-word answer (merge|approve|defer|lane|rater); exit 2 when a source could not be read
 - `propagate waiting gate-pass` — record that the suite passed on a PR's exact head sha, backed by a test-queue run (--run) or a stated reason (--no-run-evidence); the only write; dry run unless --apply; a merge is recommended only against such a record
+- `propagate design floor` — does a UI PR reach the craft floor: critique lines in the body cover every changed UI file at 0.75 or the project's higher floor, nothing untriaged; exit 0 pass or no UI change, 1 failed, 2 could not read
 - `propagate merge batch` — land several ready PRs as one gated tree (rule:merge-queue-local-gates): the dry run checks the PRs are independent and writes nothing; --apply builds chore/merge-batch-<id> in a locked worktree and records each tree
 - `propagate merge batch gate` — run the suite once on the built batch tree through test-queue and record a gate pass for every PR head; main session only
 - `propagate merge batch land` — squash each PR pinned to its head and check main's tree after every step, or push the batch as a fast-forward when CHANGELOG.md overlaps; dry run unless --apply; needs the maintainer's word; main session only

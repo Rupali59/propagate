@@ -748,6 +748,15 @@ export async function doctor({ exitProcess = true } = {}) {
     problems += reporter.problems;
   }
 
+  // # Design — the impeccable install, which rendering repos have not adopted it, and its own doctor on those that have (#528). Report only.
+  {
+    const { checkDesign } = await import("../lib/report/doctor/design.mjs");
+    const reporter = new Reporter();
+    await checkDesign({ reporter });
+    renderDoctorEntries(reporter.drain());
+    problems += reporter.problems;
+  }
+
   // # Config paths — every path config.yml supplied, present or named missing (#485). Warns, never votes.
   {
     const { checkConfigPaths } = await import("../lib/report/doctor/config-paths.mjs");
