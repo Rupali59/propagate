@@ -21,14 +21,18 @@ import { stateDir } from "../lib/core/paths.mjs";
 import { parseGithubRemote } from "../lib/tasks/plan.mjs";
 import { applyBroadcast, planBroadcast } from "../lib/broadcast/new.mjs";
 import { childGoal, childTitle, groomingBody, groupItemFields } from "../lib/broadcast/model.mjs";
-import { readStatus, renderStatus } from "../lib/broadcast/status.mjs";
+import { ackOf, readStatus, renderStatus } from "../lib/broadcast/status.mjs";
 import { foldShown, mergeParent, readIndex, refreshIndex, writeIndex } from "../lib/broadcast/index.mjs";
+import { ackChild } from "../lib/broadcast/ack.mjs";
+import { readAcks } from "../lib/broadcast/deliver.mjs";
+import { readRoles } from "../lib/sessions/roles-read.mjs";
 import { parseGoalsFile, goalId } from "../lib/report/goals.mjs";
 import { readCheckouts } from "../lib/sessions/resolve.mjs";
 import { ghFetcher } from "./sprint.mjs";
 
 const USAGE_NEW = "usage: propagate broadcast new --title <t> --goal G<n> (--from goals-check | --to <owner/repo>[,...] --body-file <f>) [--hub <owner/repo>] [--apply] [--json]";
 const USAGE_STATUS = "usage: propagate broadcast status [<hub-issue#>] [--hub <owner/repo>] [--json]";
+const USAGE_ACK = "usage: propagate broadcast ack <owner/repo#N> (\"<one line: what you will do, and what waits for the user>\" | --declined \"<reason>\") [--session <id>]";
 const REPO_RE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 
 function flagValue(argv, name) {
@@ -152,10 +156,39 @@ export async function broadcastCmd(argv = [], inject = {}) {
   const sub = argv[0];
   if (sub === "new") return newCmd(argv.slice(1), inject, io);
   if (sub === "status") return await statusCmd(argv.slice(1), inject, io);
+  if (sub === "ack") return ackCmd(argv.slice(1), inject, io);
   io.error(`broadcast: ${sub ? `unknown subcommand "${sub}"` : "missing subcommand"}`);
   io.error(USAGE_NEW);
   io.error(USAGE_STATUS);
+  io.error(USAGE_ACK);
   return 2;
+}
+
+/** `broadcast ack`: see lib/broadcast/ack.mjs. */
+function ackCmd(rest, inject, io) {
+  const bad = (m) => {
+    io.error(`broadcast ack: ${m}`);
+    io.error(USAGE_ACK);
+    return 2;
+  };
+  const pos = [];
+  let declined = null;
+  let session = null;
+  for (let i = 0; i < rest.length; i++) {
+    const a = rest[i];
+    if (a === "--declined" || a === "--session") {
+      const v = rest[i + 1];
+      if (v === undefined || (v.startsWith("--") && v !== "--")) return bad(`${a} needs a value`);
+      if (a === "--declined") declined = v;
+      else session = v;
+      i++;
+    } else if (a.startsWith("--")) return bad(`unknown argument ${a}`);
+    else pos.push(a);
+  }
+  if (declined !== null ? pos.length !== 1 : pos.length !== 2) return bad(declined !== null ? "give the ref and --declined \"<reason>\"" : "give the ref and one quoted line");
+  const r = ackChild({ ref: pos[0], line: declined ?? pos[1], declined: declined !== null, session: session ?? inject.session ?? process.env.CLAUDE_CODE_SESSION_ID ?? null, cwd: inject.cwd ?? process.cwd(), stateDirPath: inject.stateDirPath ?? stateDir(), gh: inject.gh, now: inject.now, git: inject.git });
+  (r.code === 0 ? io.log : io.error)(`broadcast ack: ${r.message}`);
+  return r.code;
 }
 
 async function newCmd(rest, inject, io) {
@@ -239,7 +272,13 @@ async function newCmd(rest, inject, io) {
     children = [...new Set(repos)].map((repo) => { const sg = singleActiveGoal(repo, inject); return { repo, goal: sg.goal, goalWhy: sg.why, title: childTitle(title, repo), body }; });
   }
 
-  const plan = planBroadcast({ title, goal, hub, children, stateDirPath: inject.stateDirPath ?? stateDir(), gh: inject.gh });
+  let roles = null;
+  try {
+    roles = inject.roles !== undefined ? inject.roles : readRoles(inject.stateDirPath ?? stateDir());
+  } catch (e) {
+    io.error(`broadcast new: roles.json could not be read (${e.message}); the coordinator-scope check was skipped`);
+  }
+  const plan = planBroadcast({ title, goal, hub, children, stateDirPath: inject.stateDirPath ?? stateDir(), gh: inject.gh, roles });
   if (!plan.ok) {
     io.error(`broadcast new: ${plan.error}`);
     return 2;
@@ -339,10 +378,16 @@ async function statusCmd(rest, inject, io) {
   } catch {
     // an unreadable index only removes the cause wording
   }
+  let acks = [];
+  try {
+    acks = readAcks(dir);
+  } catch (e) {
+    io.error(`broadcast status: the local ack record could not be read (${e.message})`);
+  }
   if (rest.includes("--json")) {
-    const withShown = { ...res, shownRead, broadcasts: res.broadcasts.map((b) => ({ ...b, children: b.children.map((c) => ({ ...c, shown: shown ? shownFact(shown, c) : null })) })) };
+    const withShown = { ...res, shownRead, broadcasts: res.broadcasts.map((b) => ({ ...b, children: b.children.map((c) => ({ ...c, shown: shown ? shownFact(shown, c) : null, acked: c.state === "open" ? ackOf(c, index, acks) : null })) })) };
     io.log(JSON.stringify(withShown, null, 2));
-  } else for (const l of renderStatus(res, hub, { shown, shownRead, index, now })) io.log(l);
+  } else for (const l of renderStatus(res, hub, { shown, shownRead, index, now, acks })) io.log(l);
   return 0;
 }
 
@@ -360,7 +405,13 @@ async function updateIndex({ number, hub, res, dir, inject, io, now }) {
     }
     const owner = inject.broadcastOwner === undefined ? hubOwnerOf() : inject.broadcastOwner;
     if (!owner) return void io.error("broadcast status: the local index was not refreshed (no owner could be derived from the hub's origin)");
-    const r = await refreshIndex({ fetcher: inject.fetcher ?? ghFetcher(), owner, now });
+    let previous = null;
+    try {
+      previous = readIndex(dir);
+    } catch {
+      // an unreadable old index has no acks to carry
+    }
+    const r = await refreshIndex({ fetcher: inject.fetcher ?? ghFetcher(), owner, now, previous });
     if (!r.ok) return void io.error(`broadcast status: the local index was not refreshed: ${r.error}`);
     writeIndex(r.index, dir, { prune: true });
     if (r.index.truncated) io.error("broadcast status: the index is truncated (more than 50 broadcasts or 100 sub-issues in one): some items are not listed");

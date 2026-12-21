@@ -25,7 +25,7 @@ import { hubOwnerOf } from "./broadcast.mjs";
 import { readWaiting } from "./waiting.mjs";
 import { writeBoardFieldsRow } from "../lib/report/waiting.mjs";
 import { boardFieldsRow, readBoardFields, renderBoardFields } from "../lib/board/day-row.mjs";
-import { refreshIndex, writeIndex } from "../lib/broadcast/index.mjs";
+import { readIndex, refreshIndex, writeIndex } from "../lib/broadcast/index.mjs";
 import { stateDir } from "../lib/core/paths.mjs";
 import { runGlance } from "../lib/glance/compute.mjs";
 import { fold } from "../lib/sessions/assoc.mjs";
@@ -46,11 +46,17 @@ export function readSessions(now) {
 }
 
 /** One search through the same fetcher; counted. `inject.broadcastOwner === null` skips it. Never moves the exit code. */
-async function refreshBroadcastIndex(r, { fetcher, now, inject }) {
+export async function refreshBroadcastIndex(r, { fetcher, now, inject }) {
   const owner = inject.broadcastOwner === undefined ? hubOwnerOf() : inject.broadcastOwner;
   if (!owner) return;
   r.graphqlCalls++;
-  const res = await refreshIndex({ fetcher, owner, now });
+  let previous = null;
+  try {
+    previous = readIndex(inject.stateDirPath ?? stateDir());
+  } catch {
+    // an unreadable old index has no acks to carry
+  }
+  const res = await refreshIndex({ fetcher, owner, now, previous });
   if (!res.ok) return void r.notes.push(`${res.error}; the local broadcast index is unchanged`);
   try {
     writeIndex(res.index, inject.stateDirPath ?? stateDir(), { prune: true });

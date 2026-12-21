@@ -1,6 +1,6 @@
 {
   "_comment": [
-    "TWENTY-EIGHT registrations, not twelve hooks (worktree-lane-end SubagentStop added #563, worktree-create WorktreeCreate and worktree-remove WorktreeRemove added #560, rule-guard Bash doppler and instructions-loaded InstructionsLoaded added #543, handshake-guard SendMessage and session-end SessionEnd added #523, public-text-guard added #481, lane-live SubagentStart and SubagentStop added #463, create-guard Pre and Post added #460, attention-queue Notification added #445, session-title added #442, close-guard 2026-11-27, #280). gotcha-guard.mjs and rule-guard.mjs are each registered TWICE, against",
+    "THIRTY-SIX registrations, not twelve hooks (broadcast-gate on Edit|Write|NotebookEdit and six Bash keywords plus broadcast-remind on UserPromptSubmit added #267, worktree-lane-end SubagentStop added #563, worktree-create WorktreeCreate and worktree-remove WorktreeRemove added #560, rule-guard Bash doppler and instructions-loaded InstructionsLoaded added #543, handshake-guard SendMessage and session-end SessionEnd added #523, public-text-guard added #481, lane-live SubagentStart and SubagentStop added #463, create-guard Pre and Post added #460, attention-queue Notification added #445, session-title added #442, close-guard 2026-11-27, #280). gotcha-guard.mjs and rule-guard.mjs are each registered TWICE, against",
     "different matchers (Edit|Write and Bash), because it guards two different hazard",
     "classes. A verification phrased as 'all four hooks fire' counts it once and would",
     "pass green while the Bash matcher silently stopped firing — the same shape as the",
@@ -188,6 +188,79 @@
       },
       {
         "_comment": [
+          "broadcast-gate, added 2026-12-21 (#267). Refuses file edits, commits, pushes, PR create/merge and `merge batch land` in a repo with an open, unacknowledged broadcast child until `propagate broadcast ack` is run. This is the Edit|Write|NotebookEdit registration; the Bash ones below are one per command keyword, each with its own `if` glob (one glob per `if`, #543) and a distinct `--for` argument so Claude Code cannot fold them (the hook ignores it). A command matching two registrations runs the hook twice. Fails open and records the error. Needs /reload-plugins."
+        ],
+        "matcher": "Edit|Write|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/broadcast-gate.mjs\""
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "Bash(*git commit*)",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/broadcast-gate.mjs\" --for commit"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "Bash(*git push*)",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/broadcast-gate.mjs\" --for push"
+          }
+        ]
+      },
+      {
+        "_comment": "broadcast-gate, `git -C <dir> ...`: the hook denies only when the subcommand is commit or push.",
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "Bash(*git -C*)",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/broadcast-gate.mjs\" --for git-c"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "Bash(*gh pr create*)",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/broadcast-gate.mjs\" --for pr-create"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "Bash(*gh pr merge*)",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/broadcast-gate.mjs\" --for pr-merge"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "Bash(*merge batch land*)",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/broadcast-gate.mjs\" --for merge-land"
+          }
+        ]
+      },
+      {
+        "_comment": [
           "close-guard, added 2026-11-27 (#280). rule:record-completion-cost made mechanical: denies `gh issue close`, a",
           "`gh project item-edit` to Done and the GraphQL Done write while the board item lacks Size, Finished, Minutes or",
           "Tokens. Narrowed by an `if` so it runs only for commands that mention gh. A failed board read allows with a",
@@ -243,6 +316,15 @@
           {
             "type": "command",
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/session-title.mjs\""
+          }
+        ]
+      },
+      {
+        "_comment": "broadcast-remind, added 2026-12-21 (#267). On every prompt, lists the open broadcast children in the session's repo that nobody has acknowledged, with the ack command. Silent otherwise and on error. Needs /reload-plugins.",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/broadcast-remind.mjs\""
           }
         ]
       }
