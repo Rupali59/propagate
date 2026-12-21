@@ -56,7 +56,11 @@ export async function spareQuotaCmd(argv = [], inject = {}) {
     io.log(`spare-quota (${record.mode}): ${record.reason}`);
     if (record.reading) io.log(`  reading: week ${record.reading.week_pct}% at ${record.reading.t} (${record.reading.age_min} min old), resets ${record.reading.week_resets_at}`);
     for (const c of record.commands ?? []) io.log(`  ${record.executed ? "ran" : "would run"}: ${c.join(" ")}`);
-    for (const r of record.results ?? []) if (r.exit !== 0) io.error(`  failed (exit ${r.exit ?? "none"}${r.error ? `: ${r.error}` : ""}): ${r.args.join(" ")}`);
+    for (const r of record.results ?? []) {
+      if (r.exit === 0) continue;
+      io.error(`  failed (exit ${r.exit ?? "none"}${r.error ? `: ${r.error}` : ""}): ${r.args.join(" ")}`);
+      if (r.stderr?.trim()) io.error(`    ${r.stderr.trim()}`);
+    }
     if (record.log_error) io.error(`  run record not written: ${record.log_error}`);
   }
   return exit;

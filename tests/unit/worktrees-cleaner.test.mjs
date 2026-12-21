@@ -44,10 +44,10 @@ function stubCleaner({ result = RESULT(), exit = 1, stdout = null } = {}) {
 const argvLog = (dir) => (existsSync(path.join(dir, "argv.log")) ? readFileSync(path.join(dir, "argv.log"), "utf8").trim().split("\n") : []);
 
 /** A stub gh: records argv, exits with the code in `code` beside it. */
-function stubGh({ code = 0 } = {}) {
+function stubGh({ code = 0, message = "gh: boom" } = {}) {
   const dir = tmp();
   const sh = path.join(dir, "gh");
-  writeFileSync(sh, `#!/bin/sh\nprintf '%s\\n' "$*" >> "${dir}/argv.log"\n[ ${code} -ne 0 ] && echo "gh: boom" >&2\nexit ${code}\n`);
+  writeFileSync(sh, `#!/bin/sh\nprintf '%s\\n' "$*" >> "${dir}/argv.log"\n[ ${code} -ne 0 ] && echo "${message}" >&2\nexit ${code}\n`);
   chmodSync(sh, 0o755);
   return { dir, bin: sh };
 }
@@ -153,6 +153,27 @@ test("a gh failure is counted, named, raises a clean exit to 1, and is retried n
   const retry = await run(["/repo", "--apply"], { cleanerDir: dir, gh: good, state });
   assert.equal(retry.code, 0);
   assert.equal(readFileSync(path.join(good.dir, "argv.log"), "utf8").trim().split("\n").length, 1);
+});
+
+test("a route to an issue that does not exist is recorded once, is not a failure, and is not retried for that head", { tags: ["integration"] }, async () => {
+  const dir = stubCleaner({ result: RESULT({ routes: [ROUTE] }), exit: 0 });
+  const state = tmp();
+  const gone = stubGh({ code: 1, message: "GraphQL: Could not resolve to an issue or pull request with the number of 42. (repository.issue)" });
+  const first = await run(["/repo", "--apply"], { cleanerDir: dir, gh: gone, state });
+  assert.equal(first.code, 0, "nothing a retry could fix, so the nightly job must not fail");
+  assert.match(first.out, /route no-such-issue acme\/widgets#42@/);
+  const again = await run(["/repo", "--apply"], { cleanerDir: dir, gh: gone, state });
+  assert.equal(again.code, 0);
+  assert.match(again.out, /route no-such-issue/, "still reported, never as already-posted");
+  assert.equal(readFileSync(path.join(gone.dir, "argv.log"), "utf8").trim().split("\n").length, 1, "gh is asked once");
+});
+
+test("a repository gh cannot resolve is still a failure: it can be a login problem", { tags: ["integration"] }, async () => {
+  const dir = stubCleaner({ result: RESULT({ routes: [ROUTE] }), exit: 0 });
+  const state = tmp();
+  const r = await run(["/repo", "--apply"], { cleanerDir: dir, gh: stubGh({ code: 1, message: "GraphQL: Could not resolve to a Repository with the name 'acme/widgets'. (repository)" }), state });
+  assert.equal(r.code, 1);
+  assert.equal(existsSync(ledgerPath(state)), false);
 });
 
 test("a malformed route is reported as invalid, never dropped and never posted", { tags: ["integration"] }, () => {
