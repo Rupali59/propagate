@@ -26,6 +26,9 @@ on its own, so a lane brief that touches UI paths names the step itself: the dis
 exits 1 when a changed UI file has no line, a surface scores under 0.75 of its max, or anything is untriaged. A project that wants
 a higher floor sets `critique_floor` in `.impeccable/propagate.json`, read at the pull request's base.
 
+Each review round adds a `critique:` line, and the last one counts. After 3 rounds a score still under the floor is noted and let
+be: the body gains `below-floor: <path> <what is left and why>`, and the command prints it and passes. Untriaged findings still fail.
+
 ## Definition of done for a component
 
 - reuse is justified;

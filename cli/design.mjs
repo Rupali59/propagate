@@ -24,7 +24,7 @@ export async function designCmd(args, inject = {}) {
     return 2;
   }
   const res = readAndEvaluate({ gh: inject.gh ?? makeGh(), ref: pos[0] });
-  if (json) out(JSON.stringify({ code: res.code, lines: res.lines, floor: res.result?.floor ?? null, ui_files: res.result?.uiFiles ?? [], failures: res.result?.failures ?? [] }));
+  if (json) out(JSON.stringify({ code: res.code, lines: res.lines, floor: res.result?.floor ?? null, ui_files: res.result?.uiFiles ?? [], failures: res.result?.failures ?? [], noted: res.result?.noted ?? [] }));
   else for (const l of res.lines) (res.code === 0 ? out : err)(l);
   return res.code;
 }

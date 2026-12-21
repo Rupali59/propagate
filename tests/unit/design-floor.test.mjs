@@ -85,7 +85,7 @@ test("score lines: nonsense ones fail instead of passing, and parseBody reads on
   assert.equal(run("critique: 5/0 components/Nav.tsx").code, 1);
   assert.equal(run("critique: 41/40 components/Nav.tsx").code, 1);
   assert.deepEqual(parseBody("see critique: 30/40 a.tsx inline").scores, []);
-  assert.deepEqual(parseBody("critique: 30/40 a.tsx\r\nuntriaged: 1\r\n"), { scores: [{ total: 30, max: 40, target: "a.tsx" }], untriaged: 1, malformed: [] });
+  assert.deepEqual(parseBody("critique: 30/40 a.tsx\r\nuntriaged: 1\r\n"), { scores: [{ total: 30, max: 40, target: "a.tsx" }], untriaged: 1, notes: new Map(), malformed: [] });
 });
 
 const NAV = "critique: 32/40 components/Nav.tsx";
@@ -144,18 +144,78 @@ test("a malformed ui_globs entry is ignored with a warning and never throws", { 
   assert.equal(evaluateFloor({ files: ["ui/a.ts"], body: "untriaged: 0\ncritique: 32/40 ui/a.ts", override: o }).code, 0);
 });
 
-test("two scores for one target: one re-run within 2 points of the floor is accepted, anything else fails", { tags: ["unit"] }, () => {
+test("several scores for one target are review rounds: the last one counts, and an earlier low one does not fail", { tags: ["unit"] }, () => {
   const t = "components/Nav.tsx";
-  const near = raw(`critique: 29/40 ${t}\ncritique: 31/40 ${t}\nuntriaged: 0`);
-  assert.equal(near.code, 0, near.failures.join(" "));
-  assert.match(near.lines.join("\n"), /scores 29\/40 then 31\/40; the last one counts/);
-  assert.equal(raw(`critique: 31/40 ${t}\ncritique: 29/40 ${t}\nuntriaged: 0`).code, 1, "the last line is the score, and it is below the floor");
-  assert.equal(raw(`critique: 20/40 ${t}\ncritique: 32/40 ${t}\nuntriaged: 0`).code, 1, "20 is 10 points below 30: not a near miss");
-  const three = raw(`critique: 29/40 ${t}\ncritique: 29/40 ${t}\ncritique: 32/40 ${t}\nuntriaged: 0`);
-  assert.equal(three.code, 1);
-  assert.match(three.failures.join(" "), /3 scores \(29\/40 then 29\/40 then 32\/40\)/);
-  assert.equal(raw(`critique: 28/40 ${t}\ncritique: 32/40 ${t}\nuntriaged: 0`).code, 0, "exactly 2 points under still counts");
-  assert.equal(raw(`critique: 38/40 ${t}\ncritique: 33/40 ${t}\nuntriaged: 0`).code, 1, "a first score well above the floor is not a near miss, so a second line is refused");
+  const two = raw(`critique: 20/40 ${t}\ncritique: 32/40 ${t}\nuntriaged: 0`);
+  assert.equal(two.code, 0, two.failures.join(" "));
+  assert.match(two.lines.join("\n"), /2 review rounds, scores 20\/40 then 32\/40; the last one counts/);
+  assert.deepEqual(two.noted, []);
+  assert.equal(raw(`critique: 20/40 ${t}\ncritique: 24/40 ${t}\ncritique: 32/40 ${t}\nuntriaged: 0`).code, 0);
+  assert.equal(raw(`critique: 31/40 ${t}\ncritique: 29/40 ${t}\nuntriaged: 0`).code, 1, "the last line is the score, and two rounds are not three");
+  assert.equal(raw(`critique: 29/0 ${t}\ncritique: 32/40 ${t}\nuntriaged: 0`).code, 1, "a nonsense score in any round fails");
+});
+
+test("after 3 rounds a score still below the floor is noted and accepted; before that, or without the note, it fails", { tags: ["unit"] }, () => {
+  const t = "components/Nav.tsx";
+  const r = (n, last = "28/40") => [...Array(n - 1).fill("20/40"), last].map((s) => `critique: ${s} ${t}`).join("\n");
+  const note = `below-floor: ${t} the nav density is fixed by the brand grid`;
+  const ok = raw(`${r(3)}\n${note}\nuntriaged: 0`);
+  assert.equal(ok.code, 0, ok.failures.join(" "));
+  assert.deepEqual(ok.noted, [{ target: t, total: 28, max: 40, rounds: 3, note: "the nav density is fixed by the brand grid" }]);
+  assert.match(ok.lines.join("\n"), /noted: components\/Nav\.tsx scores 28\/40 \(0\.7\), below the floor 0\.75 after 3 review rounds; accepted: the nav density/);
+  assert.equal(raw(`${r(4)}\n${note}\nuntriaged: 0`).code, 0, "more than 3 rounds is accepted too");
+  for (const n of [1, 2]) {
+    const early = raw(`${r(n)}\n${note}\nuntriaged: 0`);
+    assert.equal(early.code, 1, `${n} round(s)`);
+    assert.match(early.failures.join(" "), new RegExp(`below the floor 0\\.75 after ${n} of 3 review rounds`));
+  }
+  const silent = raw(`${r(3)}\nuntriaged: 0`);
+  assert.equal(silent.code, 1, "3 rounds with no note");
+  assert.match(silent.failures.join(" "), /add `below-floor: components\/Nav\.tsx <what is left and why>`/);
+  assert.equal(raw(`${r(3)}\nbelow-floor: components/Other.tsx some written reason\nuntriaged: 0`).code, 1, "another target's note does not cover this one");
+});
+
+test("the 3-round note covers the score only: untriaged findings and uncovered files still fail", { tags: ["unit"] }, () => {
+  const t = "components/Nav.tsx";
+  const three = `${Array(3).fill(`critique: 28/40 ${t}`).join("\n")}\nbelow-floor: ${t} the brand grid fixes density`;
+  assert.equal(raw(`${three}\nuntriaged: 2`).code, 1);
+  assert.equal(raw(three).code, 1, "no untriaged line");
+  assert.equal(raw(`${three}\nuntriaged: 0`, { files: [t, "components/Foot.tsx"] }).code, 1);
+});
+
+test("a below-floor line with no reason is malformed; one that is not needed is a warning", { tags: ["unit"] }, () => {
+  const t = "components/Nav.tsx";
+  const bare = raw(`${Array(3).fill(`critique: 28/40 ${t}`).join("\n")}\nbelow-floor: ${t}\nuntriaged: 0`);
+  assert.equal(bare.code, 1);
+  assert.match(bare.failures.join(" "), /malformed below-floor line/);
+  const spare = raw(`critique: 32/40 ${t}\nbelow-floor: ${t} this one is not needed\nuntriaged: 0`);
+  assert.equal(spare.code, 0);
+  assert.match(spare.lines.join("\n"), /warning: the below-floor line for components\/Nav\.tsx is not used/);
+});
+
+test("a below-floor reason is one somebody wrote: the placeholder and filler are malformed, a colon or dash after the path is fine", { tags: ["unit"] }, () => {
+  const t = "components/Nav.tsx";
+  const three = Array(3).fill(`critique: 28/40 ${t}`).join("\n");
+  const noted = (line) => raw(`${three}\nbelow-floor: ${line}\nuntriaged: 0`);
+  for (const bad of [`${t} <what is left and why>`, `${t} x`, `${t} acceptable`, `${t} ok ok`]) {
+    assert.equal(noted(bad).code, 1, bad);
+    assert.match(noted(bad).failures.join(" "), /malformed below-floor line/, bad);
+  }
+  for (const good of [t, `./${t}`, `\`${t}\``, `${t}/`, `${t}:`, `\`${t}\`:`, `${t} -`]) {
+    const r = noted(`${good} the brand grid fixes density`);
+    assert.equal(r.code, 0, `${good}: ${r.failures}`);
+    assert.deepEqual(r.noted.map((n) => [n.target, n.note]), [[t, "the brand grid fixes density"]], good);
+  }
+  const both = noted(`${t} the brand grid fixes density\nbelow-floor: ${t} contrast is a client choice`);
+  assert.equal(both.noted[0].note, "the brand grid fixes density; contrast is a client choice");
+});
+
+test("a nonsense score in any of 3 rounds fails even with a note, and an empty target is malformed", { tags: ["unit"] }, () => {
+  const t = "components/Nav.tsx";
+  const r = raw(`critique: 28/40 ${t}\ncritique: 28/40 ${t}\ncritique: 28/0 ${t}\nbelow-floor: ${t} the brand grid fixes density\nuntriaged: 0`);
+  assert.equal(r.code, 1);
+  assert.deepEqual(r.noted, [], "a surface with a nonsense score is never noted as accepted");
+  assert.match(raw(`critique: 32/40 /\nuntriaged: 0`).failures.join(" "), /malformed critique line/);
 });
 
 test("a .gitignore read that failed is carried as a warning", { tags: ["unit"] }, () => {
