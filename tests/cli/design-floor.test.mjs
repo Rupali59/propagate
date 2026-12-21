@@ -127,6 +127,17 @@ test("usage errors exit 2 and call gh not at all", { tags: ["integration"] }, as
   }
 });
 
+test("3 rounds below the floor with a below-floor note exit 0; the note is printed and is in the JSON", { tags: ["integration"] }, async () => {
+  const three = Array(3).fill("critique: 28/40 components/Nav.tsx").join("\n");
+  const body = `${three}\nbelow-floor: components/Nav.tsx the brand grid fixes density`;
+  const text = await floor({ pr: pr(body) });
+  assert.equal(text.code, 0, text.text);
+  assert.match(text.text, /noted: components\/Nav\.tsx scores 28\/40/);
+  const json = await floor({ pr: pr(body) }, ["floor", "o/r#9", "--json"]);
+  assert.deepEqual(JSON.parse(json.text).noted, [{ target: "components/Nav.tsx", total: 28, max: 40, rounds: 3, note: "the brand grid fixes density" }]);
+  assert.equal((await floor({ pr: pr(three) })).code, 1, "no note");
+});
+
 test("--json prints one object with the code, lines and failures", { tags: ["integration"] }, async () => {
   const r = await floor({ pr: pr("critique: 29/40 components/Nav.tsx") }, ["floor", "o/r#9", "--json"]);
   const j = JSON.parse(r.text);
