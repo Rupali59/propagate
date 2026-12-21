@@ -200,7 +200,7 @@ Regenerate it with `npm run readme:commands`.
 - `propagate refs record-pruned` — record a branch an outside tool is about to delete (dry-run unless --apply)
 - `propagate worktrees` — run the cleaner over repos (dry run unless --apply) and post the issue comments it routes; --release-landed-locks also unlocks landed lanes; --install writes the daily launchd plist only
 - `propagate lane-checks` — run the repo's .lane-checks, the checks a lane runs before it reports
-- `propagate lane-preflight` — report whether a lane's node, python and deploy resolution came from its own worktree, not another checkout (reports only)
+- `propagate lane-preflight` — report whether a lane's node, python and deploy resolution came from its own worktree, not another checkout (reports only; what it cannot read or decide is could-not-check; a relative --python or PYTHONPATH entry resolves against the process working directory; only this repo's own worktrees are known, so a second clone of the repo reads as outside)
 - `propagate brief` — print a lane brief for an issue that the dispatch hook accepts: its required lines, the project's standing requirements (its lane preamble, or a stated none; --schema prints the format), the tasks file, the worktree command, the issue quoted as data (read-only)
 - `propagate lanes live` — list the lanes the registry says are running, and any past their TTL or whose parent session ended
 - `propagate lanes wait` — wait until N core units are free (wraps test-queue wait); run it in the background after a dispatch was refused for cores

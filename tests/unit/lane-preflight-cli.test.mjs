@@ -19,6 +19,7 @@ function fx() {
   mkdirSync(main);
   git(main, "init", "-q", "-b", "main");
   writeFileSync(path.join(main, "package.json"), JSON.stringify({ dependencies: { a: "1" } }));
+  writeFileSync(path.join(main, "pyproject.toml"), "[project]\nname='p'\n");
   git(main, "add", "-A");
   git(main, "commit", "-q", "-m", "init");
   const lane = path.join(main, ".claude", "worktrees", "lane");
@@ -39,12 +40,13 @@ test("lane-preflight: a leaking worktree exits 1 and prints the probe, the resol
   rmSync(f.tmp, { recursive: true, force: true });
 });
 
-test("lane-preflight: --json carries the same lines and exit; a clean node tree with no python environment is still exit 2", { tags: ["integration"] }, () => {
+test("lane-preflight: --json carries the same lines and exit; a clean node tree with no python environment is exit 2", { tags: ["integration"] }, () => {
   const f = fx();
   mkdirSync(path.join(f.lane, "node_modules", "a"), { recursive: true });
   const r = cli(["--repo", f.lane, "--json"], f.tmp);
   const j = JSON.parse(r.stdout);
-  assert.equal(j.exit, r.status);
+  assert.equal(r.status, 2, r.stdout + r.stderr);
+  assert.equal(j.exit, 2);
   assert.equal(j.lines.find((l) => l.probe.startsWith("node")).verdict, "own");
   rmSync(f.tmp, { recursive: true, force: true });
 });

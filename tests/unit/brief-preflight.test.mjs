@@ -11,6 +11,7 @@ import { buildBrief } from "../../lib/lanes/brief.mjs";
 import { AGENTS_DIR, noWriteAgentTypes } from "../../lib/lanes/agent-types.mjs";
 import { readLaneChecks } from "../../lib/lanes/lane-checks.mjs";
 import { hubStateDir } from "../../lib/core/hub-state.mjs";
+import { LANE_CHECKS_RE } from "../../lib/lanes/guards.mjs";
 
 const NOW = new Date();
 const git = (cwd, ...a) => {
@@ -42,27 +43,65 @@ const io = {
   noWrite: () => noWriteAgentTypes(), hubStateDir, readLaneChecks, now: () => NOW,
 };
 const build = (fx, extra) => buildBrief({ ref: "owner/other#9", repo: fx.repo, tasksFile: fx.tasks, agentType: "general-purpose", units: 2, hubRoot: fx.hub, stateDir: fx.stateDir, agentsDir: AGENTS_DIR, ...extra }, io);
-const preflightLine = (b) => b.split("\n").find((l) => l.includes("propagate lane-preflight"));
+const preflightLine = (b) => b.split("\n").find((l) => l.includes("lane-preflight") && l.startsWith("Before reporting"));
+/** The command between the first pair of backticks on the instruction line. */
+const commandOf = (b) => /`([^`]+)`/.exec(preflightLine(b))[1];
+const tracked = (fx, rel) => { mkdirSync(path.dirname(path.join(fx.repo, rel)), { recursive: true }); writeFileSync(path.join(fx.repo, rel), "x\n"); git(fx.repo, "add", "-A"); git(fx.repo, "commit", "-q", "-m", `add ${rel}`); };
 
-test("brief: a write lane carries the preflight instruction, without --python for a repo that is not Python", { tags: ["integration"] }, () => {
-  const r = build(fixture(null));
+test("brief: a write lane carries the preflight instruction as a command a shell can run, with no --python for a repo that is not Python", { tags: ["integration"] }, () => {
+  const fx = fixture(null);
+  const r = build(fx);
   assert.equal(r.exit, 0, r.stderr.join("\n"));
-  const l = preflightLine(r.brief);
-  assert.match(l, /propagate lane-preflight --repo .*worktrees\/feat-9-build-it`/);
-  assert.doesNotMatch(l, /--python/);
-  assert.match(l, /paste its verdict lines/);
+  const cmd = commandOf(r.brief);
+  assert.match(cmd, /^node "[^"]*\/cli\.mjs" lane-preflight --repo "[^"]*worktrees\/feat-9-build-it"$/);
+  assert.doesNotMatch(preflightLine(r.brief), /--python/);
+  assert.doesNotMatch(cmd, /[<>]/);
+  assert.match(preflightLine(r.brief), /paste its verdict lines/);
 });
 
-test("brief: --python <the interpreter your tests use> appears for pyproject.toml, setup.py and setup.cfg repos", { tags: ["integration"] }, () => {
-  for (const f of ["pyproject.toml", "setup.py", "setup.cfg"]) {
-    const l = preflightLine(build(fixture(f)).brief);
-    assert.match(l, /--python <the interpreter your tests use>/, f);
+test("brief: the printed command runs: from the worktree the brief names it exits through the real CLI, not 'command not found'", { tags: ["integration"] }, () => {
+  for (const py of [null, "pyproject.toml"]) {
+    const fx = fixture(py);
+    const r = build(fx);
+    const cmd = commandOf(r.brief);
+    const wt = /--repo "([^"]+)"/.exec(cmd)[1];
+    git(fx.repo, "worktree", "add", "-q", "-b", "pf-brief", wt);
+    const out = spawnSync("sh", ["-c", cmd], { encoding: "utf8", cwd: fx.hub, env: { ...process.env, PATH: `${path.dirname(process.execPath)}:/usr/bin:/bin`, PROPAGATE_STATE_DIR: fx.stateDir } });
+    assert.match(out.stdout, /lane-preflight: .*\(linked worktree\)/, out.stderr);
+    assert.equal(out.status, py ? 2 : 0, `${py}: ${out.stdout}${out.stderr}`);
   }
+});
+
+test("brief: the lane-checks line is a command a lane without propagate on PATH can run, and the hook still reads it", { tags: ["integration"] }, () => {
+  const fx = fixture(null);
+  writeFileSync(path.join(fx.repo, ".lane-checks"), "run: true\n");
+  git(fx.repo, "add", "-A");
+  git(fx.repo, "commit", "-q", "-m", "checks");
+  const r = build(fx);
+  const l = r.brief.split("\n").find((x) => x.startsWith("lane-checks:"));
+  assert.match(l, /^lane-checks: node "[^"]*\/cli\.mjs" lane-checks --repo "[^"]*worktrees\/feat-9-build-it"$/);
+  assert.match(r.brief, LANE_CHECKS_RE);
+});
+
+test("brief: the --python sentence appears for the probe's own notion of a Python repo: tracked, anywhere in the tree", { tags: ["integration"] }, () => {
+  for (const f of ["pyproject.toml", "setup.py", "setup.cfg", "sub/pyproject.toml"]) {
+    const fx = fixture(null);
+    tracked(fx, f);
+    const l = preflightLine(build(fx).brief);
+    assert.match(l, /--python/, f);
+    assert.doesNotMatch(commandOf(build(fx).brief), /[<>]/, "the sentence is outside the backticked command");
+    assert.doesNotMatch(l.replace(/`[^`]+`/, ""), /<[^>]*>/, "no <...> a shell could read as a redirect");
+  }
+  const untracked = fixture(null);
+  writeFileSync(path.join(untracked.repo, "pyproject.toml"), "x\n");
+  assert.doesNotMatch(preflightLine(build(untracked).brief), /--python/, "an untracked file is not a Python repo to the probe");
 });
 
 test("brief: a read-only lane does not carry it", { tags: ["integration"] }, () => {
   for (const t of ["Explore", "Plan"]) {
-    const r = build(fixture("pyproject.toml"), { agentType: t, units: 0 });
+    const fx = fixture(null);
+    tracked(fx, "pyproject.toml");
+    const r = build(fx, { agentType: t, units: 0 });
     assert.equal(r.exit, 0, r.stderr.join("\n"));
     assert.equal(preflightLine(r.brief), undefined, t);
   }

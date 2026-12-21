@@ -117,7 +117,7 @@ test("the built brief carries every line the hook requires: dropping lane-checks
   const fx = fixture();
   const r = build(fx);
   assert.equal(r.exit, 0, r.stderr.join("\n"));
-  assert.match(r.brief, /^lane-checks: propagate lane-checks --repo .+\.claude\/worktrees\/feat-7-build-the-brief-builder$/m);
+  assert.match(r.brief, /^lane-checks: node "[^"]+\/cli\.mjs" lane-checks --repo "[^"]+\.claude\/worktrees\/feat-7-build-the-brief-builder"$/m);
   const noChecks = r.brief.replace(/^lane-checks:.*\n/m, "");
   assert.notEqual(noChecks, r.brief, "the mutation did not apply");
   assert.match(hookSays(fx, noChecks).deny ?? "", /#453/);

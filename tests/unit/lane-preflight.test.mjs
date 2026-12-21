@@ -3,12 +3,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { runPreflight, renderPreflight } from "../../lib/lanes/preflight.mjs";
+import { runPreflight, renderPreflight, realIo } from "../../lib/lanes/preflight.mjs";
 
 const GENV = { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@example.com", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@example.com" };
 for (const k of ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_PREFIX", "GIT_COMMON_DIR"]) delete GENV[k];
@@ -20,13 +20,14 @@ const git = (cwd, ...args) => {
 const put = (p, body = "x\n") => { mkdirSync(path.dirname(p), { recursive: true }); writeFileSync(p, body); };
 
 /** tmp (with a space) / "main repo" with tracked package.json and pyproject.toml, and a linked worktree nested under it. */
-function fx({ uvLock = false } = {}) {
+function fx({ uvLock = false, pkg = { dependencies: { a: "1" } }, tracked = {}, py = true } = {}) {
   const tmp = realpathSync(mkdtempSync(path.join(tmpdir(), "pf test-")));
   const main = path.join(tmp, "main repo");
   mkdirSync(main);
   git(main, "init", "-q", "-b", "main");
-  put(path.join(main, "package.json"), JSON.stringify({ dependencies: { left: "1" } }));
-  put(path.join(main, "pyproject.toml"), "[project]\nname='p'\n");
+  put(path.join(main, "package.json"), JSON.stringify(pkg));
+  if (py) put(path.join(main, "pyproject.toml"), "[project]\nname='p'\n");
+  for (const [rel, body] of Object.entries(tracked)) put(path.join(main, rel), body);
   if (uvLock) put(path.join(main, "uv.lock"), "v\n");
   git(main, "add", "-A");
   git(main, "commit", "-q", "-m", "init");
@@ -258,19 +259,20 @@ test("exit: a leak plus a could-not-check is 1, and both are printed", { tags: [
 });
 
 // ---------------------------------------------------------------- deploy
+const PROJECT_JSON = JSON.stringify({ projectId: "prj_1", orgId: "team_1" });
 test("deploy: the env pair is own; project.json in the working directory is own even with a repo.json above", { tags: ["integration"] }, () => {
   const f = fx();
   const d = (o = {}) => get(run(f, { deploy: true, home: f.tmp, ...o }), "deploy");
   assert.equal(d({ env: { VERCEL_ORG_ID: "o", VERCEL_PROJECT_ID: "p" } }).verdict, "own");
   put(path.join(f.main, ".vercel", "repo.json"), "{}");
-  put(path.join(f.lane, ".vercel", "project.json"), "{}");
+  put(path.join(f.lane, ".vercel", "project.json"), PROJECT_JSON);
   assert.equal(d().verdict, "own");
   f.done();
 });
 
 test("deploy: project.json at the root while deploying from a subdirectory is no link", { tags: ["integration"] }, () => {
   const f = fx();
-  put(path.join(f.lane, ".vercel", "project.json"), "{}");
+  put(path.join(f.lane, ".vercel", "project.json"), PROJECT_JSON);
   mkdirSync(path.join(f.lane, "sub dir"));
   const r = run(f, { deploy: true, home: f.tmp, cwd: path.join(f.lane, "sub dir") });
   const l = get(r, "deploy");
@@ -299,5 +301,287 @@ test("deploy: not asked for, it is reported as not run", { tags: ["integration"]
   const r = run(f);
   assert.equal(get(r, "deploy"), undefined);
   assert.ok(r.skipped.some((s) => s.startsWith("deploy")));
+  f.done();
+});
+
+// ============================================================ review round 1 (hub-20): every unreadable or undecidable input is could-not-check
+const worst = (r, prefix) => r.lines.filter((l) => l.probe.startsWith(prefix));
+const isRoot = typeof process.getuid === "function" && process.getuid() === 0;
+
+test("node: a declared dependency found nowhere is could-not-check, with or without any node_modules", { tags: ["integration"] }, () => {
+  const f = fx();
+  assert.equal(get(run(f), "node").verdict, "could-not-check", "no node_modules anywhere");
+  put(path.join(f.lane, "node_modules", "other", "i.js"));
+  const r = run(f);
+  assert.equal(get(r, "node").verdict, "could-not-check", "a node_modules without the dependency");
+  assert.equal(r.exit, 2);
+  f.done();
+});
+
+test("node: optional and peer dependencies are not required", { tags: ["integration"] }, () => {
+  const f = fx({ pkg: { optionalDependencies: { o: "1" }, peerDependencies: { p: "1" } } });
+  assert.equal(get(run(f), "node").verdict, "none");
+  f.done();
+});
+
+test("node: a dependency resolves as node does, to the first node_modules/<name> walking up, and that is what is judged", { tags: ["integration"] }, () => {
+  const f = fx({ pkg: { dependencies: { a: "1", b: "1", c: "1" } } });
+  put(path.join(f.lane, "node_modules", "a", "i.js"));
+  put(path.join(f.lane, "node_modules", "c", "i.js"));
+  put(path.join(f.main, "node_modules", "b", "i.js"));
+  const r = run(f);
+  const nodes = worst(r, "node");
+  assert.equal(nodes.length, 1, "one line per package.json, not one per dependency");
+  assert.equal(nodes[0].verdict, "leak");
+  assert.match(nodes[0].note, /3 dependencies/);
+  assert.match(nodes[0].note, /leak: b\b/);
+  f.done();
+});
+
+test("node: .pnpm, .bin and a scope directory linked into another checkout are leaks even inside a real node_modules", { tags: ["integration"] }, () => {
+  for (const entry of [".pnpm", ".bin", "@scope"]) {
+    const f = fx();
+    put(path.join(f.main, "elsewhere", "i.js"));
+    put(path.join(f.lane, "node_modules", "a", "i.js"));
+    symlinkSync(path.join(f.main, "elsewhere"), path.join(f.lane, "node_modules", entry));
+    assert.equal(get(run(f), "node").verdict, "leak", entry);
+    f.done();
+  }
+});
+
+test("node: a link one level inside .pnpm or a scope directory is a leak", { tags: ["integration"] }, () => {
+  for (const dir of [".pnpm", "@scope"]) {
+    const f = fx();
+    put(path.join(f.main, "elsewhere", "i.js"));
+    put(path.join(f.lane, "node_modules", "a", "i.js"));
+    mkdirSync(path.join(f.lane, "node_modules", dir), { recursive: true });
+    symlinkSync(path.join(f.main, "elsewhere"), path.join(f.lane, "node_modules", dir, "x"));
+    assert.equal(get(run(f), "node").verdict, "leak", dir);
+    f.done();
+  }
+});
+
+test("node: an unreadable node_modules is could-not-check, never own", { tags: ["integration"], skip: isRoot && "root reads everything" }, () => {
+  const f = fx();
+  put(path.join(f.lane, "node_modules", "a", "i.js"));
+  chmodSync(path.join(f.lane, "node_modules"), 0o111);
+  try {
+    assert.equal(get(run(f), "node").verdict, "could-not-check");
+  } finally {
+    chmodSync(path.join(f.lane, "node_modules"), 0o755);
+    f.done();
+  }
+});
+
+test("node: a package.json tracked under node_modules is skipped, an invalid one is could-not-check", { tags: ["integration"] }, () => {
+  const f = fx({ tracked: { "vendor/node_modules/x/package.json": JSON.stringify({ dependencies: { zzz: "1" } }), "bad/package.json": "{ not json" } });
+  put(path.join(f.lane, "node_modules", "a", "i.js"));
+  const r = run(f);
+  assert.equal(worst(r, "node").some((l) => l.probe.includes("vendor/node_modules")), false);
+  assert.equal(get(r, "node bad/package.json").verdict, "could-not-check");
+  assert.equal(r.exit, 2);
+  f.done();
+});
+
+// ---- python
+test("python: an editable of this worktree listed before one of the main checkout is still a leak, in either order", { tags: ["integration"] }, () => {
+  for (const [laneName, mainName] of [["a", "z"], ["z", "a"]]) {
+    const f = fx();
+    const sp = venv(path.join(f.lane, ".venv"));
+    directUrl(sp, laneName, f.lane, "p1");
+    directUrl(sp, mainName, f.main, "p2");
+    assert.equal(get(run(f), "package").verdict, "leak", `lane ${laneName}, main ${mainName}`);
+    f.done();
+  }
+});
+
+test("python: PYTHONPATH exempts a package only when every package of the target is found and the first entry holding it is ours", { tags: ["integration"] }, () => {
+  const f = fx();
+  const sp = venv(path.join(f.lane, ".venv"));
+  for (const n of ["realpkg", "otherpkg"]) mkdirSync(path.join(f.main, "src", n), { recursive: true });
+  directUrl(sp, "d", f.main);
+  put(path.join(sp, "__editable___d_1_0_finder.py"), `MAPPING = {'realpkg': '${path.join(f.main, "src", "realpkg")}', 'otherpkg': '${path.join(f.main, "src", "otherpkg")}'}\n`);
+  mkdirSync(path.join(f.lane, "src", "realpkg"), { recursive: true });
+  const py = (...dirs) => run(f, { env: { PYTHONPATH: dirs.join(path.delimiter) } });
+  assert.equal(get(py(path.join(f.lane, "src")), "package").verdict, "leak", "otherpkg is not found anywhere on PYTHONPATH");
+  mkdirSync(path.join(f.lane, "src", "otherpkg"), { recursive: true });
+  assert.equal(get(py(path.join(f.lane, "src")), "package").verdict, "own");
+  assert.equal(get(py(path.join(f.main, "src"), path.join(f.lane, "src")), "package").verdict, "leak", "the first entry holding the package is the main checkout's");
+  assert.equal(get(py(path.join(f.lane, "src"), path.join(f.main, "src")), "package").verdict, "own", "the first entry is ours");
+  f.done();
+});
+
+test("python: a PYTHONPATH entry in another checkout is itself a leak, with no editable install at all", { tags: ["integration"] }, () => {
+  const f = fx();
+  venv(path.join(f.lane, ".venv"));
+  mkdirSync(path.join(f.main, "src"), { recursive: true });
+  const r = run(f, { env: { PYTHONPATH: path.join(f.main, "src") } });
+  assert.equal(get(r, "pythonpath").verdict, "leak");
+  assert.equal(r.exit, 1);
+  f.done();
+});
+
+test("python: an unreadable site-packages is could-not-check", { tags: ["integration"], skip: isRoot && "root reads everything" }, () => {
+  const f = fx();
+  const sp = venv(path.join(f.lane, ".venv"));
+  chmodSync(sp, 0o111);
+  try {
+    assert.equal(get(run(f), "package").verdict, "could-not-check");
+  } finally {
+    chmodSync(sp, 0o755);
+    f.done();
+  }
+});
+
+test("python: a corrupt direct_url.json is could-not-check; a finder MAPPING is a record on its own without one", { tags: ["integration"] }, () => {
+  const f = fx();
+  const sp = venv(path.join(f.lane, ".venv"));
+  put(path.join(sp, "bad-1.0.dist-info", "direct_url.json"), "{ not json");
+  assert.equal(get(run(f), "package").verdict, "could-not-check");
+  rmSync(path.join(sp, "bad-1.0.dist-info"), { recursive: true });
+  mkdirSync(path.join(f.main, "src", "mp"), { recursive: true });
+  put(path.join(sp, "__editable___mp_1_0_finder.py"), `MAPPING = {'mp': '${path.join(f.main, "src", "mp")}'}\n`);
+  assert.equal(get(run(f), "package").verdict, "leak");
+  f.done();
+});
+
+test("python: a site-packages that is a link into another checkout makes the environment line a leak", { tags: ["integration"] }, () => {
+  const f = fx();
+  const msp = venv(path.join(f.main, ".venv"));
+  put(path.join(f.lane, ".venv", "pyvenv.cfg"), "home = /usr/bin\n");
+  mkdirSync(path.join(f.lane, ".venv", "lib", "python3.12"), { recursive: true });
+  symlinkSync(msp, path.join(f.lane, ".venv", "lib", "python3.12", "site-packages"));
+  const r = run(f);
+  assert.equal(get(r, "environment").verdict, "leak");
+  assert.equal(r.exit, 1);
+  f.done();
+});
+
+test("python: an explicit --python always runs the probe, whatever files are tracked", { tags: ["integration"] }, () => {
+  const f = fx({ py: false });
+  venv(path.join(f.main, ".venv"));
+  assert.equal(get(run(f), "python").verdict, "none", "nothing tracked, nothing asked");
+  const r = run(f, { python: path.join(f.main, ".venv", "bin", "python") });
+  assert.equal(get(r, "environment").verdict, "leak");
+  assert.equal(r.exit, 1);
+  f.done();
+});
+
+test("python: every non-own package line is printed, not only the worst", { tags: ["integration"] }, () => {
+  const f = fx();
+  const sp = venv(path.join(f.lane, ".venv"));
+  mkdirSync(path.join(f.main, "x1"), { recursive: true });
+  mkdirSync(path.join(f.main, "x2"), { recursive: true });
+  directUrl(sp, "one", path.join(f.main, "x1"), "one");
+  directUrl(sp, "two", path.join(f.main, "x2"), "two");
+  const lines = worst(run(f), "package").filter((l) => l.verdict === "leak");
+  assert.equal(lines.length, 2);
+  assert.notEqual(lines[0].path, lines[1].path);
+  f.done();
+});
+
+test("python: $VIRTUAL_ENV is the interpreter source when set, and a relative --python or PYTHONPATH entry resolves against the process working directory", { tags: ["integration"] }, () => {
+  const f = fx();
+  venv(path.join(f.main, ".venv"));
+  venv(path.join(f.lane, ".venv"));
+  assert.equal(get(run(f, { env: { VIRTUAL_ENV: path.join(f.main, ".venv") } }), "environment").verdict, "leak");
+  assert.equal(get(run(f, { env: { VIRTUAL_ENV: path.join(f.lane, ".venv") } }), "environment").verdict, "own");
+  const prev = process.cwd();
+  try {
+    process.chdir(f.main);
+    assert.equal(get(run(f, { python: ".venv/bin/python" }), "environment").verdict, "leak");
+    mkdirSync(path.join(f.main, "src"), { recursive: true });
+    assert.equal(get(run(f, { env: { PYTHONPATH: "src" } }), "pythonpath").verdict, "leak");
+  } finally {
+    process.chdir(prev);
+    f.done();
+  }
+});
+
+test("python: several environments each get their lines; CRLF and relative .pth lines are read", { tags: ["integration"] }, () => {
+  const f = fx();
+  const sp = venv(path.join(f.lane, ".venv"));
+  const msp = venv(path.join(f.main, ".venv"));
+  void msp;
+  symlinkSync(path.join(f.main, ".venv"), path.join(f.lane, ".venv-x"));
+  mkdirSync(path.join(f.main, "src"), { recursive: true });
+  put(path.join(sp, "rel.pth"), `# c\r\n${path.relative(sp, path.join(f.main, "src"))}\r\n`);
+  const r = run(f);
+  assert.equal(get(r, "environment .venv-x").verdict, "leak");
+  assert.equal(r.lines.find((l) => l.probe === "environment .venv").verdict, "own");
+  const pkg = r.lines.find((l) => l.probe === "package .venv");
+  assert.equal(pkg.verdict, "leak");
+  assert.equal(pkg.path, path.join(f.main, "src"));
+  f.done();
+});
+
+test("a git failure is exit 2 with a reason, never a pass", { tags: ["integration"] }, () => {
+  const f = fx();
+  const real = realIo();
+  const r = runPreflight({ dir: f.lane, env: {} }, { ...real, git: (cwd, args) => (args[0] === "worktree" ? null : real.git(cwd, args)) });
+  assert.equal(r.exit, 2);
+  assert.match(r.reason, /worktree list failed/);
+  assert.equal(runPreflight({ dir: f.tmp, env: {} }).exit, 2);
+  f.done();
+});
+
+test("a submodule checkout is could-not-check and names the superproject", { tags: ["integration"] }, () => {
+  const f = fx();
+  const src = path.join(f.tmp, "sub src");
+  mkdirSync(src);
+  git(src, "init", "-q", "-b", "main");
+  put(path.join(src, "f.txt"));
+  git(src, "add", "-A");
+  git(src, "commit", "-q", "-m", "i");
+  git(f.main, "-c", "protocol.file.allow=always", "submodule", "add", "-q", src, "vendor sub");
+  const r = runPreflight({ dir: path.join(f.main, "vendor sub"), env: {} });
+  assert.equal(r.exit, 2);
+  assert.match(r.reason, /submodule/);
+  assert.ok(r.reason.includes(f.main), "names the superproject to run it on");
+  f.done();
+});
+
+test("realpath is the platform's canonical (native) one", { tags: ["integration"] }, () => {
+  const f = fx();
+  mkdirSync(path.join(f.tmp, "CaseDir"));
+  const lower = path.join(f.tmp, "casedir");
+  if (existsSync(lower)) assert.equal(realIo().realpath(lower), path.join(f.tmp, "CaseDir"));
+  assert.equal(realIo().realpath(path.join(f.tmp, "CaseDir")), path.join(f.tmp, "CaseDir"));
+  f.done();
+});
+
+// ---- deploy
+test("deploy: an invalid project.json, or one without projectId and orgId, is could-not-check; so is an invalid repo.json", { tags: ["integration"] }, () => {
+  const f = fx();
+  const d = () => get(run(f, { deploy: true, home: f.tmp }), "deploy");
+  const pj = path.join(f.lane, ".vercel", "project.json");
+  put(pj, "{ nope");
+  assert.equal(d().verdict, "could-not-check");
+  put(pj, JSON.stringify({ projectId: "p" }));
+  assert.equal(d().verdict, "could-not-check");
+  put(pj, PROJECT_JSON);
+  assert.equal(d().verdict, "own");
+  rmSync(path.join(f.lane, ".vercel"), { recursive: true });
+  put(path.join(f.lane, ".vercel", "repo.json"), "{ nope");
+  assert.equal(d().verdict, "could-not-check");
+  f.done();
+});
+
+test("deploy: exactly one of the two Vercel variables set is could-not-check", { tags: ["integration"] }, () => {
+  const f = fx();
+  for (const env of [{ VERCEL_ORG_ID: "o" }, { VERCEL_PROJECT_ID: "p" }]) {
+    assert.equal(get(run(f, { deploy: true, home: f.tmp, env }), "deploy").verdict, "could-not-check");
+  }
+  f.done();
+});
+
+test("deploy: home and the working directory are compared by real path", { tags: ["integration"] }, () => {
+  const f = fx();
+  const homeLink = path.join(realpathSync(mkdtempSync(path.join(tmpdir(), "pf link-"))), "home link");
+  symlinkSync(f.tmp, homeLink);
+  put(path.join(f.tmp, ".vercel", "repo.json"), "{}");
+  const l = get(run(f, { deploy: true, home: homeLink }), "deploy");
+  assert.equal(l.verdict, "leak");
+  assert.match(l.note, /no link/);
   f.done();
 });

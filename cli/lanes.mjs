@@ -32,7 +32,7 @@ export async function laneChecksCmd(args, inject = {}) {
   return r.exit;
 }
 
-const USAGE_PREFLIGHT = "usage: propagate lane-preflight [--repo <dir>] [--python <path>] [--deploy] [--json]";
+const USAGE_PREFLIGHT = "usage: propagate lane-preflight [--repo <dir>] [--python <path>] [--deploy] [--json]\n  a relative --python or PYTHONPATH entry resolves against the process working directory, not --repo";
 
 /**
  * `propagate lane-preflight [--repo <dir>] [--python <path>] [--deploy] [--json]` (propagate#351): did what this lane ran resolve
