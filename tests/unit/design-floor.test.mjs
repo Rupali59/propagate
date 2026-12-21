@@ -6,7 +6,8 @@ import { BASE_FLOOR, evaluateFloor, ignoresImpeccable, parseBody, parseOverride 
 
 const NONE = parseOverride(null);
 const ui = ["components/Nav.tsx"];
-const run = (body, extra = {}) => evaluateFloor({ files: ui, body, override: NONE, ...extra });
+const run = (body, extra = {}) => evaluateFloor({ files: ui, body: /untriaged/i.test(body) ? body : `${body}\nuntriaged: 0`, override: NONE, ...extra });
+const raw = (body, extra = {}) => evaluateFloor({ files: ui, body, override: NONE, ...extra });
 
 test("the floor is a ratio of the reported max: 29/40 fails, 30/40 and 24/32 pass", { tags: ["unit"] }, () => {
   assert.equal(run("critique: 29/40 components/Nav.tsx").code, 1);
@@ -25,27 +26,29 @@ test("a UI change with no score line fails; a backend-only change passes with no
 });
 
 test("every changed UI file falls under a line's target_path: two surfaces and one line fails naming the other", { tags: ["unit"] }, () => {
-  const r = evaluateFloor({ files: ["components/Nav.tsx", "app/home/page.tsx"], body: "critique: 32/40 components/Nav.tsx", override: NONE });
+  const r = evaluateFloor({ files: ["components/Nav.tsx", "app/home/page.tsx"], body: "critique: 32/40 components/Nav.tsx\nuntriaged: 0", override: NONE });
   assert.equal(r.code, 1);
   assert.match(r.failures.join(" "), /app\/home\/page\.tsx/);
   assert.doesNotMatch(r.failures.join(" "), /components\/Nav\.tsx,/);
-  const dirLine = evaluateFloor({ files: ["app/home/page.tsx", "app/home/x.tsx"], body: "critique: 32/40 app/home/", override: NONE });
+  const dirLine = evaluateFloor({ files: ["app/home/page.tsx", "app/home/x.tsx"], body: "critique: 32/40 app/home/\nuntriaged: 0", override: NONE });
   assert.equal(dirLine.code, 0, "a directory target covers the files beneath it");
-  const prefixOnly = evaluateFloor({ files: ["app/homepage/x.tsx"], body: "critique: 32/40 app/home", override: NONE });
+  const prefixOnly = evaluateFloor({ files: ["app/homepage/x.tsx"], body: "critique: 32/40 app/home\nuntriaged: 0", override: NONE });
   assert.equal(prefixOnly.code, 1, "app/home does not cover app/homepage");
 });
 
-test("untriaged findings fail whatever the score; a missing untriaged line counts as zero and says so", { tags: ["unit"] }, () => {
+test("untriaged findings fail whatever the score; a missing untriaged line fails on a UI change (unreported is not zero)", { tags: ["unit"] }, () => {
   assert.equal(run("critique: 40/40 components/Nav.tsx\nuntriaged: 2").code, 1);
   assert.equal(run("critique: 40/40 components/Nav.tsx\nuntriaged: 0").code, 0);
-  assert.match(run("critique: 40/40 components/Nav.tsx").lines.join("\n"), /no `untriaged/);
+  const missing = raw("critique: 40/40 components/Nav.tsx");
+  assert.equal(missing.code, 1);
+  assert.match(missing.failures.join(" "), /no `untriaged: <n>` line; unreported is not zero/);
 });
 
 test("a higher floor from the project holds: 30/40 fails at 0.8", { tags: ["unit"] }, () => {
   const o = parseOverride(JSON.stringify({ critique_floor: 0.8 }));
   assert.equal(o.floor, 0.8);
-  assert.equal(evaluateFloor({ files: ui, body: "critique: 30/40 components/Nav.tsx", override: o }).code, 1);
-  assert.equal(evaluateFloor({ files: ui, body: "critique: 32/40 components/Nav.tsx", override: o }).code, 0);
+  assert.equal(evaluateFloor({ files: ui, body: "critique: 30/40 components/Nav.tsx\nuntriaged: 0", override: o }).code, 1);
+  assert.equal(evaluateFloor({ files: ui, body: "critique: 32/40 components/Nav.tsx\nuntriaged: 0", override: o }).code, 0);
 });
 
 test("a floor at or below the base, or not a number, is ignored with a warning and 0.75 holds", { tags: ["unit"] }, () => {
@@ -54,7 +57,7 @@ test("a floor at or below the base, or not a number, is ignored with a warning a
     assert.equal(o.floor, BASE_FLOOR, JSON.stringify(v));
     assert.equal(o.warnings.length, 1, JSON.stringify(v));
   }
-  const r = evaluateFloor({ files: ui, body: "critique: 30/40 components/Nav.tsx", override: parseOverride('{"critique_floor": 0.5}') });
+  const r = evaluateFloor({ files: ui, body: "critique: 30/40 components/Nav.tsx\nuntriaged: 0", override: parseOverride('{"critique_floor": 0.5}') });
   assert.equal(r.code, 0);
   assert.match(r.lines.join("\n"), /warning: critique_floor 0\.5/);
 });
@@ -82,5 +85,80 @@ test("score lines: nonsense ones fail instead of passing, and parseBody reads on
   assert.equal(run("critique: 5/0 components/Nav.tsx").code, 1);
   assert.equal(run("critique: 41/40 components/Nav.tsx").code, 1);
   assert.deepEqual(parseBody("see critique: 30/40 a.tsx inline").scores, []);
-  assert.deepEqual(parseBody("critique: 30/40 a.tsx\r\nuntriaged: 1\r\n"), { scores: [{ total: 30, max: 40, target: "a.tsx" }], untriaged: 1 });
+  assert.deepEqual(parseBody("critique: 30/40 a.tsx\r\nuntriaged: 1\r\n"), { scores: [{ total: 30, max: 40, target: "a.tsx" }], untriaged: 1, malformed: [] });
+});
+
+const NAV = "critique: 32/40 components/Nav.tsx";
+
+test("BLOCKER: an untriaged line that is not a clean integer fails and quotes the line, in every spelling", { tags: ["unit"] }, () => {
+  for (const bad of ["untriaged: 2 (see below)", "- untriaged: 2 (see below)", "untriaged: two", "untriaged:", "untriaged: 2.5", "untriaged: -1", "* untriaged: 3 findings"]) {
+    const r = raw(`${NAV}\n${bad}`);
+    assert.equal(r.code, 1, bad);
+    assert.ok(r.failures.some((f) => /malformed untriaged line/.test(f) && f.includes(bad.replace(/^[-*] /, "")) ), `${bad} is quoted: ${r.failures}`);
+  }
+  assert.equal(raw(`${NAV}\n- untriaged: 0`).code, 0, "a list marker is accepted on a clean integer");
+  assert.equal(raw(`${NAV}\n1. untriaged: 0`).code, 0);
+  assert.equal(raw(`${NAV}\n- untriaged: 2`).code, 1, "and a clean 2 still fails as untriaged findings");
+  assert.deepEqual(parseBody("untriaged: 2 (see below)").untriaged, null, "never read as a number");
+});
+
+test("several untriaged lines: the highest value counts, in any order", { tags: ["unit"] }, () => {
+  assert.equal(parseBody("untriaged: 0\nuntriaged: 3\nuntriaged: 1").untriaged, 3);
+  assert.equal(raw(`${NAV}\nuntriaged: 0\nuntriaged: 2`).code, 1);
+  assert.equal(raw(`${NAV}\nuntriaged: 2\nuntriaged: 0`).code, 1);
+  assert.equal(raw(`${NAV}\nuntriaged: 0\nuntriaged: 0`).code, 0);
+});
+
+test("a critique line that does not parse fails and quotes the line; a list marker is accepted", { tags: ["unit"] }, () => {
+  for (const bad of ["critique: 32 of 40 components/Nav.tsx", "critique: 32/40", "critique: good components/Nav.tsx", "- critique: 32/ components/Nav.tsx"]) {
+    const r = raw(`${NAV}\nuntriaged: 0\n${bad}`);
+    assert.equal(r.code, 1, bad);
+    assert.ok(r.failures.some((f) => /malformed critique line/.test(f) && f.includes(bad.replace(/^- /, ""))), bad);
+  }
+  assert.equal(raw("- critique: 32/40 components/Nav.tsx\nuntriaged: 0").code, 0);
+  assert.equal(raw("2. critique: 32/40 `components/Nav.tsx`\nuntriaged: 0").code, 0, "backticks around the target are dropped");
+  const only = raw("critique: nonsense\nuntriaged: 0");
+  assert.equal(only.code, 1);
+  assert.doesNotMatch(only.failures.join(" "), /has no `critique:/, "a malformed line is not also reported as a missing one");
+});
+
+test("score and untriaged lines inside code fences and HTML comments are ignored", { tags: ["unit"] }, () => {
+  const fenced = "```\ncritique: 40/40 components/Nav.tsx\nuntriaged: 0\n```";
+  const r = raw(fenced);
+  assert.equal(r.code, 1, "a fenced template passes nothing");
+  assert.match(r.failures.join(" "), /no `critique:/);
+  assert.equal(raw("<!--\ncritique: 40/40 components/Nav.tsx\nuntriaged: 0\n-->").code, 1);
+  assert.equal(raw("<!-- critique: 40/40 components/Nav.tsx --> untriaged: 0").code, 1);
+  assert.equal(raw("~~~md\ncritique: 40/40 components/Nav.tsx\n~~~\nuntriaged: 0").code, 1);
+  assert.equal(raw(`${NAV}\nuntriaged: 0\n\`\`\`\ncritique: 1/40 components/Nav.tsx\n\`\`\``).code, 0, "a fenced bad line does not fail a good body either");
+  assert.equal(raw(`<!-- never closed\ncritique: 40/40 components/Nav.tsx\nuntriaged: 0`).code, 1, "an unclosed comment hides the rest");
+  assert.deepEqual(parseBody("```\nuntriaged: bad\n```").malformed, []);
+});
+
+test("a malformed ui_globs entry is ignored with a warning and never throws", { tags: ["unit"] }, () => {
+  const o = parseOverride(JSON.stringify({ ui_globs: ["ui/**/*.ts", "[bad", 5, null, "", "{a,b", "ok/*.ts"] }));
+  assert.deepEqual(o.uiGlobs.filter((g) => g === "ui/**/*.ts" || g === "ok/*.ts"), ["ui/**/*.ts", "ok/*.ts"]);
+  assert.ok(o.warnings.length >= 3, o.warnings.join(" | "));
+  assert.match(o.warnings.join(" "), /not a compilable glob/);
+  assert.doesNotThrow(() => evaluateFloor({ files: ["ui/a.ts"], body: "", override: o }));
+  assert.equal(evaluateFloor({ files: ["ui/a.ts"], body: "untriaged: 0\ncritique: 32/40 ui/a.ts", override: o }).code, 0);
+});
+
+test("two scores for one target: one re-run within 2 points of the floor is accepted, anything else fails", { tags: ["unit"] }, () => {
+  const t = "components/Nav.tsx";
+  const near = raw(`critique: 29/40 ${t}\ncritique: 31/40 ${t}\nuntriaged: 0`);
+  assert.equal(near.code, 0, near.failures.join(" "));
+  assert.match(near.lines.join("\n"), /scores 29\/40 then 31\/40; the last one counts/);
+  assert.equal(raw(`critique: 31/40 ${t}\ncritique: 29/40 ${t}\nuntriaged: 0`).code, 1, "the last line is the score, and it is below the floor");
+  assert.equal(raw(`critique: 20/40 ${t}\ncritique: 32/40 ${t}\nuntriaged: 0`).code, 1, "20 is 10 points below 30: not a near miss");
+  const three = raw(`critique: 29/40 ${t}\ncritique: 29/40 ${t}\ncritique: 32/40 ${t}\nuntriaged: 0`);
+  assert.equal(three.code, 1);
+  assert.match(three.failures.join(" "), /3 scores \(29\/40 then 29\/40 then 32\/40\)/);
+  assert.equal(raw(`critique: 28/40 ${t}\ncritique: 32/40 ${t}\nuntriaged: 0`).code, 0, "exactly 2 points under still counts");
+  assert.equal(raw(`critique: 38/40 ${t}\ncritique: 33/40 ${t}\nuntriaged: 0`).code, 1, "a first score well above the floor is not a near miss, so a second line is refused");
+});
+
+test("a .gitignore read that failed is carried as a warning", { tags: ["unit"] }, () => {
+  const r = raw(`${NAV}\nuntriaged: 0`, { notes: ["could not check whether the override is ignored: boom"] });
+  assert.match(r.lines.join("\n"), /warning: could not check whether the override is ignored/);
 });

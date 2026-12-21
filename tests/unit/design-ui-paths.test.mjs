@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { compileGlobs, isUiPath, normalizePath, uiPathsIn } from "../../lib/design/ui-paths.mjs";
+import { compileGlobs, isUiPath, normalizePath, tryGlob, uiPathsIn } from "../../lib/design/ui-paths.mjs";
 
 test("web UI paths: app, components, and the four extensions", { tags: ["unit"] }, () => {
   for (const p of ["app/page.ts", "src/app/dashboard/layout.ts", "components/Button.ts", "src/components/a/b.ts", "x/y/Card.tsx", "z.jsx", "styles/site.css", "public/index.html", "./components/x.ts"]) {
@@ -52,4 +52,45 @@ test("uiPathsIn: nothing UI is nothing, and the same path is reported once", { t
 
 test("normalizePath drops a leading ./ and turns backslashes into slashes", { tags: ["unit"] }, () => {
   assert.equal(normalizePath("./a\\b/c.tsx"), "a/b/c.tsx");
+});
+
+test("glob tokens count through their directory prefix and extension", { tags: ["unit"] }, () => {
+  assert.deepEqual(uiPathsIn("see app/**/*.tsx and src/components/**/*.tsx and **/*.tsx"), ["app/**/*.tsx", "src/components/**/*.tsx", "**/*.tsx"]);
+  assert.deepEqual(uiPathsIn("app/** components/*"), ["app/**", "components/*"]);
+  assert.deepEqual(uiPathsIn("app/**/*.py"), [], "a non-UI extension under app/ is not UI");
+});
+
+test("markdown bold and a line suffix are not part of the path", { tags: ["unit"] }, () => {
+  assert.deepEqual(uiPathsIn("**Card.tsx** changes"), ["Card.tsx"]);
+  assert.deepEqual(uiPathsIn("ui/Card.tsx:10-20"), ["ui/Card.tsx"]);
+  assert.deepEqual(uiPathsIn("ui/Card.tsx#L12"), ["ui/Card.tsx"]);
+  assert.deepEqual(uiPathsIn("ui/Card.tsx#L12-L20 ui/Row.tsx:7:3"), ["ui/Card.tsx", "ui/Row.tsx"]);
+});
+
+test("route segments in brackets and parentheses stay whole", { tags: ["unit"] }, () => {
+  assert.deepEqual(uiPathsIn("app/[slug]/page.tsx"), ["app/[slug]/page.tsx"]);
+  assert.deepEqual(uiPathsIn("app/(shop)/page.ts"), ["app/(shop)/page.ts"]);
+  assert.deepEqual(uiPathsIn("app/[slug]/route.ts app/(api)/hook/route.ts"), [], "route handlers are not UI, and are not read as `app/`");
+  assert.deepEqual(uiPathsIn("(see app/x.ts) and [components/A.ts]"), ["app/x.ts", "components/A.ts"], "wrapping brackets are dropped");
+});
+
+test("URLs are ignored, and non-UI extensions under app/ and components/ do not count", { tags: ["unit"] }, () => {
+  assert.deepEqual(uiPathsIn("https://example.test/app/page.tsx www.example.test/components/A.tsx"), []);
+  for (const f of ["app/seed.py", "app/notes.txt", "app/main.go", "app/a.rb", "app/q.sql", "app/c.json", "components/README.md"]) assert.equal(isUiPath(f), false, f);
+  assert.equal(isUiPath("app/page.ts"), true);
+});
+
+test("a hostile token is linear: long punctuation runs and bracket runs finish fast", { tags: ["unit"] }, () => {
+  const t0 = Date.now();
+  uiPathsIn(`${"a".repeat(300000)}${"!".repeat(300000)} ${"?:".repeat(100000)} ${"(".repeat(50000)} ${("(".repeat(400) + "x ").repeat(3000)}`);
+  assert.ok(Date.now() - t0 < 2000, `took ${Date.now() - t0} ms`);
+  assert.deepEqual(uiPathsIn("ends with bangs: Card.tsx!!!???"), ["Card.tsx"]);
+});
+
+test("tryGlob and compileGlobs drop what cannot compile instead of throwing", { tags: ["unit"] }, () => {
+  assert.equal(tryGlob(5), null);
+  assert.equal(tryGlob("  "), null);
+  assert.ok(tryGlob("ui/**/*.ts") instanceof RegExp);
+  assert.doesNotThrow(() => compileGlobs(["[bad", "{a,b", "ok/*.ts", 3]));
+  assert.ok(compileGlobs(["ok/*.ts", "[bad"]).length >= 1);
 });

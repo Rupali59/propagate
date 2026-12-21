@@ -119,7 +119,7 @@ const EXEMPT = [
     "lanes/lane-checks.mjs::parseLaneChecks",
     "lanes/lane-checks.mjs::readLaneChecks",
   ]],
-  ["the `design floor` readers never turn input they did not understand into a pass: no score line in a UI PR body is exit 1 ('no critique line'), a file list gh truncated or a gh answer missing a field is exit 2 'cannot check', and a malformed override file is a printed warning with the base floor 0.75 used (lib/design/floor.mjs, lib/design/floor-read.mjs, tests/unit/design-floor.test.mjs, tests/cli/design-floor.test.mjs)", [
+  ["the `design floor` readers never turn input they did not understand into a pass: no score line in a UI PR body is exit 1 ('no critique line'), a `critique:` or `untriaged:` line that does not parse is exit 1 with the line quoted (never dropped), a missing `untriaged:` line on a UI PR is exit 1, a file list gh truncated or a gh answer missing a field is exit 2 'cannot check', and a malformed override file is a printed warning with the base floor 0.75 used (lib/design/floor.mjs, lib/design/floor-read.mjs, tests/unit/design-floor.test.mjs, tests/cli/design-floor.test.mjs)", [
     "design/floor-read.mjs::readAndEvaluate",
     "design/floor.mjs::parseBody",
     "design/floor.mjs::parseOverride",

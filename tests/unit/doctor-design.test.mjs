@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import { Reporter } from "../../lib/report/doctor/reporter.mjs";
-import { checkDesign, compareVersions, impeccableEntries, renderingRepos, launcherFor, SEVERITY } from "../../lib/report/doctor/design.mjs";
+import { checkDesign, compareVersions, enginePresent, DOCTOR_TOTAL_CAP_MS, impeccableEntries, renderingRepos, launcherFor, SEVERITY } from "../../lib/report/doctor/design.mjs";
 
 const entry = (scope, version, installPath = `/plug/${version}`) => ({ scope, version, installPath });
 const installed = (...e) => ({ version: 2, plugins: { "impeccable@mk": e } });
@@ -12,13 +12,16 @@ const known = { mk: { installLocation: "/mk" } };
 const listing = (version) => JSON.stringify({ plugins: [{ name: "impeccable", version }] });
 
 /** A world: roots with their files; `repo` per checkout; which config files are tracked. */
-function world({ roots, tracked = [], doctor = () => ({ status: 0, stdout: JSON.stringify({ findings: [] }), error: null }), latest = "4.12.1", launcher = true }) {
+function world({ roots, tracked = [], doctor = () => ({ status: 0, stdout: JSON.stringify({ findings: [] }), error: null }), latest = "4.12.1", launcher = true, engine = true, step = 500 }) {
   const files = new Map();
   for (const [root, list] of Object.entries(roots)) for (const f of list) files.set(`${root}/${f}`, f === "pubspec.yaml" ? "flutter:\n  uses-material-design: true\n" : "x");
   files.set("/mk/.claude-plugin/marketplace.json", listing(latest));
   const calls = [];
   const io = {
-    exists: (p) => files.has(p) || (launcher && p.endsWith("/skills/impeccable/scripts/impeccable")),
+    platform: "darwin",
+    arch: "arm64",
+    env: { HOME: "/home/nobody" },
+    exists: (p) => files.has(p) || (launcher && p.endsWith("/skills/impeccable/scripts/impeccable")) || (engine && p.endsWith("/bin/darwin-arm64/impeccable")),
     readFile: (p) => {
       if (!files.has(p)) throw Object.assign(new Error("missing"), { code: "ENOENT" });
       return files.get(p);
@@ -30,7 +33,7 @@ function world({ roots, tracked = [], doctor = () => ({ status: 0, stdout: JSON.
       calls.push(root);
       return doctor(root);
     },
-    now: (() => { let t = 0; return () => (t += 500); })(),
+    now: (() => { let t = 0; return () => (t += step); })(),
   };
   return { io, calls };
 }
@@ -114,7 +117,7 @@ test("impeccable doctor runs on the adopted repos only, one process each, and pr
   const r = await run({ installed: installed(entry("user", "4.12.1")), known, checkouts: CHECKOUTS, io: w.io });
   assert.deepEqual(w.calls.sort(), [R(4), R(5), R(6)]);
   assert.match(text(r), new RegExp(`warn: impeccable doctor ${R(5)}: 2 finding\\(s\\): a-1, b-2`));
-  assert.match(text(r), /info: impeccable doctor 3 repo\(s\) run, 1 with findings \(2 in all\), \d+\.\d s/);
+  assert.match(text(r), /info: impeccable doctor 3 of 3 adopted repo\(s\) run, 1 with findings \(2 in all\), \d+\.\d s/);
 });
 
 test("a failing or unreadable impeccable doctor is a warning naming the repo; a missing launcher is said", { tags: ["unit"] }, async () => {
@@ -147,4 +150,48 @@ test("helpers: version compare, entry listing, launcher choice prefers the user 
   const { io } = world({ roots: ROOTS });
   const { population } = renderingRepos([{ path: "/ws/r6-wt", repo: "o/r6" }, { path: R(6), repo: "o/r6" }], io);
   assert.deepEqual(population.map((p) => p.root), [R(6)]);
+});
+
+const TRACKED_ALL = [1, 2, 3, 4, 5, 6].map((n) => `${R(n)}/.impeccable/config.json`);
+
+test("no engine binary on disk: the run is skipped and says so, because the launcher would download one", { tags: ["unit"] }, async () => {
+  const w = world({ roots: ROOTS, engine: false, tracked: TRACKED_ALL });
+  const r = await run({ installed: installed(entry("user", "4.12.1")), known, checkouts: CHECKOUTS, io: w.io });
+  assert.deepEqual(w.calls, [], "the launcher is never run");
+  assert.match(text(r), /warn: impeccable doctor not run no engine binary on disk .*would download one/);
+  assert.equal(r.entries.some((e) => e.kind === "check" || e.kind === "inconclusive"), false, "report only: nothing votes");
+});
+
+test("enginePresent looks where the launcher looks: IMPECCABLE_BIN, the sibling, the home binary, the pinned cache", { tags: ["unit"] }, () => {
+  const mk = (present, version = "1.2.3") => ({ platform: "linux", arch: "x64", exists: (p) => present.includes(p), readFile: () => `${version}\n` });
+  const L = "/p/skills/impeccable/scripts/impeccable";
+  assert.equal(enginePresent(L, mk([]), {}), null);
+  assert.equal(enginePresent(L, mk(["/p/skills/impeccable/scripts/bin/linux-x64/impeccable"]), {}), "/p/skills/impeccable/scripts/bin/linux-x64/impeccable");
+  assert.equal(enginePresent(L, mk(["/h/.impeccable/bin/impeccable"]), { HOME: "/h" }), "/h/.impeccable/bin/impeccable");
+  assert.equal(enginePresent(L, mk(["/h/.impeccable/bin/1.2.3/impeccable"]), { HOME: "/h" }), "/h/.impeccable/bin/1.2.3/impeccable");
+  assert.equal(enginePresent(L, mk(["/x/eng"]), { IMPECCABLE_BIN: "/x/eng" }), "/x/eng");
+  assert.equal(enginePresent(L, { ...mk(["/h/.impeccable/bin/1.2.3/impeccable"]), readFile: () => { throw new Error("nope"); } }, { HOME: "/h" }), null, "no VERSION file: the pinned cache is not guessed");
+});
+
+test("the total time cap stops the runs and names the repos left out", { tags: ["unit"] }, async () => {
+  const w = world({ roots: ROOTS, step: 30000, tracked: TRACKED_ALL });
+  const r = await run({ installed: installed(entry("user", "4.12.1")), known, checkouts: CHECKOUTS, io: w.io });
+  assert.ok(w.calls.length >= 1 && w.calls.length < 4, `ran ${w.calls.length}`);
+  assert.match(text(r), /warn: impeccable doctor skipped \d+ repo\(s\) left out after the 60 s total cap: .*r\d/);
+  assert.equal(DOCTOR_TOTAL_CAP_MS, 60000);
+  const fast = await run({ installed: installed(entry("user", "4.12.1")), known, checkouts: CHECKOUTS, io: world({ roots: ROOTS, tracked: TRACKED_ALL }).io });
+  assert.doesNotMatch(text(fast), /total cap/);
+});
+
+test("a version that cannot be compared is said so: unparseable, missing, or above the listing", { tags: ["unit"] }, async () => {
+  const un = text(await run({ installed: installed(entry("user", "nightly-build")), known, checkouts: [], io: world({ roots: {} }).io }));
+  assert.match(un, /warn: impeccable version unparseable .*"nightly-build".*not compared/);
+  assert.doesNotMatch(un, /all at|equal to the marketplace/);
+  const missing = text(await run({ installed: installed({ scope: "user", installPath: "/plug/x" }), known, checkouts: [], io: world({ roots: {} }).io }));
+  assert.match(missing, /warn: impeccable version missing .*records no version/);
+  const ahead = text(await run({ installed: installed(entry("user", "5.0.0")), known, checkouts: [], io: world({ roots: {}, latest: "4.12.1" }).io }));
+  assert.match(ahead, /warn: impeccable is ahead of its listing user 5\.0\.0 above the listing's 4\.12\.1/);
+  assert.doesNotMatch(ahead, /marketplace's latest/);
+  const ok = text(await run({ installed: installed(entry("user", "4.12.1")), known, checkouts: [], io: world({ roots: {}, latest: "4.12.1" }).io }));
+  assert.match(ok, /info: impeccable install 1 entry, all at 4\.12\.1, equal to the marketplace listing/);
 });

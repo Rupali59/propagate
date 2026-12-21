@@ -355,6 +355,26 @@ test("preamble: the state-dir file appears byte for byte after the hook lines", 
   assert.ok(r.files.read.includes(`${fx.hubState}/LANE-PREAMBLE.md`));
 });
 
+test("preamble: a preamble naming a UI path gets the design-step line, so the builder agrees with the hook that scans the whole prompt", { tags: ["integration"] }, () => {
+  const fx = fixture();
+  withStatePreamble(fx, `${FM}Every change to components/Button.tsx needs a screenshot.\n`);
+  const r = build(fx);
+  assert.equal(r.exit, 0, r.stderr.join("\n"));
+  assert.match(r.brief, /^design-step: /m);
+  assert.deepEqual(hookSays(fx, r.brief).notes.filter((n) => /design step/.test(n)), [], "the hook has nothing to add");
+  const plain = fixture();
+  withStatePreamble(plain, PRE);
+  const q = build(plain);
+  assert.doesNotMatch(q.brief, /^design-step: /m);
+  assert.deepEqual(hookSays(plain, q.brief).notes.filter((n) => /design step/.test(n)), []);
+  const repo = fixture();
+  withRepoPreamble(repo, `${FM}Check app/home/page.tsx by eye.\n`);
+  const rr = build(repo);
+  assert.equal(rr.exit, 0, rr.stderr.join("\n"));
+  assert.match(rr.brief, /^design-step: /m, "a quoted repo-root preamble counts too");
+  assert.deepEqual(hookSays(repo, rr.brief).notes.filter((n) => /design step/.test(n)), []);
+});
+
 test("preamble: a repo-root file is quoted like the issue; neither file gives the stated line; both gives the state-dir one and a note", { tags: ["integration"] }, () => {
   const fx = fixture();
   const none = build(fx);

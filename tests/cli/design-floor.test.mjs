@@ -34,7 +34,7 @@ if (a[0] === "api") {
     if (typeof t === "string") { process.stdout.write(t); process.exit(0); }
     fail("gh: Not Found (HTTP 404)");
   }
-  if (a[1].includes("/contents/.gitignore")) { if (typeof s.gitignore === "string") { process.stdout.write(s.gitignore); process.exit(0); } fail("gh: Not Found (HTTP 404)"); }
+  if (a[1].includes("/contents/.gitignore")) { if (s.gitignoreFail) fail(s.gitignoreFail); if (typeof s.gitignore === "string") { process.stdout.write(s.gitignore); process.exit(0); } fail("gh: Not Found (HTTP 404)"); }
 }
 fail("stub: unexpected call " + a.join(" "));
 `,
@@ -45,7 +45,8 @@ process.env.DESIGN_SCENARIO = scenarioFile;
 process.env.DESIGN_LOG = logFile;
 
 const files = (...paths) => paths.map((p) => ({ path: p, additions: 1, deletions: 0 }));
-const pr = (body, fl = files("components/Nav.tsx"), extra = {}) => ({ files: fl, changedFiles: fl.length, body, baseRefOid: BASE, ...extra });
+const withZero = (body) => (/untriaged/.test(body) || !/critique/.test(body) ? body : `${body}\nuntriaged: 0`);
+const pr = (body, fl = files("components/Nav.tsx"), extra = {}) => ({ files: fl, changedFiles: fl.length, body: withZero(body), baseRefOid: BASE, ...extra });
 async function floor(scenario, args = ["floor", "o/r#9"]) {
   writeFileSync(scenarioFile, JSON.stringify(scenario));
   writeFileSync(logFile, "");
@@ -150,4 +151,38 @@ test("the real CLI: `design floor --help` exits 0 and names the command; a bad r
   const bad = spawnSync(process.execPath, [CLI, "design", "floor", "nope"], { encoding: "utf8", env });
   assert.equal(bad.status, 2);
   assert.ok(existsSync(CLI));
+});
+
+test("an untriaged line with a trailing note or a list marker fails and is quoted; a missing one fails on a UI PR", { tags: ["integration"] }, async () => {
+  for (const line of ["untriaged: 2 (see below)", "- untriaged: 2", "untriaged: many"]) {
+    const r = await floor({ pr: pr(`critique: 40/40 components/Nav.tsx\n${line}`) });
+    assert.equal(r.code, 1, line);
+  }
+  const quoted = await floor({ pr: pr("critique: 40/40 components/Nav.tsx\nuntriaged: 2 (see below)") });
+  assert.match(quoted.text, /malformed untriaged line "untriaged: 2 \(see below\)"/);
+  const missing = await floor({ pr: { ...pr("critique: 40/40 components/Nav.tsx"), body: "critique: 40/40 components/Nav.tsx" } });
+  assert.equal(missing.code, 1);
+  assert.match(missing.text, /unreported is not zero/);
+  assert.equal((await floor({ pr: pr("critique: 40/40 components/Nav.tsx\n- untriaged: 0") })).code, 0);
+});
+
+test("a malformed critique line, a fenced template and a malformed ui_globs entry never pass or crash", { tags: ["integration"] }, async () => {
+  const bad = await floor({ pr: pr("critique: 32 of 40 components/Nav.tsx\nuntriaged: 0") });
+  assert.equal(bad.code, 1);
+  assert.match(bad.text, /malformed critique line/);
+  const fenced = await floor({ pr: pr("```\ncritique: 40/40 components/Nav.tsx\nuntriaged: 0\n```") });
+  assert.equal(fenced.code, 1);
+  const glob = await floor({ pr: pr("critique: 32/40 components/Nav.tsx"), override: { [BASE]: '{"ui_globs": ["{a,b", "ui/*.ts"]}' } });
+  assert.equal(glob.code, 0, glob.text);
+  assert.match(glob.text, /not a compilable glob/);
+});
+
+test("two scores for one target print both; a .gitignore read that fails says it could not check, and still decides", { tags: ["integration"] }, async () => {
+  const two = await floor({ pr: pr("critique: 29/40 components/Nav.tsx\ncritique: 31/40 components/Nav.tsx") });
+  assert.equal(two.code, 0, two.text);
+  assert.match(two.text, /29\/40 then 31\/40/);
+  const ig = await floor({ pr: pr("critique: 30/40 components/Nav.tsx"), gitignoreFail: "gh: Server Error (HTTP 500)" });
+  assert.equal(ig.code, 0);
+  assert.match(ig.text, /could not check whether the override is ignored/);
+  assert.doesNotMatch(ig.text, /override untracked/);
 });
