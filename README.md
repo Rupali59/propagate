@@ -212,6 +212,7 @@ Regenerate it with `npm run readme:commands`.
 - `propagate tasks` — move open TODOS/ISSUES register entries to GitHub issues (read-only plan; --apply creates the issues and delegates the register)
 - `propagate broadcast new` — publish one piece of work to many workspaces: a hub parent issue and one child per repo (dry run unless --apply)
 - `propagate broadcast status` — progress of each open broadcast, folded from GitHub sub-issues; exit 2 when GitHub could not be read
+- `propagate broadcast ack` — acknowledge (or --declined) a broadcast child for this repo: posts one comment on the issue and lifts the edit/commit gate
 
 **Who works where**
 

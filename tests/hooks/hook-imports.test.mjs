@@ -54,7 +54,7 @@ function skillJoinTargets(src) {
 
 test("hooks/ contains the hooks the plugin ships", { tags: ["config"] }, () => {
   const names = hookFiles().map((f) => path.basename(f)).sort();
-  assert.deepEqual(names, ["agent-guard.mjs", "agent-nudge.mjs", "background-guard.mjs", "close-guard.mjs", "create-guard.mjs", "dispatch-model.mjs", "doc-authority.mjs", "gotcha-guard.mjs", "handshake-guard.mjs", "instructions-loaded.mjs", "lane-live.mjs", "load-rules.mjs", "plan-goal.mjs", "public-text-guard.mjs", "rule-guard.mjs", "session-end.mjs", "session-guide.mjs", "session-title.mjs", "subagent-cost.mjs", "worktree-create.mjs", "worktree-lane-end.mjs", "worktree-remove.mjs"],
+  assert.deepEqual(names, ["agent-guard.mjs", "agent-nudge.mjs", "background-guard.mjs", "broadcast-gate.mjs", "broadcast-remind.mjs", "close-guard.mjs", "create-guard.mjs", "dispatch-model.mjs", "doc-authority.mjs", "gotcha-guard.mjs", "handshake-guard.mjs", "instructions-loaded.mjs", "lane-live.mjs", "load-rules.mjs", "plan-goal.mjs", "public-text-guard.mjs", "rule-guard.mjs", "session-end.mjs", "session-guide.mjs", "session-title.mjs", "subagent-cost.mjs", "worktree-create.mjs", "worktree-lane-end.mjs", "worktree-remove.mjs"],
     "a hook was added or removed without updating this assertion");
 });
 
@@ -100,7 +100,7 @@ test("doc-authority distinguishes ABSENT from BROKEN", { tags: ["config"] }, () 
  * silently stop guarding every shell command while the check still passed. That is the
  * doc-authority failure shape reproduced inside the verification written to catch it.
  */
-test("hooks.json declares exactly 28 registrations, and every command resolves", { tags: ["config"] }, () => {
+test("hooks.json declares exactly 36 registrations, and every command resolves", { tags: ["config"] }, () => {
   const manifest = JSON.parse(readFileSync(path.join(HOOKS, "hooks.json"), "utf8"));
   const seen = [];
   for (const [event, groups] of Object.entries(manifest.hooks)) {
@@ -113,11 +113,25 @@ test("hooks.json declares exactly 28 registrations, and every command resolves",
 
   // 13 -> 14: close-guard (#280) is a new Bash registration, narrowed by an `if`.
   // 14 -> 15: session-title (#442) is the first UserPromptSubmit registration.
-  assert.equal(seen.length, 28,
-    `expected 28 registrations, found ${seen.length}. gotcha-guard is registered twice by ` +
+  assert.equal(seen.length, 36,
+    `expected 36 registrations, found ${seen.length}. gotcha-guard is registered twice by ` +
       `design (Edit|Write and Bash); collapsing it to one silently stops guarding Bash.`);
   // #574: agent-nudge's third job (the task-list line) rides this registration; dropping it silences the nudge and the derive.
   assert.ok(seen.some((s) => s.event === "PostToolUse" && s.matcher === "Bash" && /agent-nudge\.mjs/.test(s.command)), "PostToolUse (Bash) must run hooks/agent-nudge.mjs (#251, #442, #574)");
+  // 28 -> 36: broadcast-gate (Edit|Write|NotebookEdit and six Bash keywords) and broadcast-remind (UserPromptSubmit), #267.
+  const gateRegs = seen.filter((r) => /broadcast-gate\.mjs/.test(r.command));
+  assert.equal(gateRegs.length, 7, "broadcast-gate: one Edit|Write|NotebookEdit registration and six Bash ones (#267)");
+  assert.equal(gateRegs.filter((r) => r.matcher === "Edit|Write|NotebookEdit").length, 1);
+  assert.equal(new Set(gateRegs.map((r) => r.command)).size, 7, "each broadcast-gate registration has a distinct command string (--for), or Claude Code folds them");
+  assert.ok(seen.some((r) => r.event === "UserPromptSubmit" && /broadcast-remind\.mjs/.test(r.command)), "UserPromptSubmit must run hooks/broadcast-remind.mjs (#267)");
+  // The Bash gates are narrowed by `if` globs; none of them may admit a plain `git status`, or every status call pays 208-323 ms.
+  const gateIfs = manifest.hooks.PreToolUse.flatMap((g) => g.hooks).filter((h) => /broadcast-gate\.mjs/.test(h.command) && h.if).map((h) => /^Bash\((.*)\)$/.exec(h.if)[1]);
+  assert.equal(gateIfs.length, 6, "six Bash `if` globs (a blind scan would pass an empty list)");
+  for (const glob of gateIfs) {
+    const re = new RegExp(`^${glob.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*")}$`);
+    assert.equal(re.test("git status"), false, `${glob} must not match \`git status\``);
+    assert.equal(re.test("git status && git log"), false, `${glob} must not match a status-only chain`);
+  }
   // 27 -> 28: worktree-lane-end (SubagentStop), #563.
   // 25 -> 27: worktree-create (WorktreeCreate) and worktree-remove (WorktreeRemove), #560.
   // 23 -> 25: rule-guard on Bash for doppler, and instructions-loaded (InstructionsLoaded), #543.

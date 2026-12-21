@@ -261,6 +261,8 @@ const EXEMPT = [
     "broadcast/status.mjs::readStatus",
     "reminders/read.mjs::readReminders",
     "broadcast/index.mjs::readIndex",
+    "broadcast/deliver.mjs::readCheckoutsCache",
+    "broadcast/deliver.mjs::readAcks",
     "reminders/reconcile-log.mjs::readReconcileLog",
     "claims/store.mjs::readClaims",
     "claims/runs.mjs::readRuns",
