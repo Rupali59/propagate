@@ -56,6 +56,7 @@ import path from "node:path";
 import { CLAUDE_HOME, stateDir } from "../lib/core/paths.mjs";
 import { catchUpDecision, guideLine as dayCloseGuideLine, startCatchUp, ymd as dayYmd } from "../lib/report/day-close-auto.mjs";
 import { isMain } from "../lib/core/is-main.mjs";
+import { signalByName } from "../lib/glance/signals.mjs";
 
 export const CAP = 2000;
 
@@ -336,7 +337,8 @@ export function broadcastFor(folder, index, now = Date.now()) {
   const groups = [...byKey.values()];
   if (!groups.length) return null;
   const ageDays = Math.floor((now - Date.parse(index.generatedAt)) / DAY);
-  const stale = Number.isFinite(ageDays) && ageDays >= 7;
+  // The ceiling is the broadcast signal's own staleAfterMs (lib/glance/signals.mjs), not a second hard-coded 7.
+  const stale = Number.isFinite(ageDays) && now - Date.parse(index.generatedAt) >= signalByName("broadcast").staleAfterMs;
   const warn = Number.isFinite(ageDays) && now - Date.parse(index.generatedAt) >= DAY ? ` may be stale (${ageDays}d)` : "";
   const trunc = index.truncated ? " (index truncated)" : "";
   if (stale) return { groups, coveredAt: () => [], levels: [`Broadcast: stale (${ageDays}d): items not shown${PTR}`] };
@@ -347,7 +349,7 @@ export function broadcastFor(folder, index, now = Date.now()) {
   }
   const label = (g) => `${short(g.key.split("#")[0])}#${g.key.split("#")[1]} "${clip(g.title, 60)}"`;
   const items = (g) => {
-    const shownKids = g.kids.slice(0, 3).map((c) => `${short(c.repo)}#${c.number}${c.goal === null ? " (goal not set)" : ""}`);
+    const shownKids = g.kids.slice(0, 3).map((c) => `${short(c.repo)}#${c.number}${c.goal === null ? " (goal not set)" : ""}${c.acked ? (c.acked.kind === "nack" ? " (declined)" : " (acked)") : ""}`);
     return shownKids.join(", ") + (g.kids.length > 3 ? `, +${g.kids.length - 3} more` : "");
   };
   const l0 = `Broadcast: ${groups.map((g) => `${label(g)} → ${g.kids.length} here: ${items(g)}`).join(" ; ")}${warn}${trunc}${PTR}`;

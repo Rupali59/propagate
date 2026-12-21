@@ -537,3 +537,15 @@ test("parity: the hook's GLANCE_SOURCE_RANK equals lib/glance/render.mjs SOURCE_
   const { GLANCE_SOURCE_RANK } = await import("../../hooks/session-guide.mjs");
   assert.deepEqual(GLANCE_SOURCE_RANK, SOURCE_RANK);
 });
+
+test("broadcastFor (#267): an acked or declined child is marked, and the stale cut-off is the broadcast signal's staleAfterMs", { tags: ["integration"] }, async () => {
+  const { signalByName } = await import("../../lib/glance/signals.mjs");
+  const now = Date.parse("2026-12-21T10:00:00Z");
+  const idx = (ageMs) => ({ generatedAt: new Date(now - ageMs).toISOString(), truncated: false, parents: { "acme/hub#1": { title: "P", children: [{ repo: "acme/a", number: 11, title: "c", state: "open", acked: { kind: "ack", at: "x", line: "y" } }, { repo: "acme/a", number: 12, title: "c", state: "open", acked: { kind: "nack", at: "x", line: "y" } }, { repo: "acme/a", number: 13, title: "c", state: "open" }] } } });
+  const folder = { repos: ["acme/a"] };
+  const fresh = broadcastFor(folder, idx(3600000), now);
+  assert.match(fresh.levels[0], /a#11 \(acked\), a#12 \(declined\), a#13/);
+  const limit = signalByName("broadcast").staleAfterMs;
+  assert.match(broadcastFor(folder, idx(limit + 1000), now).levels[0], /^Broadcast: stale \(/);
+  assert.doesNotMatch(broadcastFor(folder, idx(limit - 3600000), now).levels[0], /^Broadcast: stale \(/);
+});
