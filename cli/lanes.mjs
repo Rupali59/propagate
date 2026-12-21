@@ -32,6 +32,37 @@ export async function laneChecksCmd(args, inject = {}) {
   return r.exit;
 }
 
+const USAGE_PREFLIGHT = "usage: propagate lane-preflight [--repo <dir>] [--python <path>] [--deploy] [--json]\n  a relative --python or PYTHONPATH entry resolves against the process working directory, not --repo";
+
+/**
+ * `propagate lane-preflight [--repo <dir>] [--python <path>] [--deploy] [--json]` (propagate#351): did what this lane ran resolve
+ * inside its own worktree? Reports only. 0 no leak, 1 a leak (probe, resolved path, fix), 2 could not check. A leak outranks 2.
+ * Probes and verdicts: lib/lanes/preflight.mjs.
+ */
+export async function lanePreflightCmd(args, inject = {}) {
+  const out = inject.out ?? ((s) => console.log(s));
+  const err = inject.err ?? ((s) => console.error(s));
+  let repo = null;
+  let python = null;
+  let deploy = false;
+  let json = false;
+  const val = (i) => args[i + 1] && !args[i + 1].startsWith("--");
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === "--json") json = true;
+    else if (args[i] === "--deploy") deploy = true;
+    else if (args[i] === "--repo" && val(i)) repo = args[++i];
+    else if (args[i] === "--python" && val(i)) python = args[++i];
+    else { err(`lane-preflight: unknown argument ${args[i]}\n${USAGE_PREFLIGHT}`); return 2; }
+  }
+  const { runPreflight, renderPreflight } = await import("../lib/lanes/preflight.mjs");
+  const dir = path.resolve(repo ?? process.cwd());
+  const r = runPreflight({ dir, python, deploy, env: inject.env ?? process.env, home: inject.home }, inject.io);
+  if (json) { out(JSON.stringify(r, null, 2)); return r.exit; }
+  const lines = renderPreflight(r);
+  if (r.exit === 2 && r.reason) err(lines[0]); else for (const l of lines) out(l);
+  return r.exit;
+}
+
 const USAGE_WAIT = "usage: propagate lanes wait --free N [--timeout S]";
 
 /**

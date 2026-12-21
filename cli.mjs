@@ -3944,6 +3944,9 @@ if (_invokedDirectly) {
   } else if (mode === "lane-checks") {
     const { laneChecksCmd } = await import("./cli/lanes.mjs");
     process.exitCode = await laneChecksCmd(process.argv.slice(3));
+  } else if (mode === "lane-preflight") {
+    const { lanePreflightCmd } = await import("./cli/lanes.mjs");
+    process.exitCode = await lanePreflightCmd(process.argv.slice(3));
   } else if (mode === "brief") {
     const { briefCmd } = await import("./cli/brief.mjs");
     process.exitCode = await briefCmd(process.argv.slice(3));
