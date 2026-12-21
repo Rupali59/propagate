@@ -4033,6 +4033,9 @@ if (_invokedDirectly) {
   } else if (mode === "merge") {
     const { mergeCmd } = await import("./cli/merge.mjs");
     process.exitCode = await mergeCmd(process.argv.slice(3));
+  } else if (mode === "design") {
+    const { designCmd } = await import("./cli/design.mjs");
+    process.exitCode = await designCmd(process.argv.slice(3));
   } else if (mode === "queue") {
     const { queueCmd } = await import("./cli/queue.mjs");
     process.exitCode = await queueCmd(process.argv.slice(3));
