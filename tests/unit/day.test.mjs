@@ -503,7 +503,7 @@ test("close: an item with no field values is exit 2 'gone blind' and no write, e
 });
 
 test("close: a closed item with Status unset (no field values) is NOT blindness; it is moved to Done", { tags: ["component"] }, async () => {
-  // Literal, from the real boards (kirtik-website#127): matches `is:closed -status:Done`, has no field values.
+  // Literal, from a real client board: matches `is:closed -status:Done`, has no field values.
   const bare = { id: "IBARE", content: { number: 127, title: "bare", body: "", state: "CLOSED", closedAt: TODAY_CLOSE, repository: { nameWithOwner: "o/r" }, labels: { nodes: [] } }, fieldValues: { nodes: [] } };
   const store = { boards: [boardNode(7, { items: [] })] };
   const f = fetcher(store);

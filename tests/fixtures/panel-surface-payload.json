@@ -1,0 +1,37 @@
+{
+  "generatedAt": "2026-12-22T08:00:00.000Z",
+  "headline": { "value": 195, "label": "ready", "tone": "warn" },
+  "changed": { "value": 145, "label": "changed", "since": "2026-12-15T12:00:00.000Z", "sinceSource": "default-7d", "tone": "none" },
+  "worklist": {
+    "toJudge": 118, "decide": 76, "blocked": 84, "total": 278, "toJudgeReason": null, "parked": 10, "broken": 40,
+    "ages": { "never": 1, "today": 16, "week": 15, "fortnight": 1, "stale": 246 },
+    "byState": { "DRIFTED": 71, "REVERSED": 78, "DIVERGED": 129, "UNMATCHED": 1, "other": 0 }
+  },
+  "leverage": {
+    "cascade": { "freed": 27, "several": 31, "rest": 26, "blocked": 84 },
+    "roots": [
+      { "edge_id": "7081afcc", "inQueue": true, "source": "docs/a/REGISTRY.md", "downstream": "docs/a/MEASURE.md", "sourceParts": { "name": "REGISTRY.md", "dir": "docs/a" }, "downstreamParts": { "name": "MEASURE.md", "dir": "docs/a" }, "freesNow": 15 },
+      { "edge_id": "7c9c9f6c", "inQueue": false, "source": "rules/BUDGET.md", "downstream": "docs/b/BUDGET.md", "sourceParts": { "name": "BUDGET.md", "dir": "rules" }, "downstreamParts": { "name": "BUDGET.md", "dir": "docs/b" }, "freesNow": 8 },
+      { "edge_id": "aa4b1767", "inQueue": true, "source": "x/one.md", "downstream": "y/two.md", "freesNow": 0 }
+    ]
+  },
+  "velocity": { "status": "ok", "reason": null, "idleDays": 0, "windowDays": 14, "events": 179, "days": [{ "day": "2026-12-20", "total": 7 }, { "day": "2026-12-21", "total": 26 }, { "day": "2026-12-22", "total": 17 }] },
+  "headroom": { "status": "ok", "reason": null, "directory": "area/core", "total": 163959, "limit": 145000, "headroom": -18959, "thin": true },
+  "health": {
+    "ok": true, "reason": null,
+    "sections": [
+      { "key": "Delivery", "status": "ok", "fail": 0, "accepted": 0 },
+      { "key": "Discovery integrity", "status": "fail", "fail": 1, "accepted": 0 },
+      { "key": "Backlog", "status": "ok", "fail": 0, "accepted": 0 },
+      { "key": "Instruction budget", "status": "accepted-only", "fail": 0, "accepted": 2 },
+      { "key": "Workspace: One", "status": "ok", "fail": 0, "accepted": 0 },
+      { "key": "Workspace: Two", "status": "fail", "fail": 2, "accepted": 0 },
+      { "key": "Metrics", "status": "ok", "fail": 0, "accepted": 0 },
+      { "key": "Registers", "status": "ok", "fail": 0, "accepted": 0 },
+      { "key": "Cross-repo", "status": "ok", "fail": 0, "accepted": 0 },
+      { "key": "Something else", "status": "fail", "fail": 1, "accepted": 0 }
+    ]
+  },
+  "snapshot": { "ok": true, "reason": null, "ageMs": 300000, "generatedAt": "2026-12-22T07:55:00.000Z", "problems": 8 },
+  "edges": { "declared": 860, "expanded": 1253 }
+}

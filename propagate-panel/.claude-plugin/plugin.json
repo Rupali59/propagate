@@ -1,0 +1,12 @@
+{
+  "name": "propagate-panel",
+  "description": "Use to see whether propagate is working and what needs you, in a pane inside Claude Code: a status line entry at any width, a toast when something new needs you, and /propagate-now to open the pane. Read-only: its buttons fill the prompt box and never send.",
+  "version": "0.22.0",
+  "types": "./types/index.d.ts",
+  "author": {
+    "name": "Rupali"
+  },
+  "homepage": "https://github.com/Rupali59/propagate",
+  "repository": "https://github.com/Rupali59/propagate",
+  "license": "MIT"
+}
