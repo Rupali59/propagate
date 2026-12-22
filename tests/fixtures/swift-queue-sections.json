@@ -1,0 +1,15 @@
+{
+  "_note": "The usage widget's queue panel, section by section, pinned here so the propagate panel can be held to the same list (propagate#571, plan N8). This is a recorded copy, not a live read: checking it against the widget's PropagateQueue model is a manual step, recorded in the PR when it is done. A section added there and not here is invisible to the test until someone re-records this file.",
+  "recorded": "2026-12-22",
+  "source": "the usage widget, Sources/PropagateQueue (QueueSectionModels, QueueHealthModel, QueueModel)",
+  "sections": [
+    { "swift": "ChangedPill", "panel": "changed", "says": "N changed since you looked, in 7 days, or in the stream" },
+    { "swift": "QueueBlock", "panel": "queue", "says": "to judge, of N in queue; split to judge, pick a side, blocked; parked and broken; ages; per-state counts" },
+    { "swift": "KeepingBlock", "panel": "keeping", "says": "N judged in 14 days, or nothing judged in N days; one bar per day" },
+    { "swift": "StartBlock", "panel": "start", "says": "the edges whose settling frees the most blocked ones" },
+    { "swift": "HealthBlock", "panel": "health", "says": "eight named pills rolled up from the doctor snapshot" },
+    { "swift": "FootBlock", "panel": "foot", "says": "instruction headroom when thin, when the payload was made, how old the doctor snapshot is" }
+  ],
+  "queueParts": ["hero", "split", "offQueue", "ages", "states"],
+  "healthPills": ["Delivery", "Discovery", "Backlog", "Budget", "Workspaces", "Metrics", "Registers", "Cross-repo"]
+}

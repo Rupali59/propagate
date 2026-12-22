@@ -1,0 +1,2 @@
+# The engine lays its declaration files here at every load of a mod folder.
+.claude-plugin/types/

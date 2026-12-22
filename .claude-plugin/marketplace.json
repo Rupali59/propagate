@@ -11,7 +11,13 @@
       "name": "propagate",
       "source": "./",
       "description": "Use when a change to one file needs to reach files that must move with it — across branches, worktrees, or repos. Declares those couplings in a sidecar, derives drift from content on demand, and records every verification in an append-only ledger. Never edits a downstream; it tells a human.",
-      "version": "0.21.0"
+      "version": "0.22.0"
+    },
+    {
+      "name": "propagate-panel",
+      "source": "./propagate-panel",
+      "description": "Use to see whether propagate is working and what needs you, in a pane inside Claude Code. Read-only: its buttons fill the prompt box and never send. Separate from propagate so a panel failure cannot take out the guard hooks.",
+      "version": "0.22.0"
     }
   ]
 }

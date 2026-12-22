@@ -1560,6 +1560,18 @@ to patch later. The existing cross-repo layer (`flow: decision`,
 `CROSS_LEDGER_JSONL`) is a decision relay and solves a different problem;
 it is untouched by this view and the two should not be conflated.
 
+## `propagate-panel`: the panel inside Claude Code (propagate#571)
+
+A separate plugin in this repo (`propagate-panel/`, listed in `.claude-plugin/marketplace.json`, version always equal to `VERSION`; `tests/unit/panel-manifest.test.mjs` fails when they differ). It is separate so a refusal of the panel cannot take out the guard hooks, and it can be turned off alone.
+
+- **Opening:** `/propagate-now`. Never by itself. A status line entry and a toast need no pane.
+- **Reads:** `glance.json` in the state directory (`PROPAGATE_STATE_DIR` the way `lib/core/paths.mjs` resolves it) and `node <cli.mjs> surface --json`, at most every 5 minutes, shared across sessions through the engine's store, keyed by state directory, not cached over 1 MiB.
+- **Finds propagate** from `installed_plugins.json`: enabled entries only, the panel's own marketplace first, else the highest version; the pane header prints the chosen path. No `propagate` is assumed on PATH.
+- **Writes nothing.** Buttons fill the prompt box (append mode); a shell command carries a leading `!`. The person sends it.
+- **States:** not set up (file absent), could not check (refused or unparseable), newer (update propagate), stale (past the file's own `stale_after_s`), blind, ok. None of them reads as all clear.
+- **Code:** `propagate-panel/glance-view.mjs`, `surface-view.mjs` and `panel-core.mjs` are pure (no Node imports) and tested by `node --test`; `hooks/register.tsx` only reads through `$` and draws. `glance-view.mjs` is the third copy of `readGlance` (see `lib/glance/store.mjs`), held by `tests/unit/panel-glance-parity.test.mjs`. The Swift queue panel's section list is `tests/fixtures/swift-queue-sections.json`, a recorded copy: re-checking it against the widget is a manual step.
+- **Engine check (manual):** `claude plugin validate propagate-panel`, `claude plugin test propagate-panel`, then one interactive session with the panel loaded.
+
 ## `propagate ui`: the access token
 
 `propagate ui` binds `127.0.0.1` only. Access needs a token, and the token is **stable**:
