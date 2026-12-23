@@ -16,6 +16,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
+import * as plistModule from "../../lib/core/plist.mjs";
 import { renderMonitorPlist, MONITOR_LABEL, DIGEST_LABEL } from "../../lib/core/plist.mjs";
 import { Reporter } from "../../lib/report/doctor/reporter.mjs";
 import { checkScheduledJobs, defaultRunner } from "../../lib/report/doctor/scheduled-jobs.mjs";
@@ -103,4 +104,45 @@ test("doctor warns on an installed plist that still says Background, naming the 
 
 test("doctor does not warn on a plist that says Standard", { tags: ["integration"], skip }, () => {
   assert.deepEqual(doctorFor("Standard"), []);
+});
+
+// propagate#620: the worktrees-gc template said Background after #337 fixed the others. Derive every template instead of
+// naming them, so a template added later is covered without anyone remembering to extend a list.
+test("every plist template in lib/core/plist.mjs says Standard and none says Background (#620)", { tags: ["integration"] }, () => {
+  const src = readFileSync(path.join(REPO_ROOT, "lib/core/plist.mjs"), "utf8");
+  const renderers = [...src.matchAll(/^export function (render\w*Plist)\(/gm)].map((m) => m[1]);
+  // Floor: monitor, spare-quota and worktrees-gc render functions exist today (digest and the watcher are inline, covered by the source scan below). Fewer means the scan went blind.
+  assert.ok(renderers.length >= 3, `only ${renderers.length} render*Plist exports found in lib/core/plist.mjs; the scan has gone blind, it has not found nothing`);
+  const bad = [];
+  for (const name of renderers) {
+    assert.equal(typeof plistModule[name], "function", `${name} is not exported as a function`);
+    const xml = plistModule[name]({ stateDir: "/tmp/x" });
+    if (/Background/.test(xml) || !/<key>ProcessType<\/key>\s*<string>Standard<\/string>/.test(xml)) bad.push(name);
+  }
+  assert.deepEqual(bad, [], `plist templates not on ProcessType Standard: ${bad.join(", ")}`);
+  // The watcher template is inline in regeneratePlist, so it is checked on the source: no Background string anywhere.
+  assert.doesNotMatch(src, /<string>Background<\/string>/, "lib/core/plist.mjs contains a Background ProcessType");
+  const keys = (src.match(/<key>ProcessType<\/key>/g) || []).length;
+  assert.ok(keys >= 5, `only ${keys} ProcessType keys found in lib/core/plist.mjs; expected watcher, monitor, digest, spare-quota, worktrees-gc`);
+});
+
+test("doctor advice for a Background worktrees-gc or spare-quota plist names its --install command (#620)", { tags: ["integration"], skip }, () => {
+  for (const [label, cmd] of [["t.worktrees-gc", "propagate worktrees --install"], ["t.spare-quota", "propagate spare-quota --install"]]) {
+    const home = mkdtempSync(path.join(tmpdir(), "ptype-adv-"));
+    try {
+      const root = path.join(home, "tree");
+      mkdirSync(root, { recursive: true });
+      const dir = path.join(home, "Library", "LaunchAgents");
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(path.join(dir, `${label}.plist`), `<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict><key>Label</key><string>${label}</string><key>ProgramArguments</key><array><string>/usr/bin/env</string><string>${root}/cli.mjs</string></array><key>StartInterval</key><integer>1800</integer><key>ProcessType</key><string>Background</string></dict></plist>\n`);
+      const runner = (c, a) => (c === "plutil" ? defaultRunner(c, a) : { status: 0, stdout: "state = not running\n\truns = 7\n\tlast exit code = 0\n" });
+      const reporter = new Reporter();
+      checkScheduledJobs({ reporter, roots: [root], home, platform: "darwin", now: Date.now(), uid: 501, runner });
+      const warns = reporter.entries.filter((e) => e.kind === "warn");
+      assert.equal(warns.length, 1, JSON.stringify(warns));
+      assert.ok(warns[0].detail.includes(`run \`${cmd}\``), `advice must name ${cmd}: ${warns[0].detail}`);
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
+  }
 });
