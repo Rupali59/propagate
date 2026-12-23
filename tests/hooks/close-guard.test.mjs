@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { mkdtempSync, writeFileSync, chmodSync } from "node:fs";
+import { mkdtempSync, writeFileSync, chmodSync, readFileSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -88,7 +88,7 @@ test("the escape comment is honoured, and an empty reason is not", { tags: ["int
 
 // a failed read: allow, and say so
 for (const [why, answer, re] of [
-  ["offline", new Error("error connecting to api.github.com"), /board read failed \(error connecting to api\.github\.com\)/],
+  ["offline", new Error("error connecting to api.github.com"), /board read failed for o\/r \(error connecting to api\.github\.com\)/],
   ["issue on no board", issueAnswer(), /is on no board/],
   ["an answer of the wrong shape", { data: { oops: 1 } }, /not found in the answer/],
   ["a GraphQL error", { errors: [{ message: "Could not resolve to an Issue" }] }, /Could not resolve to an Issue/],
@@ -137,4 +137,47 @@ test("entry point: garbage on stdin exits 0 silently", { tags: ["integration"] }
   const r = spawnSync("node", [HOOK], { input: "not json", encoding: "utf8" });
   assert.equal(r.status, 0);
   assert.equal(r.stdout, "");
+});
+
+// propagate#618: the repo a close names (-R, --repo=, an issue URL, o/r#n) wins over the repo of the directory the hook runs in.
+const slugOf = (call) => `${call.find((a) => a.startsWith("o=")).slice(2)}/${call.find((a) => a.startsWith("r=")).slice(2)}`;
+const numberOf = (call) => Number(call.find((a) => a.startsWith("n=")).slice(2));
+for (const [form, command] of [
+  ["-R owner/repo", "gh issue close 7 -R someowner/somerepo"],
+  ["--repo=owner/repo", "gh issue close 7 --repo=someowner/somerepo"],
+  ["--repo owner/repo", "gh issue close 7 --repo someowner/somerepo"],
+  ["a quoted -R value", `gh issue close 7 -R "someowner/somerepo" --comment "done, see 99"`],
+  ["a full issue URL", "gh issue close https://github.com/someowner/somerepo/issues/7"],
+  ["owner/repo#n", "gh issue close someowner/somerepo#7"],
+]) {
+  test(`close with ${form}: the board read targets the named repo, not the cwd's`, { tags: ["integration"] }, () => {
+    const read = reader(issueAnswer(node()));
+    assert.deepEqual(decide({ ...bash(command), cwd: "/somewhere/else" }, { read, env: { PROPAGATE_GH_BIN: "/no/such/gh-must-not-run" } }), { deny: false });
+    assert.equal(read.calls.length, 1);
+    assert.equal(slugOf(read.calls[0]), "someowner/somerepo");
+    assert.equal(numberOf(read.calls[0]), 7);
+  });
+}
+
+test("a failed board read names the repository it tried", { tags: ["integration"] }, () => {
+  const d = decide(bash("gh issue close 7 -R someowner/somerepo"), { read: reader(new Error("gh: Could not resolve to an Issue with the number of 7.")) });
+  assert.equal(d.deny, false);
+  assert.match(d.warn, /board read failed for someowner\/somerepo \(gh: Could not resolve/);
+});
+
+test("entry point: with no repo in the command the read uses the payload cwd's repo; with -R it never asks the cwd", { tags: ["integration"] }, () => {
+  const log = path.join(dir, "gh-calls.log");
+  const bin = stub("gh-cwd", `const a = process.argv.slice(2); require("node:fs").appendFileSync(${JSON.stringify(log)}, JSON.stringify({ a, cwd: process.cwd() }) + "\\n");
+if (a[0] === "repo") process.stdout.write("cwdowner/cwdrepo\\n"); else process.stdout.write(${JSON.stringify(JSON.stringify(issueAnswer(node())))});`);
+  const go = (command) => spawnSync("node", [HOOK], { input: JSON.stringify({ ...bash(command), cwd: dir }), encoding: "utf8", env: { ...process.env, PROPAGATE_GH_BIN: bin } });
+  go("gh issue close 7 -R someowner/somerepo");
+  let calls = readFileSync(log, "utf8").trim().split("\n").map((l) => JSON.parse(l));
+  assert.equal(calls.length, 1, "-R given: no `repo view`");
+  assert.equal(slugOf(calls[0].a), "someowner/somerepo");
+  writeFileSync(log, "");
+  go("gh issue close 7");
+  calls = readFileSync(log, "utf8").trim().split("\n").map((l) => JSON.parse(l));
+  assert.equal(calls[0].a[0], "repo");
+  assert.equal(realpathSync(calls[0].cwd), realpathSync(dir), "the cwd repo is read from the payload cwd");
+  assert.equal(slugOf(calls[1].a), "cwdowner/cwdrepo");
 });

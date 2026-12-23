@@ -78,14 +78,22 @@ export function ghRead(args, env = process.env) {
   }
 }
 
-function repoOf(args, env) {
-  const m = /(?:^|\s)(?:-R|--repo)[=\s]+([\w.-]+\/[\w.-]+)/.exec(args);
+/** The repository a close command names itself: `-R o/r` / `--repo o/r` / `--repo=o/r` (quotes allowed), a full issue URL, or `o/r#n`. */
+export function repoFromArgs(args) {
+  const m = /(?:^|\s)(?:-R|--repo)(?:=|\s+)["']?([\w.-]+\/[\w.-]+)["']?(?=\s|$)/.exec(args);
   if (m) return m[1];
   const u = /github\.com\/([\w.-]+\/[\w.-]+)\/issues\/\d+/.exec(args);
   if (u) return u[1];
+  const h = /(?:^|\s)([\w.-]+\/[\w.-]+)#\d+(?=\s|$)/.exec(args);
+  return h ? h[1] : null;
+}
+
+/** The command's own repo first (repoFromArgs), then the repo of the directory the command runs in (the payload's `cwd`). */
+function repoOf(target, env, cwd) {
+  if (target.repo) return target.repo;
   const bin = env.PROPAGATE_GH_BIN || "gh";
   try {
-    return String(execFileSync(bin, ["repo", "view", "--json", "nameWithOwner", "-q", ".nameWithOwner"], { encoding: "utf8", timeout: 20000, stdio: ["ignore", "pipe", "pipe"] })).trim();
+    return String(execFileSync(bin, ["repo", "view", "--json", "nameWithOwner", "-q", ".nameWithOwner"], { encoding: "utf8", timeout: 20000, stdio: ["ignore", "pipe", "pipe"], ...(cwd ? { cwd } : {}) })).trim();
   } catch (e) {
     throw new Error(`cannot tell which repository the issue is in (${String(e?.stderr ?? e?.message ?? e).trim().split("\n")[0]})`);
   }
@@ -95,12 +103,17 @@ function repoOf(args, env) {
 export function targets(command) {
   const text = dropHeredocs(command);
   const out = [];
-  for (const seg of stripQuotes(text).split(/&&|\|\||;|\||\n/)) {
+  // Quoted text is masked (not erased) so a quoted `-R "o/r"` value can be restored, while digits inside a quoted
+  // comment still cannot be mistaken for the issue number.
+  const quoted = [];
+  const masked = text.replace(/'[^']*'|"(?:\\.|[^"\\])*"/g, (q) => `\u0001${quoted.push(q) - 1}\u0001`);
+  const restore = (s) => s.replace(/\u0001(\d+)\u0001/g, (_, i) => quoted[Number(i)]);
+  for (const seg of masked.split(/&&|\|\||;|\||\n/)) {
     const s = seg.trim().replace(/^(?:[A-Za-z_][A-Za-z0-9_]*=\S*\s+)*/, "");
     const c = /^gh\s+issue\s+close\s+(.*)$/.exec(s);
     if (c) {
-      const n = /(?:^|\s)#?(\d+)(?=\s|$)/.exec(c[1]) ?? /\/issues\/(\d+)/.exec(c[1]);
-      if (n) out.push({ kind: "issue", args: c[1], number: Number(n[1]) });
+      const n = /(?:^|\s)#?(\d+)(?=\s|$)/.exec(c[1]) ?? /\/issues\/(\d+)/.exec(c[1]) ?? /(?:^|\s)[\w.-]+\/[\w.-]+#(\d+)(?=\s|$)/.exec(c[1]);
+      if (n) out.push({ kind: "issue", args: c[1], repo: repoFromArgs(restore(c[1])), number: Number(n[1]) });
     }
   }
   // item-edit and the GraphQL write carry their ids in quotes, so they are read from the unstripped text
@@ -129,16 +142,21 @@ export function decide(input, { read = ghRead, env = process.env } = {}) {
   const command = String(input.tool_input?.command ?? "");
   if (!/\bgh\b/.test(command)) return { deny: false };
   const found = targets(command);
+  const cwd = typeof input.cwd === "string" && input.cwd ? input.cwd : undefined;
   if (!found.length) return { deny: false };
   if (escaped(dropHeredocs(command))) return { deny: false };
 
   const denials = [];
   const warns = [];
   for (const t of found) {
+    let tried = null;
     try {
       let items, label, closing = true;
       if (t.kind === "issue") {
-        const [o, r] = repoOf(t.args, env).split("/");
+        tried = t.repo ?? "the working directory's repository";
+        const slug = repoOf(t, env, cwd);
+        tried = slug;
+        const [o, r] = slug.split("/");
         const data = read(["-f", `query=${ISSUE_QUERY}`, "-f", `o=${o}`, "-f", `r=${r}`, "-F", `n=${t.number}`]);
         if (data?.errors?.length) throw new Error(String(data.errors[0]?.message ?? "GraphQL error"));
         const nodes = data?.data?.repository?.issue?.projectItems?.nodes;
@@ -160,7 +178,7 @@ export function decide(input, { read = ghRead, env = process.env } = {}) {
         if (miss.length) denials.push(`${label} (${it.board}) is missing ${miss.join(", ")}: ` + miss.map((f) => `${f}: ${FILL[f]}`).join("; "));
       }
     } catch (e) {
-      warns.push(`board read failed (${e?.message ?? e}); the close was NOT checked for Size, Finished, Minutes, Tokens`);
+      warns.push(`board read failed${tried ? ` for ${tried}` : ""} (${e?.message ?? e}); the close was NOT checked for Size, Finished, Minutes, Tokens`);
     }
   }
   if (denials.length) return { deny: true, reason: `${denials.join(" | ")}. To close anyway add a \`# close-ok: <why>\` comment (rule:record-completion-cost)` };

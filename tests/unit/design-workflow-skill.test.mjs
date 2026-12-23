@@ -92,5 +92,6 @@ test("the ten steps and the definition of done are present", { tags: ["unit"] },
 test("the router points at the skill, and the public repo carries no personal names", { tags: ["unit"] }, () => {
   assert.match(readFileSync(path.join(ROOT, "skills", "propagate", "sections", "routing.md"), "utf8"), /design-workflow/);
   const all = WHOLE;
-  assert.doesNotMatch(all, /Rupali|Kirti|trip-ops|@[a-z0-9.-]+\.(com|in)\b/);
+  // Names are checked repo-wide against the operator-local map by tests/unit/no-identity-names.test.mjs.
+  assert.doesNotMatch(all, /@[a-z0-9.-]+\.(com|in)\b/);
 });
