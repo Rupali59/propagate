@@ -43,6 +43,11 @@ references:
     repo: example/gizmo
     what: unrelated
     checked: 2026-11-02
+  ogp:
+    kind: spec
+    url: https://example.org/ogp
+    what: open graph tags for link previews
+    checked: {date: 2026-11-16, stars: 274, pushed: 2026-08-30}
 `;
 const REG = `### reg-001 · Notes publisher
 **Checked:** 2026-11-05
@@ -123,6 +128,17 @@ test("kb search text output prefixes ids and shows path:line and the checked dat
   assert.match(r.out, /ref:quartz/);
   assert.ok(r.out.includes(`${path.join(h.d, "kb-references.yml")}:3`));
   assert.match(r.out, /checked 2026-11-12/);
+});
+
+// #416: most real references store checked as a map ({date, stars, pushed}); the date is what prints.
+// The map is written as a literal here on purpose: a builder that normalised it would hide the bug.
+test("kb search reads checked.date when a reference stores checked as a map (#416)", { tags: ["component"] }, async () => {
+  const h = hub();
+  const j = JSON.parse((await run(["ogp", "--json"], h.integrations)).out);
+  assert.equal(j.hits.find((x) => x.id === "ref:ogp").checked, "2026-11-16");
+  const r = await run(["ogp"], h.integrations);
+  assert.match(r.out, /checked 2026-11-16/);
+  assert.ok(!r.out.includes("[object Object]"), r.out);
 });
 
 test("kb search with no match is exit 0 and says so (a result, not a blind scan)", { tags: ["component"] }, async () => {
