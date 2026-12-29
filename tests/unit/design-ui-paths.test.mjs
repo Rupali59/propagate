@@ -16,6 +16,16 @@ test("the exclusions: app/api and route files are not UI, and neither are plain 
   }
 });
 
+test("test files are never UI, whatever the extension, and a project glob does not bring them back (#627)", { tags: ["unit"] }, () => {
+  const extra = compileGlobs(["web/**"]);
+  for (const p of ["web/tests/contests-pages.test.tsx", "components/Card.test.tsx", "app/page.spec.tsx", "src/__tests__/x.tsx", "e2e/home.tsx", "test/a.css", "spec/b.html"]) {
+    assert.equal(isUiPath(p), false, p);
+    assert.equal(isUiPath(p, extra), false, `${p} with a project glob`);
+  }
+  for (const p of ["components/Card.tsx", "app/contests/page.tsx", "web/latest.tsx", "components/testimonials/Quote.tsx"]) assert.equal(isUiPath(p), true, p);
+  assert.deepEqual(uiPathsIn("change components/Card.tsx and its test components/Card.test.tsx"), ["components/Card.tsx"]);
+});
+
 test("Flutter UI paths: screen, page and widget files, and the widgets, screens and pages folders under lib", { tags: ["unit"] }, () => {
   for (const p of ["lib/home_screen.dart", "lib/a/b_page.dart", "lib/c/d_widget.dart", "lib/ui/widgets/x.dart", "lib/features/auth/screens/login.dart", "lib/pages/x.dart"]) {
     assert.equal(isUiPath(p), true, p);
