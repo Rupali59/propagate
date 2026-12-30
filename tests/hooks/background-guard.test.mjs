@@ -180,7 +180,7 @@ test("a path whose basename is not exactly propagate is not propagate (/x/propag
 
 for (const [input, why] of DENY) {
   test(`denies: ${input.agent_id ? "[subagent] " : ""}${input.tool_input.command} ${JSON.stringify({ ...input.tool_input, command: undefined })}`, async () => {
-    const d = await decide(input);
+    const d = await decide({ ...input, cwd: NEUTRAL });
     assert.equal(d.deny, true, "expected a deny");
     assert.match(d.reason, why);
   });
@@ -468,7 +468,7 @@ const G72_ALLOW = [
 ];
 for (const [command, why] of G72_ALLOW) {
   // run_in_background keeps the unrelated heavy rule (npm test) out of the way: only G72 is under test
-  test(`G72 allows: ${why}`, async () => assert.deepEqual(await decide(main(command, { run_in_background: true })), { deny: false }, command));
+  test(`G72 allows: ${why}`, async () => assert.deepEqual(await decide({ ...main(command, { run_in_background: true }), cwd: NEUTRAL }), { deny: false }, command));
 }
 test("G72 escape needs a reason: a bare `# G72-ok:` still denies", { tags: ["integration"] }, async () => {
   assert.equal((await decide(main("git commit -m x; git push # G72-ok:"))).deny, true);
@@ -655,12 +655,13 @@ test("#633: bash <file> and ./<file>.sh are read; a script that names test-queue
 
 test("#633: a package script is denied only when its body is a bare runner that does not queue itself", { tags: ["integration"] }, async () => {
   const d = put(tmp(), "package.json", JSON.stringify({ name: "x", scripts: {
-    test: "vitest run", e2e: "playwright test", queued: "test-queue run -- vitest", wrapper: "bash scripts/test.sh lane", gate: "vitest && ./gate.sh", build: "next build", turbo: "turbo run test", chain: "npm run test",
+    test: "vitest run", e2e: "playwright test", queued: "test-queue run -- vitest", wrapper: "bash scripts/test.sh lane", gate: "vitest && ./gate.sh", latest: "vitest run && sh scripts/latest.sh", build: "next build", turbo: "turbo run test",
+    chain: "npm run test", twice: "npm run chain", guarded: "node scripts/guard.mjs node --test a", tool: "node tool.mjs --test",
   } }));
   put(d, "pkg/package.json", JSON.stringify({ name: "pkg", scripts: { unit: "jest" } }));
   put(d, "src/a.txt", "");
-  const deny = ["npm test", "npm t", "npm run test", "npm run -s e2e", "pnpm test", "pnpm e2e", "yarn test", "yarn run e2e", "bun run test", "npm run -w pkg unit", "npm run unit --workspace=pkg", "pnpm -C pkg unit", "npm --prefix pkg run unit", "npm test -- --bail"];
-  const allow = ["npm run queued", "npm run wrapper", "npm run gate", "npm run build", "npm run turbo", "npm run chain", "npm run nope", "bun test", "npm install", "pnpm --filter some-name test", "test-queue run -- npm test"];
+  const deny = ["npm test", "npm t", "npm run test", "npm run -s e2e", "pnpm test", "pnpm e2e", "yarn test", "yarn run e2e", "bun run test", "npm run -w pkg unit", "npm run unit --workspace=pkg", "pnpm -C pkg unit", "npm --prefix pkg run unit", "npm test -- --bail", "npm run gate", "npm run latest", "npm run chain", "npm run guarded"];
+  const allow = ["npm run queued", "npm run wrapper", "npm run build", "npm run turbo", "npm run twice", "npm run tool", "npm run nope", "npm install", "pnpm --filter some-name test", "test-queue run -- npm test"];
   assert.ok(deny.length >= 10 && allow.length >= 8, "the package-script table has gone blind");
   for (const c of deny) assert.ok(isBare(await judged(c, { cwd: d })), `must deny: ${c}`);
   for (const c of allow) assert.deepEqual(await judged(c, { cwd: d }), { deny: false }, c);
@@ -743,4 +744,42 @@ test("#633: the glance does not count a bare-runner deny as 'not re-run'", { tag
   writeFileSync(path.join(dir, "guard", "2026-11.jsonl"), [row("bare-runner", "a"), row("bare-runner", "b"), row("heavy", "c")].join("\n") + "\n");
   const it = computeGlance({ dir, now }).glance.items.find((x) => x.signal === "guard");
   assert.equal(it.failures_today, 1, "only the heavy deny is a block that was not re-run");
+});
+
+// ── #633 review findings ────────────────────────────────────────────────────────────────────────────────────────────
+const each = async (rows, floor, want, opts) => {
+  assert.ok(rows.length >= floor, `only ${rows.length} rows: the table has gone blind`);
+  for (const c of rows) assert.equal(isBare(await judged(c, opts)), want, `${want ? "must deny" : "must allow"}: ${JSON.stringify(c)}`);
+};
+
+test("#633: a runner inside $(...) or backticks is denied; in single quotes or a comment it is text", { tags: ["integration"] }, async () => {
+  await each(["out=$(npx vitest run)", 'echo "$(npx vitest run)"', "echo `npx vitest`", 'X="`jest`"', "echo $(echo $(vitest))", 'n=$(bash -c "vitest" | wc -l)', 'x=$(cd "a b" && vitest)'], 7, true);
+  await each(["echo '$(npx vitest)'", "echo \\$(vitest)", "ls # $(vitest)", "out=$(test-queue run -- npx vitest)", "X=$(mktemp -d) test-queue run -- vitest", "echo $((1+2))"], 6, false);
+});
+
+test("#633: --test counts only before node's script path", { tags: ["integration"] }, async () => {
+  await each(["node --test", "node --import tsx --test a", "node -r ts-node/register --test a", "node --test-reporter spec --test a", "node scripts/guard.mjs node --test a"], 5, true);
+  await each(["node x.mjs --test", "node tool.mjs --test", "node --import tsx x.mjs --test", "node -- x.mjs --test"], 4, false);
+});
+
+test("#633: a here-string fed to a shell is its script, and is not read as a heredoc", { tags: ["integration"] }, async () => {
+  await each(["bash <<< 'npx vitest run'", "bash <<<'vitest'", 'sh -s <<< "cd a && jest"', "cat <<< x\nnpx vitest"], 4, true);
+  await each(["cat <<< 'npx vitest run'", "bash x.sh <<< 'vitest'", "grep a <<< 'vitest'", "test-queue run -- bash <<< 'vitest'"], 4, false);
+});
+
+test("#633: the opt-out and the propagate message follow the directory the runner is in", { tags: ["integration"] }, async () => {
+  const root = tmp();
+  for (const name of ["off", "on"]) mkdirSyncE3(path.join(root, name, ".git"), { recursive: true });
+  put(path.join(root, "off"), ".test-queue-off", "own lock\n");
+  put(path.join(root, "off"), "package.json", JSON.stringify({ scripts: { test: "vitest" } }));
+  const off = path.join(root, "off"), on = path.join(root, "on");
+  await each(["git pull && cd ../on && npx vitest", "(cd ../on && vitest)", "npm --prefix ../on exec vitest; cd ../on && vitest", "(cd ../on && true); vitest; cd ../on && jest", "bash -c 'cd ../on && vitest'", "x=$(cd ../on && vitest)"], 6, true, { cwd: off });
+  await each(["git pull && cd ../off && npx vitest", "(cd ../off && vitest)", "npm --prefix ../off test", "cd ../off && bash <<EOF\nvitest\nEOF", "bash -c 'cd ../off && vitest'"], 5, false, { cwd: on });
+  await each(["(cd ../off && true); vitest"], 1, true, { cwd: on });
+  assert.match((await judged(`git status && cd ${propTree} && npx vitest`)).reason, /scripts\/queued-test\.sh/);
+});
+
+test("#633: bun test is a runner", { tags: ["integration"] }, async () => {
+  await each(["bun test", "bun test tests/a", "timeout 60 bun test"], 3, true);
+  await each(["bun install", "bun test --help", "test-queue run -- bun test"], 3, false);
 });

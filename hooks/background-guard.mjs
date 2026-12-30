@@ -161,7 +161,7 @@ export function dropHeredocs(command) {
   const out = [];
   for (let i = 0; i < lines.length; i++) {
     // the delimiter may be written plain, 'EOF', "EOF", or with the idiom `'"'"'EOF'"'"'` (a quoted delimiter inside bash -c '...')
-    const m = [...lines[i].matchAll(/<<-?\s*(?:'"'"'|['"])?([A-Za-z_][A-Za-z0-9_]*)(?:'"'"'|['"])?/g)].map((x) => x[1]);
+    const m = [...lines[i].matchAll(/(?<!<)<<(?!<)-?\s*(?:'"'"'|['"])?([A-Za-z_][A-Za-z0-9_]*)(?:'"'"'|['"])?/g)].map((x) => x[1]);
     out.push(lines[i]);
     if (!m.length) continue;
     for (const id of m) {
@@ -291,7 +291,8 @@ export function gotchaDeny(input) {
 
 // ── propagate#633: a test runner outside `test-queue run` is a deny ────────────────────────────────────────────────
 const SCRIPT_MAX_BYTES = 64 * 1024;
-const SELF_QUEUED = /test-queue|test\.sh|gate\.sh/;
+// node flags whose value is the NEXT word, so it is not mistaken for the script path
+const NODE_VALUE_FLAGS = new Set(["-r", "--require", "--import", "--loader", "--experimental-loader", "--env-file", "-C", "--conditions", "--test-reporter", "--test-reporter-destination", "--test-name-pattern", "--test-skip-pattern", "--test-concurrency", "--test-timeout", "--test-shard"]);
 const ASSIGN = /^[A-Za-z_][A-Za-z0-9_]*=/;
 const SHELLS = new Set(["bash", "sh", "zsh"]);
 const KEYWORDS = new Set(["then", "do", "else", "elif", "if", "while", "until", "!", "{"]);
@@ -299,19 +300,44 @@ const READ_ONLY_FLAGS = new Set(["--version", "--help", "--list", "--listTests"]
 const base = (w) => w.slice(w.lastIndexOf("/") + 1);
 const expandHome = (p) => (p.startsWith("~/") ? path.join(homedir(), p.slice(2)) : p);
 
+/** The body of a substitution opening at `src[i]` (`$(` or a backtick) and the index of its closer; null if unclosed. */
+function substitutionAt(src, i) {
+  if (src[i] === "`") {
+    for (let j = i + 1; j < src.length; j++) {
+      if (src[j] === "\\") j++;
+      else if (src[j] === "`") return { body: src.slice(i + 1, j), end: j };
+    }
+    return null;
+  }
+  if (src[i] !== "$" || src[i + 1] !== "(") return null;
+  let open = 1, quote = null;
+  for (let j = i + 2; j < src.length; j++) {
+    const c = src[j];
+    if (c === "\\" && quote !== "'") j++;
+    else if (quote) { if (c === quote) quote = null; }
+    else if (c === "'" || c === '"') quote = c;
+    else if (c === "(") open++;
+    else if (c === ")" && --open === 0) return { body: src.slice(i + 2, j), end: j };
+  }
+  return null;
+}
+
 /**
  * The simple commands of a script, each as its words with the quoting removed. Splits on unquoted `;`, newline, `|`,
- * `&&` and `||`; drops comments; `$(...)` becomes a placeholder word so `X=$(mktemp -d) node` stays one assignment.
+ * `&&` and `||`; drops comments. A `$(...)` or backtick substitution outside single quotes becomes a placeholder word
+ * (so `X=$(mktemp -d) node` stays one assignment) and its body is kept in the segment's `subs`.
  */
 function shellSegments(text) {
-  const src = text.replace(/\\\r?\n/g, " ").replace(/\$\([^()'"]*\)|`[^`'"]*`/g, "X");
+  const src = text.replace(/\\\r?\n/g, " ");
   const segs = [];
-  let words = [], word = null, quote = null;
+  let words = [], subs = [], word = null, quote = null;
   const endWord = () => { if (word !== null) words.push(word); word = null; };
-  const endSeg = () => { endWord(); if (words.length) segs.push(words); words = []; };
+  const endSeg = () => { endWord(); if (words.length) segs.push(Object.assign(words, { subs })); words = []; subs = []; };
   for (let i = 0; i < src.length; i++) {
     const c = src[i];
-    if (quote) {
+    const s = quote === "'" ? null : substitutionAt(src, i);
+    if (s) { subs.push(s.body); word = (word ?? "") + "X"; i = s.end; }
+    else if (quote) {
       if (c === quote) quote = null;
       else if (c === "\\" && quote === '"' && i + 1 < src.length) word += src[++i];
       else word += c;
@@ -374,13 +400,27 @@ function isRunner(w, i) {
   if (args.some((a) => READ_ONLY_FLAGS.has(a)) || args[0] === "list") return false;
   if (name === "vitest" || name === "jest") return true;
   if (name === "playwright") return args[0] === "test";
-  if (name === "node") return args.includes("--test");
+  if (name === "node") return nodeTests(w, i);
+  if (name === "bun") return args[0] === "test";
   const first = args.find((a) => !a.startsWith("-"));
   if (name === "flutter") return first === "test" || first === "drive";
   return name === "dart" && first === "test";
 }
 
-/** The `package.json` script a `npm|pnpm|yarn|bun` call would run, or null (anything unresolved fails open). */
+/**
+ * `--test` counts only before node's script path: after it, the flag is the script's own. One exception: a script that
+ * is handed a `node ... --test` command to run (a guard wrapper).
+ */
+function nodeTests(w, i) {
+  for (let j = i + 1; j < w.length && w[j] !== "--"; j++) {
+    if (w[j] === "--test") return true;
+    if (NODE_VALUE_FLAGS.has(w[j])) j++;
+    else if (!w[j].startsWith("-")) return w.some((x, k) => k > j && base(x) === "node" && nodeTests(w, k));
+  }
+  return false;
+}
+
+/** The `package.json` script a `npm|pnpm|yarn|bun` call would run, as `{body, dir}`, or null (anything unresolved fails open). */
 function packageScript(w, i, at) {
   const pm = base(w[i]);
   if (!["npm", "pnpm", "yarn", "bun"].includes(pm)) return null;
@@ -408,7 +448,7 @@ function packageScript(w, i, at) {
       const f = path.join(dir, "package.json");
       if (existsSync(f)) {
         const body = JSON.parse(readFileSync(f, "utf8")).scripts?.[name];
-        return typeof body === "string" ? body : null;
+        return typeof body === "string" ? { body, dir } : null;
       }
       const up = path.dirname(dir);
       if (up === dir) return null;
@@ -418,28 +458,18 @@ function packageScript(w, i, at) {
   return null;
 }
 
-/** Does the shell script at `file` call a runner without ever naming test-queue? A read error fails open. */
-function scriptFileRuns(file, at, depth) {
-  try {
-    const f = path.resolve(at, expandHome(file));
-    const st = statSync(f);
-    if (!st.isFile() || st.size >= SCRIPT_MAX_BYTES) return false;
-    const text = readFileSync(f, "utf8");
-    return !text.includes("test-queue") && runsBare(text, at, { depth: depth + 1, lookups: false });
-  } catch {
-    return false;
-  }
-}
-
 /** The script operand of a `bash|sh|zsh` call: `{inline}`, `{file}` or `{stdin: true}`. */
 function shellOperand(w, i) {
+  // a here-string is the script only when the shell reads stdin
+  const here = (k) => (w[k]?.startsWith("<<<") ? { inline: w[k].slice(3) || (w[k + 1] ?? "") } : null);
   let j = i + 1;
   for (; j < w.length && /^-./.test(w[j]); j++) {
     if (/^-[A-Za-z]*c$/.test(w[j])) return { inline: w[j + 1] ?? "" };
     if (/^-[A-Za-z]*n[A-Za-z]*$/.test(w[j])) return {}; // syntax check only
-    if (/^-[A-Za-z]*s$/.test(w[j])) return { stdin: true };
+    if (/^-[A-Za-z]*s$/.test(w[j])) return here(j + 1) ?? { stdin: true };
   }
   if (j >= w.length) return { stdin: true };
+  if (here(j)) return here(j);
   if (w[j] === "<" && w[j + 1]) return { file: w[j + 1] };
   return w[j].startsWith("<") || w[j] === "-" ? { stdin: true } : { file: w[j] };
 }
@@ -449,7 +479,7 @@ function shellHeredocs(command) {
   const lines = String(command).split("\n");
   const out = [];
   for (let i = 0; i < lines.length; i++) {
-    const ids = [...lines[i].matchAll(/<<-?\s*(?:'"'"'|['"])?([A-Za-z_][A-Za-z0-9_]*)/g)].map((m) => m[1]);
+    const ids = [...lines[i].matchAll(/(?<!<)<<(?!<)-?\s*(?:'"'"'|['"])?([A-Za-z_][A-Za-z0-9_]*)/g)].map((m) => m[1]);
     if (!ids.length) continue;
     const segs = shellSegments(lines[i]);
     const wrapped = segs.some((w) => base(w[programAt(w, 0)] ?? "") === "test-queue");
@@ -458,48 +488,79 @@ function shellHeredocs(command) {
       let j = i + 1;
       while (j < lines.length && lines[j].trim() !== id) j++;
       if (j >= lines.length) return out;
-      if (fed) out.push(lines.slice(i + 1, j).join("\n"));
+      if (fed) out.push({ body: lines.slice(i + 1, j).join("\n"), before: lines.slice(0, i + 1).join("\n") });
       i = j;
     }
   }
   return out;
 }
 
-/**
- * Does this script run a test runner outside `test-queue run`? `lookups: false` (inside a package script or a script
- * file) judges direct runner calls only.
- */
-function runsBare(text, cwd, { depth = 0, lookups = true } = {}) {
-  if (depth > 3) return false;
-  if (shellHeredocs(text).some((body) => runsBare(body, cwd, { depth: depth + 1, lookups }))) return true;
-  let at = cwd;
-  for (const raw of shellSegments(dropHeredocs(text))) {
-    const w = raw.map((x) => x.replace(/^\(+|\)+$/g, "")).filter(Boolean);
-    let i = programAt(w, 0);
-    if (i >= w.length) continue;
-    if (w[i] === "cd" && w[i + 1]) { at = path.resolve(at, expandHome(w[i + 1])); continue; }
-    // the ONE exemption: the segment itself is `test-queue run`; naming test-queue anywhere else is not one
-    if (base(w[i]) === "test-queue" && w[i + 1] === "run") continue;
-    for (let n = 0; n < 6 && i < w.length; n++) {
-      if (isRunner(w, i)) return true;
-      const prog = base(w[i]);
-      if (SHELLS.has(prog)) {
-        const op = shellOperand(w, i);
-        if (op.inline !== undefined && runsBare(op.inline, at, { depth: depth + 1, lookups })) return true;
-        if (op.file && lookups && scriptFileRuns(op.file, at, depth)) return true;
-        break;
-      }
-      if (lookups && w[i].includes("/") && w[i].endsWith(".sh") && scriptFileRuns(w[i], at, depth)) return true;
-      if (lookups && !w.slice(i + 1).some((a) => READ_ONLY_FLAGS.has(a))) {
-        const body = packageScript(w, i, at);
-        if (body !== null && !SELF_QUEUED.test(body) && runsBare(body, at, { depth: depth + 1, lookups: false })) return true;
-      }
-      const next = launched(w, i);
-      if (next === null) break;
-      i = programAt(w, next);
-    }
+const cdTarget = (w) => (w[0] === "cd" && w[1] ? w[1] : null);
+/** The directory `text` has changed to by its end, following its `cd` commands. */
+const dirAfter = (text, cwd) => shellSegments(dropHeredocs(text)).reduce((at, w) => {
+  const to = cdTarget(w.map((x) => x.replace(/^\(+/, "")));
+  return to ? path.resolve(at, expandHome(to)) : at;
+}, cwd);
+
+/** The test runs of the shell script at `file`, unless it names test-queue. A read error fails open. */
+function scriptFileRuns(file, at, depth) {
+  try {
+    const f = path.resolve(at, expandHome(file));
+    const st = statSync(f);
+    if (!st.isFile() || st.size >= SCRIPT_MAX_BYTES) return [];
+    const text = readFileSync(f, "utf8");
+    return text.includes("test-queue") ? [] : bareRuns(text, at, { depth: depth + 1, files: false, scripts: 0 });
+  } catch {
+    return [];
   }
-  return false;
+}
+
+/**
+ * The test runs of this script that are outside `test-queue run`, each as the directory it runs in. `files` reads script
+ * files; `scripts` is how many package-script levels may still be followed (the called one, and one nested `run`).
+ */
+function bareRuns(text, cwd, { depth = 0, files = true, scripts = 2 } = {}) {
+  if (depth > 4) return [];
+  const opts = { depth: depth + 1, files, scripts };
+  const found = shellHeredocs(text).flatMap(({ body, before }) => bareRuns(body, dirAfter(before, cwd), opts));
+  let at = cwd;
+  const outer = []; // the directory to return to when a `( ... )` subshell closes
+  for (const raw of shellSegments(dropHeredocs(text))) {
+    for (let n = /^\(*/.exec(raw[0])[0].length; n > 0; n--) outer.push(at);
+    const w = raw.map((x) => x.replace(/^\(+|\)+$/g, "")).filter(Boolean);
+    for (const body of raw.subs) found.push(...bareRuns(body, at, opts));
+    const to = cdTarget(w);
+    if (to) at = path.resolve(at, expandHome(to));
+    else found.push(...segmentRuns(w, at, opts));
+    for (let n = /\)*$/.exec(raw.at(-1))[0].length; n > 0 && outer.length; n--) at = outer.pop();
+  }
+  return found;
+}
+
+/** `bareRuns` for one simple command. */
+function segmentRuns(w, at, opts) {
+  const { depth, files, scripts } = opts;
+  let i = programAt(w, 0);
+  if (i >= w.length) return [];
+  // the ONE exemption: the segment itself is `test-queue run`; naming test-queue anywhere else is not one
+  if (base(w[i]) === "test-queue" && w[i + 1] === "run") return [];
+  for (let n = 0; n < 6 && i < w.length; n++) {
+    if (isRunner(w, i)) return [at];
+    if (SHELLS.has(base(w[i]))) {
+      const op = shellOperand(w, i);
+      if (op.inline !== undefined) return bareRuns(op.inline, at, opts);
+      return op.file && files ? scriptFileRuns(op.file, at, depth) : [];
+    }
+    if (files && w[i].includes("/") && w[i].endsWith(".sh")) return scriptFileRuns(w[i], at, depth);
+    if (scripts > 0 && !w.slice(i + 1).some((a) => READ_ONLY_FLAGS.has(a))) {
+      const script = packageScript(w, i, at);
+      if (script) return bareRuns(script.body, script.dir, { depth: depth + 1, files: false, scripts: scripts - 1 });
+    }
+    const next = launched(w, i);
+    if (next === null) break;
+    i = programAt(w, next);
+  }
+  return [];
 }
 
 const shimCache = new Map();
@@ -544,10 +605,10 @@ function bareRunner(input, command, isSub, env) {
     if (env.CI || env.TEST_QUEUE_HELD) return null;
     const cwd = typeof input.cwd === "string" && input.cwd ? input.cwd : process.cwd();
     const raw = String(command);
-    if (!runsBare(raw, cwd) || !queueOnPath(env.PATH)) return null;
-    const first = shellSegments(dropHeredocs(raw))[0] ?? [];
-    const dir = first[0] === "cd" && first[1] ? path.resolve(cwd, expandHome(first[1])) : cwd;
-    if (optedOut(dir) || (!isSub && escapeOk(dropHeredocs(raw), "tq"))) return { escaped: true };
+    const runs = bareRuns(raw, cwd);
+    if (!runs.length || !queueOnPath(env.PATH)) return null;
+    const dir = runs.find((d) => !optedOut(d)); // each run is judged against the repo it runs in
+    if (dir === undefined || (!isSub && escapeOk(dropHeredocs(raw), "tq"))) return { escaped: true };
     return { deny: bareRunnerReason(raw, dir, isSub) };
   } catch {
     return null;

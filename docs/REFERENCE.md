@@ -1359,16 +1359,18 @@ after the gate checks and before the timeout and heavy checks, so the first deny
   queue; the hook no longer reads it.
 - **Runners:** `vitest`, `jest`, `playwright test`, `node --test`, `flutter test`, `flutter drive`, `dart test`; bare,
   by path, or through `npx`, `npm exec`, `pnpm [exec|dlx]`, `yarn`, `bunx`; after `env`, `time`, `timeout`, `nice`,
-  `caffeinate`, `cross-env`, `doppler run … --`, `dotenv … --`. `--version`, `--help`, `--list`, `--listTests` and
+  `caffeinate`, `cross-env`, `doppler run … --`, `dotenv … --`; also `bun test`. `--test` counts only before node's
+  script path (or in a `node … --test` command handed to a wrapper script). `--version`, `--help`, `--list`, `--listTests` and
   `list` calls pass.
-- **Also scanned:** `bash -c` scripts, heredocs fed to a shell, `bash <file>` and `<path>.sh` under 64 KB (denied when
-  the file runs a runner and never names `test-queue`), and an `npm|pnpm|yarn|bun` package script whose body is a bare
-  runner and names none of `test-queue`, `test.sh`, `gate.sh`.
+- **Also scanned:** `$(...)` and backtick substitutions, `bash -c` scripts, heredocs and here-strings fed to a shell, `bash <file>` and `<path>.sh` under 64 KB (denied when
+  the file runs a runner and never names `test-queue`), and an `npm|pnpm|yarn|bun` package script, each segment of its
+  body judged like a command, following one nested `run`.
 - **The one exemption** is a command segment that begins with `test-queue run`. Naming test-queue elsewhere is not one.
-- **Not seen:** a program that calls a runner internally, a package script that only calls another package script, git
-  hooks, `next build`, dev servers, turbo, `pnpm --filter <name>`, `bun test`. Every read error fails open.
+- **Not seen:** a program that calls a runner internally, a second level of nested package scripts, git hooks,
+  `next build`, dev servers, turbo, a package script chosen by `pnpm --filter <name>` (a directory path works). Every
+  read error fails open.
 - **Opt out a repo** with `.test-queue-off` at its git root; the first line is the reason (an empty one does not count).
-  The repo is that of the command's leading `cd`, else the cwd. **Escape one call** with `# tq-ok: <why>`, main session
+  The repo is the one each test run happens in (following `cd`, subshells and `--prefix`). **Escape one call** with `# tq-ok: <why>`, main session
   only. Both pass-throughs log an `allow-escape` row.
 
 ## The glance (propagate#295)
