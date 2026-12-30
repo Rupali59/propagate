@@ -669,7 +669,7 @@ test("#633: a package script is denied only when its body is a bare runner that 
   assert.ok(isBare(await judged("npm test", { cwd: path.join(d, "src") })), "the nearest package.json above the cwd");
   assert.ok(isBare(await judged(`npm --prefix ${d} test`)), "--prefix from elsewhere");
   assert.ok(isBare(await judged(`cd ${d} && npm test`)), "a leading cd");
-  assert.deepEqual(await judged("npm test", { cwd: put(tmp(), "package.json", "{ not json") }), { deny: false }, "unreadable package.json fails open");
+  assert.deepEqual(await judged("npm test", { cwd: put(tmp(), "package.json", "{ not json"), payload: sub }), { deny: false }, "unreadable package.json fails open");
 });
 
 test("#633: inactive with CI, TEST_QUEUE_HELD or no test-queue on PATH", { tags: ["integration"] }, async () => {
