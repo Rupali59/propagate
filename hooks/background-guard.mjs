@@ -22,8 +22,15 @@
  *   5. Subagent running `test-queue run --profile gate|full`. Deny: gates run only in the main session (#428).
  *   4. Subagents are exempt from rule 1 (they must stay foreground, with a timeout).
  * TEST QUEUE (#428): `test-queue run --profile gate|full` and `scripts/test.sh|tool/test.sh gate|full` are HEAVY; lane
- * profiles are not. A bare vitest / `node --test` / `flutter test` outside `test-queue run`, in a project with a
- * `.test-queue` file at its git root, is allowed with an additionalContext warning (see `optedIn`). G56 still fires first.
+ * profiles are not.
+ *
+ * BARE TEST RUNNERS (propagate#633). A test run outside `test-queue run` is a deny (rule `bare-runner`), main session and
+ * subagent, judged after the gate checks and before the timeout and HEAVY checks, so the first deny names the final form.
+ * ACTIVE only when `test-queue` is on PATH and neither `CI` nor `TEST_QUEUE_HELD` is set; no repo marker is needed.
+ * Scanned: the command, `bash -c` scripts, heredocs fed to a shell, `bash <file>` and `./<file>.sh` under 64 KB, and a
+ * package script whose body is itself a bare runner. NOT seen: a program that calls a runner internally, git hooks,
+ * `next build`, dev servers, turbo. Opt out per repo with `.test-queue-off` at the git root (first line: the reason).
+ * Escape: `# tq-ok: <why>`, main session only. Both pass-throughs are logged as `allow-escape`. G56 still fires first.
  * Not a background `&`: `&&`, `2>&1`, `>&2`, `&>`, and anything inside quotes.
  *
  * THE TWO ENFORCED GOTCHAS (propagate#410). G56 and G72 used to be warnings in gotcha-guard.mjs; a warning was read and
@@ -42,8 +49,9 @@
  *
  * FAILS OPEN. An unreadable payload, or any bug here, exits 0 silently: a guard must not wedge the session.
  *
- * THE GUARD LOG (propagate#294). One row per `deny` and per `allow-bg` (a backgrounded main-session call that rule 1
- * would have denied in the foreground), appended to `$PROPAGATE_STATE_DIR/guard/YYYY-MM.jsonl` (UTC month of `ts`):
+ * THE GUARD LOG (propagate#294). One row per `deny`, per `allow-bg` (a backgrounded main-session call that rule 1
+ * would have denied in the foreground) and per `allow-escape` (a bare runner let through by `# tq-ok:` or
+ * `.test-queue-off`), appended to `$PROPAGATE_STATE_DIR/guard/YYYY-MM.jsonl` (UTC month of `ts`):
  *   {ts, session, event, rule, label, program, command_hash, timeout_ms}
  * NEVER COMMAND TEXT. `label` comes from the fixed HEAVY or network table (or `&`/`nohup`), `program` is the bare first
  * word after every NAME=value prefix, and `command_hash` is 16 hex of the sha256 of the whitespace-normalised command. A
@@ -52,7 +60,8 @@
  * decision. `mkdirSync` runs only on that logging path, so an install without `guard/` gets it on its first logged event.
  * The hook never prunes: `lib/guard/log.mjs` does, from the CLI (`day open`).
  */
-import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
+import { accessSync, appendFileSync, constants, existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
+import { homedir } from "node:os";
 import { createHash } from "node:crypto";
 import path from "node:path";
 import { stateDir as defaultStateDir } from "../lib/core/paths.mjs";
@@ -168,7 +177,8 @@ export function dropHeredocs(command) {
 }
 
 const escapeOk = (command, id) => new RegExp(String.raw`#\s*${id}-ok:\s*\S`).test(command);
-const STEP = /^\s*(?:[A-Za-z_][A-Za-z0-9_]*=\S*\s+)*(?:git\s+(?:-C\s+\S+\s+)?commit\b|node\s+(?:\S+\s+)*?--test\b|npm\s+(?:run\s+)?test\b)/;
+// propagate#633: a step may be wrapped (`test-queue run … -- npm test`), and its failure still has to stop the push.
+const STEP = /^\s*(?:[A-Za-z_][A-Za-z0-9_]*=\S*\s+)*(?:(?:\S*\/)?test-queue\s+run\b.*?--\s+(?:[A-Za-z_][A-Za-z0-9_]*=\S*\s+)*)?(?:git\s+(?:-C\s+\S+\s+)?commit\b|node\s+(?:\S+\s+)*?--test\b|npm\s+(?:run\s+)?test\b)/;
 const PUSH = /^\s*(?:[A-Za-z_][A-Za-z0-9_]*=\S*\s+)*git\s+(?:-C\s+\S+\s+)?push\b/;
 const ERREXIT = /^\s*set\s+(?:.*\s)?(?:-[A-Za-z]*e[A-Za-z]*|-o\s+errexit)(?:\s|$)/;
 const PIPEFAIL = /^\s*set\s+(?:.*\s)?-[A-Za-z]*o\s+pipefail(?:\s|$)/;
@@ -244,7 +254,7 @@ function g56(raw, bare, cwd) {
   }
   for (const r of roots) {
     if (packageName(dirOf(r)) === PROPAGATE_PKG_NAME) {
-      return `G56: node --test in a propagate checkout writes the PRODUCTION ledger unless PROPAGATE_STATE_DIR is set to a non-empty temp dir; use PROPAGATE_STATE_DIR=$(mktemp -d) node --test ... or npm run test:propagate (escape: # G56-ok: why)`;
+      return `G56: node --test in a propagate checkout writes the PRODUCTION ledger unless PROPAGATE_STATE_DIR is set to a non-empty temp dir; use scripts/queued-test.sh <test files> (escape: # G56-ok: why)`;
     }
   }
   return null;
@@ -279,33 +289,270 @@ export function gotchaDeny(input) {
   return null;
 }
 
-// propagate#428: a bare test runner that is not wrapped in `test-queue run`. A WARNING, never a deny (the deny is decided
-// after a week of records, plan E finding 4).
-const BARE_RUNNER = new RegExp(START + String.raw`(?:npx\s+)?(?:vitest(?:\s|$)|node\s+(?:\S+\s+)*?--test\b|flutter\s+test\b)`);
-export const TEST_QUEUE_WARNING = "run tests through test-queue (#428); unwrapped runs collide with gates";
+// ── propagate#633: a test runner outside `test-queue run` is a deny ────────────────────────────────────────────────
+const SCRIPT_MAX_BYTES = 64 * 1024;
+const SELF_QUEUED = /test-queue|test\.sh|gate\.sh/;
+const ASSIGN = /^[A-Za-z_][A-Za-z0-9_]*=/;
+const SHELLS = new Set(["bash", "sh", "zsh"]);
+const KEYWORDS = new Set(["then", "do", "else", "elif", "if", "while", "until", "!", "{"]);
+const READ_ONLY_FLAGS = new Set(["--version", "--help", "--list", "--listTests"]);
+const base = (w) => w.slice(w.lastIndexOf("/") + 1);
+const expandHome = (p) => (p.startsWith("~/") ? path.join(homedir(), p.slice(2)) : p);
 
 /**
- * OPT-IN MARKER (propagate#428): a project has opted in when the root of the git checkout that holds the cwd (the
- * nearest ancestor with a `.git` entry, a directory or a worktree's file) contains a file named `.test-queue`. Derived
- * from the cwd each call; no path is hard-coded. A `package.json` key was the other candidate: it needs a JSON read on
- * every Bash call, and a Flutter or Go project has no package.json to carry it.
+ * The simple commands of a script, each as its words with the quoting removed. Splits on unquoted `;`, newline, `|`,
+ * `&&` and `||`; drops comments; `$(...)` becomes a placeholder word so `X=$(mktemp -d) node` stays one assignment.
  */
-export function optedIn(cwd) {
-  let d = path.resolve(cwd);
-  for (let n = 0; n < 40; n++) {
-    if (existsSync(path.join(d, ".git"))) return existsSync(path.join(d, ".test-queue"));
-    const up = path.dirname(d);
-    if (up === d) return false;
-    d = up;
+function shellSegments(text) {
+  const src = text.replace(/\\\r?\n/g, " ").replace(/\$\([^()'"]*\)|`[^`'"]*`/g, "X");
+  const segs = [];
+  let words = [], word = null, quote = null;
+  const endWord = () => { if (word !== null) words.push(word); word = null; };
+  const endSeg = () => { endWord(); if (words.length) segs.push(words); words = []; };
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i];
+    if (quote) {
+      if (c === quote) quote = null;
+      else if (c === "\\" && quote === '"' && i + 1 < src.length) word += src[++i];
+      else word += c;
+    } else if (c === "'" || c === '"') { quote = c; word ??= ""; }
+    else if (c === "\\" && i + 1 < src.length) word = (word ?? "") + src[++i];
+    else if (c === "#" && word === null) { while (i + 1 < src.length && src[i + 1] !== "\n") i++; }
+    else if (c === "\n" || c === ";" || c === "|" || (c === "&" && src[i + 1] === "&")) { endSeg(); if (c === "&") i++; }
+    else if (c === " " || c === "\t") endWord();
+    else word = (word ?? "") + c;
+  }
+  endSeg();
+  return segs;
+}
+
+/** Skip flags from `i`; a flag named in `withArg` takes the next word too. */
+const skipFlags = (w, i, withArg = []) => {
+  while (i < w.length && w[i].startsWith("-")) i += withArg.includes(w[i]) ? 2 : 1;
+  return i;
+};
+
+/** The index of the program word after assignments, keywords and prefix wrappers (env, timeout, nice, doppler run --…). */
+function programAt(w, i) {
+  for (;;) {
+    if (i >= w.length) return i;
+    const n = base(w[i]);
+    if (ASSIGN.test(w[i]) || KEYWORDS.has(w[i])) i++;
+    else if (n === "env") i = skipFlags(w, i + 1, ["-u", "-C", "--unset", "--chdir"]);
+    else if (n === "time") i = skipFlags(w, i + 1);
+    else if ((n === "command" || n === "exec") && !w[i + 1]?.startsWith("-")) i++;
+    else if (n === "timeout") i = skipFlags(w, i + 1, ["-k", "-s", "--kill-after", "--signal"]) + 1;
+    else if (n === "nice") i = skipFlags(w, i + 1, ["-n", "--adjustment"]);
+    else if (n === "caffeinate") i = skipFlags(w, i + 1, ["-t", "-w"]);
+    else if (n === "cross-env") i++;
+    else if ((n === "doppler" && w[i + 1] === "run") || n === "dotenv") {
+      const dd = w.indexOf("--", i);
+      if (dd < 0) return i;
+      i = dd + 1;
+    } else return i;
+  }
+}
+
+/** After a launcher (npx, npm exec, pnpm [exec|dlx], yarn, bunx, bun x): the index of what it launches, else null. */
+function launched(w, i) {
+  const n = base(w[i]);
+  if (n === "npx" || n === "bunx") return skipFlags(w, i + 1, ["-p", "--package"]);
+  if (n === "npm" && (w[i + 1] === "exec" || w[i + 1] === "x")) return skipFlags(w, i + 2, ["-p", "--package", "-w", "--workspace"]);
+  if (n === "bun" && w[i + 1] === "x") return skipFlags(w, i + 2);
+  if (n === "pnpm" || n === "yarn") {
+    let j = skipFlags(w, i + 1, ["-C", "--dir", "--cwd", "--filter", "-F"]);
+    if (w[j] === "exec" || w[j] === "dlx" || (n === "yarn" && w[j] === "run")) j = skipFlags(w, j + 1);
+    return j;
+  }
+  return null;
+}
+
+/** Is `w[i…]` a test run by a known runner (read-only calls excluded)? */
+function isRunner(w, i) {
+  const name = base(w[i] ?? "").replace(/(?<=.)@.*$/, "").replace(/[<>].*$/, "");
+  const args = w.slice(i + 1);
+  if (args.some((a) => READ_ONLY_FLAGS.has(a)) || args[0] === "list") return false;
+  if (name === "vitest" || name === "jest") return true;
+  if (name === "playwright") return args[0] === "test";
+  if (name === "node") return args.includes("--test");
+  const first = args.find((a) => !a.startsWith("-"));
+  if (name === "flutter") return first === "test" || first === "drive";
+  return name === "dart" && first === "test";
+}
+
+/** The `package.json` script a `npm|pnpm|yarn|bun` call would run, or null (anything unresolved fails open). */
+function packageScript(w, i, at) {
+  const pm = base(w[i]);
+  if (!["npm", "pnpm", "yarn", "bun"].includes(pm)) return null;
+  let dir = at, workspace = null;
+  const pos = [];
+  for (let j = i + 1; j < w.length && w[j] !== "--"; j++) {
+    const [flag, inline] = w[j].split(/=(.*)/s);
+    const value = () => inline ?? w[++j] ?? "";
+    if (["--prefix", "-C", "--dir", "--cwd"].includes(flag)) dir = path.resolve(dir, expandHome(value()));
+    else if (flag === "--workspace" || flag === "--filter" || flag === "-F" || (flag === "-w" && pm === "npm")) workspace = value();
+    else if (!w[j].startsWith("-")) pos.push(w[j]);
+  }
+  let name = null;
+  if (pos[0] === "run" || pos[0] === "run-script") name = pos[1];
+  else if (pm !== "bun" && (pos[0] === "t" || pos[0] === "tst")) name = "test";
+  else if (pm === "npm") name = pos[0] === "test" ? "test" : null;
+  else if (pm !== "bun" && !["exec", "dlx", "x"].includes(pos[0])) name = pos[0];
+  if (!name) return null;
+  if (workspace !== null) {
+    dir = path.resolve(dir, workspace);
+    if (!existsSync(path.join(dir, "package.json"))) return null;
+  }
+  try {
+    for (let n = 0; n < 40; n++) {
+      const f = path.join(dir, "package.json");
+      if (existsSync(f)) {
+        const body = JSON.parse(readFileSync(f, "utf8")).scripts?.[name];
+        return typeof body === "string" ? body : null;
+      }
+      const up = path.dirname(dir);
+      if (up === dir) return null;
+      dir = up;
+    }
+  } catch { /* unreadable package.json: fail open */ }
+  return null;
+}
+
+/** Does the shell script at `file` call a runner without ever naming test-queue? A read error fails open. */
+function scriptFileRuns(file, at, depth) {
+  try {
+    const f = path.resolve(at, expandHome(file));
+    const st = statSync(f);
+    if (!st.isFile() || st.size >= SCRIPT_MAX_BYTES) return false;
+    const text = readFileSync(f, "utf8");
+    return !text.includes("test-queue") && runsBare(text, at, { depth: depth + 1, lookups: false });
+  } catch {
+    return false;
+  }
+}
+
+/** The script operand of a `bash|sh|zsh` call: `{inline}`, `{file}` or `{stdin: true}`. */
+function shellOperand(w, i) {
+  let j = i + 1;
+  for (; j < w.length && /^-./.test(w[j]); j++) {
+    if (/^-[A-Za-z]*c$/.test(w[j])) return { inline: w[j + 1] ?? "" };
+    if (/^-[A-Za-z]*n[A-Za-z]*$/.test(w[j])) return {}; // syntax check only
+    if (/^-[A-Za-z]*s$/.test(w[j])) return { stdin: true };
+  }
+  if (j >= w.length) return { stdin: true };
+  if (w[j] === "<" && w[j + 1]) return { file: w[j + 1] };
+  return w[j].startsWith("<") || w[j] === "-" ? { stdin: true } : { file: w[j] };
+}
+
+/** Heredoc bodies that a shell reads as its script (`bash <<EOF`, `bash -s <<EOF`, `cat <<EOF | sh`). */
+function shellHeredocs(command) {
+  const lines = String(command).split("\n");
+  const out = [];
+  for (let i = 0; i < lines.length; i++) {
+    const ids = [...lines[i].matchAll(/<<-?\s*(?:'"'"'|['"])?([A-Za-z_][A-Za-z0-9_]*)/g)].map((m) => m[1]);
+    if (!ids.length) continue;
+    const segs = shellSegments(lines[i]);
+    const wrapped = segs.some((w) => base(w[programAt(w, 0)] ?? "") === "test-queue");
+    const fed = !wrapped && segs.some((w) => { const p = programAt(w, 0); return SHELLS.has(base(w[p] ?? "")) && shellOperand(w, p).stdin === true; });
+    for (const id of ids) {
+      let j = i + 1;
+      while (j < lines.length && lines[j].trim() !== id) j++;
+      if (j >= lines.length) return out;
+      if (fed) out.push(lines.slice(i + 1, j).join("\n"));
+      i = j;
+    }
+  }
+  return out;
+}
+
+/**
+ * Does this script run a test runner outside `test-queue run`? `lookups: false` (inside a package script or a script
+ * file) judges direct runner calls only.
+ */
+function runsBare(text, cwd, { depth = 0, lookups = true } = {}) {
+  if (depth > 3) return false;
+  if (shellHeredocs(text).some((body) => runsBare(body, cwd, { depth: depth + 1, lookups }))) return true;
+  let at = cwd;
+  for (const raw of shellSegments(dropHeredocs(text))) {
+    const w = raw.map((x) => x.replace(/^\(+|\)+$/g, "")).filter(Boolean);
+    let i = programAt(w, 0);
+    if (i >= w.length) continue;
+    if (w[i] === "cd" && w[i + 1]) { at = path.resolve(at, expandHome(w[i + 1])); continue; }
+    // the ONE exemption: the segment itself is `test-queue run`; naming test-queue anywhere else is not one
+    if (base(w[i]) === "test-queue" && w[i + 1] === "run") continue;
+    for (let n = 0; n < 6 && i < w.length; n++) {
+      if (isRunner(w, i)) return true;
+      const prog = base(w[i]);
+      if (SHELLS.has(prog)) {
+        const op = shellOperand(w, i);
+        if (op.inline !== undefined && runsBare(op.inline, at, { depth: depth + 1, lookups })) return true;
+        if (op.file && lookups && scriptFileRuns(op.file, at, depth)) return true;
+        break;
+      }
+      if (lookups && w[i].includes("/") && w[i].endsWith(".sh") && scriptFileRuns(w[i], at, depth)) return true;
+      if (lookups && !w.slice(i + 1).some((a) => READ_ONLY_FLAGS.has(a))) {
+        const body = packageScript(w, i, at);
+        if (body !== null && !SELF_QUEUED.test(body) && runsBare(body, at, { depth: depth + 1, lookups: false })) return true;
+      }
+      const next = launched(w, i);
+      if (next === null) break;
+      i = programAt(w, next);
+    }
   }
   return false;
 }
 
-const bareRunnerWarning = (command, cwd) => {
-  const segs = stripQuotes(dropHeredocs(command)).split(/&&|\|\||;|\||\n/).map((s) => s.trim());
-  if (!segs.some((s) => BARE_RUNNER.test(s) && !/\btest-queue\b/.test(s))) return null;
-  return optedIn(cwd) ? TEST_QUEUE_WARNING : null;
-};
+const shimCache = new Map();
+/** Is `test-queue` an executable on this PATH? One scan per PATH value, no spawn. */
+function queueOnPath(PATH = "") {
+  if (!shimCache.has(PATH)) {
+    shimCache.set(PATH, PATH.split(path.delimiter).some((d) => {
+      if (!d) return false;
+      try { accessSync(path.join(d, "test-queue"), constants.X_OK); return true; } catch { return false; }
+    }));
+  }
+  return shimCache.get(PATH);
+}
+
+/** `.test-queue-off` at the git root of `dir`, with a reason on its first line. Unreadable or empty: not opted out. */
+function optedOut(dir) {
+  try {
+    let d = path.resolve(dir);
+    for (let n = 0; n < 40; n++) {
+      if (existsSync(path.join(d, ".git"))) return readFileSync(path.join(d, ".test-queue-off"), "utf8").split("\n")[0].trim().length > 0;
+      const up = path.dirname(d);
+      if (up === d) return false;
+      d = up;
+    }
+  } catch { /* no file, or unreadable */ }
+  return false;
+}
+
+function bareRunnerReason(command, dir, isSub) {
+  let how;
+  if (packageName(dir) === PROPAGATE_PKG_NAME) how = "in propagate use scripts/queued-test.sh <test files> (--profile gate with run_in_background: true for the full suite, main session only)";
+  else if (isSub) how = "re-run as test-queue run --profile lane --max-run 540 -- <cmd>";
+  else how = "re-run a targeted test as test-queue run --profile lane -- <cmd>, or a full run as test-queue run --profile gate -- <cmd> with run_in_background: true";
+  const hunt = /--repeat-each\b/.test(command) ? "; to hunt a flaky test, repeat ONE spec with --workers=2 -x" : "";
+  const escape = isSub ? "" : "; escape: # tq-ok: why";
+  return `a test run outside test-queue collides with other runs (propagate#633): ${how}${hunt}. This hook cannot see a script or program that calls a runner internally, a pre-push hook, next build or dev servers: queue those yourself (repo opt-out: .test-queue-off with a reason${escape})`;
+}
+
+/** `{deny}` or `{escaped: true}` for a bare runner, else null. FAILS OPEN on any error. */
+function bareRunner(input, command, isSub, env) {
+  try {
+    if (env.CI || env.TEST_QUEUE_HELD) return null;
+    const cwd = typeof input.cwd === "string" && input.cwd ? input.cwd : process.cwd();
+    const raw = String(command);
+    if (!runsBare(raw, cwd) || !queueOnPath(env.PATH)) return null;
+    const first = shellSegments(dropHeredocs(raw))[0] ?? [];
+    const dir = first[0] === "cd" && first[1] ? path.resolve(cwd, expandHome(first[1])) : cwd;
+    if (optedOut(dir) || (!isSub && escapeOk(dropHeredocs(raw), "tq"))) return { escaped: true };
+    return { deny: bareRunnerReason(raw, dir, isSub) };
+  } catch {
+    return null;
+  }
+}
 
 const segmentsOf = (command) => stripQuotes(command).split(/&&|\|\||;|\||\n/).map((s) => s.trim());
 const heavyMatch = async (command, load) => {
@@ -315,11 +562,12 @@ const heavyMatch = async (command, load) => {
 };
 
 /**
- * The full judgement: the decision plus what the log needs. `event` is "deny", "allow-bg" or null (nothing to log);
- * `rule` is timeout | heavy | shell-bg | sub-bg; `label` is a fixed-table label or null. Never any command text.
- * @returns {Promise<{deny: boolean, reason?: string, event: string|null, rule?: string, label?: string|null}>}
+ * The full judgement: the decision plus what the log needs. `event` is "deny", "allow-bg", "allow-escape" or null
+ * (nothing to log); `rule` is timeout | heavy | shell-bg | sub-bg | bare-runner and the gotcha and sub-gate rules;
+ * `escaped` marks an allow-bg call that was also let through as a bare runner; `label` is a fixed-table label or null. Never any command text.
+ * @returns {Promise<{deny: boolean, reason?: string, event: string|null, rule?: string, label?: string|null, escaped?: boolean}>}
  */
-export async function judge(input, load = defaultLoad) {
+export async function judge(input, load = defaultLoad, env = process.env) {
   if (input?.tool_name !== "Bash") return { deny: false, event: null };
   const ti = input.tool_input ?? {};
   const command = String(ti.command ?? "");
@@ -341,6 +589,16 @@ export async function judge(input, load = defaultLoad) {
     if (g) return { deny: true, event: "deny", rule: "sub-gate", label: g.label, reason: `\`${g.label}\` runs only in the coordinator's main session (#510); a subagent never gates or lands` };
   }
 
+  const tq = bareRunner(input, command, isSub, env);
+  if (tq?.deny) return { deny: true, event: "deny", rule: "bare-runner", label: null, reason: tq.deny };
+  const rest = await judgeLongRun(input, command, bg, isSub, load);
+  if (!tq?.escaped || rest.deny) return rest;
+  return rest.event ? { ...rest, escaped: true } : { deny: false, event: "allow-escape", rule: "bare-runner", label: null };
+}
+
+/** Rules 3 and 1: a backgrounded subagent, then the main session's foreground timeout and HEAVY list. */
+async function judgeLongRun(input, command, bg, isSub, load) {
+  const ti = input.tool_input ?? {};
   if (isSub && bg) return { deny: true, event: "deny", rule: "sub-bg", label: null, reason: "a subagent runs long commands in the FOREGROUND with an explicit timeout; a backgrounded subagent command has ended, not paused, because its completion notice routes to the parent (rule:delegation-criteria §3)" };
 
   if (!isSub) {
@@ -357,18 +615,12 @@ export async function judge(input, load = defaultLoad) {
       return bg ? { deny: false, ...r } : { deny: true, ...r, reason: `\`${h.label}\` takes minutes: re-run with run_in_background: true and keep working; the harness re-invokes you on exit (rule:background-long-runs)` };
     }
   }
-  let warn = null;
-  try {
-    warn = bareRunnerWarning(command, typeof input.cwd === "string" && input.cwd ? input.cwd : process.cwd());
-  } catch {
-    // fail open: a warning is optional
-  }
-  return warn ? { deny: false, event: null, warn } : { deny: false, event: null };
+  return { deny: false, event: null };
 }
 
 /** @returns {Promise<{deny: boolean, reason?: string}>} the decision only, the shape this hook has always returned. */
-export async function decide(input, load = defaultLoad) {
-  const j = await judge(input, load);
+export async function decide(input, load = defaultLoad, env = process.env) {
+  const j = await judge(input, load, env);
   return j.deny ? { deny: true, reason: j.reason } : { deny: false };
 }
 
@@ -420,13 +672,13 @@ const denyJson = (reason) => JSON.stringify({
  * stdout, in its own try, so a full disk or an unwritable state dir can never turn a deny into an allow.
  * Every dependency is injectable for the tests; the defaults are the real stdout, the real append and the clock.
  */
-export async function respond(input, { load = defaultLoad, write = (s) => process.stdout.write(s), append = appendGuardRow, stateDir, now = () => new Date() } = {}) {
-  const j = await judge(input, load);
+export async function respond(input, { load = defaultLoad, write = (s) => process.stdout.write(s), append = appendGuardRow, stateDir, now = () => new Date(), env = process.env } = {}) {
+  const j = await judge(input, load, env);
   if (j.deny) write(denyJson(j.reason));
-  else if (j.warn) write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", additionalContext: `propagate background-guard: ${j.warn}.` } }));
   if (j.event) {
     try {
       append(guardRow(input, j, now()), stateDir ?? defaultStateDir());
+      if (j.escaped) append(guardRow(input, { event: "allow-escape", rule: "bare-runner", label: null }, now()), stateDir ?? defaultStateDir());
     } catch {
       // the log is evidence, never a gate: a failed append leaves the decision as written
     }

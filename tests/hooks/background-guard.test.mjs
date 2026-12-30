@@ -10,6 +10,16 @@ import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { decide, HEAVY, networkPatterns } from "../../hooks/background-guard.mjs";
 import { COMMANDS } from "../../lib/core/commands.mjs";
 
+// HERMETIC (#633): the bare-runner rule is active only with `test-queue` on PATH and neither CI nor TEST_QUEUE_HELD set,
+// and this file itself usually runs inside a held queue run. A stub shim on PATH makes every machine judge the same way;
+// spawned hooks inherit it.
+const SHIM = mkdtempSync(path.join(tmpdir(), "tq-shim-"));
+writeFileSync(path.join(SHIM, "test-queue"), "#!/bin/sh\n", { mode: 0o755 });
+delete process.env.CI;
+delete process.env.TEST_QUEUE_HELD;
+process.env.PATH = `${SHIM}${path.delimiter}${process.env.PATH}`;
+
+const NEUTRAL = mkdtempSync(path.join(tmpdir(), "guard-cwd-"));
 const HOOK = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "hooks", "background-guard.mjs");
 const main = (command, extra = {}) => ({ tool_name: "Bash", tool_input: { command, ...extra } });
 const sub = (command, extra = {}) => ({ tool_name: "Bash", agent_id: "agent-abc123", agent_type: "general-purpose", tool_input: { command, ...extra } });
@@ -18,12 +28,13 @@ test("the heavy list has a floor, and every entry matches its own example (a bli
   assert.ok(HEAVY.length >= 5, `only ${HEAVY.length} heavy entries: the list has gone empty, it has not found nothing`);
   for (const h of HEAVY) {
     assert.ok(h.label && h.example, `entry ${JSON.stringify(h.label)} lacks a label or example`);
-    const d = await decide(main(h.example));
+    const at = (p) => ({ ...p, cwd: NEUTRAL });
+    const d = await decide(at(main(h.example)));
     assert.equal(d.deny, true, `heavy entry "${h.label}" does not deny its own example "${h.example}"`);
     assert.match(d.reason, /run_in_background: true/);
-    assert.equal((await decide(main(h.example, { run_in_background: true }))).deny, false, `"${h.label}" must pass when backgrounded`);
+    assert.equal((await decide(at(main(h.example, { run_in_background: true })))).deny, false, `"${h.label}" must pass when backgrounded`);
     // a gate run is the one heavy command a subagent may NOT run at all (#428): see the test-queue tests below
-    assert.equal((await decide(sub(h.example, { timeout: 600000 }))).deny, h.gate === true, `"${h.label}" in a subagent foreground (rule 4; gates are denied, #428)`);
+    assert.equal((await decide(at(sub(h.example, { timeout: 600000 })))).deny, h.gate === true, `"${h.label}" in a subagent foreground (rule 4; gates are denied, #428)`);
   }
 });
 
@@ -133,16 +144,16 @@ const ALLOW = [
   [main("node -e 's.replace(/x/g,\"$&\")'"), "$& inside a quoted node -e argument"],
   [main("cat > f <<'EOF'\nprice is $&\nEOF\nls"), "$& in a heredoc body, then a command"],
   [main("echo $& done"), "an unquoted $& is a match reference, not a background"],
-  [main("npm test", { run_in_background: true }), "main session heavy command, backgrounded"],
+  [main("npm run test:record", { run_in_background: true }), "main session heavy command, backgrounded"],
   [main("npm run lint", { timeout: 119999 }), "timeout under the limit"],
   [main("npm run lint", { timeout: 600000, run_in_background: true }), "long timeout, backgrounded"],
-  [sub("npm test", { timeout: 600000 }), "subagent foreground heavy command (rule 4)"],
+  [sub("npm run test:record", { timeout: 600000 }), "subagent foreground heavy command (rule 4)"],
   [main("propagate doctor --quick"), "doctor --quick"],
   [main("git commit -m 'fix a && b & c'"), "ampersands inside quotes"],
   [main('echo "nohup & friends"'), "nohup and & inside quotes"],
   [main('git commit -m "npm test and doctor"'), "a heavy command named inside quotes"],
   // propagate#410: a bare `node --test` in this checkout is a G56 deny, so the allowed form carries a scoped state dir
-  [main("PROPAGATE_STATE_DIR=$(mktemp -d) node --test tests/hooks/x.test.mjs"), "one test file"],
+  [main("PROPAGATE_STATE_DIR=$(mktemp -d) test-queue run --profile lane -- node --test tests/hooks/x.test.mjs"), "one test file, through the queue"],
   [{ tool_name: "Edit", tool_input: { file_path: "a" } }, "not Bash"],
   [{}, "empty payload"],
 ];
@@ -198,7 +209,7 @@ test("real process: an allowed payload is silent and exits 0", { tags: ["integra
 });
 
 test("real process: a subagent foreground heavy command is silent", { tags: ["integration"] }, () => {
-  const r = run(JSON.stringify(sub("npm test", { timeout: 600000 })));
+  const r = run(JSON.stringify(sub("npm run test:record", { timeout: 600000 })));
   assert.equal(r.status, 0);
   assert.equal(r.stdout, "");
 });
@@ -217,6 +228,7 @@ import { tmpdir } from "node:os";
 import { createHash } from "node:crypto";
 import { respond, guardRow, programOf } from "../../hooks/background-guard.mjs";
 import { pruneGuard } from "../../lib/guard/log.mjs";
+import { computeGlance } from "../../lib/glance/compute.mjs";
 
 const ROW_KEYS = ["command_hash", "event", "label", "program", "rule", "session", "timeout_ms", "ts"];
 const tmpState = () => mkdtempSync(path.join(tmpdir(), "guard-log-"));
@@ -231,9 +243,9 @@ const withSession = (input) => ({ session_id: "sess-0001", ...input });
 
 test("T-G1 a deny writes exactly one row with exactly the stated keys, and stdout is unchanged", { tags: ["integration"] }, () => {
   const dir = tmpState();
-  const r = runIn(dir, JSON.stringify(withSession(main("npm test"))));
+  const r = runIn(dir, JSON.stringify(withSession(main("npm run test:record"))));
   assert.equal(r.status, 0);
-  const plain = run(JSON.stringify(withSession(main("npm test"))));
+  const plain = run(JSON.stringify(withSession(main("npm run test:record"))));
   assert.equal(r.stdout, plain.stdout, "the deny JSON on stdout must be byte-identical with or without a log");
   assert.equal(JSON.parse(r.stdout).hookSpecificOutput.permissionDecision, "deny");
   const rows = guardRows(dir);
@@ -241,12 +253,12 @@ test("T-G1 a deny writes exactly one row with exactly the stated keys, and stdou
   assert.deepEqual(Object.keys(rows[0]).sort(), ROW_KEYS);
   assert.equal(rows[0].event, "deny");
   assert.equal(rows[0].rule, "heavy");
-  assert.equal(rows[0].label, "npm test");
+  assert.equal(rows[0].label, "npm run test:record");
   assert.equal(rows[0].program, "npm");
   assert.equal(rows[0].session, "sess-0001");
   assert.equal(rows[0].timeout_ms, null);
   assert.match(rows[0].command_hash, /^[0-9a-f]{16}$/);
-  assert.equal(rows[0].command_hash, createHash("sha256").update("npm test").digest("hex").slice(0, 16));
+  assert.equal(rows[0].command_hash, createHash("sha256").update("npm run test:record").digest("hex").slice(0, 16));
   const month = rows[0].ts.slice(0, 7);
   assert.ok(existsSync(path.join(dir, "guard", `${month}.jsonl`)), "the row lands in the UTC month file of its ts");
 });
@@ -262,15 +274,15 @@ test("T-G1 every deny rule names itself: timeout, heavy, shell-bg, sub-bg", { ta
 
 test("T-G2 a backgrounded heavy call writes an allow-bg row; a plain command writes nothing", { tags: ["integration"] }, () => {
   const dir = tmpState();
-  const bg = runIn(dir, JSON.stringify(withSession(main("npm test", { run_in_background: true }))));
+  const bg = runIn(dir, JSON.stringify(withSession(main("npm run test:record", { run_in_background: true }))));
   assert.equal(bg.stdout, "", "a backgrounded call is still allowed silently");
   const bgTimeout = runIn(dir, JSON.stringify(withSession(main("sleep 5", { run_in_background: true, timeout: 600000 }))));
   assert.equal(bgTimeout.stdout, "");
   for (const c of ["git status", "ls -la"]) runIn(dir, JSON.stringify(withSession(main(c))));
   runIn(dir, JSON.stringify(withSession(main("ls -la", { run_in_background: true }))));
-  runIn(dir, JSON.stringify(withSession(sub("npm test", { timeout: 600000 }))));
+  runIn(dir, JSON.stringify(withSession(sub("npm run test:record", { timeout: 600000 }))));
   const rows = guardRows(dir);
-  assert.deepEqual(rows.map((r) => [r.event, r.rule, r.label]), [["allow-bg", "heavy", "npm test"], ["allow-bg", "timeout", null]],
+  assert.deepEqual(rows.map((r) => [r.event, r.rule, r.label]), [["allow-bg", "heavy", "npm run test:record"], ["allow-bg", "timeout", null]],
     "only the two backgrounded calls that match a rule are logged; plain, plain-backgrounded and subagent-foreground calls write nothing");
 });
 
@@ -279,21 +291,21 @@ test("T-G2 a backgrounded plain command never loads COMMANDS, and a backgrounded
   const load = async () => { loads++; return COMMANDS; };
   const rows = [];
   const io = { load, write: () => {}, append: (row) => rows.push(row) };
-  for (const c of ["git status", "npm run lint", "npm test"]) await respond(withSession(main(c, { run_in_background: true })), io);
+  for (const c of ["git status", "npm run lint", "npm run test:record"]) await respond(withSession(main(c, { run_in_background: true })), io);
   assert.equal(loads, 0, "COMMANDS was loaded for a backgrounded command that names neither propagate nor cli.mjs");
   await respond(withSession(main("propagate broadcast new", { run_in_background: true })), io);
   assert.equal(loads, 1);
-  assert.deepEqual(rows.map((r) => [r.event, r.label]), [["allow-bg", "npm test"], ["allow-bg", "broadcast new (reaches GitHub)"]]);
+  assert.deepEqual(rows.map((r) => [r.event, r.label]), [["allow-bg", "npm run test:record"], ["allow-bg", "broadcast new (reaches GitHub)"]]);
 });
 
 test("T-G3 secrets never reach disk: no NAME=value value, no header, no token", { tags: ["integration"] }, () => {
   const dir = tmpState();
   const cases = [
-    main("SECRET=hunter2 npm test"),
-    main("DOPPLER_TOKEN=s3cr3t npm test"),
+    main("SECRET=hunter2 npm run test:record"),
+    main("DOPPLER_TOKEN=s3cr3t npm run test:record"),
     main(`curl -H "Authorization: Bearer abc" https://example.invalid`, { timeout: 600000 }),
     main(`curl -H 'Authorization: Bearer abc' x`, { timeout: 600000 }),
-    main("SECRET=hunter2 npm test", { run_in_background: true }),
+    main("SECRET=hunter2 npm run test:record", { run_in_background: true }),
   ];
   for (const p of cases) {
     const r = runIn(dir, JSON.stringify(withSession(p)));
@@ -309,14 +321,14 @@ test("T-G3 secrets never reach disk: no NAME=value value, no header, no token", 
 });
 
 test("programOf: the first word after every NAME=value, kept only when it is a bare name", { tags: ["integration"] }, () => {
-  assert.equal(programOf("A=1 B=two npm test"), "npm");
+  assert.equal(programOf("A=1 B=two npm run test:record"), "npm");
   assert.equal(programOf("  git status"), "git");
   assert.equal(programOf("node ./cli.mjs doctor"), "node");
   assert.equal(programOf("SECRET=hunter2"), null, "only assignments: no program, and never the value");
   assert.equal(programOf(`"quoted thing" x`), null);
   assert.equal(programOf("x".repeat(33)), null, "over 32 characters is not a bare name");
   assert.equal(programOf(""), null);
-  assert.equal(programOf("/usr/local/bin/npm test"), "npm", "a path is reduced to its basename");
+  assert.equal(programOf("/usr/local/bin/npm run test:record"), "npm", "a path is reduced to its basename");
   assert.equal(programOf("./scripts/run.sh"), "run.sh");
 });
 
@@ -331,8 +343,8 @@ test("a command that starts with an absolute path logs only the basename: no hom
 });
 
 test("guardRow hashes the whitespace-normalised command and stores nothing else of it", { tags: ["integration"] }, () => {
-  const a = guardRow(main("npm   test\n"), { event: "deny", rule: "heavy", label: "npm test" }, new Date("2026-11-30T23:59:00Z"));
-  const b = guardRow(main("npm test"), { event: "deny", rule: "heavy", label: "npm test" }, new Date("2026-11-30T23:59:00Z"));
+  const a = guardRow(main("npm   run   test:record\n"), { event: "deny", rule: "heavy", label: "npm run test:record" }, new Date("2026-11-30T23:59:00Z"));
+  const b = guardRow(main("npm run test:record"), { event: "deny", rule: "heavy", label: "npm run test:record" }, new Date("2026-11-30T23:59:00Z"));
   assert.equal(a.command_hash, b.command_hash);
   assert.equal(a.ts, "2026-11-30T23:59:00.000Z");
   assert.equal(a.session, null, "no session_id in the payload is null, not a guess");
@@ -341,8 +353,8 @@ test("guardRow hashes the whitespace-normalised command and stores nothing else 
 test("T-G4 a failing append still yields the same deny, exit 0 (guard/ is a file, so the append throws)", { tags: ["integration"] }, () => {
   const dir = tmpState();
   writeFileSync(path.join(dir, "guard"), "not a directory");
-  const r = runIn(dir, JSON.stringify(withSession(main("npm test"))));
-  const plain = run(JSON.stringify(withSession(main("npm test"))));
+  const r = runIn(dir, JSON.stringify(withSession(main("npm run test:record"))));
+  const plain = run(JSON.stringify(withSession(main("npm run test:record"))));
   assert.equal(r.status, 0);
   assert.equal(r.stdout, plain.stdout, "a failed append changed the decision output");
   assert.equal(JSON.parse(r.stdout).hookSpecificOutput.permissionDecision, "deny");
@@ -356,7 +368,7 @@ test("T-G4 a failing append on an unwritable guard/ directory still yields the s
   mkdirSyncFs(path.join(dir, "guard"));
   chmodSync(path.join(dir, "guard"), 0o500);
   try {
-    const r = runIn(dir, JSON.stringify(withSession(main("npm test"))));
+    const r = runIn(dir, JSON.stringify(withSession(main("npm run test:record"))));
     assert.equal(r.status, 0);
     assert.equal(JSON.parse(r.stdout).hookSpecificOutput.permissionDecision, "deny");
     assert.equal(readdirSync(path.join(dir, "guard")).length, 0, "the probe proves the append really failed");
@@ -368,7 +380,7 @@ test("T-G4 a failing append on an unwritable guard/ directory still yields the s
 test("T-G4 the decision is written before the row is appended, and a throwing append is swallowed", { tags: ["integration"] }, async () => {
   const order = [];
   const io = { write: () => order.push("write"), append: () => { order.push("append"); throw new Error("disk full"); } };
-  const d = await respond(withSession(main("npm test")), io);
+  const d = await respond(withSession(main("npm run test:record")), io);
   assert.equal(d.deny, true);
   assert.deepEqual(order, ["write", "append"], "the deny must be on stdout before the log append is attempted");
 });
@@ -376,7 +388,7 @@ test("T-G4 the decision is written before the row is appended, and a throwing ap
 test("T-G5 the month file is the UTC month of ts", { tags: ["integration"] }, async () => {
   const dir = tmpState();
   const io = { write: () => {}, stateDir: dir, now: () => new Date("2026-11-30T23:59:00Z") };
-  await respond(withSession(main("npm test")), io);
+  await respond(withSession(main("npm run test:record")), io);
   assert.deepEqual(readdirSync(path.join(dir, "guard")), ["2026-11.jsonl"]);
 });
 
@@ -398,7 +410,7 @@ test("T-G6 prune with no guard/ directory removes nothing and creates nothing (a
 
 test("T-G6 prune reads the same file names the hook writes", { tags: ["integration"] }, async () => {
   const dir = tmpState();
-  await respond(withSession(main("npm test")), { write: () => {}, stateDir: dir, now: () => new Date("2026-01-15T00:00:00Z") });
+  await respond(withSession(main("npm run test:record")), { write: () => {}, stateDir: dir, now: () => new Date("2026-01-15T00:00:00Z") });
   assert.deepEqual(pruneGuard(dir, Date.parse("2026-11-16T00:00:00Z")), ["2026-01.jsonl"]);
 });
 
@@ -427,6 +439,7 @@ const G72_DENY = [
   ["git commit -m x || echo no && git push", "an || fallback that does not exit"],
   [`${CC_HEREDOC}\ngit push`, "the Claude Code heredoc commit, then a newline push"],
   ["bash -c 'git commit -m x; git push'", "bash -c whose script has no set -e (the script is judged as a script)"],
+  ["test-queue run --profile lane -- npm test; git push", "a step wrapped in test-queue, then a ';' push (#633)"],
 ];
 for (const [command, why] of G72_DENY) {
   test(`G72 denies: ${why}`, async () => {
@@ -468,6 +481,8 @@ test("G56 denies node --test with cwd in a propagate checkout and no state dir",
   const d = await decide({ ...main("node --test tests/unit/a.test.mjs"), cwd: propTree });
   assert.equal(d.deny, true);
   assert.match(d.reason, /G56/);
+  assert.match(d.reason, /scripts\/queued-test\.sh/);
+  assert.doesNotMatch(d.reason, /test:propagate|node --test \.\.\./);
 });
 test("G56 denies when only the target path is inside the checkout", { tags: ["integration"] }, async () => {
   const d = await decide({ ...main(`node --test ${propTree}/tests/a.test.mjs`), cwd: otherTree });
@@ -479,11 +494,11 @@ test("G56 denies an EMPTY PROPAGATE_STATE_DIR (it falls back to production)", { 
   }
 });
 const G56_ALLOW = [
-  ["PROPAGATE_STATE_DIR=$(mktemp -d) node --test tests/a.test.mjs", propTree, "a non-empty state dir"],
+  ["PROPAGATE_STATE_DIR=$(mktemp -d) test-queue run -- node --test tests/a.test.mjs", propTree, "a non-empty state dir"],
   ["npm test", propTree, "npm test is scoped by its script"],
   ["npm run test:propagate", propTree, "npm run test:* is scoped by its script"],
-  ["node --test tests/a.test.mjs", otherTree, "a tree that is not propagate"],
-  ["node --test tests/a.test.mjs # G56-ok: reads nothing from the ledger", propTree, "the escape comment"],
+  ["test-queue run -- node --test tests/a.test.mjs", otherTree, "a tree that is not propagate"],
+  ["test-queue run -- node --test tests/a.test.mjs # G56-ok: reads nothing from the ledger", propTree, "the escape comment"],
 ];
 for (const [command, cwd, why] of G56_ALLOW) {
   test(`G56 allows: ${why}`, async () => {
@@ -497,7 +512,7 @@ test("real process: G72 and G56 deny and allow through the hook binary", { tags:
   assert.equal(out(run(JSON.stringify(main("git commit -m x; git push")))), "deny");
   assert.equal(out(run(JSON.stringify(main(`${CC_HEREDOC} && git push`)))), "allow");
   assert.equal(out(run(JSON.stringify({ ...main("node --test tests/a.test.mjs"), cwd: propTree }))), "deny");
-  assert.equal(out(run(JSON.stringify({ ...main("PROPAGATE_STATE_DIR=$(mktemp -d) node --test tests/a.test.mjs"), cwd: propTree }))), "allow");
+  assert.equal(out(run(JSON.stringify({ ...main("PROPAGATE_STATE_DIR=$(mktemp -d) test-queue run -- node --test tests/a.test.mjs"), cwd: propTree }))), "allow");
 });
 test("fail-open: a malformed payload allows, and a payload with a non-string command does not throw", { tags: ["integration"] }, async () => {
   assert.equal(run("not json{").stdout, "");
@@ -505,9 +520,8 @@ test("fail-open: a malformed payload allows, and a payload with a non-string com
   assert.deepEqual(await decide({ tool_name: "Bash", tool_input: null }), { deny: false });
 });
 
-// ── propagate#428 (E3): test-queue gates are HEAVY, lanes are not, bare runners get a warning ────────────────────────
+// ── propagate#428 (E3): test-queue gates are HEAVY, lanes are not ────────────────────────────────────────────────────
 import { mkdirSync as mkdirSyncE3 } from "node:fs";
-const optIn = (marker) => { const d = mkdtempSync(path.join(tmpdir(), "tq-proj-")); mkdirSyncE3(path.join(d, ".git")); if (marker) writeFileSync(path.join(d, ".test-queue"), ""); return d; };
 const at = (cwd, payload) => ({ ...payload, cwd });
 const hookOut = (payload) => { const r = spawnSync(process.execPath, [HOOK], { input: JSON.stringify(payload), encoding: "utf8", env: { ...process.env, PROPAGATE_STATE_DIR: mkdtempSync(path.join(tmpdir(), "tq-state-")) } }); return r.stdout ? JSON.parse(r.stdout) : null; };
 
@@ -537,36 +551,13 @@ test("E3: a subagent running a gate profile is denied, backgrounded or not", { t
   }
 });
 
-test("E3: a bare runner in an opted-in project warns (additionalContext), never denies; run through the real hook", { tags: ["integration"] }, () => {
-  const proj = optIn(true);
-  for (const c of ["npx vitest run", "vitest run", "flutter test", "node --test tests/x.test.mjs"]) {
-    const out = hookOut(at(proj, main(c)));
-    assert.ok(out, `no output for ${c}`);
-    assert.equal(out.hookSpecificOutput.permissionDecision, undefined, `${c} must not deny`);
-    assert.match(out.hookSpecificOutput.additionalContext, /run tests through test-queue \(#428\); unwrapped runs collide with gates/);
-  }
-});
-
-test("E3: wrapped in test-queue, or a project that has not opted in, gets no warning", { tags: ["integration"] }, () => {
-  const proj = optIn(true), plain = optIn(false);
-  assert.equal(hookOut(at(proj, main("test-queue run --profile lane -- npx vitest run"))), null);
-  assert.equal(hookOut(at(proj, main("npm run lint"))), null);
-  assert.equal(hookOut(at(plain, main("npx vitest run"))), null, "no .test-queue marker: no warning");
-  assert.equal(hookOut(at(tmpdir(), main("flutter test"))), null, "no git root at all: no warning");
-});
-
-test("E3: the marker is found from a subdirectory of the git root", { tags: ["integration"] }, () => {
-  const proj = optIn(true); const sdir = path.join(proj, "a", "b"); mkdirSyncE3(sdir, { recursive: true });
-  assert.ok(hookOut(at(sdir, main("vitest run"))));
-});
-
 test("E3: the live-smoke verdict on the hook binary, gate foreground and bg", { tags: ["integration"] }, () => {
   const deny = hookOut(main("test-queue run --profile gate -- npm test"));
   assert.equal(deny.hookSpecificOutput.permissionDecision, "deny");
   assert.equal(hookOut(main("test-queue run --profile gate -- npm test", { run_in_background: true })), null);
 });
 
-test("E3: G56 still denies a bare node --test in a propagate checkout, ahead of the warning, even when opted in", { tags: ["integration"] }, async () => {
+test("E3: G56 still denies a bare node --test in a propagate checkout, ahead of the bare-runner deny", { tags: ["integration"] }, async () => {
   const d = mkdtempSync(path.join(tmpdir(), "tq-prop-")); mkdirSyncE3(path.join(d, ".git")); writeFileSync(path.join(d, ".test-queue"), ""); writeFileSync(path.join(d, "package.json"), JSON.stringify({ name: "claude-propagate" }));
   const r = await decide(at(d, main("node --test tests/x.test.mjs")));
   assert.equal(r.deny, true);
@@ -599,4 +590,157 @@ test("pgrep outside a loop condition, pgrep -x in a loop, kill -0 and the escape
     assert.equal((await decide(main(c))).deny, false, c);
   }
   assert.equal((await decide(main('until ! pgrep -f "x"; do sleep 5; done # pgrep-ok:'))).deny, true, "a bare escape still denies");
+});
+
+// ── propagate#633: a test runner outside `test-queue run` is a deny ─────────────────────────────────────────────────
+const tmp = (p = "tq-") => mkdtempSync(path.join(tmpdir(), p));
+const put = (dir, name, text) => { const f = path.join(dir, name); mkdirSyncE3(path.dirname(f), { recursive: true }); writeFileSync(f, text, { mode: 0o755 }); return dir; };
+const judged = (command, { cwd = NEUTRAL, payload = main, env } = {}) => decide({ ...payload(command), cwd }, undefined, env);
+const isBare = (d) => d.deny === true && /propagate#633/.test(d.reason);
+
+const RUNNERS = [
+  "vitest", "vitest run", "npx vitest run", "npx -y vitest", "npm exec vitest", "npm exec -- vitest", "pnpm vitest", "pnpm exec vitest", "pnpm dlx vitest", "yarn vitest",
+  "bunx vitest", "./node_modules/.bin/vitest run", "npx vitest@3 run", "jest", "npx jest tests/a", "yarn jest", "playwright test", "npx playwright test --repeat-each=60",
+  "pnpm exec playwright test", "node --test tests/a.test.mjs", "node --import tsx --test tests/a.test.ts", "flutter test", "flutter drive --target x", "dart test",
+  // prefix wrappers
+  "env A=1 npx vitest", "time vitest", "timeout 600 npx vitest", "nice -n 10 vitest", "nice vitest", "caffeinate -i vitest", "caffeinate -t 100 vitest",
+  "cross-env CI=1 jest", "npx cross-env X=1 jest", "doppler run --project x -- npx vitest", "dotenv -e .env -- jest", "A=$(mktemp -d) node --test tests/x", 'B="a b" vitest',
+];
+const COMPOUND = [
+  "cd web && npx vitest", "npx vitest \\\n run", "(cd x && vitest)", "test-queue status && npx vitest", "test-queue run -- vitest && npx jest",
+  // a mention of test-queue is not the exemption
+  "npx vitest run # test-queue", "echo test-queue; vitest", "vitest run --reporter test-queue", "TEST_QUEUE_DIR=/x vitest",
+  "for f in a; do npx vitest $f; done",
+  "bash -c 'npx vitest'", 'bash -lc "cd a && vitest"', "cd x && bash -c 'vitest'", "bash <<'EOF'\nnpx vitest run\nEOF", "bash -s <<EOF\nvitest\nEOF", "cat <<'EOF' | sh\njest\nEOF",
+];
+
+test("#633: every runner form and prefix wrapper is denied bare and allowed through test-queue run", { tags: ["integration"] }, async () => {
+  assert.ok(RUNNERS.length >= 35, `only ${RUNNERS.length} runner rows: the table has gone blind`);
+  for (const c of RUNNERS) {
+    for (const payload of [main, sub]) assert.ok(isBare(await judged(c, { payload })), `bare must deny: ${c}`);
+    const wrapped = `test-queue run --profile lane -- ${c}`;
+    assert.deepEqual(await judged(wrapped), { deny: false }, `wrapped must pass: ${wrapped}`);
+    assert.deepEqual(await judged(`/x/bin/test-queue run -- ${c}`), { deny: false }, c);
+  }
+});
+
+test("#633: compound commands, substring mentions, bash -c and heredoc scripts are denied", { tags: ["integration"] }, async () => {
+  assert.ok(COMPOUND.length >= 14, `only ${COMPOUND.length} compound rows: the table has gone blind`);
+  for (const c of COMPOUND) assert.ok(isBare(await judged(c)), `must deny: ${JSON.stringify(c)}`);
+});
+
+const HARMLESS = [
+  "vitest --version", "npx jest --help", "npx playwright test --list", "vitest list", "jest --listTests", "echo vitest", "npx playwright install", "flutter --version",
+  "node --version", "node script.mjs", "git commit -m 'npx vitest'", 'echo "a && vitest"', "command -v vitest", "bash -n -c 'vitest'", "cat > notes <<'EOF'\nnpx vitest\nEOF",
+  "test-queue run -- bash -c 'cd a && npx vitest'", "bash -c 'test-queue run -- vitest'", "test-queue run -- bash <<'EOF'\nvitest\nEOF", "test-queue run --profile lane -- \\\n npx vitest",
+  "git status # npx vitest", "turbo run test",
+];
+test("#633: read-only calls, mentions and wrapped scripts are allowed", { tags: ["integration"] }, async () => {
+  assert.ok(HARMLESS.length >= 18, `only ${HARMLESS.length} allow rows: the table has gone blind`);
+  for (const c of HARMLESS) assert.deepEqual(await judged(c), { deny: false }, JSON.stringify(c));
+});
+
+test("#633: bash <file> and ./<file>.sh are read; a script that names test-queue, is large or is missing passes", { tags: ["integration"] }, async () => {
+  const d = tmp();
+  put(d, "bare.sh", "#!/bin/sh\nset -e\nexec npx vitest run\n");
+  put(d, "queued.sh", "#!/bin/sh\nif command -v test-queue; then test-queue run -- node x; fi\nexec node --test a\n");
+  put(d, "big.sh", `vitest\n${"# pad\n".repeat(12000)}`);
+  for (const c of ["bash bare.sh", "sh bare.sh a b", "zsh ./bare.sh", "./bare.sh", "bash -x bare.sh", `bash ${d}/bare.sh`, `cd ${d} && ./bare.sh`, "bash < bare.sh", "timeout 60 ./bare.sh"]) {
+    assert.ok(isBare(await judged(c, { cwd: d })), `must deny: ${c}`);
+  }
+  for (const c of ["bash queued.sh", "./queued.sh", "bash big.sh", "bash missing.sh", "bash -n bare.sh", "cat bare.sh", "test-queue run -- ./bare.sh"]) {
+    assert.deepEqual(await judged(c, { cwd: d }), { deny: false }, c);
+  }
+});
+
+test("#633: a package script is denied only when its body is a bare runner that does not queue itself", { tags: ["integration"] }, async () => {
+  const d = put(tmp(), "package.json", JSON.stringify({ name: "x", scripts: {
+    test: "vitest run", e2e: "playwright test", queued: "test-queue run -- vitest", wrapper: "bash scripts/test.sh lane", gate: "vitest && ./gate.sh", build: "next build", turbo: "turbo run test", chain: "npm run test",
+  } }));
+  put(d, "pkg/package.json", JSON.stringify({ name: "pkg", scripts: { unit: "jest" } }));
+  put(d, "src/a.txt", "");
+  const deny = ["npm test", "npm t", "npm run test", "npm run -s e2e", "pnpm test", "pnpm e2e", "yarn test", "yarn run e2e", "bun run test", "npm run -w pkg unit", "npm run unit --workspace=pkg", "pnpm -C pkg unit", "npm --prefix pkg run unit", "npm test -- --bail"];
+  const allow = ["npm run queued", "npm run wrapper", "npm run gate", "npm run build", "npm run turbo", "npm run chain", "npm run nope", "bun test", "npm install", "pnpm --filter some-name test", "test-queue run -- npm test"];
+  assert.ok(deny.length >= 10 && allow.length >= 8, "the package-script table has gone blind");
+  for (const c of deny) assert.ok(isBare(await judged(c, { cwd: d })), `must deny: ${c}`);
+  for (const c of allow) assert.deepEqual(await judged(c, { cwd: d }), { deny: false }, c);
+  // a read-only call is not a bare runner (the main session's HEAVY `npm test` rule still applies to it)
+  assert.deepEqual(await judged("npm test -- --list", { cwd: d, payload: sub }), { deny: false });
+  assert.ok(isBare(await judged("npm test", { cwd: path.join(d, "src") })), "the nearest package.json above the cwd");
+  assert.ok(isBare(await judged(`npm --prefix ${d} test`)), "--prefix from elsewhere");
+  assert.ok(isBare(await judged(`cd ${d} && npm test`)), "a leading cd");
+  assert.deepEqual(await judged("npm test", { cwd: put(tmp(), "package.json", "{ not json") }), { deny: false }, "unreadable package.json fails open");
+});
+
+test("#633: inactive with CI, TEST_QUEUE_HELD or no test-queue on PATH", { tags: ["integration"] }, async () => {
+  const env = { PATH: SHIM };
+  assert.ok(isBare(await judged("npx vitest", { env })), "the control: this env is active");
+  for (const off of [{ ...env, CI: "true" }, { ...env, TEST_QUEUE_HELD: "1:lane" }, { PATH: tmp() }, {}]) {
+    assert.deepEqual(await judged("npx vitest", { env: off }), { deny: false }, JSON.stringify(Object.keys(off)));
+  }
+});
+
+test("#633: .test-queue-off needs a reason on its first line; a pass it lets through is logged", { tags: ["integration"] }, async () => {
+  const repo = (text) => { const d = tmp(); mkdirSyncE3(path.join(d, ".git")); put(d, ".test-queue-off", text); put(d, "a/b/x", ""); return d; };
+  const off = repo("vendor suite runs its own lock\n");
+  for (const [c, cwd] of [["npx vitest", off], ["npx vitest", path.join(off, "a", "b")], [`cd ${off} && npx vitest`, NEUTRAL]]) {
+    const rows = [];
+    const r = await respond({ ...main(c), cwd }, { write: () => assert.fail("an opted-out run writes nothing"), append: (row) => rows.push(row) });
+    assert.equal(r.deny, false, c);
+    assert.deepEqual(rows.map((x) => [x.event, x.rule, x.label]), [["allow-escape", "bare-runner", null]], c);
+  }
+  for (const empty of ["", "\n", "   \nreason on the second line\n"]) assert.ok(isBare(await judged("npx vitest", { cwd: repo(empty) })), `no reason: ${JSON.stringify(empty)}`);
+  const rows = [];
+  await respond({ ...main("npm run test:record"), cwd: off }, { write: () => {}, append: (row) => rows.push(row) });
+  assert.deepEqual(rows.map((x) => x.event), ["deny"], "a command with no runner is not an opt-out pass");
+});
+
+test("#633: `# tq-ok: why` passes in the main session only, and is logged without command text", { tags: ["integration"] }, async () => {
+  const dir = tmpState();
+  const c = "SECRET=hunter2 npx vitest # tq-ok: the queue itself is under test";
+  await respond({ ...main(c), cwd: NEUTRAL }, { write: () => assert.fail("an escaped run writes nothing"), stateDir: dir });
+  assert.deepEqual(guardRows(dir).map((x) => [x.event, x.rule, x.label]), [["allow-escape", "bare-runner", null]]);
+  assert.ok(!guardBytes(dir).includes("hunter2"));
+  assert.ok(isBare(await judged(c, { payload: sub })), "a subagent has no escape");
+  assert.ok(isBare(await judged("npx vitest # tq-ok:")), "a bare escape still denies");
+});
+
+test("#633: an escaped call that a later rule denies logs only the deny; a backgrounded one keeps allow-bg too", { tags: ["integration"] }, async () => {
+  const events = async (payload) => { const rows = []; await respond({ ...payload, cwd: NEUTRAL }, { write: () => {}, append: (row) => rows.push(row.event) }); return rows; };
+  const c = "npx vitest # tq-ok: why";
+  assert.deepEqual(await events(main(c, { timeout: 600000 })), ["deny"]);
+  assert.deepEqual(await events(main(c, { run_in_background: true, timeout: 600000 })), ["allow-bg", "allow-escape"]);
+});
+
+test("#633: the deny is logged as bare-runner with no label and no command text, and precedes the timeout and HEAVY rules", { tags: ["integration"] }, () => {
+  const dir = tmpState();
+  const r = runIn(dir, JSON.stringify(withSession({ ...main("SECRET=hunter2 npx vitest", { timeout: 600000 }), cwd: NEUTRAL })));
+  assert.equal(JSON.parse(r.stdout).hookSpecificOutput.permissionDecision, "deny");
+  assert.deepEqual(guardRows(dir).map((x) => [x.event, x.rule, x.label]), [["deny", "bare-runner", null]]);
+  assert.ok(!guardBytes(dir).includes("hunter2"));
+});
+
+test("#633: the deny names the final form for who is asking", { tags: ["integration"] }, async () => {
+  const s = (await judged("npx vitest", { payload: sub })).reason;
+  assert.match(s, /test-queue run --profile lane --max-run 540 -- <cmd>/);
+  assert.doesNotMatch(s, /tq-ok/);
+  const m = (await judged("npx vitest")).reason;
+  assert.match(m, /--profile lane -- <cmd>/);
+  assert.match(m, /--profile gate -- <cmd> with run_in_background: true/);
+  for (const r of [s, m]) {
+    assert.match(r, /calls a runner internally, a pre-push hook, next build or dev servers/);
+    assert.doesNotMatch(r, /\.$|workers=2/);
+  }
+  assert.match((await judged("node --test tests/x # G56-ok: fixture", { cwd: propTree })).reason, /scripts\/queued-test\.sh/);
+  assert.match((await judged("npx playwright test --repeat-each=60")).reason, /--workers=2 -x/);
+});
+
+test("#633: the glance does not count a bare-runner deny as 'not re-run'", { tags: ["integration"] }, () => {
+  const dir = tmpState();
+  const now = Date.parse("2026-11-16T12:00:00Z");
+  const row = (rule, hash) => JSON.stringify({ ts: new Date(now - 3600000).toISOString(), session: "s1", event: "deny", rule, label: null, program: "npx", command_hash: hash, timeout_ms: null });
+  mkdirSyncE3(path.join(dir, "guard"));
+  writeFileSync(path.join(dir, "guard", "2026-11.jsonl"), [row("bare-runner", "a"), row("bare-runner", "b"), row("heavy", "c")].join("\n") + "\n");
+  const it = computeGlance({ dir, now }).glance.items.find((x) => x.signal === "guard");
+  assert.equal(it.failures_today, 1, "only the heavy deny is a block that was not re-run");
 });

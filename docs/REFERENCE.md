@@ -1328,13 +1328,14 @@ Surface: none              (or ui | widget | command | job | skill | notificatio
 
 ## The background-guard log (propagate#294)
 
-`hooks/background-guard.mjs` (PreToolUse, Bash) appends one row per **`deny`** and per **`allow-bg`** (a backgrounded
-main-session call that rule 1 would have denied in the foreground) to `<state dir>/guard/YYYY-MM.jsonl`, the UTC month
-of the row's `ts`. The state dir is `$PROPAGATE_STATE_DIR`, default `~/.propagate`. A plain call writes nothing.
+`hooks/background-guard.mjs` (PreToolUse, Bash) appends one row per **`deny`**, per **`allow-bg`** (a backgrounded
+main-session call that rule 1 would have denied in the foreground) and per **`allow-escape`** (a bare test runner let
+through, see below) to `<state dir>/guard/YYYY-MM.jsonl`, the UTC month of the row's `ts`. The state dir is `$PROPAGATE_STATE_DIR`, default `~/.propagate`. A plain call writes nothing.
 - **`allow-bg` is main-session only.** A subagent's foreground heavy call (exempt by rule 4) writes no row.
 - **Fields, exactly:** `{ts, session, event, rule, label, program, command_hash, timeout_ms}`.
   - `session`: the payload's `session_id`, or `null`.
-  - `rule`: `timeout | heavy | shell-bg | sub-bg`.
+  - `rule`: `timeout | heavy | shell-bg | sub-bg | bare-runner`, or a gotcha or sub-gate rule (`g72`, `g56`, `pgrep-loop`,
+    `sub-gate`).
   - `label`: from the fixed HEAVY or network table, `&` or `nohup` for `shell-bg`, else `null`.
   - `program`: the basename of the first word after every `NAME=value` prefix (`/usr/local/bin/npm` is `npm`, never a
     path), kept only if it matches `^[\w.-]{1,32}$`, else `null`.
@@ -1346,6 +1347,29 @@ of the row's `ts`. The state dir is `$PROPAGATE_STATE_DIR`, default `~/.propagat
 - **One write per row.** `guard/` is created on the first logged event; an install without it works unchanged.
 - **Pruning belongs to the CLI, never the hook:** `lib/guard/log.mjs` `pruneGuard`, run by every glance write
   (`propagate glance`, the monitor, CLI `doctor`, `day open`; #295), deletes month files that ended more than 90 days ago.
+
+## Test runs outside test-queue are denied (propagate#633)
+
+The same hook denies a test runner that is not inside `test-queue run`, in a main session and in a subagent. It runs
+after the gate checks and before the timeout and heavy checks, so the first deny names the final form (`--profile lane
+--max-run 540` for a subagent; a lane or a backgrounded gate for a main session; `scripts/queued-test.sh` in propagate).
+
+- **Active only when** `test-queue` is an executable on `PATH` and neither `CI` nor `TEST_QUEUE_HELD` is set. No repo
+  marker is needed, and it applies outside a git checkout too. `.test-queue` keeps its meaning for wrappers and the
+  queue; the hook no longer reads it.
+- **Runners:** `vitest`, `jest`, `playwright test`, `node --test`, `flutter test`, `flutter drive`, `dart test`; bare,
+  by path, or through `npx`, `npm exec`, `pnpm [exec|dlx]`, `yarn`, `bunx`; after `env`, `time`, `timeout`, `nice`,
+  `caffeinate`, `cross-env`, `doppler run … --`, `dotenv … --`. `--version`, `--help`, `--list`, `--listTests` and
+  `list` calls pass.
+- **Also scanned:** `bash -c` scripts, heredocs fed to a shell, `bash <file>` and `<path>.sh` under 64 KB (denied when
+  the file runs a runner and never names `test-queue`), and an `npm|pnpm|yarn|bun` package script whose body is a bare
+  runner and names none of `test-queue`, `test.sh`, `gate.sh`.
+- **The one exemption** is a command segment that begins with `test-queue run`. Naming test-queue elsewhere is not one.
+- **Not seen:** a program that calls a runner internally, a package script that only calls another package script, git
+  hooks, `next build`, dev servers, turbo, `pnpm --filter <name>`, `bun test`. Every read error fails open.
+- **Opt out a repo** with `.test-queue-off` at its git root; the first line is the reason (an empty one does not count).
+  The repo is that of the command's leading `cd`, else the cwd. **Escape one call** with `# tq-ok: <why>`, main session
+  only. Both pass-throughs log an `allow-escape` row.
 
 ## The glance (propagate#295)
 
@@ -1370,7 +1394,7 @@ older than its threshold; an *event log*'s missing or empty file is 0 events, wo
 | monitor | heartbeat | `monitor.log` | the last run logged `error=` | 3 x 1800 s |
 | edges | heartbeat | the caller's reconcile rows, through `actionOf` (`lib/edges/states.mjs`) | `broken` (UNMATCHED, UNRESOLVABLE, NOT_PRESENT_ON_REF); judge, pick-a-side and blocked are working | 6 h (carried) |
 | hooks | event log | `sessions/errors.log`, `costs/errors.log` | an error-shaped line; `skipped:` and `row written without it` traces are not | — |
-| guard | event log | `guard/YYYY-MM.jsonl` | a `deny` with no `allow-bg` of the same session and `command_hash` within 10 minutes | — |
+| guard | event log | `guard/YYYY-MM.jsonl` | a `deny` with no `allow-bg` of the same session and `command_hash` within 10 minutes (`bare-runner` denies are not counted: their re-run is wrapped, so its hash differs) | — |
 | jobs | heartbeat | the doctor result's `# Scheduled jobs` section | a warned job (no live pid and a non-zero exit, or a daily job not run in 26 h); a running job's past exit is not a failure | with doctor |
 | broadcast | heartbeat | `broadcast/index.json` and the shown rows | needs-you: an open child not shown for more than 2 days | 7 days |
 | work | heartbeat | the work queue (`work/queue.db`) | needs-you: an item in `parked` | — |
