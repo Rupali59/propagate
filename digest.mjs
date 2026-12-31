@@ -943,7 +943,7 @@ function deployLines(dep) {
  * DESK (propagate#278): runs the desk check named by PROPAGATE_DESK_CHECK and
  * reports contributor writes since the last read, plus what waits on the owner.
  *
- * Producer contract: `<script> <PROPAGATE_DESK_ARGS> [--since-outbox <id>]`;
+ * Producer contract: `<script> <PROPAGATE_DESK_ARGS> --since-outbox <id|0>`;
  * exit 0 = quiet, 1 = the lists have findings, 2 = could not check. stdout is
  * JSON: the DESK_LISTS arrays of {id, title, age_days}, could_not_run,
  * outbox_upto (integer) and new[] of {outbox_id, person, kind, subject, label}.
@@ -1013,10 +1013,14 @@ async function deskSnapshot(priorDesk, { now = new Date() } = {}) {
   if (!existsSync(script)) return fail("not installed", `${path.basename(script)} not found`);
 
   const runner = (process.env.PROPAGATE_DESK_RUNNER ?? "").split(" ").filter(Boolean);
-  const since = base.since === null ? [] : ["--since-outbox", String(base.since)];
+  // Always passed: the producer emits outbox_upto and new[] only with it. 0 on a
+  // first run; `compare` below reports nothing new without a watermark.
+  const since = ["--since-outbox", String(base.since ?? 0)];
   const [cmd, ...argv] = [...runner, "bash", script, ...args, ...since];
   const envMs = Number(process.env.PROPAGATE_DESK_TIMEOUT_MS);
-  const ms = envMs > 0 ? envMs : 120_000;
+  // The check took 258 s in hosted mode through a secrets runner (measured
+  // 2026-12-31, propagate#637).
+  const ms = envMs > 0 ? envMs : 360_000;
   const r = spawnSync(cmd, argv, {
     encoding: "utf8",
     cwd: repoRootOf(script),

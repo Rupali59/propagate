@@ -39,7 +39,10 @@ const EMPTY = {
 };
 
 let n = 0;
-/** A fake desk check. It refuses unless --hosted is its first argument, and records argv and cwd. */
+/**
+ * A fake desk check. It refuses unless --hosted is its first argument, records argv and cwd,
+ * and, like the real producer, omits outbox_upto and new unless given --since-outbox.
+ */
 function stub(payload, { exit = 0, raw, body, hostedFirst = true } = {}) {
   const dir = path.join(root, `case ${++n}`);
   mkdirSync(path.join(dir, "scripts"), { recursive: true });
@@ -47,12 +50,16 @@ function stub(payload, { exit = 0, raw, body, hostedFirst = true } = {}) {
   const script = path.join(dir, "scripts", "desk-check.sh");
   const out = path.join(dir, "out.json");
   writeFileSync(out, raw ?? JSON.stringify(payload ?? EMPTY));
+  const bare = path.join(dir, "bare.json");
+  const { outbox_upto: _upto, new: _new, ...unflagged } = payload ?? EMPTY;
+  writeFileSync(bare, raw ?? JSON.stringify(unflagged));
+  const emit = `out="${bare}"; for a in "$@"; do if [ "$a" = "--since-outbox" ]; then out="${out}"; fi; done; cat "$out"; exit ${exit}`;
   const guard = hostedFirst
     ? `if [ "\${1:-}" != "--hosted" ]; then echo '{"could_not_run":{"kind":"other","detail":"first arg is not --hosted"}}'; exit 2; fi`
     : "";
   writeFileSync(
     script,
-    `#!/usr/bin/env bash\nprintf '%s\\n' "$@" > "${dir}/argv"\npwd -P > "${dir}/cwd"\n${guard}\n${body ?? `cat "${out}"; exit ${exit}`}\n`,
+    `#!/usr/bin/env bash\nprintf '%s\\n' "$@" > "${dir}/argv"\npwd -P > "${dir}/cwd"\n${guard}\n${body ?? emit}\n`,
   );
   const argv = () => readFileSync(path.join(dir, "argv"), "utf8").split("\n").filter(Boolean);
   return { dir, script, argv, cwd: () => readFileSync(path.join(dir, "cwd"), "utf8").trim() };
@@ -156,11 +163,13 @@ test("a detail carries no connection string and no home path, and is cut to 200"
   assert.equal(snap.error.detail.length, 200);
 });
 
-test("first run: no --since-outbox, a baseline line, no quiet line", { tags: ["integration"] }, async () => {
-  const s = stub({ ...EMPTY, outbox_upto: 42 });
+test("first run: --since-outbox 0, the watermark is recorded and no write is reported as new", { tags: ["integration"] }, async () => {
+  // Asked from 0, the producer returns every earlier write; none of them is news.
+  const s = stub({ ...EMPTY, outbox_upto: 42, new: [row(7, "alice", "correction"), row(42, "bob", "feedback")] });
   const { snap, lines } = await run(s.script);
-  assert.deepEqual(s.argv(), ["--hosted"]);
   assert.deepEqual(lines, ["new: baseline set at outbox #42 (earlier writes are on /desk)"]);
+  assert.deepEqual(s.argv(), ["--hosted", "--since-outbox", "0"]);
+  assert.deepEqual(snap.new, []);
   assert.deepEqual(next(undefined, snap), { outbox_upto: 42, last_read_at: NOW.toISOString(), missed: 0 });
 });
 
@@ -331,7 +340,7 @@ test("50 items: every line stays within 280 characters and says +N more", { tags
   assert.match(section.join("\n"), /40 desk answers \(#0 L+, #1 L+, #2 L+, \+37 more\)/);
 });
 
-test("--install carries the three desk variables into the digest plist, only when set", { tags: ["integration"] }, () => {
+test("--install carries the four desk variables into the digest plist, only when set", { tags: ["integration"] }, () => {
   const state = mkdtempSync(path.join(root, "plist "));
   const script = `import(${JSON.stringify(pathToFileURL(path.join(REPO, "lib", "core", "plist.mjs")).href)})`
     + ".then(async (m) => process.stdout.write((await m.writeDigestPlist()).path))";
@@ -344,8 +353,11 @@ test("--install carries the three desk variables into the digest plist, only whe
     return readFileSync(r.stdout, "utf8");
   };
   assert.doesNotMatch(install({}), /PROPAGATE_DESK/);
-  const xml = install({ PROPAGATE_DESK_CHECK: "/a b/desk.sh", PROPAGATE_DESK_ARGS: "--hosted", PROPAGATE_DESK_RUNNER: "doppler run --" });
-  for (const [k, v] of [["CHECK", "/a b/desk.sh"], ["ARGS", "--hosted"], ["RUNNER", "doppler run --"]]) {
+  const xml = install({
+    PROPAGATE_DESK_CHECK: "/a b/desk.sh", PROPAGATE_DESK_ARGS: "--hosted",
+    PROPAGATE_DESK_RUNNER: "doppler run --", PROPAGATE_DESK_TIMEOUT_MS: "400000",
+  });
+  for (const [k, v] of [["CHECK", "/a b/desk.sh"], ["ARGS", "--hosted"], ["RUNNER", "doppler run --"], ["TIMEOUT_MS", "400000"]]) {
     assert.ok(xml.includes(`<key>PROPAGATE_DESK_${k}</key>\n    <string>${v}</string>`), k);
   }
 });

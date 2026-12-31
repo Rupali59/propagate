@@ -46,7 +46,7 @@ const cleanup = (...dirs) =>
 function generateDigestPlist(stateDir, wsRoot) {
   const result = spawnSync(process.execPath, [HELPER_ABS, JSON.stringify([{ name: "fake", root: wsRoot }])], {
     encoding: "utf8",
-    env: { ...process.env, PROPAGATE_STATE_DIR: stateDir, PROPAGATE_SEARCH_ROOTS: stateDir, PROPAGATE_DESK_CHECK: undefined, PROPAGATE_DESK_ARGS: undefined, PROPAGATE_DESK_RUNNER: undefined },
+    env: { ...process.env, PROPAGATE_STATE_DIR: stateDir, PROPAGATE_SEARCH_ROOTS: stateDir, PROPAGATE_DESK_CHECK: undefined, PROPAGATE_DESK_ARGS: undefined, PROPAGATE_DESK_RUNNER: undefined, PROPAGATE_DESK_TIMEOUT_MS: undefined },
   });
   assert.equal(result.status, 0, `helper subprocess failed: ${result.stderr}`);
   return JSON.parse(result.stdout.trim().split("\n").pop());

@@ -38,7 +38,7 @@ function runHelper(helperAbsPath, stateDir, workspaces) {
       ...process.env,
       PROPAGATE_STATE_DIR: stateDir,
       PROPAGATE_SEARCH_ROOTS: stateDir, // harmless empty dir; discovery finds nothing real
-      PROPAGATE_DESK_CHECK: undefined, PROPAGATE_DESK_ARGS: undefined, PROPAGATE_DESK_RUNNER: undefined,
+      PROPAGATE_DESK_CHECK: undefined, PROPAGATE_DESK_ARGS: undefined, PROPAGATE_DESK_RUNNER: undefined, PROPAGATE_DESK_TIMEOUT_MS: undefined,
     },
   });
   assert.equal(result.status, 0, `helper subprocess failed: ${result.stderr}`);
