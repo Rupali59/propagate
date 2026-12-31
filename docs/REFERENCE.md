@@ -342,6 +342,21 @@ A lane in a linked worktree can run tests, links and deploys that resolve inside
 
 A real digest run (not `--dry-run`, not `--stdout`) writes `{started, finished, pid}` to `<state dir>/digest-run.json` (`lib/glance/digest-run.mjs`). The glance carries one `digest` signal over it: a run that started more than 24 h ago (2 x the 12 h schedule) with no finish reads `digest stuck: started <age> ago, never finished` (broken); a start inside the window reads as running; no record at all is skipped as `digest never ran`, never stuck; an unreadable record is unknown.
 
+## Digest environment variables
+
+The digest's hub checks and its desk check are configured by environment. launchd inherits no shell, so only the variables marked "plist" reach a scheduled run through `digest.mjs --install`.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `PROPAGATE_DESK_CHECK` (plist) | none: the section says it is not configured | path of the desk check script (propagate#278) |
+| `PROPAGATE_DESK_ARGS` (plist) | `--hosted` | arguments to it, split on spaces; `--since-outbox <id>` is added after them |
+| `PROPAGATE_DESK_RUNNER` (plist) | none | command prefix such as `doppler run --`; split on spaces, never a shell, quoted values are not supported |
+| `PROPAGATE_DESK_TIMEOUT_MS` | 120000 | desk check timeout |
+| `PROPAGATE_ACCESS_CHECK` | `<hub>/scripts/access-check.sh` | the `ACCESS:` check |
+| `PROPAGATE_ACCESS_TIMEOUT_MS` | 120000 | its timeout |
+| `PROPAGATE_DEPLOY_CHECK` | `<hub>/scripts/deploy-check.sh` | the `DEPLOY:` check |
+| `PROPAGATE_DEPLOY_TIMEOUT_MS` | 60000 | its timeout |
+
 ## `propagate board fill`: fill a board's empty fields by rule (propagate#460)
 
 ```

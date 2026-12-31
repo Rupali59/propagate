@@ -53,7 +53,7 @@ test("dryRun reaches lifecycleSweep from the CLI entry point", { tags: ["integra
   // The three links in the chain that was broken. Each is asserted separately
   // so a failure names which link came apart, rather than just "wiring".
   assert.match(DIGEST, /async function buildSnapshot\([^)]*dryRun/, "buildSnapshot must accept dryRun");
-  assert.match(DIGEST, /buildSnapshot\(indexDb,\s*\{\s*dryRun\s*\}\)/, "runDigest must pass dryRun to buildSnapshot");
+  assert.match(DIGEST, /buildSnapshot\(indexDb,\s*\{\s*dryRun,/, "runDigest must pass dryRun to buildSnapshot");
   assert.match(DIGEST, /lifecycleSweep\(dryRun\)/, "buildSnapshot must pass dryRun to lifecycleSweep");
   assert.match(DIGEST, /async function lifecycleSweep\(dryRun/, "lifecycleSweep must accept dryRun");
 });

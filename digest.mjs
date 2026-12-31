@@ -939,7 +939,289 @@ function deployLines(dep) {
 }
 
 
-async function buildSnapshot(indexDb = null, { dryRun = false } = {}) {
+/**
+ * DESK (propagate#278): runs the desk check named by PROPAGATE_DESK_CHECK and
+ * reports contributor writes since the last read, plus what waits on the owner.
+ *
+ * Producer contract: `<script> <PROPAGATE_DESK_ARGS> [--since-outbox <id>]`;
+ * exit 0 = quiet, 1 = the lists have findings, 2 = could not check. stdout is
+ * JSON: the DESK_LISTS arrays of {id, title, age_days}, could_not_run,
+ * outbox_upto (integer) and new[] of {outbox_id, person, kind, subject, label}.
+ * READ-ONLY. The watermark lives in the digest state (nextDeskState()).
+ */
+const DESK_LISTS = [
+  "awaiting_accept",
+  "needs_verdict",
+  "accepted_open",
+  "dev_on_desk",
+  "overdue",
+  "corrections_without_contest",
+];
+/** 280 per printed line, less the longest prefix formatDesk() adds ("DESK: "). */
+const DESK_LINE_MAX = 274;
+const DESK_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const DESK_KINDS = [
+  [["desk_answer"], "desk answer", "desk answers"],
+  [["note", "feedback"], "note", "notes"],
+  [["correction"], "correction", "corrections"],
+  [["challenge", "contest"], "challenge", "challenges"],
+  [["vocab"], "vocab change", "vocab changes"],
+  [["ruling"], "ruling", "rulings"],
+  [["desk_item"], "desk question", "desk questions"],
+  [["choice", "desk_pick"], "choice", "choices"],
+];
+
+/** A detail fit for the digest: no connection string, no home path, one line, 200 characters. */
+function scrubDeskDetail(s) {
+  return String(s ?? "")
+    .replace(/postgres(?:ql)?:\/\/\S+/g, "<dsn>")
+    .replace(/\/Users\/\S+/g, "<path>")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 200);
+}
+
+/** The repository holding the script, so a runner finds its project when launchd's cwd is "/". */
+function repoRootOf(file) {
+  let dir = path.dirname(file);
+  for (;;) {
+    if (existsSync(path.join(dir, ".git"))) return dir;
+    const up = path.dirname(dir);
+    if (up === dir) return path.dirname(file);
+    dir = up;
+  }
+}
+
+async function deskSnapshot(priorDesk, { now = new Date() } = {}) {
+  // Split on spaces and never handed to a shell: quoted values are not supported.
+  const args = (process.env.PROPAGATE_DESK_ARGS ?? "--hosted").split(" ").filter(Boolean);
+  const base = {
+    at: now.toISOString(),
+    hosted: args.includes("--hosted"),
+    since: Number.isSafeInteger(priorDesk?.outbox_upto) ? priorDesk.outbox_upto : null,
+    last_read_at: priorDesk?.last_read_at ?? null,
+    missed: priorDesk?.missed ?? 0,
+  };
+  const fail = (kind, detail) => ({
+    ...base,
+    error: { kind: scrubDeskDetail(kind).slice(0, 30), detail: scrubDeskDetail(detail) },
+  });
+
+  const configured = process.env.PROPAGATE_DESK_CHECK;
+  if (!configured) return fail("not_configured", "desk check not configured (set PROPAGATE_DESK_CHECK)");
+  const script = path.resolve(configured);
+  if (!existsSync(script)) return fail("not installed", `${path.basename(script)} not found`);
+
+  const runner = (process.env.PROPAGATE_DESK_RUNNER ?? "").split(" ").filter(Boolean);
+  const since = base.since === null ? [] : ["--since-outbox", String(base.since)];
+  const [cmd, ...argv] = [...runner, "bash", script, ...args, ...since];
+  const envMs = Number(process.env.PROPAGATE_DESK_TIMEOUT_MS);
+  const ms = envMs > 0 ? envMs : 120_000;
+  const r = spawnSync(cmd, argv, {
+    encoding: "utf8",
+    cwd: repoRootOf(script),
+    timeout: ms,
+    maxBuffer: 32 * 1024 * 1024,
+  });
+  if (r.error?.code === "ETIMEDOUT") {
+    return fail("timeout", `timed out after ${Math.round((ms / 1000) * 10) / 10}s`);
+  }
+  if (r.error) {
+    return runner.length
+      ? fail("credentials", `runner failed: ${r.error.message}`)
+      : fail("other", r.error.message);
+  }
+
+  let parsed = null;
+  try {
+    parsed = JSON.parse(r.stdout);
+  } catch { /* handled below */ }
+  const errLine = String(r.stderr || "").split("\n").map((l) => l.trim()).find(Boolean);
+  if (runner.length && (!r.stdout.trim() || (parsed === null && errLine))) {
+    return fail("credentials", `runner failed: ${errLine || `exit ${r.status} with no output`}`);
+  }
+  const cnr = parsed?.could_not_run;
+  if (cnr && typeof cnr === "object") return fail(cnr.kind ?? "other", cnr.detail ?? "no detail");
+  if (r.status !== 0 && r.status !== 1) return fail("other", errLine || `exit ${r.status} with no reason`);
+
+  const unreadable = () => fail("other", "unreadable output");
+  if (!parsed || typeof parsed !== "object") return unreadable();
+  if (![...DESK_LISTS, "new"].every((k) => Array.isArray(parsed[k]))) return unreadable();
+  const upto = parsed.outbox_upto;
+  if (!Number.isSafeInteger(upto) || upto < 0) return fail("other", "no outbox_upto in output");
+  const total = DESK_LISTS.reduce((n, k) => n + parsed[k].length, 0);
+  if (r.status === 1 && total === 0) return fail("other", "exit 1 but no findings in output");
+  if (r.status === 0 && total > 0) return fail("other", "exit 0 but findings in output");
+
+  const reset = base.since !== null && upto < base.since;
+  const compare = base.since !== null && !reset;
+  const inRange = (n) => Number.isSafeInteger(n?.outbox_id) && n.outbox_id > base.since && n.outbox_id <= upto;
+  if (compare && !parsed.new.every(inRange)) return unreadable();
+
+  return {
+    ...base,
+    upto,
+    reset,
+    lists: Object.fromEntries(DESK_LISTS.map((k) => [k, parsed[k]])),
+    // Only these four fields are carried, so no body text can reach a line.
+    new: compare ? parsed.new.map(({ person, kind, subject, label }) => ({ person, kind, subject, label })) : [],
+  };
+}
+
+/**
+ * Pure: the digest state's `desk` key after a run. `persist` false (--dry-run,
+ * --stdout) returns the prior unchanged. The watermark is an outbox id, so a
+ * row committed after a higher id was read is never reported: an accepted limit.
+ */
+export function nextDeskState(priorDesk, result, { persist, now }) {
+  if (!persist || !result) return priorDesk;
+  if (result.error || !Number.isSafeInteger(result.upto)) {
+    return {
+      outbox_upto: priorDesk?.outbox_upto ?? null,
+      last_read_at: priorDesk?.last_read_at ?? null,
+      missed: (priorDesk?.missed ?? 0) + 1,
+    };
+  }
+  return { outbox_upto: result.upto, last_read_at: now, missed: 0 };
+}
+
+function deskWhen(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "(time unknown)";
+  const two = (n) => String(n).padStart(2, "0");
+  return `${d.getDate()} ${DESK_MONTHS[d.getMonth()]} ${two(d.getHours())}:${two(d.getMinutes())}`;
+}
+
+const deskClean = (s, max) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+
+/** prefix + parts, dropping whole parts into "+N more" until the line fits. */
+function deskFit(prefix, parts, sep = ", ") {
+  for (let n = parts.length; n > 0; n--) {
+    const more = n < parts.length ? `${sep}+${parts.length - n} more` : "";
+    const line = prefix + parts.slice(0, n).join(sep) + more;
+    if (line.length <= DESK_LINE_MAX) return line;
+  }
+  return `${prefix}+${parts.length} more`;
+}
+
+/** "#512 BPHS 26.9", "#514", the label alone, or null. */
+function deskNewRef(row) {
+  const m = /^(?:desk_item:|#)?(\d+)$/.exec(String(row.subject ?? ""));
+  return [m ? `#${m[1]}` : null, deskClean(row.label, 40)].filter(Boolean).join(" ") || null;
+}
+
+/** A list item's reference. A feedback title is body text, so it is never printed. */
+function deskItemRef(item, withTitle) {
+  const id = String(item?.id ?? "?");
+  if (id.startsWith("feedback:")) return `feedback #${deskClean(id.slice(9), 12)}`;
+  const m = /^(?:desk_item:|#)?(\d+)$/.exec(id);
+  const ref = m ? `#${m[1]}` : deskClean(id, 30);
+  const title = withTitle ? deskClean(item?.title, 40) : "";
+  return title ? `${ref} ${title}` : ref;
+}
+
+const deskOldestFirst = (items) => [...items].sort((a, b) => (Number(b?.age_days) || 0) - (Number(a?.age_days) || 0));
+const deskAge = (item) => (Number.isFinite(item?.age_days) ? `${item.age_days}d` : "");
+
+function deskNewLines(desk) {
+  if (desk.since === null) return [`new: baseline set at outbox #${desk.upto} (earlier writes are on /desk)`];
+  if (desk.reset) {
+    return [`store reset: outbox went from ${desk.since} to ${desk.upto}; re-baselined, writes before ${desk.upto} not reported`];
+  }
+  if (desk.new.length === 0) return [];
+
+  const byPerson = new Map();
+  for (const row of desk.new) {
+    const person = deskClean(row.person, 30) || "unknown";
+    if (!byPerson.has(person)) byPerson.set(person, []);
+    byPerson.get(person).push(row);
+  }
+  const people = [...byPerson].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
+
+  const missed = desk.missed > 0 ? ` (covers ${desk.missed} missed run${desk.missed === 1 ? "" : "s"})` : "";
+  const lines = [
+    deskFit(
+      `new since ${deskWhen(desk.last_read_at)}${missed}: `,
+      people.map(([p, rows]) => `${rows.length} from ${p}`),
+    ),
+  ];
+  const known = new Set(DESK_KINDS.flatMap(([keys]) => keys));
+  for (const [person, rows] of people) {
+    const groups = DESK_KINDS.map(([keys, one, many]) => [rows.filter((x) => keys.includes(x.kind)), one, many]);
+    groups.push([rows.filter((x) => !known.has(x.kind)), "other", "other"]);
+    const parts = groups
+      .filter(([g]) => g.length > 0)
+      .map(([g, one, many]) => {
+        const refs = g.map(deskNewRef).filter(Boolean);
+        const shown = refs.slice(0, 3);
+        if (refs.length > 3) shown.push(`+${refs.length - 3} more`);
+        return `${g.length} ${g.length === 1 ? one : many}` + (shown.length ? ` (${shown.join(", ")})` : "");
+      });
+    lines.push(deskFit(`  ${person}  `, parts));
+  }
+  return lines;
+}
+
+/** Pure: render a deskSnapshot() result. Order: could-not-run, new, waiting, drift, overdue. */
+function deskLines(desk) {
+  if (!desk) return [];
+  if (desk.error) {
+    const { kind, detail } = desk.error;
+    if (kind === "not_configured") return [`could not run — ${detail}`];
+    return [`could not run at ${deskWhen(desk.at)} — ${kind.replace(/_/g, " ")}: ${detail}`.slice(0, DESK_LINE_MAX)];
+  }
+  const lines = deskNewLines(desk);
+  const L = desk.lists;
+  const oldest = (items) => {
+    const [first] = deskOldestFirst(items);
+    const age = deskAge(first);
+    return `oldest${age ? ` ${age}` : ""}: ${deskItemRef(first, true)}`;
+  };
+
+  const waiting = [];
+  const a = L.awaiting_accept;
+  const v = L.needs_verdict;
+  if (a.length) waiting.push(`${a.length} answer${a.length === 1 ? "" : "s"} to accept (${oldest(a)})`);
+  if (v.length) waiting.push(`${v.length} ${v.length === 1 ? "needs" : "need"} a verdict (${oldest(v)})`);
+  if (waiting.length) lines.push(deskFit("waiting on you: ", waiting));
+
+  const drift = [];
+  const refs = (items) => {
+    const shown = items.slice(0, 3).map((i) => deskItemRef(i, false));
+    if (items.length > 3) shown.push(`+${items.length - 3} more`);
+    return shown.join(", ");
+  };
+  for (const [key, one, many] of [
+    ["accepted_open", "accepted but open on GitHub", "accepted but open on GitHub"],
+    ["dev_on_desk", "dev item on the desk", "dev items on the desk"],
+    ["corrections_without_contest", "correction with no challenge", "corrections with no challenge"],
+  ]) {
+    const items = L[key];
+    if (items.length) drift.push(`${items.length} ${items.length === 1 ? one : many} (${refs(items)})`);
+  }
+  if (drift.length) lines.push(deskFit("drift: ", drift));
+
+  if (L.overdue.length) {
+    const [, ...rest] = deskOldestFirst(L.overdue);
+    const shown = [oldest(L.overdue), ...rest.slice(0, 2).map((i) => `${deskItemRef(i, false)} ${deskAge(i)}`.trim())];
+    if (rest.length > 2) shown.push(`+${rest.length - 2} more`);
+    lines.push(`overdue: ${L.overdue.length} (${shown.join("; ")})`.slice(0, DESK_LINE_MAX));
+  }
+
+  if (lines.length === 0) {
+    lines.push(`quiet (read from the ${desk.hosted ? "hosted" : "local"} store; nothing new, nothing waiting)`);
+  }
+  return lines;
+}
+
+/** A one-line result sits on the header, so the liveness probe reads one form. */
+function formatDesk(lines) {
+  if (lines.length === 0) return [];
+  if (lines.length === 1) return [`DESK: ${lines[0]}`];
+  return ["DESK:", ...lines.map((l) => `  ${l}`)];
+}
+
+async function buildSnapshot(indexDb = null, { dryRun = false, priorDesk } = {}) {
   const watcher = await watcherSnapshot();
   const workspaces = [];
   const ledgerEntries = [];
@@ -1017,6 +1299,14 @@ async function buildSnapshot(indexDb = null, { dryRun = false } = {}) {
     deploy = await deploySnapshot(dryRun);
   } catch (err) {
     deploy = { error: String(err?.message ?? err) };
+  }
+
+  let desk;
+  try {
+    desk = await deskSnapshot(priorDesk);
+  } catch (err) {
+    const detail = scrubDeskDetail(err?.message ?? err);
+    desk = { at: new Date().toISOString(), error: { kind: "other", detail } };
   }
 
   const metrics = await metricsSnapshot();
@@ -1101,6 +1391,7 @@ async function buildSnapshot(indexDb = null, { dryRun = false } = {}) {
     eventsBackup,
     access,
     deploy,
+    desk,
     metrics,
     inbound,
     drift,
@@ -1433,10 +1724,13 @@ function toStateRollup(roll) {
   return { bodyHash: roll.bodyHash, inputs: roll.inputs };
 }
 
-function snapshotToDigestState(snapshot) {
+function snapshotToDigestState(snapshot, prior = null, { dryRun = false, stdoutOnly = false } = {}) {
   const workspaces = {};
   for (const ws of snapshot.workspaces) workspaces[ws.name] = toStateWorkspace(ws);
+  // The one key that reads the prior: a run that delivers nothing must not move the watermark.
+  const desk = nextDeskState(prior?.desk, snapshot.desk, { persist: !dryRun && !stdoutOnly, now: snapshot.desk?.at });
   return {
+    ...(desk ? { desk } : {}),
     version: 1,
     lastRunAt: snapshot.generatedAt,
     workspaces,
@@ -1747,6 +2041,7 @@ export function computeDiff(snapshot, prior) {
   // DEPLOY always renders when the snapshot carries it (#579): a clean line is a
   // result, and a missing section would read the same as a check that stopped.
   const deployLinesOut = deployLines(snapshot.deploy);
+  const deskLinesOut = deskLines(snapshot.desk);
 
   // ── Skills ────────────────────────────────────────────────────────────
   // Diff-only, for the same reason disk is threshold-only: a block that
@@ -2014,6 +2309,7 @@ export function computeDiff(snapshot, prior) {
     backupLines,
     accessLines: accessLinesOut,
     deployLines: deployLinesOut,
+    deskLines: deskLinesOut,
     metricLines,
     inboundLines,
     driftLines,
@@ -2072,6 +2368,8 @@ export function formatDigest(diff) {
     // digest that restates disk facts every day is the same wallpaper
     // failure mode the whole file is built to avoid.
     lines.push(`propagate: no change, ${watcherLine}, ${diff.totals.open} open`);
+    // DESK always renders: its quiet line is how a read of the store is told from a check that stopped.
+    lines.push(...formatDesk(diff.deskLines || []));
     return lines.join("\n");
   }
 
@@ -2136,6 +2434,9 @@ export function formatDigest(diff) {
     for (const l of deployOut) lines.push(`  ${l}`);
     lines.push("");
   }
+
+  const deskOut = formatDesk(diff.deskLines || []);
+  if (deskOut.length > 0) lines.push(...deskOut, "");
 
   if (inventoryLines.length > 0) {
     lines.push(`INVENTORY (self-adoption probe) — changed since last run:`);
@@ -2341,8 +2642,8 @@ async function main() {
 }
 
 async function runDigest({ dryRun, stdoutOnly, indexDb }) {
-  const snapshot = await buildSnapshot(indexDb, { dryRun });
-  const prior = dryRun ? await readDigestState() : await readDigestState();
+  const prior = await readDigestState();
+  const snapshot = await buildSnapshot(indexDb, { dryRun, priorDesk: prior?.desk });
   const diff = computeDiff(snapshot, prior);
   const text = formatDigest(diff);
 
@@ -2355,7 +2656,7 @@ async function runDigest({ dryRun, stdoutOnly, indexDb }) {
       const channel = await deliverDigest(text);
       process.stderr.write(`[propagate-digest] delivered via ${channel}\n`);
     }
-    await writeDigestState(snapshotToDigestState(snapshot));
+    await writeDigestState(snapshotToDigestState(snapshot, prior, { dryRun, stdoutOnly }));
   }
 }
 
@@ -2391,4 +2692,6 @@ export {
   deploySnapshot as deploySnapshotForTest,
   deployLines as deployLinesForTest,
   couldNotReason as couldNotReasonForTest,
+  deskSnapshot as deskSnapshotForTest,
+  deskLines as deskLinesForTest,
 };
