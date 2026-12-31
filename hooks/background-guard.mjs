@@ -47,12 +47,18 @@
  *   newline or `;` cannot trigger. VERIFIED by tests: both denies and the allows. INFERRED: the payload carries `cwd`
  *   (hooks docs "Common input fields"); absent, process.cwd() is used.
  *
+ * THE COORDINATOR RULE, Bash half (propagate#641, lib/guard/coordinator.mjs). A MAIN session's command that writes a code
+ * file in a git checkout is a deny (rule `coordinator-bash`), judged after every rule above, so it costs nothing on a
+ * command already denied. Escape: `# coordinator-ok: <why>`; opt a repo out with `.coordinator-off`. Not seen: a program
+ * the session runs, `eval`, `xargs`, `rm -r <dir>`, a `$VAR` or substituted target, MCP file tools.
+ *
  * FAILS OPEN. An unreadable payload, or any bug here, exits 0 silently: a guard must not wedge the session.
  *
  * THE GUARD LOG (propagate#294). One row per `deny`, per `allow-bg` (a backgrounded main-session call that rule 1
  * would have denied in the foreground) and per `allow-escape` (a bare runner let through by `# tq-ok:` or
  * `.test-queue-off`), appended to `$PROPAGATE_STATE_DIR/guard/YYYY-MM.jsonl` (UTC month of `ts`):
  *   {ts, session, event, rule, label, program, command_hash, timeout_ms}
+ * A `coordinator-bash` row adds `tool` and `target` (repo-relative), and an escape adds `why`.
  * NEVER COMMAND TEXT. `label` comes from the fixed HEAVY or network table (or `&`/`nohup`), `program` is the bare first
  * word after every NAME=value prefix, and `command_hash` is 16 hex of the sha256 of the whitespace-normalised command. A
  * `SECRET=x npm test` or a `Bearer` header therefore never reaches disk.
@@ -66,6 +72,11 @@ import { createHash } from "node:crypto";
 import path from "node:path";
 import { stateDir as defaultStateDir } from "../lib/core/paths.mjs";
 import { isMain } from "../lib/core/is-main.mjs";
+import { ASSIGN, KEYWORDS, SHELLS, base, bashDashC, cdTarget, dirAfter, dropHeredocs, escapeOk, expandHome, programAt, shellHeredocs, shellOperand, shellSegments, skipFlags, stripQuotes } from "../lib/core/shell.mjs";
+import { isSubagent } from "../lib/core/subagent.mjs";
+import { coordinatorBash } from "../lib/guard/coordinator.mjs";
+
+export { dropHeredocs }; // close-guard, create-guard and public-text-guard import it from here
 
 export const TIMEOUT_MS = 120000;
 
@@ -135,8 +146,6 @@ const EXCEPTIONS = [
 /** The literal exceptions only; the derived network patterns come from `networkPatterns()`. */
 export const HEAVY = Object.freeze(EXCEPTIONS);
 
-const stripQuotes = (s) => s.replace(/'[^']*'|"(?:\\.|[^"\\])*"/g, " ");
-
 /** A shell `&` that backgrounds, or nohup. Quotes, `&&`, `2>&1`, `>&2` and `&>` are removed first. */
 function shellBackground(command) {
   // A heredoc body is ONE literal argument, so an `&` in it ("Elevation & shape") backgrounds nothing (propagate#420).
@@ -155,28 +164,6 @@ function shellBackground(command) {
 // ── propagate#410: G72 and G56 as denies ─────────────────────────────────────────────────────────────────────────────
 const PROPAGATE_PKG_NAME = "claude-propagate"; // package.json `name`: the real field, so a rename is a one-line change here
 
-/** Heredoc bodies and terminators removed: the body is ONE argument, whatever it contains (newlines, `;`, `&&`). */
-export function dropHeredocs(command) {
-  const lines = String(command).split("\n");
-  const out = [];
-  for (let i = 0; i < lines.length; i++) {
-    // the delimiter may be written plain, 'EOF', "EOF", or with the idiom `'"'"'EOF'"'"'` (a quoted delimiter inside bash -c '...')
-    const m = [...lines[i].matchAll(/(?<!<)<<(?!<)-?\s*(?:'"'"'|['"])?([A-Za-z_][A-Za-z0-9_]*)(?:'"'"'|['"])?/g)].map((x) => x[1]);
-    out.push(lines[i]);
-    if (!m.length) continue;
-    for (const id of m) {
-      let j = i + 1;
-      while (j < lines.length && lines[j].trim() !== id) j++;
-      if (j >= lines.length) return out.join("\n"); // unterminated: leave the rest as written
-      i = j; // body and terminator are consumed
-      // a continuation line that only closes the substitution or chains on (`)" && git push`) belongs on the opener's line
-      if (i + 1 < lines.length && /^\s*(?:\)|&&|\|\||\|)/.test(lines[i + 1])) { out[out.length - 1] += " " + lines[i + 1]; i++; }
-    }
-  }
-  return out.join("\n");
-}
-
-const escapeOk = (command, id) => new RegExp(String.raw`#\s*${id}-ok:\s*\S`).test(command);
 // propagate#633: a step may be wrapped (`test-queue run … -- npm test`), and its failure still has to stop the push.
 const STEP = /^\s*(?:[A-Za-z_][A-Za-z0-9_]*=\S*\s+)*(?:(?:\S*\/)?test-queue\s+run\b.*?--\s+(?:[A-Za-z_][A-Za-z0-9_]*=\S*\s+)*)?(?:git\s+(?:-C\s+\S+\s+)?commit\b|node\s+(?:\S+\s+)*?--test\b|npm\s+(?:run\s+)?test\b)/;
 const PUSH = /^\s*(?:[A-Za-z_][A-Za-z0-9_]*=\S*\s+)*git\s+(?:-C\s+\S+\s+)?push\b/;
@@ -260,12 +247,6 @@ function g56(raw, bare, cwd) {
   return null;
 }
 
-/** The script of a whole-command `bash|sh|zsh -c '...'`, with the `'"'"'` idiom turned back into `'`; else null. */
-function bashDashC(command) {
-  const m = /^\s*(?:bash|sh|zsh)\s+-[A-Za-z]*c\s+'([\s\S]*)'\s*$/.exec(command);
-  return m ? m[1].replace(/'"'"'/g, "'") : null;
-}
-
 /** The two enforced gotchas. FAILS OPEN: any exception allows. @returns {{rule: string, reason: string}|null} */
 export function gotchaDeny(input) {
   try {
@@ -293,91 +274,7 @@ export function gotchaDeny(input) {
 const SCRIPT_MAX_BYTES = 64 * 1024;
 // node flags whose value is the NEXT word, so it is not mistaken for the script path
 const NODE_VALUE_FLAGS = new Set(["-r", "--require", "--import", "--loader", "--experimental-loader", "--env-file", "-C", "--conditions", "--test-reporter", "--test-reporter-destination", "--test-name-pattern", "--test-skip-pattern", "--test-concurrency", "--test-timeout", "--test-shard"]);
-const ASSIGN = /^[A-Za-z_][A-Za-z0-9_]*=/;
-const SHELLS = new Set(["bash", "sh", "zsh"]);
-const KEYWORDS = new Set(["then", "do", "else", "elif", "if", "while", "until", "!", "{"]);
 const READ_ONLY_FLAGS = new Set(["--version", "--help", "--list", "--listTests"]);
-const base = (w) => w.slice(w.lastIndexOf("/") + 1);
-const expandHome = (p) => (p.startsWith("~/") ? path.join(homedir(), p.slice(2)) : p);
-
-/** The body of a substitution opening at `src[i]` (`$(` or a backtick) and the index of its closer; null if unclosed. */
-function substitutionAt(src, i) {
-  if (src[i] === "`") {
-    for (let j = i + 1; j < src.length; j++) {
-      if (src[j] === "\\") j++;
-      else if (src[j] === "`") return { body: src.slice(i + 1, j), end: j };
-    }
-    return null;
-  }
-  if (src[i] !== "$" || src[i + 1] !== "(") return null;
-  let open = 1, quote = null;
-  for (let j = i + 2; j < src.length; j++) {
-    const c = src[j];
-    if (c === "\\" && quote !== "'") j++;
-    else if (quote) { if (c === quote) quote = null; }
-    else if (c === "'" || c === '"') quote = c;
-    else if (c === "(") open++;
-    else if (c === ")" && --open === 0) return { body: src.slice(i + 2, j), end: j };
-  }
-  return null;
-}
-
-/**
- * The simple commands of a script, each as its words with the quoting removed. Splits on unquoted `;`, newline, `|`,
- * `&&` and `||`; drops comments. A `$(...)` or backtick substitution outside single quotes becomes a placeholder word
- * (so `X=$(mktemp -d) node` stays one assignment) and its body is kept in the segment's `subs`.
- */
-function shellSegments(text) {
-  const src = text.replace(/\\\r?\n/g, " ");
-  const segs = [];
-  let words = [], subs = [], word = null, quote = null;
-  const endWord = () => { if (word !== null) words.push(word); word = null; };
-  const endSeg = () => { endWord(); if (words.length) segs.push(Object.assign(words, { subs })); words = []; subs = []; };
-  for (let i = 0; i < src.length; i++) {
-    const c = src[i];
-    const s = quote === "'" ? null : substitutionAt(src, i);
-    if (s) { subs.push(s.body); word = (word ?? "") + "X"; i = s.end; }
-    else if (quote) {
-      if (c === quote) quote = null;
-      else if (c === "\\" && quote === '"' && i + 1 < src.length) word += src[++i];
-      else word += c;
-    } else if (c === "'" || c === '"') { quote = c; word ??= ""; }
-    else if (c === "\\" && i + 1 < src.length) word = (word ?? "") + src[++i];
-    else if (c === "#" && word === null) { while (i + 1 < src.length && src[i + 1] !== "\n") i++; }
-    else if (c === "\n" || c === ";" || c === "|" || (c === "&" && src[i + 1] === "&")) { endSeg(); if (c === "&") i++; }
-    else if (c === " " || c === "\t") endWord();
-    else word = (word ?? "") + c;
-  }
-  endSeg();
-  return segs;
-}
-
-/** Skip flags from `i`; a flag named in `withArg` takes the next word too. */
-const skipFlags = (w, i, withArg = []) => {
-  while (i < w.length && w[i].startsWith("-")) i += withArg.includes(w[i]) ? 2 : 1;
-  return i;
-};
-
-/** The index of the program word after assignments, keywords and prefix wrappers (env, timeout, nice, doppler run --…). */
-function programAt(w, i) {
-  for (;;) {
-    if (i >= w.length) return i;
-    const n = base(w[i]);
-    if (ASSIGN.test(w[i]) || KEYWORDS.has(w[i])) i++;
-    else if (n === "env") i = skipFlags(w, i + 1, ["-u", "-C", "--unset", "--chdir"]);
-    else if (n === "time") i = skipFlags(w, i + 1);
-    else if ((n === "command" || n === "exec") && !w[i + 1]?.startsWith("-")) i++;
-    else if (n === "timeout") i = skipFlags(w, i + 1, ["-k", "-s", "--kill-after", "--signal"]) + 1;
-    else if (n === "nice") i = skipFlags(w, i + 1, ["-n", "--adjustment"]);
-    else if (n === "caffeinate") i = skipFlags(w, i + 1, ["-t", "-w"]);
-    else if (n === "cross-env") i++;
-    else if ((n === "doppler" && w[i + 1] === "run") || n === "dotenv") {
-      const dd = w.indexOf("--", i);
-      if (dd < 0) return i;
-      i = dd + 1;
-    } else return i;
-  }
-}
 
 /** After a launcher (npx, npm exec, pnpm [exec|dlx], yarn, bunx, bun x): the index of what it launches, else null. */
 function launched(w, i) {
@@ -457,50 +354,6 @@ function packageScript(w, i, at) {
   } catch { /* unreadable package.json: fail open */ }
   return null;
 }
-
-/** The script operand of a `bash|sh|zsh` call: `{inline}`, `{file}` or `{stdin: true}`. */
-function shellOperand(w, i) {
-  // a here-string is the script only when the shell reads stdin
-  const here = (k) => (w[k]?.startsWith("<<<") ? { inline: w[k].slice(3) || (w[k + 1] ?? "") } : null);
-  let j = i + 1;
-  for (; j < w.length && /^-./.test(w[j]); j++) {
-    if (/^-[A-Za-z]*c$/.test(w[j])) return { inline: w[j + 1] ?? "" };
-    if (/^-[A-Za-z]*n[A-Za-z]*$/.test(w[j])) return {}; // syntax check only
-    if (/^-[A-Za-z]*s$/.test(w[j])) return here(j + 1) ?? { stdin: true };
-  }
-  if (j >= w.length) return { stdin: true };
-  if (here(j)) return here(j);
-  if (w[j] === "<" && w[j + 1]) return { file: w[j + 1] };
-  return w[j].startsWith("<") || w[j] === "-" ? { stdin: true } : { file: w[j] };
-}
-
-/** Heredoc bodies that a shell reads as its script (`bash <<EOF`, `bash -s <<EOF`, `cat <<EOF | sh`). */
-function shellHeredocs(command) {
-  const lines = String(command).split("\n");
-  const out = [];
-  for (let i = 0; i < lines.length; i++) {
-    const ids = [...lines[i].matchAll(/(?<!<)<<(?!<)-?\s*(?:'"'"'|['"])?([A-Za-z_][A-Za-z0-9_]*)/g)].map((m) => m[1]);
-    if (!ids.length) continue;
-    const segs = shellSegments(lines[i]);
-    const wrapped = segs.some((w) => base(w[programAt(w, 0)] ?? "") === "test-queue");
-    const fed = !wrapped && segs.some((w) => { const p = programAt(w, 0); return SHELLS.has(base(w[p] ?? "")) && shellOperand(w, p).stdin === true; });
-    for (const id of ids) {
-      let j = i + 1;
-      while (j < lines.length && lines[j].trim() !== id) j++;
-      if (j >= lines.length) return out;
-      if (fed) out.push({ body: lines.slice(i + 1, j).join("\n"), before: lines.slice(0, i + 1).join("\n") });
-      i = j;
-    }
-  }
-  return out;
-}
-
-const cdTarget = (w) => (w[0] === "cd" && w[1] ? w[1] : null);
-/** The directory `text` has changed to by its end, following its `cd` commands. */
-const dirAfter = (text, cwd) => shellSegments(dropHeredocs(text)).reduce((at, w) => {
-  const to = cdTarget(w.map((x) => x.replace(/^\(+/, "")));
-  return to ? path.resolve(at, expandHome(to)) : at;
-}, cwd);
 
 /** The test runs of the shell script at `file`, unless it names test-queue. A read error fails open. */
 function scriptFileRuns(file, at, depth) {
@@ -628,12 +481,21 @@ const heavyMatch = async (command, load) => {
  * `escaped` marks an allow-bg call that was also let through as a bare runner; `label` is a fixed-table label or null. Never any command text.
  * @returns {Promise<{deny: boolean, reason?: string, event: string|null, rule?: string, label?: string|null, escaped?: boolean}>}
  */
-export async function judge(input, load = defaultLoad, env = process.env) {
+export async function judge(input, load = defaultLoad, env = process.env, stateDirPath = undefined) {
+  const j = await judgeCommand(input, load, env);
+  if (j.deny || input?.tool_name !== "Bash" || isSubagent(input)) return j;
+  const co = coordinatorBash(input, { stateDirPath });
+  if (!co) return j;
+  if (co.deny) return { deny: true, event: "deny", rule: "coordinator-bash", label: null, reason: co.reason, coordinator: co };
+  return { ...j, coordinator: co };
+}
+
+async function judgeCommand(input, load, env) {
   if (input?.tool_name !== "Bash") return { deny: false, event: null };
   const ti = input.tool_input ?? {};
   const command = String(ti.command ?? "");
   const bg = ti.run_in_background === true;
-  const isSub = typeof input.agent_id === "string" && input.agent_id.length > 0;
+  const isSub = isSubagent(input);
 
   const sh = shellBackground(command);
   if (sh) return { deny: true, event: "deny", rule: "shell-bg", label: sh, reason: `a shell \`${sh}\` backgrounds the command out of the harness's sight: use run_in_background, not \`${sh}\`; a shell \`&\` gets no completion notice` };
@@ -720,11 +582,11 @@ export function appendGuardRow(row, dir = defaultStateDir()) {
   appendFileSync(path.join(d, `${row.ts.slice(0, 7)}.jsonl`), JSON.stringify(row) + "\n");
 }
 
-const denyJson = (reason) => JSON.stringify({
+const denyJson = (reason, hook = "background-guard") => JSON.stringify({
   hookSpecificOutput: {
     hookEventName: "PreToolUse",
     permissionDecision: "deny",
-    permissionDecisionReason: `propagate background-guard: ${reason}.`,
+    permissionDecisionReason: `propagate ${hook}: ${reason}.`,
   },
 });
 
@@ -734,12 +596,15 @@ const denyJson = (reason) => JSON.stringify({
  * Every dependency is injectable for the tests; the defaults are the real stdout, the real append and the clock.
  */
 export async function respond(input, { load = defaultLoad, write = (s) => process.stdout.write(s), append = appendGuardRow, stateDir, now = () => new Date(), env = process.env } = {}) {
-  const j = await judge(input, load, env);
-  if (j.deny) write(denyJson(j.reason));
-  if (j.event) {
+  const j = await judge(input, load, env, stateDir);
+  const co = j.coordinator;
+  if (j.deny) write(denyJson(j.reason, co?.deny ? "coordinator-guard" : "background-guard"));
+  if (j.event || co) {
     try {
-      append(guardRow(input, j, now()), stateDir ?? defaultStateDir());
-      if (j.escaped) append(guardRow(input, { event: "allow-escape", rule: "bare-runner", label: null }, now()), stateDir ?? defaultStateDir());
+      const dir = stateDir ?? defaultStateDir();
+      if (j.event) append({ ...guardRow(input, j, now()), ...(co?.deny ? co.extra : {}) }, dir);
+      if (j.escaped) append(guardRow(input, { event: "allow-escape", rule: "bare-runner", label: null }, now()), dir);
+      if (co && !co.deny) append({ ...guardRow(input, { event: "allow-escape", rule: "coordinator-bash", label: null }, now()), ...co.extra }, dir);
     } catch {
       // the log is evidence, never a gate: a failed append leaves the decision as written
     }

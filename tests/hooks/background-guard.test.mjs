@@ -414,12 +414,23 @@ test("T-G6 prune reads the same file names the hook writes", { tags: ["integrati
   assert.deepEqual(pruneGuard(dir, Date.parse("2026-11-16T00:00:00Z")), ["2026-01.jsonl"]);
 });
 
-test("T-G6/T-G7 the hook never prunes and imports only node builtins, lib/core/paths.mjs and lib/core/is-main.mjs (plus the lazy COMMANDS)", { tags: ["integration"] }, () => {
+test("T-G6/T-G7 the hook never prunes and statically reaches only node builtins and five small local modules (plus the lazy COMMANDS)", { tags: ["integration"] }, () => {
   const src = readFileSync(HOOK, "utf8");
   for (const fn of ["readdirSync", "unlinkSync", "rmSync", "rmdirSync"]) assert.ok(!src.includes(fn), `the hook mentions ${fn}: pruning belongs to the CLI`);
   const specs = [...src.matchAll(/^import\s[^;]*?from\s+["']([^"']+)["']/gm)].map((m) => m[1]);
   assert.ok(specs.length >= 3, `only ${specs.length} imports found: the scan has gone blind`);
-  for (const s of specs) assert.ok(s.startsWith("node:") || s === "../lib/core/paths.mjs" || s === "../lib/core/is-main.mjs", `background-guard imports ${s}`);
+  // the whole static graph, not the first level: a helper that pulls in a tree would cost every Bash call the same
+  const reached = new Set();
+  const walk = (file) => {
+    for (const [, s] of readFileSync(file, "utf8").matchAll(/^(?:import|export)\s[^;]*?from\s+["']([^"']+)["']/gm)) {
+      if (s.startsWith("node:")) continue;
+      const next = path.resolve(path.dirname(file), s);
+      const rel = path.relative(path.join(path.dirname(HOOK), ".."), next);
+      if (!reached.has(rel)) { reached.add(rel); walk(next); }
+    }
+  };
+  walk(HOOK);
+  assert.deepEqual([...reached].sort(), ["lib/core/is-main.mjs", "lib/core/paths.mjs", "lib/core/shell.mjs", "lib/core/subagent.mjs", "lib/guard/coordinator.mjs"]);
   const dynamic = [...src.matchAll(/import\(\s*["']([^"']+)["']\s*\)/g)].map((m) => m[1]);
   assert.deepEqual(dynamic, ["../lib/core/commands.mjs"]);
 });
