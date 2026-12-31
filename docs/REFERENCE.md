@@ -1237,13 +1237,24 @@ Reads open issues labelled `kind:evaluate` on the hub repo; an issue also labell
 - **(b) Refused candidates,** each naming what is missing: Size, Done when, and the goal gap above.
 - **(c) Closed items whose Status is not Done:** set to Done, with Finished set to closedAt's local date.
 - **(d) Cost gaps:** a missing Finished, Tokens or Minutes on an item closed today is named, never filled.
-- **(e) In progress items** to comment on, or to move back.
+- **(e) In progress items** to comment on, or to move back, each with its evidence from local git (below). All are printed.
+- **(f) Candidates to close:** open issues that look landed. Printed only: nothing closes an issue.
+- **(g) Open items with no Status,** proposed as Backlog.
 
-`--apply` writes only (a) and (c), 20 per request. It then reads each written item back by node id and prints MATCH n/n, or the mismatches with exit 1.
+`--apply` writes only (a), (c) and (g), 20 per request. It then reads each written item back by node id and prints MATCH n/n, or the mismatches with exit 1. When the boards come from today's `day open` read, the (g) items are read again by node id first, and one that has a Status by then is left alone.
+
+#### Evidence from local git (propagate#340)
+
+`lib/report/day-evidence.mjs`. Git only, in the item's own repo checkout (found through the sessions checkouts map, never built from a name); no GitHub call, no fetch, so it is **as of the last fetch**.
+- **Commit:** the newest commit on any local or remote-tracking branch whose message names `#N`, word-bounded. `#N` and `<this repo>#N` count; `other-repo#N` does not.
+- **Branch or worktree:** a branch `<type>/N-<slug>` (not `gate/`) or a worktree folder `<type>-N-<slug>`.
+- **Unlanded:** `git cherry origin/HEAD <branch>` (patch ids), never ancestry. A squash of several commits matches no patch id, so such a branch still reads as unlanded.
+- **Class:** `active` (a commit naming it, or a branch update, in the last 3 days), `stalled` (something exists, all older), `never started` (no commit, branch or worktree). A repo with no checkout prints `no checkout`; a failed read prints `could not check: <reason>`. Neither is a class.
+- **(f) rule:** at least one branch carries the number, every one has nothing unlanded, at least one is not a branch that was only just created, and a commit on `origin/HEAD` names the issue. An item whose branches were deleted after merging is not listed, and a multi-part issue with its first parts landed is, so read the evidence before closing.
 
 ### The catch-up: `day close` runs itself (propagate#339)
 
-The first SessionStart of each day starts `day close --apply` **detached**, if the last close has not run today. The hook (`hooks/session-guide.mjs` `dayCloseStep`, logic in `lib/report/day-close-auto.mjs`, node builtins only) reads `$STATE/day/last-close.json`, takes `$STATE/day/close.lock` (an atomic create; a lock whose process is dead or older than 2 hours is taken over) and spawns the run without waiting. Nothing else becomes automatic: `--apply` still writes only (a) and (c), read back by node id.
+The first SessionStart of each day starts `day close --apply` **detached**, if the last close has not run today. The hook (`hooks/session-guide.mjs` `dayCloseStep`, logic in `lib/report/day-close-auto.mjs`, node builtins only) reads `$STATE/day/last-close.json`, takes `$STATE/day/close.lock` (an atomic create; a lock whose process is dead or older than 2 hours is taken over) and spawns the run without waiting. Nothing else becomes automatic: `--apply` still writes only (a), (c) and (g), read back by node id.
 - **`last-close.json`** is written by EVERY `day close` run: `{date, mode, promoted, closedToDone, inProgress, exit, status, finishedAt, reason, caughtUpDate, partial?, failureLabel?}`. `caughtUpDate` is the date of the last clean `--apply`; a dry run or a failure never moves it, so a hand-run dry run cannot make the catch-up believe the day was closed. The run's output is `close-<date>.txt` (a dry run writes `close-<date>.dry.txt`, so it never overwrites an apply).
 - **Decision:** start when `caughtUpDate` is not today. A transient failure today is retried by the next session after 10 minutes; any other failure waits for tomorrow. An unreadable record starts a run.
 - **The guide line**, in every session's SessionStart block, just above the glance line: `day close <date>: N promoted, M closed → Done, K In progress to look at (close-<date>.txt)`, or `rate-limited, will retry next session`, `github unavailable (HTTP 504), will retry next session` (the actual status, or `ETIMEDOUT` / `ECONNRESET`), `partial: N of M written, the rest next session`, or `failed (exit N): <reason>`. A record it cannot read says so.

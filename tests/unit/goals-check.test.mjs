@@ -164,7 +164,7 @@ const fakeFetcher = (nodes, readyItems) => ({
   rateLimit: () => ({ graphql: { remaining: 5000, limit: 5000 } }),
   graphql: async (q) => {
     if (q.includes("projectsV2(first:100)")) return listing(nodes);
-    return { viewer: { b7: { number: 7, title: "B", ready: { totalCount: readyItems.length, nodes: readyItems }, prog: empty, backlog: empty, done: empty, recent: empty, stale: empty } } };
+    return { viewer: { b7: { number: 7, title: "B", ready: { totalCount: readyItems.length, nodes: readyItems }, prog: empty, backlog: empty, done: empty, recent: empty, stale: empty, nostatus: empty } } };
   },
 });
 const sink = () => {
