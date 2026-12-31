@@ -110,6 +110,7 @@ const groupItems = (b, filter) => {
   if (filter === "status:Ready") return s("Ready");
   if (filter === 'status:"In progress"') return s("In progress");
   if (filter === "status:Backlog") return s("Backlog");
+  if (filter === "no:status is:open") return b.items.filter((i) => !closed(i) && !stat(i));
   if (filter === "is:closed -status:Done") return b.items.filter((i) => closed(i) && stat(i) !== "Done");
   return s("Done"); // done, and recent (the fake does not filter by date)
 };
@@ -156,6 +157,7 @@ function fetcher(store, { remaining = 5000, dropWriteFor = null } = {}) {
           done: conn(groupItems(b, "status:Done")),
           recent: conn(groupItems(b, "status:Done")),
           stale: conn(groupItems(b, "is:closed -status:Done")),
+          nostatus: conn(groupItems(b, "no:status is:open")),
         };
       }
       return { viewer };
@@ -1224,7 +1226,7 @@ test("339 REST: a REST failure too is reported with both causes", { tags: ["comp
 const cliClose = async (args, over = {}) => {
   const dir = over.stateDirPath ?? mkdtempSync(path.join(tmpdir(), "day-cli-"));
   const o = out();
-  const code = await dayCmd(args, { goalFiles: GOALS, out: o.fn, now: NOW, samplesRaw: goodRows().map((x) => JSON.stringify(x)).join("\n"), widget: widget(), laneRows: [], stateDirPath: dir, sleep: async () => {}, boardFields: NO_BOARD_FIELDS, ...over });
+  const code = await dayCmd(args, { goalFiles: GOALS, out: o.fn, now: NOW, samplesRaw: goodRows().map((x) => JSON.stringify(x)).join("\n"), widget: widget(), laneRows: [], stateDirPath: dir, sleep: async () => {}, boardFields: NO_BOARD_FIELDS, checkouts: [], ...over });
   return { dir, code, lines: o.lines };
 };
 

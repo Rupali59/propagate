@@ -5,7 +5,8 @@
  * broadcast index (propagate#267: the open children the SessionStart hook shows; counted in the GraphQL-calls line,
  * and a failed refresh is a note that leaves the old index). open also computes the glance from local files and
  * writes glance.json, which prunes guard-log months older than 90 days (propagate#295, #294; local, a note when it
- * removes anything or fails). close is a dry-run unless --apply, which writes only promotions and closure fixes.
+ * removes anything or fails). close is a dry-run unless --apply, which writes only promotions, closure fixes and
+ * no-Status items -> Backlog.
  * The usage-widget and GitHub plumbing is cli/sprint.mjs's (loadWidget, ghFetcher); nothing is re-implemented.
  * Exit: open 0 enough, 1 short or over, 2 cannot judge; close 0 proposed/applied, 1 read-back mismatch, 2 could not compute.
  */
@@ -85,7 +86,7 @@ const USAGE = "day: usage: day open [--json] | day close [--apply] [--fresh] [--
 
 /**
  * @param {string[]} args argv after the command name (starts with `open` or `close`)
- * @param {{sessions?: () => object, out?: Function, err?: Function, now?: number, fetcher?: object, samplesRaw?: string, laneRows?: object[], widget?: object, widgetDir?: string}} [inject] tests
+ * @param {{checkouts?: Array<{path: string, repo: string|null}>, sessions?: () => object, out?: Function, err?: Function, now?: number, fetcher?: object, samplesRaw?: string, laneRows?: object[], widget?: object, widgetDir?: string}} [inject] tests
  * @returns {Promise<number>} exit code
  */
 export async function dayCmd(args, inject = {}) {
@@ -159,6 +160,8 @@ export async function dayCmd(args, inject = {}) {
       fetcher,
       apply,
       boardRead,
+      // propagate#340: the repo -> checkout map, refreshed here as every CLI read of it is.
+      checkouts: inject.checkouts ?? (() => loadContext({ stateDirPath: dir }).checkouts),
       sleep: inject.sleep ?? null,
       // Printed before the first write, so what is about to change is on screen first.
       beforeWrite: (res, mutations) => {

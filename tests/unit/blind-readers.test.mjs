@@ -374,7 +374,7 @@ test("command: goals check on a GOALS.md it cannot read never passes, and names 
     rateLimit: () => ({ graphql: { remaining: 5000, limit: 5000 } }),
     graphql: async (q) => (q.includes("projectsV2(first:100)")
       ? { viewer: { projectsV2: { totalCount: 1, nodes: [board] } } }
-      : { viewer: { b7: { number: 7, title: "B", ready: empty, prog: empty, backlog: empty, done: empty, recent: empty, stale: empty } } }),
+      : { viewer: { b7: { number: 7, title: "B", ready: empty, prog: empty, backlog: empty, done: empty, recent: empty, stale: empty, nostatus: empty } } }),
   };
   const push = (s) => lines.push(s);
   const code = await checkCmd([], { files: [h.dir], fetcher, approvals: [], now: Date.UTC(2026, 10, 20), out: push, err: push });
