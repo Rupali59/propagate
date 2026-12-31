@@ -85,16 +85,15 @@ test("what is code: docs, data, the scratchpad and anything outside a checkout a
 
 test("~/.claude/dev-mods is guarded without a checkout", { tags: ["integration"] }, () => {
   const home = tmp("coord-home-");
-  const was = process.env.HOME;
-  process.env.HOME = home;
-  try {
-    const r = judgeEdit(edit(path.join(home, ".claude/dev-mods/m/hooks/a.mjs")));
-    assert.equal(r.decision, "ask");
-    assert.equal(r.log[0].target, "m/hooks/a.mjs");
-    assert.equal(judgeEdit(edit(path.join(home, "elsewhere/a.mjs"))).decision, null);
-  } finally {
-    process.env.HOME = was;
-  }
+  // the hook binary with its own HOME: the decision reads os.homedir(), and this process's environment is never changed
+  const run = (file) => {
+    const r = spawnSync(process.execPath, [path.join(HOOKS, "coordinator-guard.mjs")], { input: JSON.stringify(edit(file)), encoding: "utf8", env: { ...process.env, HOME: home, PROPAGATE_STATE_DIR: path.join(home, "state") } });
+    assert.equal(r.status, 0, r.stderr);
+    return r.stdout ? JSON.parse(r.stdout).hookSpecificOutput.permissionDecision : null;
+  };
+  assert.equal(run(path.join(home, ".claude/dev-mods/m/hooks/a.mjs")), "ask");
+  assert.deepEqual(rows(path.join(home, "state")).map((x) => x.target), ["m/hooks/a.mjs"]);
+  assert.equal(run(path.join(home, "elsewhere/a.mjs")), null);
 });
 
 test("package.json is guarded for a scripts change or a whole Write; a version bump passes", { tags: ["integration"] }, () => {

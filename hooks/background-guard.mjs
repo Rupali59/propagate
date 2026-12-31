@@ -72,7 +72,7 @@ import { createHash } from "node:crypto";
 import path from "node:path";
 import { stateDir as defaultStateDir } from "../lib/core/paths.mjs";
 import { isMain } from "../lib/core/is-main.mjs";
-import { ASSIGN, KEYWORDS, SHELLS, base, bashDashC, cdTarget, dirAfter, dropHeredocs, escapeOk, expandHome, programAt, shellHeredocs, shellOperand, shellSegments, skipFlags, stripQuotes } from "../lib/core/shell.mjs";
+import { ASSIGN, KEYWORDS, SHELLS, baseName, bashDashC, cdTarget, dirAfter, dropHeredocs, escapeOk, expandHome, programAt, shellHeredocs, shellOperand, shellSegments, skipFlags, stripQuotes } from "../lib/core/shell.mjs";
 import { isSubagent } from "../lib/core/subagent.mjs";
 import { coordinatorBash } from "../lib/guard/coordinator.mjs";
 
@@ -278,7 +278,7 @@ const READ_ONLY_FLAGS = new Set(["--version", "--help", "--list", "--listTests"]
 
 /** After a launcher (npx, npm exec, pnpm [exec|dlx], yarn, bunx, bun x): the index of what it launches, else null. */
 function launched(w, i) {
-  const n = base(w[i]);
+  const n = baseName(w[i]);
   if (n === "npx" || n === "bunx") return skipFlags(w, i + 1, ["-p", "--package"]);
   if (n === "npm" && (w[i + 1] === "exec" || w[i + 1] === "x")) return skipFlags(w, i + 2, ["-p", "--package", "-w", "--workspace"]);
   if (n === "bun" && w[i + 1] === "x") return skipFlags(w, i + 2);
@@ -292,7 +292,7 @@ function launched(w, i) {
 
 /** Is `w[i…]` a test run by a known runner (read-only calls excluded)? */
 function isRunner(w, i) {
-  const name = base(w[i] ?? "").replace(/(?<=.)@.*$/, "").replace(/[<>].*$/, "");
+  const name = baseName(w[i] ?? "").replace(/(?<=.)@.*$/, "").replace(/[<>].*$/, "");
   const args = w.slice(i + 1);
   if (args.some((a) => READ_ONLY_FLAGS.has(a)) || args[0] === "list") return false;
   if (name === "vitest" || name === "jest") return true;
@@ -312,14 +312,14 @@ function nodeTests(w, i) {
   for (let j = i + 1; j < w.length && w[j] !== "--"; j++) {
     if (w[j] === "--test") return true;
     if (NODE_VALUE_FLAGS.has(w[j])) j++;
-    else if (!w[j].startsWith("-")) return w.some((x, k) => k > j && base(x) === "node" && nodeTests(w, k));
+    else if (!w[j].startsWith("-")) return w.some((x, k) => k > j && baseName(x) === "node" && nodeTests(w, k));
   }
   return false;
 }
 
 /** The `package.json` script a `npm|pnpm|yarn|bun` call would run, as `{body, dir}`, or null (anything unresolved fails open). */
 function packageScript(w, i, at) {
-  const pm = base(w[i]);
+  const pm = baseName(w[i]);
   if (!["npm", "pnpm", "yarn", "bun"].includes(pm)) return null;
   let dir = at, workspace = null;
   const pos = [];
@@ -396,10 +396,10 @@ function segmentRuns(w, at, opts) {
   let i = programAt(w, 0);
   if (i >= w.length) return [];
   // the ONE exemption: the segment itself is `test-queue run`; naming test-queue anywhere else is not one
-  if (base(w[i]) === "test-queue" && w[i + 1] === "run") return [];
+  if (baseName(w[i]) === "test-queue" && w[i + 1] === "run") return [];
   for (let n = 0; n < 6 && i < w.length; n++) {
     if (isRunner(w, i)) return [at];
-    if (SHELLS.has(base(w[i]))) {
+    if (SHELLS.has(baseName(w[i]))) {
       const op = shellOperand(w, i);
       if (op.inline !== undefined) return bareRuns(op.inline, at, opts);
       return op.file && files ? scriptFileRuns(op.file, at, depth) : [];
