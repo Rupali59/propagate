@@ -1,6 +1,6 @@
 {
   "_comment": [
-    "THIRTY-SIX registrations, not twelve hooks (broadcast-gate on Edit|Write|NotebookEdit and six Bash keywords plus broadcast-remind on UserPromptSubmit added #267, worktree-lane-end SubagentStop added #563, worktree-create WorktreeCreate and worktree-remove WorktreeRemove added #560, rule-guard Bash doppler and instructions-loaded InstructionsLoaded added #543, handshake-guard SendMessage and session-end SessionEnd added #523, public-text-guard added #481, lane-live SubagentStart and SubagentStop added #463, create-guard Pre and Post added #460, attention-queue Notification added #445, session-title added #442, close-guard 2026-11-27, #280). gotcha-guard.mjs and rule-guard.mjs are each registered TWICE, against",
+    "THIRTY-SEVEN registrations, not twelve hooks (coordinator-guard Edit|Write|NotebookEdit added #641 (its Bash half runs inside background-guard), broadcast-gate on Edit|Write|NotebookEdit and six Bash keywords plus broadcast-remind on UserPromptSubmit added #267, worktree-lane-end SubagentStop added #563, worktree-create WorktreeCreate and worktree-remove WorktreeRemove added #560, rule-guard Bash doppler and instructions-loaded InstructionsLoaded added #543, handshake-guard SendMessage and session-end SessionEnd added #523, public-text-guard added #481, lane-live SubagentStart and SubagentStop added #463, create-guard Pre and Post added #460, attention-queue Notification added #445, session-title added #442, close-guard 2026-11-27, #280). gotcha-guard.mjs and rule-guard.mjs are each registered TWICE, against",
     "different matchers (Edit|Write and Bash), because it guards two different hazard",
     "classes. A verification phrased as 'all four hooks fire' counts it once and would",
     "pass green while the Bash matcher silently stopped firing — the same shape as the",
@@ -160,9 +160,24 @@
       },
       {
         "_comment": [
+          "coordinator-guard, added 2026-12-31 (#641). ASKS before a MAIN session edits a code file in a git checkout: dev",
+          "work goes to lanes. Silent for subagents. The Bash half (deny) runs inside background-guard below, so Bash pays",
+          "no second process. Fails open. Needs /reload-plugins."
+        ],
+        "matcher": "Edit|Write|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/coordinator-guard.mjs\""
+          }
+        ]
+      },
+      {
+        "_comment": [
           "background-guard, added 2026-11-15 (#224). rule:background-long-runs made mechanical: denies a foreground",
           "Bash call from the MAIN session with timeout >= 120000 or a heavy command, a shell `&`/nohup from any",
-          "session, and run_in_background from a subagent. Main vs subagent is the payload's agent_id. Fails open."
+          "session, and run_in_background from a subagent. Main vs subagent is the payload's agent_id. Fails open.",
+          "#641: also the coordinator rule's Bash half (lib/guard/coordinator.mjs): a main session's command that writes code is denied."
         ],
         "matcher": "Bash",
         "hooks": [

@@ -1352,6 +1352,28 @@ Surface: none              (or ui | widget | command | job | skill | notificatio
 - **The one write:** on an allow, an item in Backlog or Ready is set to In progress (one `updateProjectV2ItemFieldValue` through `gh api graphql`, 5 s timeout; `PROPAGATE_GH_BIN` overrides the binary). A deny writes nothing; In progress, In review and Done are never written. A failed write is reported in `additionalContext` and the dispatch is still allowed. After a success the snapshot's status is updated so a second dispatch does not write again.
 - **Fails open on its own bugs**, reporting the error in `additionalContext`. Exit code is always 0.
 
+## A main session does not write code (propagate#641)
+
+`rule:model-routing` and `rule:delegation-criteria` say the main session coordinates and lanes write code. Two checks
+(`lib/guard/coordinator.mjs`) make it mechanical. A subagent (payload `agent_id`) is never checked.
+
+- **Edit, Write, NotebookEdit** (`hooks/coordinator-guard.mjs`): a code file returns `ask`, so the person approves each
+  exception. Where nobody can answer a prompt (`claude -p`), Claude Code denies it.
+- **Bash** (inside `hooks/background-guard.mjs`): a command that writes a code file is a `deny`. Read: redirects, `sed -i`,
+  `perl`/`ruby -i`, `tee`, `cp`, `mv`, `install`, `rsync`, `rm`, `ln -f`, `dd of=`, `truncate`, `patch`, `git
+  apply|am|cherry-pick|rm|mv`, `git checkout <ref> -- <path>`, `git restore --source`, `node -e`, `python -c`, heredocs
+  into python, node, perl or ruby. Escape one command with `# coordinator-ok: <why>`.
+- **Code file:** a source extension, or `package.json` (an Edit only when it changes `scripts`), `hooks.json`, `*.plist`,
+  `Makefile`, `Dockerfile`, `pyproject.toml`, `Cargo.toml`, `.githooks/*`, `.github/workflows/*.yml`. It must sit in a git
+  checkout or worktree, or under `~/.claude/dev-mods/`. Docs, `.mdx`, data files and the session scratchpad are not checked.
+- **Exempt:** a background session that `propagate sessions new` created (from `sessions/assoc.jsonl`).
+- **Opt a repo out** with `.coordinator-off` at its root or the main checkout's; the first line is the reason.
+- **Log:** rows `coordinator-edit` (`ask`, `allow-escape`) and `coordinator-bash` (`deny`, `allow-escape`) in the guard log
+  below, with a repo-relative `target`, never an absolute path or command text. The glance does not count them as
+  "blocked and not re-run".
+- **Not seen:** a program the session runs (a generator, a formatter), `eval`, `xargs`, `find -exec`, `rm -r <dir>`, a
+  target holding a variable or substitution, `git checkout`/`restore` with no source ref, MCP file tools.
+
 ## The background-guard log (propagate#294)
 
 `hooks/background-guard.mjs` (PreToolUse, Bash) appends one row per **`deny`**, per **`allow-bg`** (a backgrounded
@@ -1361,7 +1383,7 @@ through, see below) to `<state dir>/guard/YYYY-MM.jsonl`, the UTC month of the r
 - **Fields, exactly:** `{ts, session, event, rule, label, program, command_hash, timeout_ms}`.
   - `session`: the payload's `session_id`, or `null`.
   - `rule`: `timeout | heavy | shell-bg | sub-bg | bare-runner`, or a gotcha or sub-gate rule (`g72`, `g56`, `pgrep-loop`,
-    `sub-gate`).
+    `sub-gate`), or `coordinator-edit` / `coordinator-bash` (#641, with the extra fields named in that section).
   - `label`: from the fixed HEAVY or network table, `&` or `nohup` for `shell-bg`, else `null`.
   - `program`: the basename of the first word after every `NAME=value` prefix (`/usr/local/bin/npm` is `npm`, never a
     path), kept only if it matches `^[\w.-]{1,32}$`, else `null`.
