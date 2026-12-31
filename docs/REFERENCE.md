@@ -349,9 +349,9 @@ The digest's hub checks and its desk check are configured by environment. launch
 | Variable | Default | Meaning |
 |---|---|---|
 | `PROPAGATE_DESK_CHECK` (plist) | none: the section says it is not configured | path of the desk check script (propagate#278) |
-| `PROPAGATE_DESK_ARGS` (plist) | `--hosted` | arguments to it, split on spaces; `--since-outbox <id>` is added after them |
+| `PROPAGATE_DESK_ARGS` (plist) | `--hosted` | arguments to it, split on spaces; `--since-outbox <id>` is added after them, with `0` when there is no watermark yet |
 | `PROPAGATE_DESK_RUNNER` (plist) | none | command prefix such as `doppler run --`; split on spaces, never a shell, quoted values are not supported |
-| `PROPAGATE_DESK_TIMEOUT_MS` | 120000 | desk check timeout |
+| `PROPAGATE_DESK_TIMEOUT_MS` (plist) | 360000 | desk check timeout |
 | `PROPAGATE_ACCESS_CHECK` | `<hub>/scripts/access-check.sh` | the `ACCESS:` check |
 | `PROPAGATE_ACCESS_TIMEOUT_MS` | 120000 | its timeout |
 | `PROPAGATE_DEPLOY_CHECK` | `<hub>/scripts/deploy-check.sh` | the `DEPLOY:` check |
