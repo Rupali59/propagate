@@ -2095,6 +2095,8 @@ A lane starts with no regard for disk or load unless something asks. `hooks/disp
 
 **Lane-end cleanup (#647).** A lane OWNS a worktree only by record: a `lane-owns` row, written by the PostToolUse hook when the lane's own `worktree-new.sh` call prints `worktree ready: <path>`, or the harness `created` row. A worktree it merely mentions is never acted on. At SubagentStop, for each owned worktree, a `lane-leftovers` row in `<state>/worktrees.jsonl` lists up to 20 untracked repo-relative paths, the untracked count and the ignored count (`node_modules` and `.env*` excluded). Report only: deletion stays with a person or the cleaner.
 
+**Orphaned processes (#647).** Before the leftovers, the same hook stops a process only when all of these hold: its cwd is in an owned worktree; it is orphaned (its parent chain reaches pid 1 through processes that are also in that worktree); no `claude` process is above or below it; neither it nor anything below it has a terminal; it is not an installed application; it started at or after the lane; and it does not listen, itself or below, on the port `ports.yml` registers for the project (an unreadable or unconfigured registry counts as a hit). It sends TERM, waits up to 3 s, re-reads pid and start time, then KILL. Rows are `lane-cleanup` in `worktrees.jsonl`: `intent` before the signal, `outcome` after, and `reported` for each process left alone, with the reason. With no `lsof` or `ps`, nothing is stopped and the row says so.
+
 ```
 propagate lanes live [--json]
 propagate lanes wait --free N [--timeout S]
