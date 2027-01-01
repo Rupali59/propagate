@@ -25,6 +25,16 @@ test("a UI change with no score line fails; a backend-only change passes with no
   assert.match(be.lines.join("\n"), /not a UI change/);
 });
 
+test("a test file is not a surface: a tests-only PR passes, and a component plus its test still needs the component's line (#627)", { tags: ["unit"] }, () => {
+  const only = evaluateFloor({ files: ["web/tests/contests-pages.test.tsx"], body: "", override: NONE });
+  assert.equal(only.code, 0, only.failures?.join("; "));
+  assert.match(only.lines.join("\n"), /not a UI change/);
+  const both = evaluateFloor({ files: ["components/Nav.tsx", "components/Nav.test.tsx"], body: "critique: 30/40 components/Nav.tsx\nuntriaged: 0", override: NONE });
+  assert.equal(both.code, 0, both.failures?.join("; "));
+  const missing = evaluateFloor({ files: ["components/Nav.tsx", "components/Nav.test.tsx"], body: "untriaged: 0", override: NONE });
+  assert.equal(missing.code, 1);
+});
+
 test("every changed UI file falls under a line's target_path: two surfaces and one line fails naming the other", { tags: ["unit"] }, () => {
   const r = evaluateFloor({ files: ["components/Nav.tsx", "app/home/page.tsx"], body: "critique: 32/40 components/Nav.tsx\nuntriaged: 0", override: NONE });
   assert.equal(r.code, 1);
