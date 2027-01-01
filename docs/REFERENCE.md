@@ -2097,6 +2097,8 @@ A lane starts with no regard for disk or load unless something asks. `hooks/disp
 
 **Orphaned processes (#647).** Before the leftovers, the same hook stops a process only when all of these hold: its cwd is in an owned worktree; it is orphaned (its parent chain reaches pid 1 through processes that are also in that worktree); no `claude` process is above or below it; neither it nor anything below it has a terminal; it is not an installed application; it started at or after the lane; and it does not listen, itself or below, on the port `ports.yml` registers for the project (an unreadable or unconfigured registry counts as a hit). It sends TERM, waits up to 3 s, re-reads pid and start time, then KILL. Rows are `lane-cleanup` in `worktrees.jsonl`: `intent` before the signal, `outcome` after, and `reported` for each process left alone, with the reason. With no `lsof` or `ps`, nothing is stopped and the row says so.
 
+**Servers left at session end (#647).** The end record in `sessions/ends.jsonl` carries `listening`: `{pid, comm, port, via}` for each TCP listener that descends from the session process (`via: descendant`) or whose cwd is under the session's cwd or a worktree its lanes own (`via: cwd`; not applied when the cwd is the home directory or `/`). Report only. When the table or `lsof` cannot be read, `listening` is null and `listening_unknown` says why.
+
 ```
 propagate lanes live [--json]
 propagate lanes wait --free N [--timeout S]
