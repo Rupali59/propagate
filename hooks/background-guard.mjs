@@ -52,9 +52,13 @@
  * command already denied. Escape: `# coordinator-ok: <why>`; opt a repo out with `.coordinator-off`. Not seen: a program
  * the session runs, `eval`, `xargs`, `rm -r <dir>`, a `$VAR` or substituted target, MCP file tools.
  *
+ * THE LAND GATE (propagate#644, lib/guard/land.mjs): landing on the main of a repo in the hub's deploy registry is a deny
+ * for a lane or a background session and an `ask` for a main session. Also registered for the GitHub MCP tools that
+ * merge or write to main. No escape.
+ *
  * FAILS OPEN. An unreadable payload, or any bug here, exits 0 silently: a guard must not wedge the session.
  *
- * THE GUARD LOG (propagate#294). One row per `deny`, per `allow-bg` (a backgrounded main-session call that rule 1
+ * THE GUARD LOG (propagate#294). One row per `deny`, `ask`, `blind` or `warn` (gates), per `allow-bg` (a backgrounded main-session call that rule 1
  * would have denied in the foreground) and per `allow-escape` (a bare runner let through by `# tq-ok:` or
  * `.test-queue-off`), appended to `$PROPAGATE_STATE_DIR/guard/YYYY-MM.jsonl` (UTC month of `ts`):
  *   {ts, session, event, rule, label, program, command_hash, timeout_ms}
@@ -475,19 +479,46 @@ const heavyMatch = async (command, load) => {
   return hit(HEAVY) ?? (NAMES_PROPAGATE.test(command) ? hit(await networkPatterns(load)) : undefined);
 };
 
+// propagate#644: the gates after the command rules. Each module is imported only when this cheap text check says the
+// command could be one it gates, so a plain call pays one regex.
+const COULD_LAND = /\bgh\b[\s\S]*(?:merge|graphql)|\bgit\b[\s\S]*\bpush\b|\bbatch\s+land\b/;
+const MCP_LANDS = /^mcp__github__(?:merge_pull_request|push_files|create_or_update_file)$/;
+
+/** `[{decision, reason, rule, extra, rows}]` of every gate that applies to this call, in order. */
+async function runGates(input, env, stateDirPath) {
+  const bash = input.tool_name === "Bash";
+  const command = bash ? String(input.tool_input?.command ?? "") : "";
+  const ctx = { env, stateDirPath: stateDirPath ?? defaultStateDir(), isSub: isSubagent(input) };
+  const out = [];
+  if (!bash || COULD_LAND.test(command)) out.push((await import("../lib/guard/land.mjs")).landGate(input, ctx));
+  return out;
+}
+
 /**
  * The full judgement: the decision plus what the log needs. `event` is "deny", "allow-bg", "allow-escape" or null
- * (nothing to log); `rule` is timeout | heavy | shell-bg | sub-bg | bare-runner and the gotcha and sub-gate rules;
- * `escaped` marks an allow-bg call that was also let through as a bare runner; `label` is a fixed-table label or null. Never any command text.
- * @returns {Promise<{deny: boolean, reason?: string, event: string|null, rule?: string, label?: string|null, escaped?: boolean}>}
+ * (nothing to log); `rule` is timeout | heavy | shell-bg | sub-bg | bare-runner, a gotcha or sub-gate rule, a gate's
+ * rule or coordinator-bash; `escaped` marks an allow-bg call that was also let through as a bare runner; `label` is a
+ * fixed-table label or null. `ask` is a permission prompt (never together with `deny`); `rows` are further log rows.
+ * Never any command text.
+ *
+ * ORDER (#644): the command rules, then the gates (land), which see lanes and main sessions, then the coordinator check
+ * (main session only). A deny from any of them wins over an ask.
+ * @returns {Promise<{deny: boolean, ask?: boolean, reason?: string, hook?: string, event: string|null, rule?: string, label?: string|null, extra?: object, rows?: object[], escaped?: boolean}>}
  */
 export async function judge(input, load = defaultLoad, env = process.env, stateDirPath = undefined) {
   const j = await judgeCommand(input, load, env);
-  if (j.deny || input?.tool_name !== "Bash" || isSubagent(input)) return j;
-  const co = coordinatorBash(input, { stateDirPath });
-  if (!co) return j;
-  if (co.deny) return { deny: true, event: "deny", rule: "coordinator-bash", label: null, reason: co.reason, coordinator: co };
-  return { ...j, coordinator: co };
+  const bash = input?.tool_name === "Bash";
+  if (j.deny || (!bash && !MCP_LANDS.test(input?.tool_name ?? ""))) return j;
+  const gates = await runGates(input, env, stateDirPath);
+  const co = bash && !isSubagent(input) ? coordinatorBash(input, { stateDirPath }) : null;
+  const rows = gates.flatMap((g) => g.rows);
+  const coordinator = co ?? undefined;
+  const denied = gates.find((g) => g.decision === "deny");
+  if (denied) return { deny: true, event: "deny", rule: denied.rule, label: null, reason: denied.reason, hook: denied.rule, extra: denied.extra, rows };
+  if (co?.deny) return { deny: true, event: "deny", rule: "coordinator-bash", label: null, reason: co.reason, hook: "coordinator-guard", extra: co.extra, rows, coordinator };
+  const asked = gates.find((g) => g.decision === "ask");
+  if (asked) rows.push({ event: "ask", rule: asked.rule, extra: asked.extra });
+  return { ...j, ...(asked ? { ask: true, reason: asked.reason, hook: asked.rule } : {}), rows, ...(co ? { coordinator } : {}) };
 }
 
 async function judgeCommand(input, load, env) {
@@ -582,10 +613,10 @@ export function appendGuardRow(row, dir = defaultStateDir()) {
   appendFileSync(path.join(d, `${row.ts.slice(0, 7)}.jsonl`), JSON.stringify(row) + "\n");
 }
 
-const denyJson = (reason, hook = "background-guard") => JSON.stringify({
+const decisionJson = (permissionDecision, reason, hook) => JSON.stringify({
   hookSpecificOutput: {
     hookEventName: "PreToolUse",
-    permissionDecision: "deny",
+    permissionDecision,
     permissionDecisionReason: `propagate ${hook}: ${reason}.`,
   },
 });
@@ -598,12 +629,13 @@ const denyJson = (reason, hook = "background-guard") => JSON.stringify({
 export async function respond(input, { load = defaultLoad, write = (s) => process.stdout.write(s), append = appendGuardRow, stateDir, now = () => new Date(), env = process.env } = {}) {
   const j = await judge(input, load, env, stateDir);
   const co = j.coordinator;
-  if (j.deny) write(denyJson(j.reason, co?.deny ? "coordinator-guard" : "background-guard"));
-  if (j.event || co) {
+  if (j.deny || j.ask) write(decisionJson(j.deny ? "deny" : "ask", j.reason, j.hook ?? "background-guard"));
+  if (j.event || co || j.rows?.length) {
     try {
       const dir = stateDir ?? defaultStateDir();
-      if (j.event) append({ ...guardRow(input, j, now()), ...(co?.deny ? co.extra : {}) }, dir);
+      if (j.event) append({ ...guardRow(input, j, now()), ...j.extra }, dir);
       if (j.escaped) append(guardRow(input, { event: "allow-escape", rule: "bare-runner", label: null }, now()), dir);
+      for (const r of j.rows ?? []) append({ ...guardRow(input, { ...r, label: null }, now()), ...r.extra }, dir);
       if (co && !co.deny) append({ ...guardRow(input, { event: "allow-escape", rule: "coordinator-bash", label: null }, now()), ...co.extra }, dir);
     } catch {
       // the log is evidence, never a gate: a failed append leaves the decision as written

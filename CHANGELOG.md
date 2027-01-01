@@ -6,6 +6,10 @@ Releases v0.15.50 to v0.15.59 were backfilled once, from their tags' ranges (`gi
 
 ## [Unreleased]
 
+### Changed
+
+- hooks: landing on the `main` of a repo in the hub's deploy registry now needs the maintainer: a lane or background session is denied `gh pr merge`, a push to main, the merging `gh api` calls and the GitHub MCP merge and write tools, and a main session gets a permission prompt (also for `merge batch land --apply`). An existing install runs `/reload-plugins` to pick up the new MCP registration. With no hub or no `scripts/execution/deploy.yml` nothing is gated and a `blind` row is logged (#644)
+
 ### Fixed
 
 - digest: the `DESK:` section can now succeed on a real install (#637). A first run passes `--since-outbox 0`, so the producer emits `outbox_upto` and the watermark is recorded; the desk check's default timeout is 360 s (it measured 258 s), and `--install` carries `PROPAGATE_DESK_TIMEOUT_MS` into the plist. An existing install runs `digest.mjs --install` again to put a set timeout in its plist; the new default needs no step.
