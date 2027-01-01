@@ -41,7 +41,7 @@ if (method === "GET" && (m = /^repos\\/[^/]+\\/[^/]+\\/pulls\\/(\\d+)$/.exec(ep)
   try { bg("merge-base", "--is-ancestor", head, "refs/heads/main"); if (!p.noAutoMerge) merged = true; } catch {}
   if (db.mergeableNullFor && db.mergeableNullFor[n] > 0) { db.mergeableNullFor[n]--; save(); }
   const nullNow = db.mergeableNullFor && db.mergeableNullFor[n] > 0 ? true : false;
-  console.log(JSON.stringify({ number: n, state: merged || p.closed ? "closed" : "open", merged, base: { ref: p.base || "main" }, head: { sha: head }, mergeable: nullNow ? null : (p.mergeable === false ? false : true) }));
+  console.log(JSON.stringify({ number: n, state: merged || p.closed ? "closed" : "open", merged, base: { ref: p.base || "main" }, head: { sha: head, ref: p.ref || "pr-" + n }, body: p.body || "", mergeable: nullNow ? null : (p.mergeable === false ? false : true) }));
   process.exit(0);
 }
 if (method === "GET" && (m = /^repos\\/[^/]+\\/[^/]+\\/pulls\\/(\\d+)\\/(files|commits)\\?per_page=(\\d+)&page=(\\d+)$/.exec(ep))) {

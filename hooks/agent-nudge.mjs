@@ -27,6 +27,10 @@
  * latter is also set in a main session started with `--agent`; see hooks/background-guard.mjs). At most one line per
  * session per 10 minutes; what landed meanwhile is named in the next one. It cannot see merges done on GitHub or in
  * another session, nor lane commits made in their own worktrees.
+ *
+ * FOURTH JOB (propagate#647), the one that runs ONLY in a subagent: when a lane's `worktree-new.sh` call prints
+ * `worktree ready: <path>`, record that the lane owns it (lib/worktrees/owner.mjs). The lane-end cleanup acts on owned
+ * worktrees and on nothing else. No output.
  */
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -83,6 +87,17 @@ export function nudge(input) {
     `instead of walking them here; save its JSON and gate it with \`node '${CLI}' settle '${file}' --check <proposals.json>\`. ` +
     `Apply only what the check passes; take every refused edge back to the user as a question.`
   );
+}
+
+/** A lane's own helper call records the worktree it made (#647). Silent on every error. */
+export async function recordLaneOwnership(input, dir = stateDir()) {
+  try {
+    if (!input?.agent_id || !/worktree-new/.test(String(input.tool_input?.command ?? ""))) return [];
+    const { recordOwnership } = await import("../lib/worktrees/owner.mjs");
+    return recordOwnership({ input, stateDir: dir });
+  } catch {
+    return [];
+  }
 }
 
 /** Append the derived association for this payload, if it carries a signal. Silent on every error. */
@@ -244,6 +259,7 @@ if (isMain(import.meta.url)) {
   try {
     const input = JSON.parse(readFileSync(0, "utf8") || "{}");
     deriveAssociation(input);
+    await recordLaneOwnership(input);
     const lines = [nudge(input), taskNudge(input)].filter(Boolean);
     if (lines.length) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: lines.join("\n") } }));
   } catch {

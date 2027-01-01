@@ -398,7 +398,8 @@
           },
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/worktree-lane-end.mjs\""
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/worktree-lane-end.mjs\"",
+            "timeout": 30
           }
         ]
       }

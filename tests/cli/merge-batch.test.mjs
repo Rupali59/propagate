@@ -7,7 +7,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -56,8 +56,53 @@ test("squash mode: build, gate, land; each step's main tree equals the recorded 
   assert.equal(after.status, "landed");
   assert.deepEqual(after.landed.map((x) => x.n), [1, 2, 3]);
   assert.ok(after.landed.every((x) => x.tree_ok === true));
-  assert.equal(g(f.repo, "worktree", "list", "--porcelain").includes("locked active: merge batch"), true, "the batch worktree is locked with a reason");
+  assert.equal(existsSync(after.worktree), false, "the batch worktree is removed after the land (#647)");
+  assert.equal(after.cleanup.worktree, "removed");
+  assert.equal(g(f.repo, "branch", "--list", after.branch), "", "the batch branch is deleted");
+  assert.equal(g(f.repo, "for-each-ref", `refs/merge-batch/${after.id}/`), "", "the fetch refs are deleted");
 }));
+
+test("land unlocks only the lane worktree at a landed head whose lock names that PR's issue; never removes one (#647)", { tags: ["integration"] }, withFixture((f) => {
+  f.addPr(1, { "a.txt": "a\n" });
+  // a multi-commit PR: the squash leaves no ancestry, the worktree HEAD is what identifies it
+  f.movePr(1, "a2.txt");
+  f.addPr(2, { "b.txt": "b\n" });
+  f.addPr(3, { "c.txt": "c\n" });
+  f.setDb((d) => { d.prs[1].ref = "feat/11-one"; d.prs[2].body = "Closes #22"; d.prs[3].ref = "feat/33-three"; });
+  const wt = (n) => path.join(path.dirname(f.repo), `pr-${n}`);
+  const lock = (n, reason) => g(f.repo, "worktree", "lock", "--reason", reason, wt(n));
+  lock(1, "active: lane 11, coordinator; unlock when merged; since 2027-01-01");
+  lock(2, "active: lane 22, coordinator; unlock when merged; since 2027-01-01");
+  const foreign = "active: lane 99, someone else; unlock when merged; since 2027-01-01";
+  lock(3, foreign);
+  const b = builtAndGated(f, [1, 2, 3]);
+  const l = land({ ...ctx(f), id: b.id, apply: true, sleep });
+  assert.equal(l.code, 0, l.lines.join("\n"));
+  const list = g(f.repo, "worktree", "list", "--porcelain");
+  const lockOf = (n) => list.split("\n\n").find((x) => x.includes(`/pr-${n}\n`)).match(/^locked ?(.*)$/m)?.[1] ?? null;
+  assert.equal(lockOf(1), null, "unlocked: branch names issue 11");
+  assert.equal(lockOf(2), null, "unlocked: body closes 22");
+  assert.equal(lockOf(3), foreign, "a lock naming another lane stays exactly as found");
+  for (const n of [1, 2, 3]) assert.ok(existsSync(wt(n)), "no lane worktree is removed");
+}));
+
+test("land leaves the batch worktree when it is dirty, or when another owner holds its lock (#647)", { tags: ["integration"] }, async () => {
+  for (const mode of ["dirty", "foreign"]) {
+    await withFixture((f) => {
+      three(f);
+      const b = builtAndGated(f, [1, 2, 3]);
+      const human = "active: a person is looking; since 2027-01-01";
+      if (mode === "dirty") writeFileSync(path.join(b.worktree, "notes.txt"), "keep me\n");
+      else { g(f.repo, "worktree", "unlock", b.worktree); g(f.repo, "worktree", "lock", "--reason", human, b.worktree); }
+      const l = land({ ...ctx(f), id: b.id, apply: true, sleep });
+      assert.equal(l.code, 0, l.lines.join("\n"));
+      assert.ok(existsSync(b.worktree), `${mode}: the worktree is still there`);
+      assert.notEqual(g(f.repo, "branch", "--list", b.branch), "", `${mode}: the branch is kept`);
+      const list = g(f.repo, "worktree", "list", "--porcelain");
+      assert.match(list, mode === "dirty" ? /locked active: merge batch/ : /locked active: a person is looking/, `${mode}: still locked`);
+    })();
+  }
+});
 
 test("CHANGELOG overlap: the dry run selects single-merge mode, the keep-both resolution leaves no marker, and land is a fast-forward", { tags: ["integration"] }, withFixture((f) => {
   const log = (line) => `# Changelog\n\n## [Unreleased]\n\n### Added\n\n- ${line}\n- base\n`;
