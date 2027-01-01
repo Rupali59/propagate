@@ -1416,6 +1416,21 @@ A dev or production server start is refused when it would add a second listener 
   not in the registry or a clone outside the hub (`warn`). Rows are `instance-check` in the guard log.
 - **Not seen:** `make dev`, `flutter run`, `portless`, other script files, a server a program starts itself.
 
+## A new branch's name (propagate#646)
+
+A Bash call that creates or renames a branch to a name outside `<type>/<issue>-<slug>` (`rule:branch-and-worktree-names`;
+the issue number is optional) gets added context naming the branch and the worktree helper. **It is a warning only**:
+nothing is denied, and whether to deny is decided from the `branch-name` rows in the guard log. The pattern is in
+`lib/core/branch-names.mjs`, which the claim signal also uses.
+
+- Checked: `switch -c/-C/--create/--force-create`, `checkout -b/-B`, `worktree add` (with `-b/-B`, or a path alone),
+  `git branch <name>` (also with `-f`, `-t`, `--track`, `--no-track`) and `git branch -c/-C/-m/-M`.
+- Passes: `main`, `master`, `worktree-agent-*`, `epic/<n>-<slug>`, `gate/YYYY-MM-DD[a-z]`, and any name that is already
+  a local or remote-tracking branch.
+- A repo's own prefixes: a `.branch-names` file at its root, the reason on the first line, then one prefix per line.
+- Escape: `# branch-ok: <why>` (logged as `allow-escape`).
+- Not seen: `git push origin HEAD:<new>`, the GitHub create-branch tool, the worktree's location, `EnterWorktree` names.
+
 ## The background-guard log (propagate#294)
 
 `hooks/background-guard.mjs` (PreToolUse, Bash) appends one row per **`deny`**, per **`allow-bg`** (a backgrounded
@@ -1425,7 +1440,7 @@ through, see below) to `<state dir>/guard/YYYY-MM.jsonl`, the UTC month of the r
 - **Fields, exactly:** `{ts, session, event, rule, label, program, command_hash, timeout_ms}`.
   - `session`: the payload's `session_id`, or `null`.
   - `rule`: `timeout | heavy | shell-bg | sub-bg | bare-runner`, or a gotcha or sub-gate rule (`g72`, `g56`, `pgrep-loop`,
-    `sub-gate`), or `coordinator-edit` / `coordinator-bash` (#641) `land-gate` (#644) or `instance-check` (#645), each with the extra fields named in
+    `sub-gate`), or `coordinator-edit` / `coordinator-bash` (#641), `land-gate` (#644), `instance-check` (#645) or `branch-name` (#646, `warn` only), each with the extra fields named in
     its section.
   - `label`: from the fixed HEAVY or network table, `&` or `nohup` for `shell-bg`, else `null`.
   - `program`: the basename of the first word after every `NAME=value` prefix (`/usr/local/bin/npm` is `npm`, never a

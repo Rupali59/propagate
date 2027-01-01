@@ -436,6 +436,7 @@ const heavyMatch = async (command, load) => {
 // command could be one it gates, so a plain call pays one regex.
 const COULD_LAND = /\bgh\b[\s\S]*(?:merge|graphql)|\bgit\b[\s\S]*\bpush\b|\bbatch\s+land\b/;
 const COULD_START = /\b(?:next|vite|astro|next-dev\.sh|dev(?:-up)?\.sh)\b|\b(?:npm|pnpm|yarn|bun)\b[\s\S]*\b(?:dev|start|preview)\b/;
+const COULD_BRANCH = /\bgit\b[\s\S]*\b(?:branch|switch|checkout|worktree)\b/;
 const MCP_LANDS = /^mcp__github__(?:merge_pull_request|push_files|create_or_update_file)$/;
 
 /** `[{decision, reason, rule, extra, rows}]` of every gate that applies to this call, in order. */
@@ -446,6 +447,7 @@ async function runGates(input, env, stateDirPath) {
   const out = [];
   if (!bash || COULD_LAND.test(command)) out.push((await import("../lib/guard/land.mjs")).landGate(input, ctx));
   if (bash && COULD_START.test(command)) out.push((await import("../lib/guard/instance.mjs")).instanceGate(input, ctx));
+  if (bash && COULD_BRANCH.test(command)) out.push((await import("../lib/guard/branch.mjs")).branchCheck(input, ctx));
   return out;
 }
 
@@ -456,9 +458,9 @@ async function runGates(input, env, stateDirPath) {
  * fixed-table label or null. `ask` is a permission prompt (never together with `deny`); `rows` are further log rows.
  * Never any command text.
  *
- * ORDER (#644): the command rules, then the gates (land, instance), which see lanes and main sessions, then the coordinator check
+ * ORDER (#644): the command rules, then the gates (land, instance, branch name), which see lanes and main sessions, then the coordinator check
  * (main session only). A deny from any of them wins over an ask.
- * @returns {Promise<{deny: boolean, ask?: boolean, reason?: string, hook?: string, event: string|null, rule?: string, label?: string|null, extra?: object, rows?: object[], escaped?: boolean}>}
+ * @returns {Promise<{deny: boolean, ask?: boolean, reason?: string, hook?: string, event: string|null, rule?: string, label?: string|null, extra?: object, rows?: object[], escaped?: boolean, context?: string}>}
  */
 export async function judge(input, load = defaultLoad, env = process.env, stateDirPath = undefined) {
   const j = await judgeCommand(input, load, env);
@@ -473,7 +475,8 @@ export async function judge(input, load = defaultLoad, env = process.env, stateD
   if (co?.deny) return { deny: true, event: "deny", rule: "coordinator-bash", label: null, reason: co.reason, hook: "coordinator-guard", extra: co.extra, rows, coordinator };
   const asked = gates.find((g) => g.decision === "ask");
   if (asked) rows.push({ event: "ask", rule: asked.rule, extra: asked.extra });
-  return { ...j, ...(asked ? { ask: true, reason: asked.reason, hook: asked.rule } : {}), rows, ...(co ? { coordinator } : {}) };
+  const context = gates.map((g) => g.context).filter(Boolean).join("\n");
+  return { ...j, ...(asked ? { ask: true, reason: asked.reason, hook: asked.rule } : {}), ...(context ? { context } : {}), rows, ...(co ? { coordinator } : {}) };
 }
 
 async function judgeCommand(input, load, env) {
@@ -568,11 +571,12 @@ export function appendGuardRow(row, dir = defaultStateDir()) {
   appendFileSync(path.join(d, `${row.ts.slice(0, 7)}.jsonl`), JSON.stringify(row) + "\n");
 }
 
-const decisionJson = (permissionDecision, reason, hook) => JSON.stringify({
+/** `permissionDecision` is null for a warning alone (#646): context is added and nothing is decided. */
+const decisionJson = (permissionDecision, reason, hook, context) => JSON.stringify({
   hookSpecificOutput: {
     hookEventName: "PreToolUse",
-    permissionDecision,
-    permissionDecisionReason: `propagate ${hook}: ${reason}.`,
+    ...(permissionDecision ? { permissionDecision, permissionDecisionReason: `propagate ${hook}: ${reason}.` } : {}),
+    ...(context ? { additionalContext: `propagate: ${context}` } : {}),
   },
 });
 
@@ -584,7 +588,8 @@ const decisionJson = (permissionDecision, reason, hook) => JSON.stringify({
 export async function respond(input, { load = defaultLoad, write = (s) => process.stdout.write(s), append = appendGuardRow, stateDir, now = () => new Date(), env = process.env } = {}) {
   const j = await judge(input, load, env, stateDir);
   const co = j.coordinator;
-  if (j.deny || j.ask) write(decisionJson(j.deny ? "deny" : "ask", j.reason, j.hook ?? "background-guard"));
+  const decision = j.deny ? "deny" : j.ask ? "ask" : null;
+  if (decision || j.context) write(decisionJson(decision, j.reason, j.hook ?? "background-guard", j.context));
   if (j.event || co || j.rows?.length) {
     try {
       const dir = stateDir ?? defaultStateDir();
