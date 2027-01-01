@@ -13,7 +13,7 @@
 | 5 | **Concept prototype** | a sketch, mock or in-app prototype | design review of the real system, not only a mock | `shape` for the brief, `craft` for the first build |
 | 6 | **Design spec (definition of ready)** | anatomy, tokens used, states (component and screen), responsive behaviour, accessibility notes | spec completeness against the definition of done | `document` or `extract` records the spec in DESIGN.md |
 | 7 | **Implement per stack** | the component built from tokens only | the token-bypass check; code review | craft floor before the first UI edit, the detector hook on, every finding triaged |
-| 8 | **Verify** | test results | accessibility, visual regression, the state matrix exercised, motion evaluation | `detect` and `critique` for the after-score; `propagate design floor <owner/repo#pr>` |
+| 8 | **Verify** | test results | accessibility, visual regression, the state matrix exercised, motion evaluation, a device pass over every foldable preset (open and cover) and current phones, with height breakpoints for short screens | `detect` and `critique` for the after-score; `propagate design floor <owner/repo#pr>` |
 | 9 | **Document and release** | DESIGN.md Decisions Log updated; catalog entry | **reference integrity**: every name the doc asserts resolves (`curate-docs report`, built in #242) | DESIGN.md and its sidecar updated in the same PR |
 | 10 | **Adopt and maintain** | a maturity status per component (draft, then stable) | curate-docs on the doc; checks in CI | `impeccable doctor`, and the critique trend |
 
