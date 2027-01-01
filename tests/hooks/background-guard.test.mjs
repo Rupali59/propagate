@@ -414,13 +414,13 @@ test("T-G6 prune reads the same file names the hook writes", { tags: ["integrati
   assert.deepEqual(pruneGuard(dir, Date.parse("2026-11-16T00:00:00Z")), ["2026-01.jsonl"]);
 });
 
-test("T-G6/T-G7 the hook never prunes and statically reaches only node builtins and five small local modules (plus the lazy COMMANDS)", { tags: ["integration"] }, () => {
+test("T-G6/T-G7 the hook never prunes and statically reaches only node builtins and five small local modules (plus the lazy COMMANDS and gates)", { tags: ["integration"] }, () => {
   const src = readFileSync(HOOK, "utf8");
   for (const fn of ["readdirSync", "unlinkSync", "rmSync", "rmdirSync"]) assert.ok(!src.includes(fn), `the hook mentions ${fn}: pruning belongs to the CLI`);
   const specs = [...src.matchAll(/^import\s[^;]*?from\s+["']([^"']+)["']/gm)].map((m) => m[1]);
   assert.ok(specs.length >= 3, `only ${specs.length} imports found: the scan has gone blind`);
   // the whole static graph, not the first level: a helper that pulls in a tree would cost every Bash call the same
-  const reached = new Set();
+  let reached = new Set();
   const walk = (file) => {
     for (const [, s] of readFileSync(file, "utf8").matchAll(/^(?:import|export)\s[^;]*?from\s+["']([^"']+)["']/gm)) {
       if (s.startsWith("node:")) continue;
@@ -432,7 +432,12 @@ test("T-G6/T-G7 the hook never prunes and statically reaches only node builtins 
   walk(HOOK);
   assert.deepEqual([...reached].sort(), ["lib/core/is-main.mjs", "lib/core/paths.mjs", "lib/core/shell.mjs", "lib/core/subagent.mjs", "lib/guard/coordinator.mjs"]);
   const dynamic = [...src.matchAll(/import\(\s*["']([^"']+)["']\s*\)/g)].map((m) => m[1]);
-  assert.deepEqual(dynamic, ["../lib/core/commands.mjs"]);
+  assert.deepEqual(dynamic, ["../lib/core/commands.mjs", "../lib/guard/land.mjs"]);
+  // #644: the gates load only behind a text check, and reach builtins and these modules only: never lib/core/config.mjs,
+  // whose import runs workspace discovery (~0.47 s).
+  reached = new Set();
+  walk(path.join(path.dirname(HOOK), "..", "lib", "guard", "land.mjs"));
+  assert.deepEqual([...reached].sort(), ["lib/core/hub-root.mjs", "lib/core/paths.mjs", "lib/core/shell.mjs", "lib/guard/coordinator.mjs", "lib/guard/registry.mjs", "lib/guard/walk.mjs", "lib/sessions/derive.mjs"]);
 });
 
 // ── propagate#410: G72 and G56 are denies. Literal payloads, no machine paths ───────────────────────────────────────

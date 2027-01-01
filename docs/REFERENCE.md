@@ -1374,6 +1374,29 @@ Surface: none              (or ui | widget | command | job | skill | notificatio
 - **Not seen:** a program the session runs (a generator, a formatter), `eval`, `xargs`, `find -exec`, `rm -r <dir>`, a
   target holding a variable or substitution, `git checkout`/`restore` with no source ref, MCP file tools.
 
+## Landing on a deploying main needs the maintainer (propagate#644)
+
+Landing on the `main` of a repo that deploys is the maintainer's call (`rule:never-commit-unless-asked`). The land gate
+(`lib/guard/land.mjs`, run by `hooks/background-guard.mjs` on Bash and on the GitHub MCP merge and write tools) makes
+it mechanical. A lane, or a background session that `sessions new` created, gets a `deny`; a main session gets an `ask`,
+and approving the prompt is the word. There is no escape. A repo that does not deploy is untouched.
+
+- **Which repos deploy** is read from the hub's `scripts/execution/deploy.yml`: each `deployments:` key that is a path
+  names the repo holding it (the nearest `.git` at or above it, never the hub itself), and a `github: owner/repo` field
+  names a repo by slug (used for entries with no local path). Worktrees and other clones of the same origin count.
+- **Gated:** `gh pr merge` (with `-R`, `--repo`, a PR URL or `GH_REPO`), `gh api` on `pulls/<n>/merge` or a
+  `mergePullRequest` mutation, `git push` that writes `main` or `master` (`--all`, `--mirror`, and a bare push on main
+  included; `-n` exempt), `merge batch land --apply`, and the MCP tools `merge_pull_request`, `push_files` and
+  `create_or_update_file` (the last two only when the branch is main or master). A merge into an epic branch of a
+  deploying repo is asked too.
+- **A named repo nothing here can classify is treated as deploying.** The cwd is never used in its place.
+- **Fails open.** A missing registry, or fewer than 3 repos derived from it, decides nothing and writes a `blind` row.
+  A checkout with `.vercel/project.json` that the registry does not name writes a `warn` row.
+- **Log:** rows `land-gate` (`ask`, `deny`, `blind`, `warn`) in the guard log below, with `repo_rel` (the registry key),
+  `tool` for an MCP call, and `why`.
+- **Not seen:** `eval`, `xargs`, a script file, `cd` to a variable, a GraphQL query read from a file, the merges API
+  (`repos/o/r/merges`), a `gh` alias, and a `push.default` that maps a feature branch onto main.
+
 ## The background-guard log (propagate#294)
 
 `hooks/background-guard.mjs` (PreToolUse, Bash) appends one row per **`deny`**, per **`allow-bg`** (a backgrounded
@@ -1383,7 +1406,8 @@ through, see below) to `<state dir>/guard/YYYY-MM.jsonl`, the UTC month of the r
 - **Fields, exactly:** `{ts, session, event, rule, label, program, command_hash, timeout_ms}`.
   - `session`: the payload's `session_id`, or `null`.
   - `rule`: `timeout | heavy | shell-bg | sub-bg | bare-runner`, or a gotcha or sub-gate rule (`g72`, `g56`, `pgrep-loop`,
-    `sub-gate`), or `coordinator-edit` / `coordinator-bash` (#641, with the extra fields named in that section).
+    `sub-gate`), or `coordinator-edit` / `coordinator-bash` (#641) or `land-gate` (#644), each with the extra fields named in
+    its section.
   - `label`: from the fixed HEAVY or network table, `&` or `nohup` for `shell-bg`, else `null`.
   - `program`: the basename of the first word after every `NAME=value` prefix (`/usr/local/bin/npm` is `npm`, never a
     path), kept only if it matches `^[\w.-]{1,32}$`, else `null`.

@@ -1,6 +1,6 @@
 {
   "_comment": [
-    "THIRTY-SEVEN registrations, not twelve hooks (coordinator-guard Edit|Write|NotebookEdit added #641 (its Bash half runs inside background-guard), broadcast-gate on Edit|Write|NotebookEdit and six Bash keywords plus broadcast-remind on UserPromptSubmit added #267, worktree-lane-end SubagentStop added #563, worktree-create WorktreeCreate and worktree-remove WorktreeRemove added #560, rule-guard Bash doppler and instructions-loaded InstructionsLoaded added #543, handshake-guard SendMessage and session-end SessionEnd added #523, public-text-guard added #481, lane-live SubagentStart and SubagentStop added #463, create-guard Pre and Post added #460, attention-queue Notification added #445, session-title added #442, close-guard 2026-11-27, #280). gotcha-guard.mjs and rule-guard.mjs are each registered TWICE, against",
+    "THIRTY-EIGHT registrations, not twelve hooks (background-guard on three GitHub MCP tools added #644, coordinator-guard Edit|Write|NotebookEdit added #641 (its Bash half runs inside background-guard), broadcast-gate on Edit|Write|NotebookEdit and six Bash keywords plus broadcast-remind on UserPromptSubmit added #267, worktree-lane-end SubagentStop added #563, worktree-create WorktreeCreate and worktree-remove WorktreeRemove added #560, rule-guard Bash doppler and instructions-loaded InstructionsLoaded added #543, handshake-guard SendMessage and session-end SessionEnd added #523, public-text-guard added #481, lane-live SubagentStart and SubagentStop added #463, create-guard Pre and Post added #460, attention-queue Notification added #445, session-title added #442, close-guard 2026-11-27, #280). gotcha-guard.mjs and rule-guard.mjs are each registered TWICE, against",
     "different matchers (Edit|Write and Bash), because it guards two different hazard",
     "classes. A verification phrased as 'all four hooks fire' counts it once and would",
     "pass green while the Bash matcher silently stopped firing — the same shape as the",
@@ -180,6 +180,19 @@
           "#641: also the coordinator rule's Bash half (lib/guard/coordinator.mjs): a main session's command that writes code is denied."
         ],
         "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/background-guard.mjs\""
+          }
+        ]
+      },
+      {
+        "_comment": [
+          "background-guard on the GitHub MCP tools, added 2027-01-01 (#644). The land gate: merging a PR, or writing to",
+          "main or master, in a repo from the hub's deploy registry asks a main session and denies a lane. Silent otherwise."
+        ],
+        "matcher": "mcp__github__merge_pull_request|mcp__github__push_files|mcp__github__create_or_update_file",
         "hooks": [
           {
             "type": "command",
