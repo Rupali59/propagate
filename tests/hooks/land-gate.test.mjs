@@ -107,7 +107,7 @@ test("a worktree, a subdirectory key and a second clone are the deploying repo",
 test("git push: only what writes main or master is gated", { tags: ["integration"] }, async () => {
   const yes = ["git push origin main", "git push origin HEAD:main", "git push origin feat/y:main", "git push origin :main", "git push -f origin +refs/heads/main",
     "git push origin x:refs/heads/master", "git push --all", "git push --mirror", "git push -u origin main", "git push upstream main", "git push --delete origin main",
-    `cd "${APP}" && git push`, `git -C "${APP}" push origin main`, "bash -c 'git push origin main'", "x=1; (git push origin main)"];
+    `cd "${APP}" && git push`, `git -C "${APP}" push origin main`, "bash -c 'git push origin main'", "x=1; (git push origin main)", "git push > out.txt", "git push origin >> out.txt 2>&1"];
   for (const c of yes) assert.deepEqual(await both(c), GATED, c);
   const no = ["git push origin feat/x", "git push -u origin feat/x", "git push -n origin main", "git push --dry-run", "git push --tags", "git push origin v1",
     "git push origin main:feat/x", "echo 'git push origin main'", "git commit -m 'git push origin main'", "git log main"];
