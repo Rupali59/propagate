@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 import { initUnderTmp } from "../helpers/tmp-git.mjs";
-import { ownedWorktrees, sessionWorktrees } from "../../lib/worktrees/owner.mjs";
+import { ownedWorktrees, recordOwnership, sessionWorktrees } from "../../lib/worktrees/owner.mjs";
 
 const HOOK = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "hooks", "agent-nudge.mjs");
 const scratch = realpathSync(mkdtempSync(path.join(tmpdir(), "lane-owns-")));
@@ -60,6 +60,23 @@ test("a worktree only mentioned is not owned: no helper call, a literal $WT, a m
   f.post("lane1", "grep worktree-new log.txt", ready(old));
   f.post("lane1", "scripts/worktree-new.sh feat/x", ready(f.repo));
   assert.equal(f.ledger(), "", "nothing was recorded");
+});
+
+// Directly, without the hook's own pre-checks in front: each guard of the recorder alone, on a FRESH worktree.
+test("the recorder alone refuses: another command, no agent id, a plain clone, a worktree outside .claude/worktrees", { tags: ["integration"] }, () => {
+  const f = fixture();
+  const fresh = f.add("feat-fresh");
+  const clone = path.join(f.repo, ".claude", "worktrees", "a-clone");
+  initUnderTmp(clone, { branch: "main" });
+  const elsewhere = path.join(f.dir, "elsewhere");
+  git(f.repo, "worktree", "add", "-q", "-b", "elsewhere", elsewhere);
+  const record = (wt, command, agent = "lane1") => recordOwnership({ input: { agent_id: agent, tool_name: "Bash", tool_input: { command }, tool_response: { stdout: ready(wt) } }, stateDir: f.state });
+  assert.deepEqual(record(fresh, "cat notes.txt"), []);
+  assert.deepEqual(record(fresh, "worktree-new.sh feat/x", null), []);
+  assert.deepEqual(record(clone, "worktree-new.sh feat/x"), []);
+  assert.deepEqual(record(elsewhere, "worktree-new.sh feat/x"), []);
+  assert.equal(f.ledger(), "");
+  assert.deepEqual(record(fresh, "worktree-new.sh feat/x"), [fresh], "the same worktree, from the lane's own helper call, is recorded");
 });
 
 test("the newest owner of a path wins, a removed row closes it, and a harness `created` row counts", { tags: ["integration"] }, () => {

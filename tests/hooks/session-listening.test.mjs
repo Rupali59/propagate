@@ -3,7 +3,7 @@ import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
@@ -21,7 +21,8 @@ const io = { listeners: () => new Map([[50, [1000]], [61, [3000]], [70, [4000]],
 test("descendants and listeners under the session's directories are listed, and nothing else", { tags: ["integration"] }, () => {
   const r = sessionListeners({ ps, sessionPid: null, cwd: "/w/proj", worktrees: ["/w/wt"], io });
   assert.deepEqual(r.listening.map((l) => [l.port, l.via]), [[3000, "descendant"], [4000, "cwd"], [6000, "cwd"]]);
-  assert.deepEqual(sessionListeners({ ps, sessionPid: 50, cwd: "/", io }).listening.map((l) => l.port), [3000], "a root cwd claims nothing");
+  const atHome = { ...io, cwds: () => new Map([[70, path.join(homedir(), "somewhere")]]) };
+  assert.deepEqual(sessionListeners({ ps, sessionPid: 50, cwd: homedir(), io: atHome }).listening.map((l) => l.port), [3000], "a session in the home directory does not claim every server");
 });
 
 test("no snapshot or no lsof is unknown, never an empty list", { tags: ["integration"] }, () => {

@@ -117,6 +117,12 @@ test("intent is written before the signal, outcome after; with no lsof or ps, no
     assert.match(v.rows[0].verdict, /lsof unavailable/);
   }
   assert.match(scripted([null]).rows[0].verdict, /ps unavailable/);
+  // The intent row is on disk when the signal goes out.
+  const state = mkdtempSync(path.join(scratch, "s-"));
+  const atSignal = [];
+  const io = { snapshot: () => table, cwds: () => new Map([[10, WT]]), listeners: () => new Map(), signal: () => atSignal.push(rowsOf(state).map((r) => r.phase)), alive: () => false, sleep: () => {} };
+  reapOrphans({ agentId: "a", worktrees: [{ worktree: WT, since: new Date(T).toISOString() }], stateDir: state, io });
+  assert.deepEqual(atSignal, [["intent"]]);
 });
 
 // ── real processes ───────────────────────────────────────────────────────────────────────────────────────────────
