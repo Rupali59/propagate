@@ -43,6 +43,7 @@ import {
   __resetSpawnCountForTests,
 } from "../../lib/edges/bootstrap.mjs";
 import { computeVerifyAfterWrite } from "../../cli.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const CLI_PATH = fileURLToPath(new URL("../../cli.mjs", import.meta.url));
 
@@ -76,7 +77,7 @@ async function makeWorkspace(searchRoot, name) {
 function runCli(argv, { searchRoot, stateDir }) {
   return spawnSync(process.execPath, [CLI_PATH, ...argv], {
     encoding: "utf8",
-    env: { ...process.env, PROPAGATE_SEARCH_ROOTS: searchRoot, PROPAGATE_STATE_DIR: stateDir },
+    env: { ...hermeticEnv(), PROPAGATE_SEARCH_ROOTS: searchRoot, PROPAGATE_STATE_DIR: stateDir },
   });
 }
 

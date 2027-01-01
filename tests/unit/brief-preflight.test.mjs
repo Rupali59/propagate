@@ -12,10 +12,11 @@ import { AGENTS_DIR, noWriteAgentTypes } from "../../lib/lanes/agent-types.mjs";
 import { readLaneChecks } from "../../lib/lanes/lane-checks.mjs";
 import { hubStateDir } from "../../lib/core/hub-state.mjs";
 import { LANE_CHECKS_RE } from "../../lib/lanes/guards.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const NOW = new Date();
 const git = (cwd, ...a) => {
-  const r = spawnSync("git", a, { cwd, encoding: "utf8", env: { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@example.com", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@example.com" } });
+  const r = spawnSync("git", a, { cwd, encoding: "utf8", env: { ...hermeticEnv(), GIT_CONFIG_GLOBAL: "/dev/null", GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@example.com", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@example.com" } });
   assert.equal(r.status, 0, r.stderr);
 };
 
@@ -66,7 +67,7 @@ test("brief: the printed command runs: from the worktree the brief names it exit
     const cmd = commandOf(r.brief);
     const wt = /--repo "([^"]+)"/.exec(cmd)[1];
     git(fx.repo, "worktree", "add", "-q", "-b", "pf-brief", wt);
-    const out = spawnSync("sh", ["-c", cmd], { encoding: "utf8", cwd: fx.hub, env: { ...process.env, PATH: `${path.dirname(process.execPath)}:/usr/bin:/bin`, PROPAGATE_STATE_DIR: fx.stateDir } });
+    const out = spawnSync("sh", ["-c", cmd], { encoding: "utf8", cwd: fx.hub, env: { ...hermeticEnv(), PATH: `${path.dirname(process.execPath)}:/usr/bin:/bin`, PROPAGATE_STATE_DIR: fx.stateDir } });
     assert.match(out.stdout, /lane-preflight: .*\(linked worktree\)/, out.stderr);
     assert.equal(out.status, py ? 2 : 0, `${py}: ${out.stdout}${out.stderr}`);
   }

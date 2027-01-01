@@ -21,6 +21,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { plain } from "../helpers/plain.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const CLI = fileURLToPath(new URL("../../cli.mjs", import.meta.url));
 const git = (a, cwd) => execFileSync("git", a, { cwd, encoding: "utf8" }).trim();
@@ -28,7 +29,7 @@ const run = (argv, { searchRoot, stateDir, cwd }) =>
   spawnSync(process.execPath, [CLI, ...argv], {
     encoding: "utf8",
     cwd: cwd || searchRoot,
-    env: { ...process.env, PROPAGATE_SEARCH_ROOTS: searchRoot, PROPAGATE_STATE_DIR: stateDir },
+    env: { ...hermeticEnv(), PROPAGATE_SEARCH_ROOTS: searchRoot, PROPAGATE_STATE_DIR: stateDir },
   });
 
 /** A workspace with A.md -> B.md declared, both committed and CLEAN-able. */

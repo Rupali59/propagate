@@ -17,6 +17,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, writeFileSync, chmodSync, mkdirSync, readFileSync, existsSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
 const OPENUI = path.join(ROOT, "widget", "open-ui.sh");
@@ -80,7 +81,7 @@ const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { retu
 
 function spawnVictim() {
   // a real process standing in for the stale server, so a kill is observable
-  const r = spawnSync("/bin/bash", ["-c", "sleep 120 >/dev/null 2>&1 & echo $!"], { encoding: "utf8" });
+  const r = spawnSync("/bin/bash", ["-c", "sleep 120 >/dev/null 2>&1 & echo $!"], { env: hermeticEnv(), encoding: "utf8" });
   return Number(r.stdout.trim());
 }
 
@@ -176,7 +177,7 @@ test("every external command open-ui.sh invokes EXISTS on this machine", { tags:
     const cmd = (words[i] ?? "").replace(/^["']|["']$/g, "");
     if (/^[a-z][a-z0-9_-]{2,}$/.test(cmd) && !KEYWORDS.has(cmd) && !defined.has(cmd)) {
       checked += 1;
-      const r = spawnSync("/bin/sh", ["-c", `command -v ${cmd}`], { encoding: "utf8" });
+      const r = spawnSync("/bin/sh", ["-c", `command -v ${cmd}`], { env: hermeticEnv(), encoding: "utf8" });
       if (r.status !== 0) missing.push(cmd);
     }
   }

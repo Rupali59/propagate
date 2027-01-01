@@ -24,6 +24,7 @@ import { fileURLToPath } from "node:url";
 import { LABEL, MONITOR_LABEL } from "../../lib/core/plist.mjs";
 
 import { decisionsAttributionReport } from "../../cli.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const CLI_PATH = fileURLToPath(new URL("../../cli.mjs", import.meta.url));
 
@@ -64,7 +65,7 @@ function runDoctor(root, stateDir = root, extraEnv = {}) {
   return spawnSync(process.execPath, [CLI_PATH, "doctor", "--full"], {
     cwd: root,
     encoding: "utf8",
-    env: { ...process.env, ...machineIsolation(root), PROPAGATE_SEARCH_ROOTS: root, PROPAGATE_STATE_DIR: stateDir, ...extraEnv },
+    env: { ...hermeticEnv(), ...machineIsolation(root), PROPAGATE_SEARCH_ROOTS: root, PROPAGATE_STATE_DIR: stateDir, ...extraEnv },
   });
 }
 
@@ -807,7 +808,7 @@ test("doctor's default view is shorter than --full, names every failure, and exi
       spawnSync(process.execPath, [CLI_PATH, "doctor", ...extra], {
         cwd: root,
         encoding: "utf8",
-        env: { ...process.env, ...machineIsolation(root), PROPAGATE_SEARCH_ROOTS: root, PROPAGATE_STATE_DIR: root },
+        env: { ...hermeticEnv(), ...machineIsolation(root), PROPAGATE_SEARCH_ROOTS: root, PROPAGATE_STATE_DIR: root },
       });
     const folded = run([]);
     const full = run(["--full"]);

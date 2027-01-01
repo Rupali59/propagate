@@ -27,6 +27,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { unpairedSha } from "../../lib/claims/restate.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const CLI = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "cli.mjs");
 const sha = (s) => createHash("sha256").update(s).digest("hex");
@@ -46,7 +47,7 @@ function runVerdict(stateDir, stdin, args = []) {
   return spawnSync(process.execPath, [CLI, "claims", "verdict", ...args], {
     input: stdin,
     encoding: "utf8",
-    env: { ...process.env, PROPAGATE_STATE_DIR: stateDir },
+    env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: stateDir },
   });
 }
 

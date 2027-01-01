@@ -18,6 +18,7 @@ import { fileURLToPath } from "node:url";
 import { worktreesCmd } from "../../cli/worktrees.mjs";
 import { runCleanerGc, normaliseGcResult, missingContractKeys } from "../../lib/worktrees/cleaner-gc.mjs";
 import { postRoutes, routeKey, ledgerPath } from "../../lib/worktrees/routes.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const tmp = () => mkdtempSync(path.join(tmpdir(), "wtc-"));
@@ -234,7 +235,7 @@ test("with no paths named, propagate passes no repo and both routes the cleaner 
 });
 
 test("the spawned CLI: unset cleaner is exit 2 'cleaner not configured'; an unknown flag is exit 2", { tags: ["integration"] }, () => {
-  const env = { ...process.env, PROPAGATE_STATE_DIR: tmp() };
+  const env = { ...hermeticEnv(), PROPAGATE_STATE_DIR: tmp() };
   delete env.PROPAGATE_CLEANER_DIR;
   const r = spawnSync(process.execPath, [path.join(ROOT, "cli.mjs"), "worktrees", "/some/repo"], { env, encoding: "utf8" });
   assert.equal(r.status, 2, r.stdout + r.stderr);

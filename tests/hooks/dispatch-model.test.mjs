@@ -12,6 +12,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 import { extractRefs, decide } from "../../hooks/dispatch-model.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const HOOK = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "hooks", "dispatch-model.mjs");
 
@@ -44,7 +45,7 @@ function sandbox({ snapshot, ghFails = false } = {}) {
       input: JSON.stringify(payload),
       encoding: "utf8",
       // The queue and the usage reading are stubbed: a test must never admit units on, or read samples from, the real machine (#529).
-      env: { ...process.env, PROPAGATE_STATE_DIR: state, PROPAGATE_GH_BIN: gh, PROPAGATE_TEST_QUEUE_BIN: path.join(root, "no-such-test-queue"), PROPAGATE_SAMPLES_PATH: path.join(root, "no-samples.jsonl"), ...extraEnv },
+      env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: state, PROPAGATE_GH_BIN: gh, PROPAGATE_TEST_QUEUE_BIN: path.join(root, "no-such-test-queue"), PROPAGATE_SAMPLES_PATH: path.join(root, "no-samples.jsonl"), ...extraEnv },
     });
     const out = r.stdout.trim() ? JSON.parse(r.stdout) : null;
     return {
@@ -476,7 +477,7 @@ test("live smoke: a different repo is not checked", { tags: ["integration"] }, (
   assert.equal(decide(smokeInput("issue: Rupali59/other#5\nbuild it"), null).deny, undefined);
 });
 test("live smoke: a malformed payload is allowed", { tags: ["integration"] }, () => {
-  const r = spawnSync("node", [HOOK], { input: "{not json", encoding: "utf8" });
+  const r = spawnSync("node", [HOOK], { env: hermeticEnv(), input: "{not json", encoding: "utf8" });
   assert.equal(r.status, 0);
   assert.equal(r.stdout, "");
   assert.equal(decide({ tool_name: "Agent" }, null).deny, undefined);

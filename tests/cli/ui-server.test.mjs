@@ -28,6 +28,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readdirSync, readFileSync, exist
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { hermeticEnv, withHermeticHome } from "../helpers/hermetic-env.mjs";
 
 const STATE = mkdtempSync(path.join(tmpdir(), "ui-server-state-"));
 process.env.PROPAGATE_STATE_DIR = STATE;
@@ -35,10 +36,14 @@ process.env.PROPAGATE_STATE_DIR = STATE;
 delete process.env.PROPAGATE_STREAM_CURSOR;
 delete process.env.PROPAGATE_SEEN_EDGES;
 
-const { uiCmd, buildId } = await import("../../cli/ui.mjs");
-const { CURSOR_PATH } = await import("../../lib/report/stream.mjs");
-const { SEEN_PATH } = await import("../../lib/report/seen-edges.mjs");
-const { appendEvent } = await import("../../lib/edges/events.mjs");
+// HOME is hermetic too (#668): these modules resolve os.homedir() at import, and the production-path server below
+// reads under it on each request, so the imports, the setup and every request run inside withHermeticHome.
+const [{ uiCmd, buildId }, { CURSOR_PATH }, { SEEN_PATH }, { appendEvent }] = await withHermeticHome(() => Promise.all([
+  import("../../cli/ui.mjs"),
+  import("../../lib/report/stream.mjs"),
+  import("../../lib/report/seen-edges.mjs"),
+  import("../../lib/edges/events.mjs"),
+]));
 
 const FIX = mkdtempSync(path.join(tmpdir(), "ui-server-files-"));
 const file = (name, text) => { const p = path.join(FIX, name); writeFileSync(p, text); return p; };
@@ -70,7 +75,7 @@ let real;      // a server built with NO overrides: the production construction 
 let hooks = {}; // per-test behaviour for the injected dependencies
 const REFRESH_CALLS = []; // every call the tracker-refresh endpoint made to the (fake) GitHub read
 
-before(async () => {
+before(() => withHermeticHome(async () => {
   const quiet = { log() {} };
   const port = await free();
   const deps = {
@@ -108,7 +113,7 @@ before(async () => {
 
   const port2 = await free();
   real = { ...(await uiCmd(["--port", String(port2)], quiet)), port: port2 };
-});
+}));
 
 after(async () => {
   for (const c of [ctx, real]) await new Promise((res) => c?.server.close(res));
@@ -120,7 +125,7 @@ after(async () => {
 function call(c, method, pathAndQuery, { body, headers = {}, token = c.token } = {}) {
   const sep = pathAndQuery.includes("?") ? "&" : "?";
   const target = token === null ? pathAndQuery : `${pathAndQuery}${sep}token=${token}`;
-  return new Promise((resolve, reject) => {
+  return withHermeticHome(() => new Promise((resolve, reject) => {
     const req = http.request({ host: "127.0.0.1", port: c.port, path: target, method, headers: { host: `127.0.0.1:${c.port}`, ...headers } }, (res) => {
       let raw = "";
       res.on("data", (d) => (raw += d));
@@ -132,7 +137,7 @@ function call(c, method, pathAndQuery, { body, headers = {}, token = c.token } =
     req.on("error", reject);
     if (body !== undefined) req.write(JSON.stringify(body));
     req.end();
-  });
+  }));
 }
 const dispose = (body) => call(ctx, "POST", "/api/dispose", { body });
 const REASON = "reviewed both sides, no change is needed here";
@@ -614,7 +619,7 @@ async function startIn(dir, io = { log() {} }) {
 }
 const stop = (r) => new Promise((res) => r.server.close(res));
 const runCli = (dir, args) => spawnSync(process.execPath, [CLI, "ui", ...args], {
-  env: { ...process.env, PROPAGATE_STATE_DIR: dir, HOME: dir }, encoding: "utf8", timeout: 20000,
+  env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: dir, HOME: dir }, encoding: "utf8", timeout: 20000,
 });
 
 test("token file: created 64-hex at mode 0600 on first start, and the SAME token survives a second start", { tags: ["integration"] }, async () => {

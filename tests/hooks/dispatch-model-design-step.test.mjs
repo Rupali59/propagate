@@ -11,6 +11,7 @@ import path from "node:path";
 
 import { decide, DESIGN_STEP_RE, DESIGN_STEP_REASON_RE } from "../../hooks/dispatch-model.mjs";
 import { designStepGuard } from "../../lib/lanes/guards.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const HOOK = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "hooks", "dispatch-model.mjs");
 const dispatch = (prompt, type = "general-purpose") => ({ tool_name: "Agent", tool_input: { description: "x", subagent_type: type, prompt } });
@@ -89,7 +90,7 @@ test("the spawned hook logs the warning and a stated reason to overrides.jsonl, 
     const r = spawnSync(process.execPath, [HOOK], {
       input: JSON.stringify(dispatch(prompt)),
       encoding: "utf8",
-      env: { ...process.env, PROPAGATE_STATE_DIR: state, PROPAGATE_GH_BIN: path.join(root, "no-such-gh"), PROPAGATE_TEST_QUEUE_BIN: path.join(root, "no-such-test-queue"), PROPAGATE_SAMPLES_PATH: path.join(root, "no-samples.jsonl") },
+      env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: state, PROPAGATE_GH_BIN: path.join(root, "no-such-gh"), PROPAGATE_TEST_QUEUE_BIN: path.join(root, "no-such-test-queue"), PROPAGATE_SAMPLES_PATH: path.join(root, "no-samples.jsonl") },
     });
     assert.equal(r.status, 0, r.stderr);
     return r.stdout.trim() ? JSON.parse(r.stdout).hookSpecificOutput : {};

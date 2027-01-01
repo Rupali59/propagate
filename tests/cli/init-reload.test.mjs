@@ -32,6 +32,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const CLI_PATH = fileURLToPath(new URL("../../cli.mjs", import.meta.url));
 
@@ -45,7 +46,7 @@ function runCli(args, { searchRoot, stateDir }, extraEnv = {}) {
   return spawnSync(process.execPath, [CLI_PATH, ...args], {
     encoding: "utf8",
     env: {
-      ...process.env,
+      ...hermeticEnv(),
       PROPAGATE_SEARCH_ROOTS: searchRoot,
       PROPAGATE_STATE_DIR: stateDir,
       ...extraEnv,

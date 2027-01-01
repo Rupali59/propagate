@@ -16,6 +16,7 @@ import { fileURLToPath } from "node:url";
 import { searchUsage, MIN_TRANSCRIPTS } from "../../lib/report/search-usage.mjs";
 import { searchUsageCmd } from "../../cli/search-usage.mjs";
 import { COMMANDS } from "../../lib/core/commands.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 let seq = 0;
@@ -222,7 +223,7 @@ test("registered: in the command table, and cli.mjs dispatches it end to end", {
   assert.ok(COMMANDS["search-usage"], "search-usage is missing from lib/core/commands.mjs");
   const dir = tree(pad({ "p-a/s1.jsonl": call("WebFetch", { url: "https://e.com" }) }));
   try {
-    const env = { ...process.env, PROPAGATE_PROJECTS_DIR: dir };
+    const env = { ...hermeticEnv(), PROPAGATE_PROJECTS_DIR: dir };
     const r = spawnSync(process.execPath, [path.join(ROOT, "cli.mjs"), "search-usage", "--json"], { env, encoding: "utf8", timeout: 60000 });
     assert.equal(r.status, 0, r.stderr);
     assert.equal(JSON.parse(r.stdout).sources.webfetch.calls, 1);

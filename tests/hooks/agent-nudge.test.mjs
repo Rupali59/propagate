@@ -9,6 +9,7 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 
 import { nudge, NUDGE_AT, taskNudge } from "../../hooks/agent-nudge.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const HOOK = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "hooks", "agent-nudge.mjs");
 const worklist = (n, extra = {}) => JSON.stringify({ file: "/w/r/a.md", fileShort: "a.md", items: Array.from({ length: n }, (_, i) => ({ edge_id: `e${i}` })), ...extra });
@@ -30,7 +31,7 @@ test("no nudge: fewer edges, all NEVER_VERIFIED, inside a subagent, a --check ru
 });
 
 test("the real hook process: JSON additionalContext when it nudges, silent exit 0 otherwise", { tags: ["integration"] }, () => {
-  const run = (p) => spawnSync(process.execPath, [HOOK], { input: typeof p === "string" ? p : JSON.stringify(p), encoding: "utf8" });
+  const run = (p) => spawnSync(process.execPath, [HOOK], { env: hermeticEnv(), input: typeof p === "string" ? p : JSON.stringify(p), encoding: "utf8" });
   const yes = run(payload(worklist(4)));
   assert.equal(yes.status, 0);
   assert.equal(JSON.parse(yes.stdout).hookSpecificOutput.hookEventName, "PostToolUse");
@@ -60,7 +61,7 @@ test("a large output: truncated stdout plus persistedOutputPath is read from the
 const withState = () => {
   const state = mkdtempSync(path.join(tmpdir(), "nudge-state-"));
   const log = path.join(state, "sessions", "assoc.jsonl");
-  const run = (p) => spawnSync(process.execPath, [HOOK], { input: JSON.stringify(p), encoding: "utf8", env: { ...process.env, PROPAGATE_STATE_DIR: state } });
+  const run = (p) => spawnSync(process.execPath, [HOOK], { input: JSON.stringify(p), encoding: "utf8", env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: state } });
   const lines = () => (existsSync(log) ? readFileSync(log, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)) : []);
   return { run, lines };
 };
@@ -197,7 +198,7 @@ test("task nudge: no session id means no debounce; an fs error stays silent", { 
 test("the real hook process: taskNudge from config.yml, joined with the settle nudge in one additionalContext", { tags: ["integration"] }, () => {
   const state = tmpState();
   writeFileSync(path.join(state, "config.yml"), "taskNudge: true\n");
-  const run = (p) => spawnSync(process.execPath, [HOOK], { input: JSON.stringify(p), encoding: "utf8", env: { ...process.env, PROPAGATE_STATE_DIR: state } });
+  const run = (p) => spawnSync(process.execPath, [HOOK], { input: JSON.stringify(p), encoding: "utf8", env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: state } });
   const r = run(land("git commit -m x", "[main abc1234] x"));
   assert.equal(r.status, 0);
   assert.match(JSON.parse(r.stdout).hookSpecificOutput.additionalContext, /^Landed: commit `abc1234`\./);
@@ -205,7 +206,7 @@ test("the real hook process: taskNudge from config.yml, joined with the settle n
   assert.equal(both.status, 0);
   // the settle nudge parses the LAST stdout line, so the header line hides the worklist: only the landing line is asserted here
   assert.match(JSON.parse(both.stdout).hookSpecificOutput.additionalContext, /Landed/);
-  const off = spawnSync(process.execPath, [HOOK], { input: JSON.stringify(land("git commit -m x", "[main abc1234] x", { session_id: "s3" })), encoding: "utf8", env: { ...process.env, PROPAGATE_STATE_DIR: tmpState() } });
+  const off = spawnSync(process.execPath, [HOOK], { input: JSON.stringify(land("git commit -m x", "[main abc1234] x", { session_id: "s3" })), encoding: "utf8", env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: tmpState() } });
   assert.equal(off.stdout, "", "no config.yml: off");
 });
 
@@ -229,7 +230,7 @@ test("task nudge fires on a quiet `git commit -q` (empty stdout), sha from git, 
   // a commit that was rejected leaves an old HEAD: no nudge
   const old = mkdtempSync(path.join(tmpdir(), "task-nudge-old-"));
   gitIn(old, "init", "-q");
-  execFileSync("git", ["-C", old, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "--allow-empty", "-m", "old"], { env: { ...process.env, GIT_AUTHOR_DATE: "2020-01-01T00:00:00Z", GIT_COMMITTER_DATE: "2020-01-01T00:00:00Z" } });
+  execFileSync("git", ["-C", old, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "--allow-empty", "-m", "old"], { env: { ...hermeticEnv(), GIT_AUTHOR_DATE: "2020-01-01T00:00:00Z", GIT_COMMITTER_DATE: "2020-01-01T00:00:00Z" } });
   assert.equal(fire(quiet("git commit -q -m x 2>&1 | tail -1", old)), null);
 });
 

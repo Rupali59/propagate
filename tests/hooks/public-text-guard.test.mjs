@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 
 import { decide, respond, targets, loadMap } from "../../hooks/public-text-guard.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const HOOK = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "hooks", "public-text-guard.mjs");
 const bash = (command, extra = {}) => ({ tool_name: "Bash", tool_input: { command }, cwd: "/fake/cwd", ...extra });
@@ -102,7 +103,7 @@ test("respond writes a deny JSON and the spawned hook survives garbage stdin", {
   let out = "";
   respond(bash(COMMENT("Acme Client")), PUBLIC, (s) => { out += s; });
   assert.equal(JSON.parse(out).hookSpecificOutput.permissionDecision, "deny");
-  const r = spawnSync("node", [HOOK], { input: "not json {", encoding: "utf8" });
+  const r = spawnSync("node", [HOOK], { env: hermeticEnv(), input: "not json {", encoding: "utf8" });
   assert.equal(r.status, 0);
   assert.equal(r.stdout, "");
 });
@@ -118,7 +119,7 @@ test("spawned hook: stub gh says public, real map file, deny; stub says private,
   const runIn = (bin) => {
     const st = mkdtempSync(path.join(tmpdir(), "ptg-"));
     writeFileSync(path.join(st, "identity-map.json"), readFileSync(path.join(dir, "identity-map.json")));
-    return spawnSync("node", [HOOK], { input: JSON.stringify(bash(COMMENT("Acme Client"))), encoding: "utf8", env: { ...process.env, PROPAGATE_STATE_DIR: st, PROPAGATE_GH_BIN: bin } });
+    return spawnSync("node", [HOOK], { input: JSON.stringify(bash(COMMENT("Acme Client"))), encoding: "utf8", env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: st, PROPAGATE_GH_BIN: bin } });
   };
   const pub = runIn(stub("false"));
   assert.equal(pub.status, 0);

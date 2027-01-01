@@ -41,6 +41,10 @@ import {
   gateStrangerInstall,
   runReleaseCheck,
 } from "../../lib/core/release.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
+
+// This file calls into lib/ in-process, and what lib/ spawns inherits process.env: give it a hermetic HOME (#668).
+Object.assign(process.env, { HOME: hermeticEnv().HOME });
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SKILL_DIR = path.join(HERE, "..", "..");
@@ -303,7 +307,7 @@ function impactFixture(testScript) {
     `import fs from "node:fs";\nfs.writeFileSync("map-ran.txt", JSON.stringify(process.argv.slice(2)));\n`);
   return dir;
 }
-const noRecordEnv = () => { const e = { ...process.env }; delete e.TESTIMPACT_DIR; return e; };
+const noRecordEnv = () => { const e = { ...hermeticEnv() }; delete e.TESTIMPACT_DIR; return e; };
 
 test("gate 2: a green run records under TESTIMPACT_DIR and rebuilds the impact map from it", { tags: ["integration"] }, () => {
   const dir = impactFixture(
@@ -608,7 +612,7 @@ test("plugin-validate gate: no claude CLI is SKIPPED, stated, and does not block
   const result = runReleaseCheck({
     manifestsDir: SKILL_DIR, suiteDir: suiteFixture(`node -e "console.log('# tests 1'); console.log('# pass 1'); console.log('# fail 0')"`),
     skillDir: SKILL_DIR, upgradeDir: untaggedRepo(), claudeBin: path.join(tmpdir(), "no-such-claude-binary"),
-    makePublicEnv: { ...process.env, HOME: tmp("propagate-release-skip-"), PROPAGATE_STATE_DIR: path.join(tmp("propagate-release-skip2-"), "s") },
+    makePublicEnv: { ...hermeticEnv(), HOME: tmp("propagate-release-skip-"), PROPAGATE_STATE_DIR: path.join(tmp("propagate-release-skip2-"), "s") },
   });
   const pv = result.gates.find((x) => x.name === "plugin-validate");
   assert.equal(pv.status, "skipped");
@@ -625,7 +629,7 @@ test("gate 3: no identity map is a legitimate could-not-run, not a failure and n
   try {
     const g = gateMakePublicCheck({
       skillDir: SKILL_DIR,
-      env: { ...process.env, HOME: home, PROPAGATE_STATE_DIR: path.join(home, ".propagate") },
+      env: { ...hermeticEnv(), HOME: home, PROPAGATE_STATE_DIR: path.join(home, ".propagate") },
     });
     assert.equal(g.status, "could-not-run", g.detail || g.reason);
     assert.match(g.reason, /identity map/i);
@@ -645,7 +649,7 @@ test("gate 3: an empty identity map is its own distinct could-not-run reason", {
     writeFileSync(path.join(stateDir, "identity-map.json"), JSON.stringify({ names: {}, allow: [] }));
     const g = gateMakePublicCheck({
       skillDir: SKILL_DIR,
-      env: { ...process.env, HOME: home, PROPAGATE_STATE_DIR: stateDir },
+      env: { ...hermeticEnv(), HOME: home, PROPAGATE_STATE_DIR: stateDir },
     });
     // An empty map is rejected by make-public.mjs itself ("nothing would be
     // scrubbed") — assert THAT specific could-not-run, proving this test's
@@ -670,7 +674,7 @@ test("gate 3: an unmapped watchlist directory is NAMED in the reason, not just c
     // The watchlist is depth-1 under SEARCH_ROOTS, and the env var outranks config.yml (lib/core/config.mjs).
     const g = gateMakePublicCheck({
       skillDir: SKILL_DIR,
-      env: { ...process.env, HOME: home, PROPAGATE_STATE_DIR: stateDir, PROPAGATE_SEARCH_ROOTS: root },
+      env: { ...hermeticEnv(), HOME: home, PROPAGATE_STATE_DIR: stateDir, PROPAGATE_SEARCH_ROOTS: root },
     });
     assert.equal(g.status, "could-not-run", g.detail || g.reason);
     assert.match(g.reason, /UNMAPPED/, `premise: the fixture must hit the unmapped refusal, got: ${g.reason}`);
@@ -726,7 +730,7 @@ test("runReleaseCheck: a could-not-run gate makes the run 'incomplete', never 'r
       suiteDir: suite,
       skillDir: SKILL_DIR,
       upgradeDir: untaggedRepo(),
-      makePublicEnv: { ...process.env, HOME: home, PROPAGATE_STATE_DIR: path.join(home, ".propagate") },
+      makePublicEnv: { ...hermeticEnv(), HOME: home, PROPAGATE_STATE_DIR: path.join(home, ".propagate") },
     });
     assert.equal(result.gates.length, 8);
     const g3 = result.gates.find((g) => g.name === "make-public-check");
@@ -761,7 +765,7 @@ test("runReleaseCheck alone writes no state: the state dir is byte-identical bef
   process.env.PROPAGATE_STATE_DIR = stateDir;
   try {
     const result = runReleaseCheck({ manifestsDir: manifests, hubMarketplacePath: hubPath(manifests), suiteDir: suite, skillDir: SKILL_DIR, upgradeDir: untaggedRepo(),
-      makePublicEnv: { ...process.env, HOME: home, PROPAGATE_STATE_DIR: path.join(home, ".propagate") } });
+      makePublicEnv: { ...hermeticEnv(), HOME: home, PROPAGATE_STATE_DIR: path.join(home, ".propagate") } });
     assert.equal(result.gates.length, 8, "the aggregate really ran");
     assert.equal(treeSnapshot(stateDir), before, "runReleaseCheck must not write into the state dir");
     assert.equal(existsSync(path.join(stateDir, "release-checks.jsonl")), false);
@@ -778,7 +782,7 @@ test("runReleaseCheck alone writes no state: the state dir is byte-identical bef
 // ---------------------------------------------------------------------------
 
 test("cli: `release` with no --check is a usage error, not a silent no-op", { tags: ["integration"] }, () => {
-  const r = spawnSync(process.execPath, [CLI, "release"], { encoding: "utf8" });
+  const r = spawnSync(process.execPath, [CLI, "release"], { env: hermeticEnv(), encoding: "utf8" });
   assert.notEqual(r.status, 0);
   assert.match(`${r.stdout}${r.stderr}`, /--check/);
 });

@@ -12,6 +12,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { makeHub } from "../helpers/services-fixture.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 // eslint-disable-next-line no-control-regex
 const plain = (t) => t.replace(/\x1B\[[0-9;]*m/g, "");
@@ -21,7 +22,7 @@ function run(h, argv, extraEnv = {}, root = h.hub) {
   return spawnSync(process.execPath, [CLI, ...argv], {
     encoding: "utf8",
     env: {
-      ...process.env,
+      ...hermeticEnv(),
       PROPAGATE_STATE_DIR: process.env.PROPAGATE_STATE_DIR ?? path.join(tmpdir(), "propagate-test-state"),
       PROPAGATE_HUB_ROOT: h.hub,
       PROPAGATE_SEARCH_ROOTS: root,

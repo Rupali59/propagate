@@ -20,6 +20,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 
 import { buildId } from "../../lib/report/ui-build.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const OPENUI = path.resolve(import.meta.dirname, "..", "..", "widget", "open-ui.sh");
 const OLD_URL = "http://127.0.0.1:4599/?token=aaaa";
@@ -63,7 +64,7 @@ function run(sb) {
   });
 }
 const spawned = (sb) => (existsSync(path.join(sb.dir, "node-calls")) ? readFileSync(path.join(sb.dir, "node-calls"), "utf8").trim().split("\n").filter(Boolean) : []);
-const victim = () => Number(spawnSync("/bin/bash", ["-c", "sleep 120 >/dev/null 2>&1 & echo $!"], { encoding: "utf8" }).stdout.trim());
+const victim = () => Number(spawnSync("/bin/bash", ["-c", "sleep 120 >/dev/null 2>&1 & echo $!"], { env: hermeticEnv(), encoding: "utf8" }).stdout.trim());
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
 const killNew = (sb) => { try { process.kill(Number(readFileSync(path.join(sb.state, "ui-pid"), "utf8")), "SIGKILL"); } catch { /* none */ } };
 

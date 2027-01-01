@@ -23,6 +23,7 @@ import { fileURLToPath } from "node:url";
 import { git, runCli, cleanup } from "../helpers/verify-fixture.mjs";
 import { expandDownstream, edgeIdFor } from "../../lib/edges/reconcile.mjs";
 import { locateEdgeDeclaration } from "../../cli.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const CLI = fileURLToPath(new URL("../../cli.mjs", import.meta.url));
 const strip = (s) => s.replace(/\x1b\[[0-9;]*m/g, "");
@@ -128,7 +129,7 @@ async function doctorOut(entryYaml) {
   await writeFile(path.join(w, ".propagates.yml"), `workspace: true\nsources:\n  src.md:\n    propagates_to:\n${entryYaml}`);
   const r = spawnSync(process.execPath, [CLI, "doctor", "--full"], {
     encoding: "utf8",
-    env: { ...process.env, PROPAGATE_SEARCH_ROOTS: root, PROPAGATE_STATE_DIR: path.join(root, ".state") },
+    env: { ...hermeticEnv(), PROPAGATE_SEARCH_ROOTS: root, PROPAGATE_STATE_DIR: path.join(root, ".state") },
   });
   await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
   return strip(`${r.stdout ?? ""}${r.stderr ?? ""}`);

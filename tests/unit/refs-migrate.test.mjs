@@ -22,6 +22,7 @@ import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { migrateRefs } from "../../lib/refs/migrate-refs.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 /** Every byte under a tree, so a dry run can be proven inert. */
 function treeSnapshot(root) {
@@ -200,7 +201,7 @@ test("`migrate-refs` WITHOUT --apply leaves the tree byte-identical", { tags: ["
   const before = treeSnapshot(root);
   const cli = path.join(import.meta.dirname, "..", "..", "cli.mjs");
 
-  const out = execFileSync("node", [cli, "migrate-refs", root], { encoding: "utf8" });
+  const out = execFileSync("node", [cli, "migrate-refs", root], { env: hermeticEnv(), encoding: "utf8" });
 
   assert.equal(treeSnapshot(root), before, "the dry run touched the workspace");
   assert.match(out, /would apply/, "and it must say so, rather than reporting a write");
@@ -214,7 +215,7 @@ test("`migrate-refs --apply` DOES write — so the test above can fail", { tags:
   const before = treeSnapshot(root);
   const cli = path.join(import.meta.dirname, "..", "..", "cli.mjs");
 
-  execFileSync("node", [cli, "migrate-refs", root, "--apply"], { encoding: "utf8" });
+  execFileSync("node", [cli, "migrate-refs", root, "--apply"], { env: hermeticEnv(), encoding: "utf8" });
 
   assert.notEqual(treeSnapshot(root), before, "--apply wrote nothing — the dry-run test proves nothing");
 });
@@ -235,6 +236,7 @@ test("`migrate-refs <bare-name> --apply` on an UNKNOWN name creates nothing", { 
   const before = (await readdir(cwd)).sort();
 
   const r = spawnSync("node", [cli, "migrate-refs", "NoSuchWorkspaceXyz", "--apply"], {
+    env: hermeticEnv(),
     cwd, encoding: "utf8",
   });
 
@@ -254,7 +256,7 @@ test("`migrate-refs <known-name>` resolves — the form the usage line documents
 
   // The fixture is not a discovered workspace, so it is addressed by PATH —
   // which the resolver accepts at face value when it exists on disk.
-  const out = execFileSync("node", [cli, "migrate-refs", root, "--json"], { encoding: "utf8" });
+  const out = execFileSync("node", [cli, "migrate-refs", root, "--json"], { env: hermeticEnv(), encoding: "utf8" });
   const plan = JSON.parse(out);
   assert.notEqual(plan.previous, "absent", "the fixture HAS a snapshot; 'absent' means it was not found");
   assert.ok(plan.projects > 0, `expected projects, got ${plan.projects} — the argument did not resolve`);

@@ -33,6 +33,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { needsPlutil } from "../helpers/skip-off-platform.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const REPO_ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const HELPER_ABS = path.join(REPO_ROOT, "tests/helpers/plist-generate.mjs");
@@ -46,7 +47,7 @@ const cleanup = (...dirs) =>
 function generateDigestPlist(stateDir, wsRoot) {
   const result = spawnSync(process.execPath, [HELPER_ABS, JSON.stringify([{ name: "fake", root: wsRoot }])], {
     encoding: "utf8",
-    env: { ...process.env, PROPAGATE_STATE_DIR: stateDir, PROPAGATE_SEARCH_ROOTS: stateDir, PROPAGATE_DESK_CHECK: undefined, PROPAGATE_DESK_ARGS: undefined, PROPAGATE_DESK_RUNNER: undefined, PROPAGATE_DESK_TIMEOUT_MS: undefined },
+    env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: stateDir, PROPAGATE_SEARCH_ROOTS: stateDir, PROPAGATE_DESK_CHECK: undefined, PROPAGATE_DESK_ARGS: undefined, PROPAGATE_DESK_RUNNER: undefined, PROPAGATE_DESK_TIMEOUT_MS: undefined },
   });
   assert.equal(result.status, 0, `helper subprocess failed: ${result.stderr}`);
   return JSON.parse(result.stdout.trim().split("\n").pop());
@@ -58,7 +59,7 @@ function generateDigestPlist(stateDir, wsRoot) {
 const PROBE = String.raw`plutil -lint "$PLIST" >/dev/null 2>&1 && [ "$(plutil -extract StartCalendarInterval xml1 -o - "$PLIST" 2>/dev/null | grep -c '<dict>')" = "2" ]`;
 
 function runProbe(plistPath) {
-  return spawnSync("/bin/sh", ["-c", PROBE], { env: { ...process.env, PLIST: plistPath } });
+  return spawnSync("/bin/sh", ["-c", PROBE], { env: { ...hermeticEnv(), PLIST: plistPath } });
 }
 
 test("writeDigestPlist emits an ARRAY of two StartCalendarInterval entries (09:00 and 21:00)", { tags: ["integration"] }, async () => {

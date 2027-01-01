@@ -18,6 +18,7 @@ import { SIGNALS, fillFix } from "../../lib/glance/signals.mjs";
 import { computeGlance, runGlance, exitCodeOf } from "../../lib/glance/compute.mjs";
 import { renderLines, MAX_LINE, shouldColor, sourceGroups } from "../../lib/glance/render.mjs";
 import { readGlance, writeGlance, glancePath, SCHEMA_VERSION, readGlanceState } from "../../lib/glance/store.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(HERE, "..", "..");
@@ -442,7 +443,7 @@ test("glanceCmd: NO_COLOR on a TTY prints [BROKEN] with no escape byte; piped CL
   assert.doesNotMatch(out.join("\n"), /\x1b/);
   assert.match(out.join("\n"), /^\[UNKNOWN\] +edges: /m);
   const { spawnSync } = await import("node:child_process");
-  const env = { ...process.env, PROPAGATE_STATE_DIR: healthy() };
+  const env = { ...hermeticEnv(), PROPAGATE_STATE_DIR: healthy() };
   delete env.NO_COLOR;
   delete env.FORCE_COLOR;
   const r = spawnSync(process.execPath, [path.join(ROOT, "cli.mjs"), "glance", "--no-write"], { encoding: "utf8", env });

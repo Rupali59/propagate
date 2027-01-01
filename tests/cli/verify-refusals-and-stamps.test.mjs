@@ -21,6 +21,7 @@ import { fileURLToPath } from "node:url";
 
 import { makeChain, runCli, storeSnapshot, cleanup, git } from "../helpers/verify-fixture.mjs";
 import { REASON_PLACEHOLDER, REASON_PLACEHOLDER_BOTH } from "../../lib/edges/disposition.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const CLI = fileURLToPath(new URL("../../cli.mjs", import.meta.url));
 
@@ -34,7 +35,7 @@ function runPrinted(cmd, env, { reason = `it's a "quoted" reason $HOME` } = {}) 
     .replace(/ --apply$/, "");
   return spawnSync("sh", ["-c", line], {
     encoding: "utf8",
-    env: { ...process.env, PROPAGATE_SEARCH_ROOTS: env.searchRoot, PROPAGATE_STATE_DIR: env.stateDir },
+    env: { ...hermeticEnv(), PROPAGATE_SEARCH_ROOTS: env.searchRoot, PROPAGATE_STATE_DIR: env.stateDir },
   });
 }
 
@@ -94,7 +95,7 @@ function eventsIn(stateDir) {
 }
 
 function applyWith(f, extraEnv) {
-  const env = { ...process.env, PROPAGATE_SEARCH_ROOTS: f.env.searchRoot, PROPAGATE_STATE_DIR: f.env.stateDir, ...extraEnv };
+  const env = { ...hermeticEnv(), PROPAGATE_SEARCH_ROOTS: f.env.searchRoot, PROPAGATE_STATE_DIR: f.env.stateDir, ...extraEnv };
   for (const [k, v] of Object.entries(extraEnv)) if (v === undefined) delete env[k];
   return spawnSync(process.execPath, [CLI, "verify", "--edge", f.edgeAB.edge_id, "--disposition", "no-change-needed",
     "--reason", "stamp probe", "--apply", "--json"], { encoding: "utf8", env });

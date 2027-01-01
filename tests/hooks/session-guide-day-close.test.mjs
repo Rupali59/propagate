@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 import { lastClosePath, lockPath, ymd, RETRY_COOLDOWN_MS } from "../../lib/report/day-close-auto.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const HOOK = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "hooks", "session-guide.mjs");
 const TODAY = ymd(Date.now());
@@ -29,7 +30,7 @@ function fixture(stubSeconds = 3) {
   chmodSync(gh, 0o755);
   const put = (rec) => writeFileSync(lastClosePath(state), JSON.stringify(rec));
   const started = () => (existsSync(calls) ? readFileSync(calls, "utf8").trim().split("\n").filter(Boolean) : []);
-  const env = (extra = {}) => ({ ...process.env, PROPAGATE_STATE_DIR: state, PROPAGATE_HUB_ROOT: "", PROPAGATE_DAY_CLOSE_CMD: stub, PROPAGATE_GH_BIN: gh, ...extra });
+  const env = (extra = {}) => ({ ...hermeticEnv(), PROPAGATE_STATE_DIR: state, PROPAGATE_HUB_ROOT: "", PROPAGATE_DAY_CLOSE_CMD: stub, PROPAGATE_GH_BIN: gh, ...extra });
   return { root, state, calls, ghLog, put, started, env };
 }
 const payload = JSON.stringify({ session_id: "s1", cwd: tmpdir(), source: "startup" });

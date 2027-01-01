@@ -12,6 +12,7 @@ import { fileURLToPath } from "node:url";
 
 import { renderSpareQuotaPlist } from "../../lib/core/plist.mjs";
 import { needsPlutil } from "../helpers/skip-off-platform.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const CLI = fileURLToPath(new URL("../../cli.mjs", import.meta.url));
 
@@ -47,7 +48,7 @@ test("--install writes the plist into the scoped state dir and never calls launc
     writeFileSync(path.join(bin, "launchctl"), `#!/bin/sh\necho called > "${trap}"\n`, { mode: 0o755 });
     const r = spawnSync(process.execPath, [CLI, "spare-quota", "--install"], {
       encoding: "utf8",
-      env: { ...process.env, PROPAGATE_STATE_DIR: dir, PATH: `${bin}:${process.env.PATH}` },
+      env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: dir, PATH: `${bin}:${process.env.PATH}` },
     });
     assert.equal(r.status, 0, r.stderr);
     assert.ok(readdirSync(dir).some((f) => f.endsWith("propagate.spare-quota.plist")), r.stdout);

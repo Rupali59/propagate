@@ -16,6 +16,7 @@ import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { execFileSync, spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const CLI = path.join(import.meta.dirname, "../../cli.mjs");
 
@@ -31,7 +32,7 @@ test("#69: caps --gate on a staged deletion prints no git fatal and still allows
     git("commit", "-q", "-m", "seed");
     git("rm", "-q", "gone.md");
 
-    const env = { ...process.env, PROPAGATE_STATE_DIR: mkdtempSync(path.join(tmpdir(), "caps-state-")) };
+    const env = { ...hermeticEnv(), PROPAGATE_STATE_DIR: mkdtempSync(path.join(tmpdir(), "caps-state-")) };
     delete env.NODE_TEST_CONTEXT;
     const r = spawnSync(process.execPath, [CLI, "caps", "--gate", "--json"], { cwd: dir, env, encoding: "utf8", timeout: 60000 });
 

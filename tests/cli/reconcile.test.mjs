@@ -20,6 +20,7 @@ import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const RECONCILE_LIB = fileURLToPath(new URL("../../lib/edges/reconcile.mjs", import.meta.url));
 const EVENTS_LIB = fileURLToPath(new URL("../../lib/edges/events.mjs", import.meta.url));
@@ -87,7 +88,7 @@ const event = await appendEvent({
 });
 console.log(JSON.stringify({ edge_id: eId, ts: event.ts, node_id: nodeId }));
 `;
-  return runScript(script, { ...process.env, PROPAGATE_STATE_DIR: stateDir });
+  return runScript(script, { ...hermeticEnv(), PROPAGATE_STATE_DIR: stateDir });
 }
 
 /** Append a "deferred" event — never pins, per lib/events.mjs's validateEvent. */
@@ -108,7 +109,7 @@ const event = await appendEvent({
 });
 console.log(JSON.stringify({ edge_id: eId, ts: event.ts }));
 `;
-  return runScript(script, { ...process.env, PROPAGATE_STATE_DIR: stateDir });
+  return runScript(script, { ...hermeticEnv(), PROPAGATE_STATE_DIR: stateDir });
 }
 
 function runReconcile({ stateDir, workspaceRoots, refs }) {
@@ -118,7 +119,7 @@ const workspaces = ${JSON.stringify(workspaceRoots)}.map((root) => ({ root }));
 const result = await reconcile(workspaces, { refs: ${JSON.stringify(refs || {})} });
 console.log(JSON.stringify(result));
 `;
-  return runScript(script, { ...process.env, PROPAGATE_STATE_DIR: stateDir });
+  return runScript(script, { ...hermeticEnv(), PROPAGATE_STATE_DIR: stateDir });
 }
 
 function rowFor(result, sourceAbs) {
@@ -562,7 +563,7 @@ sources:
     const result = spawnSync(process.execPath, [CLI_PATH, "reconcile", "--all", "--json"], {
       encoding: "utf8",
       env: {
-        ...process.env,
+        ...hermeticEnv(),
         PROPAGATE_SEARCH_ROOTS: searchRoot,
         PROPAGATE_STATE_DIR: stateDir,
       },

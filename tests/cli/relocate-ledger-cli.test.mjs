@@ -13,6 +13,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const CLI_PATH = fileURLToPath(new URL("../../cli.mjs", import.meta.url));
 
@@ -21,7 +22,7 @@ function git(args, cwd) {
 }
 
 function runCli(argv, cwd) {
-  return spawnSync(process.execPath, [CLI_PATH, ...argv], { cwd, encoding: "utf8" });
+  return spawnSync(process.execPath, [CLI_PATH, ...argv], { env: hermeticEnv(), cwd, encoding: "utf8" });
 }
 
 async function makeWorkspace() {

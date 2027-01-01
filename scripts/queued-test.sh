@@ -18,17 +18,20 @@ cd "$root" || exit 2
 export PROPAGATE_STATE_DIR
 export PROPAGATE_GH_BIN="$root/scripts/test-gh-stub.sh"
 
+# The HOME guard (#668) wraps node --test. Its floor on children observed holds only for the whole suite.
+floor=0
 if [ "$#" -eq 0 ]; then
   set -- 'tests/**/*.test.mjs' 'hooks/**/*.test.mjs'
+  floor=100
 fi
 
 if ! command -v test-queue >/dev/null 2>&1; then
   echo "test-queue: not installed, lock: unavailable (running unqueued)" >&2
-  exec node --test "$@"
+  exec node scripts/home-guard.mjs --floor "$floor" -- node --test "$@"
 fi
 where=$(test-queue where 2>/dev/null) || where=""
 if [ -z "$where" ]; then
   echo "test-queue: installed without the where subcommand, lock: unavailable (running unqueued)" >&2
-  exec node --test "$@"
+  exec node scripts/home-guard.mjs --floor "$floor" -- node --test "$@"
 fi
-exec test-queue run --profile "$profile" -- node "$where/adapters/node-tap.mjs" -- node --test --test-reporter=tap "$@"
+exec test-queue run --profile "$profile" -- node "$where/adapters/node-tap.mjs" -- node "$root/scripts/home-guard.mjs" --floor "$floor" -- node --test --test-reporter=tap "$@"

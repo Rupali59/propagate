@@ -24,6 +24,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const HELPER_PATH = fileURLToPath(new URL("../helpers/regenerate-plist.mjs", import.meta.url));
 
@@ -35,7 +36,7 @@ function runRegenerate(stateDir, workspaces) {
   const result = spawnSync(process.execPath, [HELPER_PATH, JSON.stringify(workspaces)], {
     encoding: "utf8",
     env: {
-      ...process.env,
+      ...hermeticEnv(),
       PROPAGATE_STATE_DIR: stateDir,
       PROPAGATE_SEARCH_ROOTS: stateDir, // harmless empty dir; discovery finds nothing real
     },

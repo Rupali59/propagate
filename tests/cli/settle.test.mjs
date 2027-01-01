@@ -24,6 +24,7 @@ import { fileURLToPath } from "node:url";
 
 import { makeChain, runCli, storeSnapshot, cleanup, git } from "../helpers/verify-fixture.mjs";
 import { settleWorklist } from "../../cli/settle.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const CLI = fileURLToPath(new URL("../../cli.mjs", import.meta.url));
 
@@ -109,7 +110,7 @@ test("every printed command selects with --edge (never --glob), and parses when 
         .replace(/ --apply$/, ""); // dry-run: this test must not write
       const r = spawnSync("sh", ["-c", line], {
         encoding: "utf8",
-        env: { ...process.env, PROPAGATE_SEARCH_ROOTS: f.env.searchRoot, PROPAGATE_STATE_DIR: f.env.stateDir },
+        env: { ...hermeticEnv(), PROPAGATE_SEARCH_ROOTS: f.env.searchRoot, PROPAGATE_STATE_DIR: f.env.stateDir },
       });
       assert.equal(r.status, 0, `did not parse/run: ${cmd}\n${r.stderr}${r.stdout}`);
       // `decoupled` previews a sidecar edit rather than an event.

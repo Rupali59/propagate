@@ -9,6 +9,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { designCmd } from "../../cli/design.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
+
+// This file calls into lib/ in-process, and what lib/ spawns inherits process.env: give it a hermetic HOME (#668).
+Object.assign(process.env, { HOME: hermeticEnv().HOME });
 
 const CLI = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "cli.mjs");
 const BASE = "a".repeat(40);
@@ -155,7 +159,7 @@ test("the gh calls are read-only: pr view and two contents reads, nothing else",
 });
 
 test("the real CLI: `design floor --help` exits 0 and names the command; a bad ref exits 2 through gh-free parsing", { tags: ["integration"] }, () => {
-  const env = { ...process.env, PROPAGATE_STATE_DIR: mkdtempSync(path.join(tmpdir(), "design-cli-")) };
+  const env = { ...hermeticEnv(), PROPAGATE_STATE_DIR: mkdtempSync(path.join(tmpdir(), "design-cli-")) };
   const h = spawnSync(process.execPath, [CLI, "design", "floor", "--help"], { encoding: "utf8", env });
   assert.equal(h.status, 0, h.stderr);
   assert.match(h.stdout, /design floor <owner\/repo#pr>/);

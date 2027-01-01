@@ -15,6 +15,7 @@ import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { BUNDLE_SET, NEVER_BUNDLED, IMPORT_LOG_FILE } from "../../lib/machine/bundle.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const CLI = path.join(import.meta.dirname, "../../cli.mjs");
 const tmp = (p) => mkdtempSync(path.join(tmpdir(), `machine-${p}-`));
@@ -67,7 +68,7 @@ function fileHashes(dir, rels) {
 }
 
 function machine(stateDir, args) {
-  const env = { ...process.env, PROPAGATE_STATE_DIR: stateDir };
+  const env = { ...hermeticEnv(), PROPAGATE_STATE_DIR: stateDir };
   delete env.NODE_TEST_CONTEXT;
   return spawnSync(process.execPath, [CLI, "machine", ...args], { env, encoding: "utf8", timeout: 60000 });
 }

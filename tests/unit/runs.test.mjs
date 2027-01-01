@@ -17,6 +17,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtemp, rm, writeFile, appendFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 async function withScopedStore(fn) {
   const stateDir = await mkdtemp(path.join(tmpdir(), "runs-store-"));
@@ -61,7 +62,7 @@ test("appendRun: one call appends exactly one run record", { tags: ["integration
       const { runs, malformed } = await readRuns();
       console.log(JSON.stringify({ count: runs.length, malformed }));
       `,
-      { ...process.env, PROPAGATE_STATE_DIR: stateDir },
+      { ...hermeticEnv(), PROPAGATE_STATE_DIR: stateDir },
     );
     assert.equal(out.count, 1);
     assert.equal(out.malformed, 0);
@@ -85,7 +86,7 @@ test("appendRun: a second run appends a second record, not overwriting the first
         r2Id: r2.run_id,
       }));
       `,
-      { ...process.env, PROPAGATE_STATE_DIR: stateDir },
+      { ...hermeticEnv(), PROPAGATE_STATE_DIR: stateDir },
     );
     assert.equal(out.count, 2);
     assert.equal(out.distinctIds, 2);
@@ -101,7 +102,7 @@ test("appendRun: every stamped record carries run_id and ts", { tags: ["integrat
       const stamped = await appendRun(${JSON.stringify(baseRun())});
       console.log(JSON.stringify({ hasRunId: typeof stamped.run_id === "string" && stamped.run_id.length > 0, hasTs: typeof stamped.ts === "string" }));
       `,
-      { ...process.env, PROPAGATE_STATE_DIR: stateDir },
+      { ...hermeticEnv(), PROPAGATE_STATE_DIR: stateDir },
     );
     assert.equal(out.hasRunId, true);
     assert.equal(out.hasTs, true);
@@ -128,7 +129,7 @@ test("readRuns: a malformed line is counted, not thrown, and does not hide the g
       const { runs, malformed } = await readRuns();
       console.log(JSON.stringify({ count: runs.length, malformed }));
       `,
-      { ...process.env, PROPAGATE_STATE_DIR: stateDir },
+      { ...hermeticEnv(), PROPAGATE_STATE_DIR: stateDir },
     );
     assert.equal(out.count, 2, "the two well-formed rows must still be readable");
     assert.equal(out.malformed, 1, "the corrupt line must be counted, not silently dropped");
@@ -152,7 +153,7 @@ test("appendRun: rejects a record missing roots/refs/edge_counts", { tags: ["int
         }
         `,
       ],
-      { encoding: "utf8", env: { ...process.env, PROPAGATE_STATE_DIR: stateDir } },
+      { encoding: "utf8", env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: stateDir } },
     );
     assert.equal(result.status, 0, result.stderr);
     const out = JSON.parse(result.stdout.trim().split("\n").pop());

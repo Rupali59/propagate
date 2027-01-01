@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const HOOK = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "hooks", "session-title.mjs");
 
@@ -17,7 +18,7 @@ function sandbox(assoc) {
     const ev = { ts: "2026-11-28T10:00:00.000Z", event: "associate", rowKey: "session:sess-1", goal: null, item: assoc, source: "derived", row: { sessionId: "sess-1" } };
     writeFileSync(path.join(state, "sessions", "assoc.jsonl"), JSON.stringify(ev) + "\n");
   }
-  return (payload) => spawnSync(process.execPath, [HOOK], { input: typeof payload === "string" ? payload : JSON.stringify(payload), encoding: "utf8", env: { ...process.env, PROPAGATE_STATE_DIR: state } });
+  return (payload) => spawnSync(process.execPath, [HOOK], { input: typeof payload === "string" ? payload : JSON.stringify(payload), encoding: "utf8", env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: state } });
 }
 const prompt = (title, extra = {}) => ({ session_id: "sess-1", hook_event_name: "UserPromptSubmit", session_title: title, prompt: "hi", ...extra });
 const titleOf = (r) => JSON.parse(r.stdout).hookSpecificOutput;

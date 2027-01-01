@@ -19,6 +19,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { branchAttribution, branchAttributionLines } from "../../cli/status.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const CLI_PATH = fileURLToPath(new URL("../../cli.mjs", import.meta.url));
 
@@ -157,7 +158,7 @@ test("production currentBranchOf runs git once per repo root (counted via a git 
       const r = branchAttribution(rows, f);
       console.log(JSON.stringify({n: r.otherBranch.length}));`;
     const out = spawnSync(process.execPath, ["--input-type=module", "-e", script], {
-      encoding: "utf8", env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
+      encoding: "utf8", env: { ...hermeticEnv(), PATH: `${bin}:${process.env.PATH}` },
     });
     assert.equal(out.status, 0, out.stderr);
     assert.equal(JSON.parse(out.stdout).n, 30);
@@ -196,7 +197,7 @@ test("end to end: verify on branch a, check out sibling b with a different sourc
 
   const run = (argv) => spawnSync(process.execPath, [CLI_PATH, ...argv], {
     encoding: "utf8", cwd: ws,
-    env: { ...process.env, PROPAGATE_SEARCH_ROOTS: searchRoot, PROPAGATE_STATE_DIR: stateDir },
+    env: { ...hermeticEnv(), PROPAGATE_SEARCH_ROOTS: searchRoot, PROPAGATE_STATE_DIR: stateDir },
   });
   git(["checkout", "-q", "-b", "branch-a"], ws);
   const rows = JSON.parse(run(["reconcile", "--all", "--json"]).stdout).rows;

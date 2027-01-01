@@ -22,6 +22,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, utimesSync, rmSync } from "node:
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const DIGEST = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "digest.mjs");
 
@@ -48,7 +49,7 @@ function callInChild(dir, { emptyPath = false } = {}) {
     if (!f) { process.stdout.write("NOT_EXPORTED"); return; }
     process.stdout.write(String(f(${JSON.stringify(dir)}, 5000)));
   })`;
-  const env = { ...process.env };
+  const env = { ...hermeticEnv() };
   if (emptyPath) env.PATH = path.join(tmpdir(), "definitely-not-a-real-bin-dir");
   const r = spawnSync(process.execPath, ["--input-type=module", "-e", code], {
     env,

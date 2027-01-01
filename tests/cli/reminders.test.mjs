@@ -25,14 +25,16 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { fullStateSnapshot } from "../helpers/full-state-snapshot.mjs";
 import { realWorkspace } from "../helpers/real-workspace.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const CLI_PATH = fileURLToPath(new URL("../../cli.mjs", import.meta.url));
 
-function runCli(argv, { stateDir, fixturePath }) {
+function runCli(argv, { stateDir, fixturePath, hubRoot }) {
   return spawnSync(process.execPath, [CLI_PATH, ...argv], {
     encoding: "utf8",
     env: {
-      ...process.env,
+      ...hermeticEnv(),
+      ...(hubRoot ? { PROPAGATE_HUB_ROOT: hubRoot } : {}),
       PROPAGATE_STATE_DIR: stateDir,
       PROPAGATE_SEARCH_ROOTS: stateDir, // no workspaces needed; reminders does not discover any
       ...(fixturePath ? { PROPAGATE_REMINDERS_FIXTURE: fixturePath } : {}),
@@ -65,6 +67,8 @@ async function writeFixture(dir, name, content) {
 const REAL = realWorkspace("astro-platform");
 const REAL_TAG = REAL.skip ? "unresolved-here" : (REAL.names.find((n) => !/\s/.test(n)) ?? REAL.name).toLowerCase();
 const SKIP_REAL = REAL.skip ?? false;
+// The child has a hermetic HOME (#668), so the real hub the tag resolves against is handed to it.
+const REAL_HUB = REAL.skip ? undefined : path.dirname(REAL.root);
 
 const OK_RECORDS = [
   { id: "id-1", name: "Add upcoming purnima and amavasya dates", body: `note\r#${REAL_TAG}`, completed: false, completionDate: null, modificationDate: "2026-09-20T00:00:00.000Z" },
@@ -193,7 +197,7 @@ test("CLI --json: an unresolvable tag is present in items, never silently droppe
   t.after(() => cleanup(stateDir));
   const fixturePath = await writeFixture(stateDir, "fixture-ok.json", { status: 0, stdout: JSON.stringify(OK_RECORDS), stderr: "" });
 
-  const r = runCli(["reminders", "--json"], { stateDir, fixturePath });
+  const r = runCli(["reminders", "--json"], { stateDir, fixturePath, hubRoot: REAL_HUB });
   assert.equal(r.status, 0, r.stderr);
   const payload = JSON.parse(r.stdout.trim());
   const unresolved = payload.items.find((i) => i.id === "id-4");
@@ -207,7 +211,7 @@ test("CLI text mode: routes known tags under their project, and reports held ite
   t.after(() => cleanup(stateDir));
   const fixturePath = await writeFixture(stateDir, "fixture-ok.json", { status: 0, stdout: JSON.stringify(OK_RECORDS), stderr: "" });
 
-  const r = runCli(["reminders"], { stateDir, fixturePath });
+  const r = runCli(["reminders"], { stateDir, fixturePath, hubRoot: REAL_HUB });
   assert.equal(r.status, 0, r.stderr);
   assert.ok(r.stdout.includes(REAL.name), "the tag routes under its real project");
   assert.match(r.stdout, /Rupali\/claude-usage-widget/);

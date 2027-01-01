@@ -26,6 +26,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { DatabaseSync } from "node:sqlite";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const SKILL_DIR = fileURLToPath(new URL("../../", import.meta.url));
 const GRAPH_INDEX_PATH = path.join(SKILL_DIR, "lib/graph/graph-index.mjs");
@@ -69,7 +70,7 @@ async function buildFixtureIndex(overrides = {}) {
 
   const result = spawnSync(process.execPath, ["--input-type=module", "-e", script], {
     encoding: "utf8",
-    env: { ...process.env, PROPAGATE_STATE_DIR: stateDir },
+    env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: stateDir },
   });
   if (result.status !== 0) {
     throw new Error(`fixture build failed: ${result.stderr}`);
@@ -227,7 +228,7 @@ test("graph-index: byte-identical rebuild is preserved after the schema change",
 
   const result = spawnSync(process.execPath, ["--input-type=module", "-e", script], {
     encoding: "utf8",
-    env: { ...process.env, PROPAGATE_STATE_DIR: stateDir },
+    env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: stateDir },
   });
   try {
     assert.equal(result.status, 0, `fixture build failed: ${result.stderr}`);

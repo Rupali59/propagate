@@ -29,6 +29,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { checkGraphMcpStatus } from "../../cli/doctor.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const SKILL_DIR = fileURLToPath(new URL("../../", import.meta.url));
 const CLI_PATH = path.join(SKILL_DIR, "cli.mjs");
@@ -196,7 +197,7 @@ async function makeSlowClaudeStub() {
 }
 
 function runDoctor(root, { binDir, stateDir } = {}) {
-  const env = { ...process.env, PROPAGATE_SEARCH_ROOTS: root };
+  const env = { ...hermeticEnv(), PROPAGATE_SEARCH_ROOTS: root };
   if (binDir) env.PATH = `${binDir}:${process.env.PATH}`;
   if (stateDir) env.PROPAGATE_STATE_DIR = stateDir;
   // 90s, deliberately far above the 60s stub sleep. This cap is NOT the assertion —

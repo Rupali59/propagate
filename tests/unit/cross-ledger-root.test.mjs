@@ -39,6 +39,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { crossLedgerRoot } from "../../lib/core/config.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const SKILL_DIR = fileURLToPath(new URL("../../", import.meta.url));
 
@@ -113,7 +114,7 @@ test("THE WIRING, on a fixture whose searchRoots[0] is NOT the hub", { tags: ["i
       '.then(c=>console.log(JSON.stringify({hub:c.HUB_ROOT,roots:c.SEARCH_ROOTS,x:c.CROSS_LEDGER_JSONL})))';
     const r = spawnSync(process.execPath, ["--input-type=module", "-e", script], {
       encoding: "utf8",
-      env: { ...process.env, PROPAGATE_STATE_DIR: dir },
+      env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: dir },
     });
     assert.equal(r.status, 0, `config failed to load:\n${r.stderr}`);
     const got = JSON.parse(r.stdout.trim());
@@ -152,7 +153,7 @@ test("the LEGACY (un-relocated) layout also stays under the hub", { tags: ["inte
       '.then(c=>console.log(JSON.stringify({x:c.CROSS_LEDGER_JSONL})))';
     const r = spawnSync(process.execPath, ["--input-type=module", "-e", script], {
       encoding: "utf8",
-      env: { ...process.env, PROPAGATE_STATE_DIR: dir },
+      env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: dir },
     });
     assert.equal(r.status, 0, `config failed to load:\n${r.stderr}`);
     const got = JSON.parse(r.stdout.trim());

@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 import { decide, READ_ONLY } from "../../hooks/agent-guard.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const HOOK = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "hooks", "agent-guard.mjs");
 // Explicit arity: a default parameter would turn bash(cmd, undefined) back into the read-only agent.
@@ -112,7 +113,7 @@ test("the main session and other agents are never touched, even for writes", { t
 });
 
 test("the real hook process: deny JSON for a read-only agent, silent exit 0 otherwise", { tags: ["integration"] }, () => {
-  const run = (payload) => spawnSync(process.execPath, [HOOK], { input: JSON.stringify(payload), encoding: "utf8" });
+  const run = (payload) => spawnSync(process.execPath, [HOOK], { env: hermeticEnv(), input: JSON.stringify(payload), encoding: "utf8" });
   const denied = run(bash("git push"));
   assert.equal(denied.status, 0);
   const out = JSON.parse(denied.stdout);
@@ -124,7 +125,7 @@ test("the real hook process: deny JSON for a read-only agent, silent exit 0 othe
     assert.equal(r.status, 0);
     assert.equal(r.stdout, "", `no output expected for ${JSON.stringify(p)}`);
   }
-  const junk = spawnSync(process.execPath, [HOOK], { input: "not json", encoding: "utf8" });
+  const junk = spawnSync(process.execPath, [HOOK], { env: hermeticEnv(), input: "not json", encoding: "utf8" });
   assert.equal(junk.status, 0);
   assert.equal(junk.stdout, "");
 });

@@ -23,6 +23,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { validateSeenBody } from "../../cli/ui.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const STREAM_URL = pathToFileURL(fileURLToPath(new URL("../../lib/report/stream.mjs", import.meta.url))).href;
 
@@ -42,7 +43,7 @@ function snapshot(dir) {
 function run(stateDir, code) {
   const r = spawnSync(process.execPath, ["--input-type=module", "-e", code], {
     encoding: "utf8",
-    env: { ...process.env, PROPAGATE_STATE_DIR: stateDir },
+    env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: stateDir },
   });
   assert.equal(r.status, 0, `subprocess failed:\n${r.stderr}`);
   return JSON.parse(r.stdout.trim().split("\n").pop());

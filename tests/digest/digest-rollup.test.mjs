@@ -46,6 +46,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 import { computeDiff, formatDigest } from "../../digest.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const DIGEST_PATH = fileURLToPath(new URL("../../digest.mjs", import.meta.url));
 const DIGEST_SRC = readFileSync(DIGEST_PATH, "utf8");
@@ -341,7 +342,7 @@ function runRollupSnapshotInSubprocess(searchRoot) {
   `;
   return spawnSync(process.execPath, ["--input-type=module", "-e", script], {
     encoding: "utf8",
-    env: { ...process.env, PROPAGATE_SEARCH_ROOTS: searchRoot },
+    env: { ...hermeticEnv(), PROPAGATE_SEARCH_ROOTS: searchRoot },
     timeout: 30_000,
   });
 }

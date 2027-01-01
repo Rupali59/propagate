@@ -13,6 +13,7 @@ import { computeMachinery, createMachinery, toBlock, defaultSources, MACHINERY_K
   shapeHistory, shapeDoctorHistory, shapeMonitorHistory, shapeReleaseHistory, parseMonitorLine } from "../../lib/report/machinery.mjs";
 import { priorityCaveat, groupForBrief } from "../../lib/report/backlog.mjs";
 import { goalCounts } from "../../lib/report/goals.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const fine = (k, n = 3) => async () => ({ count: n, of: 10, label: k, top: "top " + k });
 const sources = (over = {}) => Object.fromEntries(MACHINERY_KEYS.map((k) => [k, over[k] ?? fine(k)]));
@@ -102,7 +103,7 @@ test("machinery: with NO config (a state dir that has no searchRoots) claims, ca
       import { computeMachinery } from ${JSON.stringify(path.resolve(import.meta.dirname, "../../lib/report/machinery.mjs"))};
       const m = await computeMachinery();
       console.log(JSON.stringify({ ...Object.fromEntries(["claims","caps","backlog","goals"].map((k) => [k, m[k]])), history: m.details.history, failures: m.pageFailures }));`;
-    const r = spawnSync(process.execPath, ["--input-type=module", "-e", script], { encoding: "utf8", env: { ...process.env, PROPAGATE_STATE_DIR: dir, PROPAGATE_HUB_ROOT: "" }, timeout: 60000 });
+    const r = spawnSync(process.execPath, ["--input-type=module", "-e", script], { encoding: "utf8", env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: dir, PROPAGATE_HUB_ROOT: "" }, timeout: 60000 });
     assert.equal(r.status, 0, r.stderr);
     const out = JSON.parse(r.stdout);
     for (const k of ["claims", "caps", "backlog", "goals"]) {

@@ -6,6 +6,10 @@ import assert from "node:assert/strict";
 import { chmodSync, mkdtempSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
+
+// This file calls into lib/ in-process, and what lib/ spawns inherits process.env: give it a hermetic HOME (#668).
+Object.assign(process.env, { HOME: hermeticEnv().HOME });
 
 import { parseLaneChecks, runLaneChecks } from "../../lib/lanes/lane-checks.mjs";
 import { laneChecksCmd } from "../../cli/lanes.mjs";

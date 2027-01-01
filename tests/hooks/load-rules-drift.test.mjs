@@ -24,6 +24,7 @@ import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const HOOK = fileURLToPath(new URL("../../hooks/load-rules.mjs", import.meta.url));
 const CLI = fileURLToPath(new URL("../../cli.mjs", import.meta.url));
@@ -59,7 +60,7 @@ async function withFixture(fn) {
 
 function fixtureEnv({ home, roots }) {
   return {
-    ...process.env,
+    ...hermeticEnv(),
     HOME: home,
     PROPAGATE_SEARCH_ROOTS: roots,
     PROPAGATE_STATE_DIR: path.join(home, ".propagate"),

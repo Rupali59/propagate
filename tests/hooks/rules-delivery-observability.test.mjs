@@ -11,6 +11,7 @@ import { triggerCoverage, HOOKS_JSON } from "../../lib/rules/trigger-coverage.mj
 import { buildLoadedRow, loadedLogFiles } from "../../lib/rules/loaded-log.mjs";
 import { pruneGuard, pruneLogFile, traceFields, GUARD_RETENTION_DAYS } from "../../lib/guard/log.mjs";
 import { calibrate, createBudgetModel } from "../../lib/report/instructions.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const LOADED_HOOK = path.join(ROOT, "hooks", "instructions-loaded.mjs");
@@ -80,7 +81,7 @@ test("coverage: the Agent matcher is checked too, and a rules dir with no trigge
 test("coverage LIVE: a real Bash PreToolUse payload for `doppler secrets set` reaches rule-guard and is answered", { tags: ["integration"] }, () => {
   const home = fakeHome();
   const payload = { session_id: "sess-live", tool_name: "Bash", tool_input: { command: "doppler secrets set X --silent" } };
-  const r = spawnSync(process.execPath, [RULE_GUARD, "--for", "doppler"], { input: JSON.stringify(payload), encoding: "utf8", env: { ...process.env, HOME: home } });
+  const r = spawnSync(process.execPath, [RULE_GUARD, "--for", "doppler"], { input: JSON.stringify(payload), encoding: "utf8", env: { ...hermeticEnv(), HOME: home } });
   assert.equal(r.status, 0);
   assert.match(JSON.parse(r.stdout).hookSpecificOutput.additionalContext, /doppler-holds-config/);
 });
@@ -88,7 +89,7 @@ test("coverage LIVE: a real Bash PreToolUse payload for `doppler secrets set` re
 // ── 2. the InstructionsLoaded hook ──────────────────────────────────────────
 
 const runLoaded = (input, stateDir) =>
-  spawnSync(process.execPath, [LOADED_HOOK], { input, encoding: "utf8", env: { ...process.env, PROPAGATE_STATE_DIR: stateDir } });
+  spawnSync(process.execPath, [LOADED_HOOK], { input, encoding: "utf8", env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: stateDir } });
 
 test("instructions-loaded: a payload becomes one row with the documented fields, in the month file", { tags: ["integration"] }, () => {
   const dir = fresh();
@@ -149,7 +150,7 @@ test("rule-guard and gotcha-guard log lines keep their leading fields and gain s
   const home = fakeHome();
   const ruleLog = path.join(home, ".claude", "rule-guard.log");
   const payload = { session_id: "sess-42", tool_name: "Bash", tool_input: { command: "doppler secrets set X --silent" } };
-  const rg = spawnSync(process.execPath, [RULE_GUARD], { input: JSON.stringify(payload), encoding: "utf8", env: { ...process.env, HOME: home } });
+  const rg = spawnSync(process.execPath, [RULE_GUARD], { input: JSON.stringify(payload), encoding: "utf8", env: { ...hermeticEnv(), HOME: home } });
   assert.equal(rg.status, 0);
   const line = readFileSync(ruleLog, "utf8").trim().split("\n").pop();
   assert.match(line, /^\S+ tool=Bash rules=2 bad=0 hits=1 session_id=sess-42 rule_id=doppler-holds-config$/);
@@ -157,7 +158,7 @@ test("rule-guard and gotcha-guard log lines keep their leading fields and gain s
   const gdir = fresh();
   const index = write(path.join(gdir, "index.md"), "### G9 — a hazard\n**Trigger:** `\\bdangerous\\b`\n**Fires on:** `dangerous thing`\n**Instead:** do not.\n");
   const gl = path.join(gdir, "log");
-  const gg = spawnSync(process.execPath, [GOTCHA_GUARD], { input: JSON.stringify({ session_id: "sess-43", tool_name: "Bash", tool_input: { command: "dangerous thing" } }), encoding: "utf8", cwd: gdir, env: { ...process.env, GOTCHA_GUARD_GLOBAL: index, GOTCHA_GUARD_CEILING: gdir, GOTCHA_GUARD_LOG: gl } });
+  const gg = spawnSync(process.execPath, [GOTCHA_GUARD], { input: JSON.stringify({ session_id: "sess-43", tool_name: "Bash", tool_input: { command: "dangerous thing" } }), encoding: "utf8", cwd: gdir, env: { ...hermeticEnv(), GOTCHA_GUARD_GLOBAL: index, GOTCHA_GUARD_CEILING: gdir, GOTCHA_GUARD_LOG: gl } });
   assert.equal(gg.status, 0);
   const gline = readFileSync(gl, "utf8").trim().split("\n").pop();
   assert.match(gline, /^\S+ tool=Bash sources=\d+ entries=\d+ bad=0 hits=1 session_id=sess-43 rule_id=G9$/);

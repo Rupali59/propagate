@@ -20,6 +20,7 @@ import { fileURLToPath } from "node:url";
 
 import { usageReport, countCommandCalls } from "../../lib/report/usage.mjs";
 import { resolveCommand } from "../../lib/core/commands.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const CLI = path.join(ROOT, "cli.mjs");
@@ -29,7 +30,7 @@ function freshState() {
 }
 
 function childEnv(stateDir, extra = {}) {
-  const env = { ...process.env, PROPAGATE_STATE_DIR: stateDir, ...extra };
+  const env = { ...hermeticEnv(), PROPAGATE_STATE_DIR: stateDir, ...extra };
   delete env.NODE_TEST_CONTEXT;
   delete env.PROPAGATE_ORIGIN;
   return { ...env, ...extra };

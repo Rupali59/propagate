@@ -9,6 +9,7 @@ import path from "node:path";
 
 import { instanceGate } from "../../lib/guard/instance.mjs";
 import { registeredServices } from "../../lib/guard/registry.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const tmp = () => realpathSync(mkdtempSync(path.join(tmpdir(), "inst-")));
 const put = (root, rel, text = "") => {
@@ -162,7 +163,7 @@ test("real lsof: a node listener in the project blocks a second start, one elsew
   assert.ok(existsSync("/usr/sbin/lsof") || spawnSync("lsof", ["-v"]).error === undefined, "lsof is missing: this check cannot run, which is not a pass");
   put(HUB, "ws/app/next.mjs", 'import net from "node:net"; const s = net.createServer().listen(0, "127.0.0.1", () => console.log(s.address().port));');
   const start = (cwd) => new Promise((resolve) => {
-    const child = spawn(process.execPath, [dir("ws/app/next.mjs")], { cwd });
+    const child = spawn(process.execPath, [dir("ws/app/next.mjs")], { env: hermeticEnv(), cwd });
     child.stdout.once("data", (d) => resolve({ child, port: Number(String(d)) }));
   });
   const real = () => instanceGate({ tool_name: "Bash", cwd: dir("ws/app"), tool_input: { command: "next dev -p 3102" } }, { env: {}, stateDirPath: STATE });

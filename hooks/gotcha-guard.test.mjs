@@ -30,6 +30,7 @@ import { mkdtemp, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { hermeticEnv } from "../tests/helpers/hermetic-env.mjs";
 
 const GUARD = fileURLToPath(new URL("./gotcha-guard.mjs", import.meta.url));
 
@@ -43,7 +44,7 @@ function fire(command, { globalIndex, ceiling, tool = "Bash" }) {
     encoding: "utf8",
     cwd: ceiling,
     env: {
-      ...process.env,
+      ...hermeticEnv(),
       GOTCHA_GUARD_GLOBAL: globalIndex,
       GOTCHA_GUARD_CEILING: ceiling,
       GOTCHA_GUARD_LOG: path.join(ceiling, "log"),
@@ -198,7 +199,7 @@ test("no match produces no output and exit 0", async (t) => {
 });
 
 test("a malformed payload never blocks the tool call", async () => {
-  const r = spawnSync(process.execPath, [GUARD], { input: "not json", encoding: "utf8" });
+  const r = spawnSync(process.execPath, [GUARD], { env: hermeticEnv(), input: "not json", encoding: "utf8" });
   assert.equal(r.status, 0, "fail open — this guard must never be why a command did not run");
 });
 
@@ -215,7 +216,7 @@ test("an unknown tool is ignored rather than matched against an empty subject", 
   const r = spawnSync(process.execPath, [GUARD], {
     input: JSON.stringify({ tool_name: "WebFetch", tool_input: { url: "https://x" } }),
     encoding: "utf8",
-    env: { ...process.env, GOTCHA_GUARD_GLOBAL: f.globalIndex, GOTCHA_GUARD_CEILING: f.ceiling, GOTCHA_GUARD_LOG: path.join(f.dir, "log") },
+    env: { ...hermeticEnv(), GOTCHA_GUARD_GLOBAL: f.globalIndex, GOTCHA_GUARD_CEILING: f.ceiling, GOTCHA_GUARD_LOG: path.join(f.dir, "log") },
   });
   assert.equal(r.stdout.trim(), "", "a `.*` trigger must not fire on a tool with no subject");
 });
@@ -237,7 +238,7 @@ test("importing the guard does not execute it", async () => {
   const r = spawnSync(
     process.execPath,
     ["-e", `import(${JSON.stringify(GUARD)}).then(() => { console.log("IMPORTED"); });`],
-    { encoding: "utf8", timeout: 10_000, input: "" },
+    { env: hermeticEnv(), encoding: "utf8", timeout: 10_000, input: "" },
   );
   assert.equal(r.signal, null, "importing the guard timed out — the entrypoint gate is not holding");
   assert.equal(r.status, 0, `import exited ${r.status}: ${r.stderr}`);
@@ -277,7 +278,7 @@ test("invoked through a SYMLINK the guard still runs — it must not decide it w
 
   const viaLink = execFileSync(process.execPath, [path.join(link, "gotcha-guard.mjs"), "--selftest"], {
     encoding: "utf8",
-    env: { ...process.env, PROPAGATE_STATE_DIR: dir },
+    env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: dir },
   });
   assert.match(
     viaLink,
@@ -313,7 +314,7 @@ function selftestIn(cwd, ceiling) {
     encoding: "utf8",
     cwd,
     env: {
-      ...process.env,
+      ...hermeticEnv(),
       GOTCHA_GUARD_GLOBAL: path.join(ceiling, "no-such-global-index.md"),
       GOTCHA_GUARD_CEILING: ceiling,
       GOTCHA_GUARD_LOG: path.join(ceiling, "log"),
@@ -351,7 +352,7 @@ test("a trigger in the hub copy FIRES for a cwd inside the repo", async (t) => {
     encoding: "utf8",
     cwd: repo,
     env: {
-      ...process.env,
+      ...hermeticEnv(),
       GOTCHA_GUARD_GLOBAL: path.join(ws, "none.md"),
       GOTCHA_GUARD_CEILING: ws,
       GOTCHA_GUARD_LOG: path.join(ws, "log"),

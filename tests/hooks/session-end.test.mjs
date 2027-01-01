@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 import { buildEndRecord, endsPath, isEnded, readEnds } from "../../lib/sessions/ends.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const HOOK = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "hooks", "session-end.mjs");
 const scratch = realpathSync(mkdtempSync(path.join(tmpdir(), "session-end-")));
@@ -44,7 +45,7 @@ test("buildEndRecord carries id, pid, cwd, name, ended_at, reason and the roles 
 test("the hook returns in under 1.5 s and the record lands afterwards (detached write)", { tags: ["integration"] }, async () => {
   const state = fresh();
   const t0 = process.hrtime.bigint();
-  const r = spawnSync(process.execPath, [HOOK], { input: JSON.stringify({ hook_event_name: "SessionEnd", session_id: SID, cwd: "/w", reason: "clear" }), encoding: "utf8", env: { ...process.env, PROPAGATE_STATE_DIR: state } });
+  const r = spawnSync(process.execPath, [HOOK], { input: JSON.stringify({ hook_event_name: "SessionEnd", session_id: SID, cwd: "/w", reason: "clear" }), encoding: "utf8", env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: state } });
   const ms = Number(process.hrtime.bigint() - t0) / 1e6;
   assert.equal(r.status, 0);
   assert.equal(r.stdout, "");
@@ -59,7 +60,7 @@ test("the hook returns in under 1.5 s and the record lands afterwards (detached 
 
 test("garbage stdin exits 0 silently and writes nothing; a payload with no id logs to errors.log", { tags: ["integration"] }, async () => {
   const state = fresh();
-  const env = { ...process.env, PROPAGATE_STATE_DIR: state };
+  const env = { ...hermeticEnv(), PROPAGATE_STATE_DIR: state };
   const g = spawnSync(process.execPath, [HOOK], { input: "{nope", encoding: "utf8", env });
   assert.equal(g.status, 0);
   assert.equal(g.stdout, "");

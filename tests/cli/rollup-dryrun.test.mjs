@@ -65,6 +65,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 import { renderRollup, rollup } from "../../lib/report/rollup.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const CLI_PATH = fileURLToPath(new URL("../../cli.mjs", import.meta.url));
 const ROLLUP_MJS_PATH = fileURLToPath(new URL("../../cli/rollup.mjs", import.meta.url));
@@ -85,7 +86,7 @@ async function scopedRoots() {
 function runCli(argv, { searchRoot, stateDir }) {
   return spawnSync(process.execPath, [CLI_PATH, ...argv], {
     encoding: "utf8",
-    env: { ...process.env, PROPAGATE_SEARCH_ROOTS: searchRoot, PROPAGATE_STATE_DIR: stateDir },
+    env: { ...hermeticEnv(), PROPAGATE_SEARCH_ROOTS: searchRoot, PROPAGATE_STATE_DIR: stateDir },
   });
 }
 
@@ -290,7 +291,7 @@ test("mutating the dry-run guard makes the safety tests fail, for the stated rea
     );
     const r = spawnSync(process.execPath, [invokePath], {
       encoding: "utf8",
-      env: { ...process.env, PROPAGATE_SEARCH_ROOTS: roots.searchRoot, PROPAGATE_STATE_DIR: roots.stateDir },
+      env: { ...hermeticEnv(), PROPAGATE_SEARCH_ROOTS: roots.searchRoot, PROPAGATE_STATE_DIR: roots.stateDir },
     });
     const after = snap(artifact);
     assert.notDeepEqual(

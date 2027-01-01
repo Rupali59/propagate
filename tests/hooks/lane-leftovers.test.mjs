@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 import { initUnderTmp } from "../helpers/tmp-git.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const HOOK = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "hooks", "worktree-lane-end.mjs");
 const scratch = realpathSync(mkdtempSync(path.join(tmpdir(), "lane-left-")));
@@ -29,7 +30,7 @@ test("leftovers are listed without node_modules and env copies, capped, and noth
   mkdirSync(state);
   const ledger = path.join(state, "worktrees.jsonl");
   const stop = (id) => {
-    const r = spawnSync(process.execPath, [HOOK], { input: JSON.stringify({ hook_event_name: "SubagentStop", agent_id: id, session_id: "s" }), encoding: "utf8", env: { ...process.env, PROPAGATE_STATE_DIR: state } });
+    const r = spawnSync(process.execPath, [HOOK], { input: JSON.stringify({ hook_event_name: "SubagentStop", agent_id: id, session_id: "s" }), encoding: "utf8", env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: state } });
     assert.equal(r.status, 0, r.stderr);
     assert.equal(r.stdout, "");
   };

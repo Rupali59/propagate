@@ -20,6 +20,7 @@ import { worklistWithUnplaced } from "../../lib/report/inbox.mjs";
 import { edgeDiff } from "../../lib/report/evidence.mjs";
 import { Reporter, ACTION_KINDS } from "../../lib/report/doctor/reporter.mjs";
 import { createExceptionGate } from "../../lib/report/doctor/health-exceptions.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const tmp = (p) => mkdtempSync(path.join(tmpdir(), p));
 
@@ -60,7 +61,7 @@ test("F5: the build id of this checkout equals what open-ui.sh computes with no 
   const root = path.resolve(import.meta.dirname, "..", "..");
   const r = spawnSync("/bin/bash", ["-c",
     `cd "${root}" && cat cli/ui.mjs cli/ui.client.js cli/ui/css/*.css | shasum -a 256 | cut -c1-16`],
-  { encoding: "utf8", env: { ...process.env, LC_ALL: "C" } });
+  { encoding: "utf8", env: { ...hermeticEnv(), LC_ALL: "C" } });
   assert.equal(r.stdout.trim(), buildId());
 });
 

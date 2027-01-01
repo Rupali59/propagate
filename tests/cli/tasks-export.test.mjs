@@ -20,6 +20,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSyn
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const CLI = fileURLToPath(new URL("../../cli.mjs", import.meta.url));
 
@@ -32,7 +33,7 @@ let root, hub, state, ghBin, ghLog;
 function git(dir, ...args) {
   const r = spawnSync("git", ["-c", "commit.gpgsign=false", "-c", "maintenance.auto=false", "-c", "gc.auto=0", "-C", dir, ...args], {
     encoding: "utf8",
-    env: { ...process.env, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" },
+    env: { ...hermeticEnv(), GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" },
   });
   assert.equal(r.status, 0, `git ${args.join(" ")}: ${r.stderr}`);
 }
@@ -67,7 +68,7 @@ function run(argv) {
   return spawnSync(process.execPath, [CLI, "tasks", ...argv], {
     encoding: "utf8",
     env: {
-      ...process.env,
+      ...hermeticEnv(),
       PROPAGATE_HUB_ROOT: hub,
       PROPAGATE_SEARCH_ROOTS: hub,
       PROPAGATE_STATE_DIR: state,

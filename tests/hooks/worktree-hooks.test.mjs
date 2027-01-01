@@ -9,6 +9,7 @@ import path from "node:path";
 
 import { initUnderTmp } from "../helpers/tmp-git.mjs";
 import { addArgv, branchDeleteArgv, createWorktree, lockArgv, lockReason, removeArgv, removeWorktree, unlockArgv, validName } from "../../lib/worktrees/harness.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const CREATE = path.join(ROOT, "hooks", "worktree-create.mjs");
@@ -41,7 +42,7 @@ function fixture({ lock = false, npmExit = 0 } = {}) {
   writeFileSync(path.join(bin, "npm"), `#!/bin/sh\necho "$PWD $@" >> "${log}"\nexit ${npmExit}\n`);
   chmodSync(path.join(bin, "npm"), 0o755);
   const state = path.join(dir, "state");
-  const env = { ...process.env, PATH: `${bin}:${process.env.PATH}`, PROPAGATE_STATE_DIR: state };
+  const env = { ...hermeticEnv(), PATH: `${bin}:${process.env.PATH}`, PROPAGATE_STATE_DIR: state };
   const records = () => (existsSync(path.join(state, "worktrees.jsonl")) ? readFileSync(path.join(state, "worktrees.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l)) : []);
   return { dir, repo, state, env, log, records };
 }

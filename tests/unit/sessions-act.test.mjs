@@ -22,6 +22,10 @@ import { sessionsCmd } from "../../cli/sessions.mjs";
 import { assocPath } from "../../lib/sessions/assoc.mjs";
 import { ACT_CODES } from "../../lib/sessions/errors.mjs";
 import { acquireLock } from "../../lib/core/lock.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
+
+// This file calls into lib/ in-process, and what lib/ spawns inherits process.env: give it a hermetic HOME (#668).
+Object.assign(process.env, { HOME: hermeticEnv().HOME });
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const scratch = realpathSync(mkdtempSync(path.join(tmpdir(), "sessions-act-")));
@@ -458,7 +462,7 @@ test("rm: a session still listed after `claude rm` returned 0 is SESSION_STILL_P
 
 /** A real child that does nothing until signalled. Returns its pid and a reaped-exit promise. */
 function startTarget() {
-  const child = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore" });
+  const child = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { env: hermeticEnv(), stdio: "ignore" });
   const exited = new Promise((r) => child.once("exit", r));
   const alive = () => {
     try {

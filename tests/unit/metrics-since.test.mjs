@@ -29,6 +29,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { parseSince, summariseSince, UNCALIBRATED } from "../../lib/report/metrics.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const CLI = path.join(REPO, "cli.mjs");
@@ -149,7 +150,7 @@ test("UNCALIBRATED is an array of OBJECTS, so a key lookup cannot use includes()
 function runSince(arg, stateDir) {
   const r = spawnSync(process.execPath, [CLI, "doctor", "--since", arg], {
     encoding: "utf8",
-    env: { ...process.env, PROPAGATE_STATE_DIR: stateDir },
+    env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: stateDir },
   });
   return { out: r.stdout + r.stderr, code: r.status };
 }

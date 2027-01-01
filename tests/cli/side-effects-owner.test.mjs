@@ -24,6 +24,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { sideEffectsEnabled } from "../../lib/core/config.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const U = (rel) => JSON.stringify(path.join(ROOT, rel));
@@ -48,7 +49,7 @@ function child(s, body) {
   return spawnSync(process.execPath, ["--input-type=module", "-e", body], {
     encoding: "utf8",
     timeout: 30000,
-    env: { ...process.env, PROPAGATE_STATE_DIR: s.state, PROPAGATE_GH_BIN: s.stub, PROPAGATE_OSASCRIPT_BIN: s.stub },
+    env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: s.state, PROPAGATE_GH_BIN: s.stub, PROPAGATE_OSASCRIPT_BIN: s.stub },
   });
 }
 
@@ -175,7 +176,7 @@ test("doctor names the side-effects state, and local read-only output still runs
       const r = spawnSync(process.execPath, [path.join(ROOT, "cli.mjs"), "doctor", "--full"], {
         encoding: "utf8",
         timeout: 120000,
-        env: { ...process.env, PROPAGATE_STATE_DIR: s.state, PROPAGATE_GH_BIN: s.stub, PROPAGATE_OSASCRIPT_BIN: s.stub, NO_COLOR: "1" },
+        env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: s.state, PROPAGATE_GH_BIN: s.stub, PROPAGATE_OSASCRIPT_BIN: s.stub, NO_COLOR: "1" },
       });
       assert.match(r.stdout, want, r.stdout.slice(0, 600) + r.stderr.slice(0, 300));
       assert.deepEqual(s.calls().filter((c) => /display notification/.test(c)), [], "doctor posts no notification");

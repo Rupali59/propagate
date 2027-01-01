@@ -55,6 +55,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const CLI_PATH = fileURLToPath(new URL("../../cli.mjs", import.meta.url));
 const EXPECT_PATH = process.env.PROPAGATE_ACCEPTANCE_EXPECT || "";
@@ -98,7 +99,7 @@ before(async () => {
   const proc = spawnSync(process.execPath, [CLI_PATH, "claims", "check", "--json"], {
     encoding: "utf8",
     maxBuffer: 64 * 1024 * 1024,
-    env: { ...process.env, PROPAGATE_SEARCH_ROOTS: spec.corpusRoot, PROPAGATE_STATE_DIR: stateDir },
+    env: { ...hermeticEnv(), PROPAGATE_SEARCH_ROOTS: spec.corpusRoot, PROPAGATE_STATE_DIR: stateDir },
   });
   await rm(stateDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
 

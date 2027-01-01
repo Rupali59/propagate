@@ -39,9 +39,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { SKILL_DIR } from "../../lib/core/config.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 /** The default state home, as of 2026-08-20. Was SKILL_DIR; see the header. */
-const DEFAULT_STATE_DIR = path.join(os.homedir(), ".propagate");
+// The child runs with a hermetic HOME (#668); the defaults under test are relative to it.
+const CHILD_HOME = hermeticEnv().HOME;
+const DEFAULT_STATE_DIR = path.join(CHILD_HOME, ".propagate");
 
 const HELPER_PATH = fileURLToPath(new URL("../helpers/print-config-paths.mjs", import.meta.url));
 
@@ -57,7 +60,7 @@ function runHelper(env) {
   // suite writing production state), the unset case stopped being unset and the test
   // was asserting on the runner's value. A case that cannot reach the state it names
   // is a case that proves nothing.
-  const merged = { ...process.env, ...env };
+  const merged = { ...hermeticEnv(), ...env };
   for (const [k, v] of Object.entries(env)) if (v === undefined) delete merged[k];
   const result = spawnSync(process.execPath, [HELPER_PATH], {
     encoding: "utf8",
@@ -83,7 +86,7 @@ test("defaults unchanged: resolved paths equal today's literals when PROPAGATE_S
     assert.equal(paths.WATCHER_LOG, path.join(DEFAULT_STATE_DIR, "watcher.log"));
     assert.equal(
       paths.PLIST_PATH,
-      path.join(os.homedir(), "Library", "LaunchAgents", `${paths.LABEL}.plist`),
+      path.join(CHILD_HOME, "Library", "LaunchAgents", `${paths.LABEL}.plist`),
       "PLIST_PATH must still resolve under ~/Library/LaunchAgents when STATE_DIR is unset",
     );
   } finally {
@@ -96,7 +99,7 @@ test("PROPAGATE_STATE_DIR relocates state, lock, heartbeat, watcher log AND the 
   const stateDir = await mkdtemp(path.join(tmpdir(), "config-state-dir-target-"));
   try {
     const env = {
-      ...process.env,
+      ...hermeticEnv(),
       PROPAGATE_SEARCH_ROOTS: searchRoot,
       PROPAGATE_STATE_DIR: stateDir,
     };
@@ -113,7 +116,7 @@ test("PROPAGATE_STATE_DIR relocates state, lock, heartbeat, watcher log AND the 
     assert.notEqual(paths.STATE_PATH, path.join(DEFAULT_STATE_DIR, "state.json"));
     assert.notEqual(
       paths.PLIST_PATH,
-      path.join(os.homedir(), "Library", "LaunchAgents", `${paths.LABEL}.plist`),
+      path.join(CHILD_HOME, "Library", "LaunchAgents", `${paths.LABEL}.plist`),
     );
   } finally {
     await rm(searchRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
@@ -127,7 +130,7 @@ test("PROPAGATE_STATE_DIR relocates into a directory that doesn't exist yet (cre
   const stateDir = path.join(parent, "nested", "state-dir");
   try {
     const env = {
-      ...process.env,
+      ...hermeticEnv(),
       PROPAGATE_SEARCH_ROOTS: searchRoot,
       PROPAGATE_STATE_DIR: stateDir,
     };
@@ -149,7 +152,7 @@ test("a bad PROPAGATE_STATE_DIR (a file, not a directory) warns and falls back t
     const result = spawnSync(process.execPath, [HELPER_PATH], {
       encoding: "utf8",
       env: {
-        ...process.env,
+        ...hermeticEnv(),
         PROPAGATE_SEARCH_ROOTS: searchRoot,
         PROPAGATE_STATE_DIR: notADir,
       },
@@ -163,7 +166,7 @@ test("a bad PROPAGATE_STATE_DIR (a file, not a directory) warns and falls back t
     assert.equal(paths.STATE_PATH, path.join(DEFAULT_STATE_DIR, "state.json"));
     assert.equal(
       paths.PLIST_PATH,
-      path.join(os.homedir(), "Library", "LaunchAgents", `${paths.LABEL}.plist`),
+      path.join(CHILD_HOME, "Library", "LaunchAgents", `${paths.LABEL}.plist`),
     );
   } finally {
     await rm(searchRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
@@ -179,7 +182,7 @@ test("an unwritable PROPAGATE_STATE_DIR parent (nonexistent, uncreatable) warns 
     const result = spawnSync(process.execPath, [HELPER_PATH], {
       encoding: "utf8",
       env: {
-        ...process.env,
+        ...hermeticEnv(),
         PROPAGATE_SEARCH_ROOTS: searchRoot,
         PROPAGATE_STATE_DIR: uncreatable,
       },

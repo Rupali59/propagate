@@ -6,6 +6,10 @@ import assert from "node:assert/strict";
 import { GhError, FieldRefusal, addItem, linkedBoards, listItems, readFields, setFields } from "../../lib/board/fields.mjs";
 import { defaultGh } from "../../lib/board/fields.mjs";
 import { fail, fieldsFixture, itemFixture, makeBoardStub, ok } from "../helpers/board-gh-stub.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
+
+// This file calls into lib/ in-process, and what lib/ spawns inherits process.env: give it a hermetic HOME (#668).
+Object.assign(process.env, { HOME: hermeticEnv().HOME });
 
 const OWNER = "fake-owner";
 const noSleep = () => {};

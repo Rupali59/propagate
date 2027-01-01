@@ -19,6 +19,7 @@ import { spawnSync } from "node:child_process";
 import { isUnread, unread } from "../../lib/core/unread.mjs";
 import { checkCmd } from "../../cli/goals.mjs";
 import { scrubGitLocationEnv } from "../../lib/core/git-location-env.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const LIB = path.join(ROOT, "lib");
@@ -332,7 +333,7 @@ test("derivation: every exported parse*/read*/check* function under lib/ is tagg
 function cli(args, env, cwd) {
   const r = spawnSync(process.execPath, [path.join(ROOT, "cli.mjs"), ...args], {
     cwd, encoding: "utf8", timeout: 60_000, input: "",
-    env: { ...process.env, PROPAGATE_STATE_DIR: env.state, PROPAGATE_SEARCH_ROOTS: env.root },
+    env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: env.state, PROPAGATE_SEARCH_ROOTS: env.root },
   });
   return { code: r.status, out: `${r.stdout ?? ""}${r.stderr ?? ""}` };
 }

@@ -11,6 +11,7 @@ import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const CLI = fileURLToPath(new URL("../../cli.mjs", import.meta.url));
 
@@ -35,7 +36,7 @@ esac
     writeFileSync(body, "do it\n\nDone when: it is done\n");
     const r = spawnSync(process.execPath, [CLI, "broadcast", "new", "--title", "Check", "--goal", "G3", "--to", "o/a,o/b", "--body-file", body, "--hub", "o/hub"], {
       encoding: "utf8",
-      env: { ...process.env, PROPAGATE_GH_BIN: gh, PROPAGATE_STATE_DIR: path.join(root, "state"), NO_COLOR: "1" },
+      env: { ...hermeticEnv(), PROPAGATE_GH_BIN: gh, PROPAGATE_STATE_DIR: path.join(root, "state"), NO_COLOR: "1" },
     });
     assert.equal(r.status, 0, r.stderr);
     assert.match(r.stdout, /DRY RUN/);
@@ -55,7 +56,7 @@ test("broadcast status through the CLI: an unreadable GitHub is exit 2", { tags:
     chmodSync(gh, 0o755);
     const r = spawnSync(process.execPath, [CLI, "broadcast", "status", "--hub", "o/hub"], {
       encoding: "utf8",
-      env: { ...process.env, PROPAGATE_GH_BIN: gh, PROPAGATE_STATE_DIR: path.join(root, "state"), NO_COLOR: "1" },
+      env: { ...hermeticEnv(), PROPAGATE_GH_BIN: gh, PROPAGATE_STATE_DIR: path.join(root, "state"), NO_COLOR: "1" },
     });
     assert.equal(r.status, 2);
     assert.match(r.stderr, /could not read GitHub/);

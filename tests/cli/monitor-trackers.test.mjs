@@ -20,6 +20,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, existsSync, rmSync, chmodSync, r
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const CLI = fileURLToPath(new URL("../../cli.mjs", import.meta.url));
 const ISSUES = "https://github.com/o/r/issues";
@@ -39,7 +40,7 @@ function fixture(ghBody) {
   const notified = path.join(dir, "notified.jsonl");
   const run = (args) => spawnSync(process.execPath, [CLI, "monitor", ...args], {
     encoding: "utf8", timeout: 100000,
-    env: { ...process.env, PROPAGATE_STATE_DIR: state, PROPAGATE_SEARCH_ROOTS: ws, PROPAGATE_GH_BIN: gh, PROPAGATE_NOTIFIED: notified, PROPAGATE_MONITOR_LOG: path.join(dir, "monitor.log"), NO_COLOR: "1" },
+    env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: state, PROPAGATE_SEARCH_ROOTS: ws, PROPAGATE_GH_BIN: gh, PROPAGATE_NOTIFIED: notified, PROPAGATE_MONITOR_LOG: path.join(dir, "monitor.log"), NO_COLOR: "1" },
   });
   return { dir, state, marker, notified, run, cache: path.join(state, "tracker-cache.json") };
 }

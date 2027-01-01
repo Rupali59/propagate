@@ -33,6 +33,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CLI = path.join(HERE, "..", "..", "cli.mjs");
@@ -63,7 +64,7 @@ function sandbox() {
     },
     run(args) {
       const r = spawnSync(process.execPath, [CLI, ...args], {
-        env: { ...process.env, HOME: home, PROPAGATE_STATE_DIR: stateDir, PROPAGATE_SEARCH_ROOTS: "" },
+        env: { ...hermeticEnv(), HOME: home, PROPAGATE_STATE_DIR: stateDir, PROPAGATE_SEARCH_ROOTS: "" },
         encoding: "utf8",
       });
       return { code: r.status, out: `${r.stdout ?? ""}${r.stderr ?? ""}` };

@@ -45,6 +45,7 @@ import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const CLI = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "cli.mjs");
 const strip = (s) => s.replace(/\x1b\[[0-9;]*m/g, "");
@@ -66,7 +67,7 @@ function doctor(root) {
   const r = spawnSync(process.execPath, [CLI, "doctor"], {
     encoding: "utf8",
     env: {
-      ...process.env,
+      ...hermeticEnv(),
       PROPAGATE_SEARCH_ROOTS: root,
       PROPAGATE_STATE_DIR: path.join(root, ".state"),
     },

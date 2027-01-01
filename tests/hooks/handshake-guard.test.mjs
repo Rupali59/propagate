@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 import { handshakeWarning } from "../../hooks/handshake-guard.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const HOOK = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "hooks", "handshake-guard.mjs");
 const send = (message) => ({ tool_name: "SendMessage", tool_input: { to: "peer", message } });
@@ -47,7 +48,7 @@ test("a lane's report is judged by the same rule (no exemption for subagents)", 
   assert.match(handshakeWarning({ ...send("report without framing"), agent_id: "lane-1", agent_type: "general-purpose" }), /WARNING/);
 });
 
-const run = (payload) => spawnSync(process.execPath, [HOOK], { input: typeof payload === "string" ? payload : JSON.stringify(payload), encoding: "utf8" });
+const run = (payload) => spawnSync(process.execPath, [HOOK], { env: hermeticEnv(), input: typeof payload === "string" ? payload : JSON.stringify(payload), encoding: "utf8" });
 
 test("as a process: the warning is additionalContext, never a deny, and exit is 0", { tags: ["integration"] }, () => {
   const bad = run(send("no frame here"));

@@ -28,6 +28,7 @@ import {
   DISPOSITIONS,
   dryValidateEvent,
 } from "../../lib/edges/events.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const EVENTS_LIB_PATH = fileURLToPath(new URL("../../lib/edges/events.mjs", import.meta.url));
 
@@ -145,7 +146,7 @@ test("round-trip: append then read returns every field unchanged", { tags: ["int
       const { events } = await readEvents();
       console.log(JSON.stringify({ stamped, events }));
     `;
-    const out = runInSubprocess(script, { ...process.env, PROPAGATE_STATE_DIR: stateDir });
+    const out = runInSubprocess(script, { ...hermeticEnv(), PROPAGATE_STATE_DIR: stateDir });
     assert.equal(out.events.length, 1);
     const read = out.events[0];
 
@@ -167,7 +168,7 @@ test("appendEvent ignores a caller-supplied event_id/ts and mints its own", { ta
       const stamped = await appendEvent(${JSON.stringify(event)});
       console.log(JSON.stringify(stamped));
     `;
-    const stamped = runInSubprocess(script, { ...process.env, PROPAGATE_STATE_DIR: stateDir });
+    const stamped = runInSubprocess(script, { ...hermeticEnv(), PROPAGATE_STATE_DIR: stateDir });
     assert.notEqual(stamped.event_id, "should-be-ignored");
     assert.notEqual(stamped.ts, "1999-01-01T00:00:00.000Z");
   });
@@ -208,7 +209,7 @@ test("wontfix with reason is accepted (validation only — no disk write asserte
       const stamped = await appendEvent(${JSON.stringify(event)});
       console.log(JSON.stringify(stamped));
     `;
-    const stamped = runInSubprocess(script, { ...process.env, PROPAGATE_STATE_DIR: stateDir });
+    const stamped = runInSubprocess(script, { ...hermeticEnv(), PROPAGATE_STATE_DIR: stateDir });
     assert.equal(stamped.disposition, "wontfix");
   });
 });
@@ -284,7 +285,7 @@ test("throws when downstream_on_ref is missing on a pinning disposition", { tags
       try { await appendEvent(${JSON.stringify(event)}); console.log(JSON.stringify({ threw: false })); }
       catch (err) { console.log(JSON.stringify({ threw: true, message: err.message })); }
     `;
-    const out = runInSubprocess(script, { ...process.env, PROPAGATE_STATE_DIR: stateDir });
+    const out = runInSubprocess(script, { ...hermeticEnv(), PROPAGATE_STATE_DIR: stateDir });
     assert.equal(out.threw, true, "a pinning event with no downstream_on_ref must be rejected");
     assert.match(out.message, /"downstream_on_ref"/);
     assert.match(out.message, /propagated/);
@@ -300,7 +301,7 @@ test("throws when observed_on_ref is missing — the source half of the same pai
       try { await appendEvent(${JSON.stringify(event)}); console.log(JSON.stringify({ threw: false })); }
       catch (err) { console.log(JSON.stringify({ threw: true, message: err.message })); }
     `;
-    const out = runInSubprocess(script, { ...process.env, PROPAGATE_STATE_DIR: stateDir });
+    const out = runInSubprocess(script, { ...hermeticEnv(), PROPAGATE_STATE_DIR: stateDir });
     assert.equal(out.threw, true, "an event with no observed_on_ref must be rejected");
     assert.match(out.message, /"observed_on_ref"/);
   });
@@ -318,7 +319,7 @@ test("a NULL downstream_on_ref is accepted — a failed lookup is a fact, not an
       const stamped = await appendEvent(${JSON.stringify(event)});
       console.log(JSON.stringify(stamped));
     `;
-    const stamped = runInSubprocess(script, { ...process.env, PROPAGATE_STATE_DIR: stateDir });
+    const stamped = runInSubprocess(script, { ...hermeticEnv(), PROPAGATE_STATE_DIR: stateDir });
     assert.equal(stamped.downstream_on_ref, null);
     assert.match(stamped.downstream_on_ref_error, /not a git repository/);
   });
@@ -365,7 +366,7 @@ test("deferred with no content pinned is accepted", { tags: ["integration"] }, a
       const stamped = await appendEvent(${JSON.stringify(event)});
       console.log(JSON.stringify(stamped));
     `;
-    const stamped = runInSubprocess(script, { ...process.env, PROPAGATE_STATE_DIR: stateDir });
+    const stamped = runInSubprocess(script, { ...hermeticEnv(), PROPAGATE_STATE_DIR: stateDir });
     assert.equal(stamped.disposition, "deferred");
     assert.equal(stamped.source_content, undefined);
     assert.equal(stamped.downstream_content, undefined);
@@ -385,7 +386,7 @@ test("every disposition round-trips except deferred requiring the inverse conten
         const stamped = await appendEvent(${JSON.stringify(event)});
         console.log(JSON.stringify(stamped));
       `;
-      const stamped = runInSubprocess(script, { ...process.env, PROPAGATE_STATE_DIR: stateDir });
+      const stamped = runInSubprocess(script, { ...hermeticEnv(), PROPAGATE_STATE_DIR: stateDir });
       assert.equal(stamped.disposition, disposition);
     });
   }
@@ -409,7 +410,7 @@ test("~20 concurrent appends: all land, no interleaving, no duplicate ids", { ta
       const { events, malformed } = await readEvents();
       console.log(JSON.stringify({ results, events, malformed, N }));
     `;
-    const out = runInSubprocess(script, { ...process.env, PROPAGATE_STATE_DIR: stateDir });
+    const out = runInSubprocess(script, { ...hermeticEnv(), PROPAGATE_STATE_DIR: stateDir });
 
     assert.equal(out.malformed, 0, "no interleaved/corrupt lines from concurrent writers");
     assert.equal(out.events.length, out.N, "every concurrent append landed");
@@ -437,7 +438,7 @@ test("readEvents filters by edgeId", { tags: ["integration"] }, async () => {
       const { events } = await readEvents({ edgeId: "aaaaaaaa" });
       console.log(JSON.stringify(events));
     `;
-    const events = runInSubprocess(script, { ...process.env, PROPAGATE_STATE_DIR: stateDir });
+    const events = runInSubprocess(script, { ...hermeticEnv(), PROPAGATE_STATE_DIR: stateDir });
     assert.equal(events.length, 1);
     assert.equal(events[0].edge_id, "aaaaaaaa");
   });
@@ -453,7 +454,7 @@ test("readEvents filters by since", { tags: ["integration"] }, async () => {
       const { events } = await readEvents({ since: "2026-08-10T00:00:00.000Z" });
       console.log(JSON.stringify({ early, late, events }));
     `;
-    const out = runInSubprocess(script, { ...process.env, PROPAGATE_STATE_DIR: stateDir });
+    const out = runInSubprocess(script, { ...hermeticEnv(), PROPAGATE_STATE_DIR: stateDir });
     assert.equal(out.events.length, 1);
     assert.equal(out.events[0].event_id, out.late.event_id);
   });
@@ -469,13 +470,13 @@ test("EVENTS_DIR honours PROPAGATE_STATE_DIR", { tags: ["integration"] }, async 
       import { EVENTS_DIR } from ${JSON.stringify(EVENTS_LIB_PATH)};
       console.log(JSON.stringify({ EVENTS_DIR }));
     `;
-    const out = runInSubprocess(script, { ...process.env, PROPAGATE_STATE_DIR: stateDir });
+    const out = runInSubprocess(script, { ...hermeticEnv(), PROPAGATE_STATE_DIR: stateDir });
     assert.equal(out.EVENTS_DIR, path.join(path.resolve(stateDir), "events"));
   });
 });
 
 test("EVENTS_DIR default (PROPAGATE_STATE_DIR unset) resolves outside the plugin/skill directory", { tags: ["integration"] }, async () => {
-  const env = { ...process.env };
+  const env = { ...hermeticEnv() };
   delete env.PROPAGATE_STATE_DIR;
   const script = `
     import { EVENTS_DIR } from ${JSON.stringify(EVENTS_LIB_PATH)};
@@ -485,7 +486,7 @@ test("EVENTS_DIR default (PROPAGATE_STATE_DIR unset) resolves outside the plugin
   const out = runInSubprocess(script, env);
   assert.equal(
     out.EVENTS_DIR,
-    path.join(os.homedir(), ".propagate", "events"),
+    path.join(env.HOME, ".propagate", "events"),
     "unset default is ~/.propagate/events, not a path under SKILL_DIR",
   );
   assert.ok(
@@ -515,7 +516,7 @@ test("month sharding: events in different months land in different files on disk
       await appendEvent(base, { now: new Date("2026-09-01T00:00:00.000Z") });
       console.log(JSON.stringify({ ok: true }));
     `;
-    runInSubprocess(script, { ...process.env, PROPAGATE_STATE_DIR: stateDir });
+    runInSubprocess(script, { ...hermeticEnv(), PROPAGATE_STATE_DIR: stateDir });
 
     const files = (await readdir(path.join(stateDir, "events"))).sort();
     assert.deepEqual(files, ["2026-08.jsonl", "2026-09.jsonl"]);
@@ -539,7 +540,7 @@ test("an unreadable/corrupt line is counted and surfaced, never silently skipped
       const stamped = await appendEvent(${JSON.stringify(baseEvent())});
       console.log(JSON.stringify(stamped));
     `;
-    const stamped = runInSubprocess(appendScript, { ...process.env, PROPAGATE_STATE_DIR: stateDir });
+    const stamped = runInSubprocess(appendScript, { ...hermeticEnv(), PROPAGATE_STATE_DIR: stateDir });
 
     // Corrupt the shard directly: append a non-JSON line.
     const realShard = path.join(stateDir, "events", `${stamped.ts.slice(0, 7)}.jsonl`);
@@ -551,7 +552,7 @@ test("an unreadable/corrupt line is counted and surfaced, never silently skipped
       const { events, malformed } = await readEvents();
       console.log(JSON.stringify({ events, malformed }));
     `;
-    const out = runInSubprocess(readScript, { ...process.env, PROPAGATE_STATE_DIR: stateDir });
+    const out = runInSubprocess(readScript, { ...hermeticEnv(), PROPAGATE_STATE_DIR: stateDir });
     assert.equal(out.malformed, 1, "the corrupt line is counted");
     assert.equal(out.events.length, 1, "the one valid line is still readable");
   });

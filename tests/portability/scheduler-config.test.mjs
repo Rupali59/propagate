@@ -19,6 +19,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const LIB = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "lib", "core", "config.mjs");
 
@@ -31,7 +32,7 @@ function loadWith(configYml, env = {}) {
     process.stdout.write(JSON.stringify({ scheduler: m.SCHEDULER ?? null })))`;
   try {
     const r = spawnSync(process.execPath, ["--input-type=module", "-e", code], {
-      env: { ...process.env, HOME: home, PROPAGATE_STATE_DIR: stateDir, ...env },
+      env: { ...hermeticEnv(), HOME: home, PROPAGATE_STATE_DIR: stateDir, ...env },
       encoding: "utf8",
     });
     if (r.status !== 0) return { ok: false, stderr: r.stderr ?? "" };

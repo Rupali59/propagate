@@ -16,6 +16,7 @@ import path from "node:path";
 
 import { publishRelease, extractChangelogSection, previousRelease } from "../../lib/core/release-publish.mjs";
 import { assertUnderTmp } from "../helpers/tmp-git.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const rm = (d) => rmSync(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
 const g = (cwd, ...args) => execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
@@ -103,7 +104,7 @@ process.exit(1);
 }
 
 function runStub(bin, args, o = {}) {
-  const r = spawnSync(bin, args, { encoding: "utf8", input: o.input });
+  const r = spawnSync(bin, args, { env: hermeticEnv(), encoding: "utf8", input: o.input });
   return { status: r.status ?? 1, stdout: r.stdout ?? "", stderr: r.stderr ?? "" };
 }
 
@@ -276,7 +277,7 @@ const lines = [];
 const apply = publishRelease({ root: ${JSON.stringify(f.repo)}, version: "0.18.0", tag: "propagate-v0.18.0", remote: "origin", apply: true, gh, out: (l) => lines.push(l) });
 const dry = publishRelease({ root: ${JSON.stringify(f.repo)}, version: "0.18.0", tag: "propagate-v0.18.0", remote: "origin", gh, out: () => {} });
 console.log(JSON.stringify({ apply: apply.exitCode, writes: apply.writes, dry: dry.exitCode, text: lines.join("\\n") }));`;
-    const r = spawnSync(process.execPath, ["--input-type=module", "-e", script], { encoding: "utf8", env: { ...process.env, PROPAGATE_STATE_DIR: sub } });
+    const r = spawnSync(process.execPath, ["--input-type=module", "-e", script], { encoding: "utf8", env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: sub } });
     assert.equal(r.status, 0, r.stderr);
     const out = JSON.parse(r.stdout.trim().split("\n").pop());
     assert.equal(out.apply, 1);

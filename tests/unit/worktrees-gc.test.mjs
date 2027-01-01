@@ -20,6 +20,7 @@ import { worktreesCmd } from "../../cli/worktrees.mjs";
 import { runCleanerGc } from "../../lib/worktrees/cleaner-gc.mjs";
 import { gcRecordPath } from "../../lib/worktrees/gc-record.mjs";
 import { needsPlutil } from "../helpers/skip-off-platform.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const CLI = fileURLToPath(new URL("../../cli.mjs", import.meta.url));
 const tmp = () => mkdtempSync(path.join(tmpdir(), "wtgc-"));
@@ -88,7 +89,7 @@ test("--install writes the plist into the state dir and never calls launchctl", 
   try {
     mkdirSync(bin);
     writeFileSync(path.join(bin, "launchctl"), `#!/bin/sh\necho called > "${trap}"\n`, { mode: 0o755 });
-    const r = spawnSync(process.execPath, [CLI, "worktrees", "--install"], { encoding: "utf8", env: { ...process.env, PROPAGATE_STATE_DIR: dir, PATH: `${bin}:${process.env.PATH}` } });
+    const r = spawnSync(process.execPath, [CLI, "worktrees", "--install"], { encoding: "utf8", env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: dir, PATH: `${bin}:${process.env.PATH}` } });
     assert.equal(r.status, 0, r.stderr);
     assert.ok(readdirSync(dir).some((f) => f.endsWith("propagate.worktrees-gc.plist")), r.stdout);
     assert.match(r.stdout, /launchctl bootstrap gui\//);

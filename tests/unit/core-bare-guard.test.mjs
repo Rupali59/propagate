@@ -23,6 +23,7 @@ import { verdict, readCoreBare as guardRead, EXIT_FLIPPED, EXIT_UNREADABLE } fro
 import { scrubGitLocationEnv, GIT_LOCATION_VARS } from "../../lib/core/git-location-env.mjs";
 import { checkCoreBare, readCoreBare } from "../../lib/report/doctor/core-bare.mjs";
 import { Reporter } from "../../lib/report/doctor/reporter.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const GUARD = path.join(REPO, "scripts/core-bare-guard.mjs");
@@ -75,9 +76,9 @@ test("verdict: unchanged passes; a flip, an already-bare start, and an unreadabl
 test("the wrapper passes a command that leaves core.bare alone, keeping its exit code", { tags: ["integration"] }, () => {
   const repo = scratchRepo();
   try {
-    const ok = spawnSync("node", [GUARD, "node", "-e", "process.exit(0)"], { cwd: repo, encoding: "utf8" });
+    const ok = spawnSync("node", [GUARD, "node", "-e", "process.exit(0)"], { env: hermeticEnv(), cwd: repo, encoding: "utf8" });
     assert.equal(ok.status, 0, ok.stderr);
-    const failing = spawnSync("node", [GUARD, "node", "-e", "process.exit(3)"], { cwd: repo, encoding: "utf8" });
+    const failing = spawnSync("node", [GUARD, "node", "-e", "process.exit(3)"], { env: hermeticEnv(), cwd: repo, encoding: "utf8" });
     assert.equal(failing.status, 3, "the wrapped command's own failure code passes through");
   } finally {
     rmSync(repo, { recursive: true, force: true });
@@ -89,7 +90,7 @@ test("the wrapper FAILS a green command that set core.bare=true behind its back"
   try {
     // The command exits 0 (a green suite) while writing the flag, exactly the incident's shape.
     const flip = `require("node:child_process").execFileSync("git",["config","core.bare","true"])`;
-    const r = spawnSync("node", [GUARD, "node", "-e", flip], { cwd: repo, encoding: "utf8" });
+    const r = spawnSync("node", [GUARD, "node", "-e", flip], { env: hermeticEnv(), cwd: repo, encoding: "utf8" });
     assert.equal(r.status, EXIT_FLIPPED, `a green command that flipped the flag must fail; stderr: ${r.stderr}`);
     assert.match(r.stderr, /false -> true/);
   } finally {
@@ -187,7 +188,7 @@ test("every `git init --bare` in the tests goes through assertUnderTmp", { tags:
 // A fixture's `git init .` run under it re-initialises THAT repo and sets core.bare. The hostile case
 // is written literally, with the hook's env spelled out, rather than built through the scrubbing helper.
 function hookEnv(gitDir) {
-  return { ...process.env, GIT_DIR: gitDir, GIT_INDEX_FILE: path.join(gitDir, "index"), GIT_PREFIX: "" };
+  return { ...hermeticEnv(), GIT_DIR: gitDir, GIT_INDEX_FILE: path.join(gitDir, "index"), GIT_PREFIX: "" };
 }
 
 test("under a worktree hook's inherited GIT_DIR, `git init .` in a fixture dir flips the hosting repo; a scrubbed env does not", { tags: ["integration"] }, () => {

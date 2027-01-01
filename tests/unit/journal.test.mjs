@@ -23,6 +23,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { enumerateRepos, commitsIn, journal } from "../../lib/edges/journal.mjs";
 import { plain } from "../helpers/plain.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const git = (cwd, ...args) =>
   execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
@@ -131,7 +132,7 @@ test("a markered symlink is FOLLOWED and becomes a workspace; doctor still names
   const res = spawnSync(process.execPath, [cli, "doctor", "--full"], {
     cwd: searchRoot,
     encoding: "utf8",
-    env: { ...process.env, PROPAGATE_SEARCH_ROOTS: searchRoot, PROPAGATE_STATE_DIR: searchRoot },
+    env: { ...hermeticEnv(), PROPAGATE_SEARCH_ROOTS: searchRoot, PROPAGATE_STATE_DIR: searchRoot },
   });
   const out = plain(res.stdout + res.stderr);
 
@@ -172,7 +173,7 @@ test("an UNMARKERED symlink is still not descended, and is still named", { tags:
   const cli = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "cli.mjs");
   const res = spawnSync(process.execPath, [cli, "doctor", "--full"], {
     cwd: searchRoot, encoding: "utf8",
-    env: { ...process.env, PROPAGATE_SEARCH_ROOTS: searchRoot, PROPAGATE_STATE_DIR: searchRoot },
+    env: { ...hermeticEnv(), PROPAGATE_SEARCH_ROOTS: searchRoot, PROPAGATE_STATE_DIR: searchRoot },
   });
   const out = plain(res.stdout + res.stderr);
 

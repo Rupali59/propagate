@@ -19,6 +19,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { LAUNCHD_PATH, renderMonitorPlist } from "../../lib/core/plist.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const PREFIXES = ["/opt/homebrew/bin", "/usr/local/bin"];
@@ -28,7 +29,7 @@ const installed = PREFIXES.map((d) => path.join(d, "terminal-notifier")).find((p
 
 function resolveUnder(env) {
   const code = `import(${JSON.stringify(path.join(ROOT, "lib/report/notify.mjs"))}).then((m) => console.log(JSON.stringify(m.resolveNotifier())))`;
-  const r = spawnSync("/usr/bin/env", ["-i", ...env, process.execPath, "-e", code], { encoding: "utf8" });
+  const r = spawnSync("/usr/bin/env", ["-i", ...env, process.execPath, "-e", code], { env: hermeticEnv(), encoding: "utf8" });
   assert.equal(r.status, 0, `child failed: ${r.stderr}`);
   return JSON.parse(r.stdout.trim().split("\n").pop());
 }

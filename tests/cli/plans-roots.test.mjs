@@ -19,6 +19,7 @@ import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const CLI = path.join(REPO, "cli.mjs");
@@ -36,7 +37,7 @@ function put(root, rel, body) {
 
 function run(args, opts = {}) {
   try {
-    const stdout = execFileSync("node", [CLI, ...args], { encoding: "utf8", cwd: REPO, ...opts });
+    const stdout = execFileSync("node", [CLI, ...args], { encoding: "utf8", cwd: REPO, env: hermeticEnv(), ...opts });
     return { code: 0, stdout };
   } catch (err) {
     return { code: err.status, stdout: err.stdout?.toString() ?? "", stderr: err.stderr?.toString() ?? "" };
@@ -107,7 +108,7 @@ test("plans is listed in cli.mjs's usage string", { tags: ["integration"] }, () 
   // is empty on failure for other commands, so re-run capturing stderr directly.
   const out = (() => {
     try {
-      execFileSync("node", [CLI, "not-a-real-mode"], { encoding: "utf8", cwd: REPO });
+      execFileSync("node", [CLI, "not-a-real-mode"], { env: hermeticEnv(), encoding: "utf8", cwd: REPO });
     } catch (err) {
       return err.stderr?.toString() ?? "";
     }

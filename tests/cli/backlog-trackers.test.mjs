@@ -27,6 +27,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { parseGithubIssuesUrl, readDelegatedTrackers, TRACKER_LIMIT } from "../../lib/report/backlog.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const CLI = fileURLToPath(new URL("../../cli.mjs", import.meta.url));
 const ISSUES = "https://github.com/o/r/issues";
@@ -63,7 +64,7 @@ function delegatingTree() {
 function runBacklog(argv, { root, gh, stateDir }) {
   return spawnSync(process.execPath, [CLI, "backlog", ...argv], {
     encoding: "utf8",
-    env: { ...process.env, PROPAGATE_SEARCH_ROOTS: root, PROPAGATE_STATE_DIR: stateDir, PROPAGATE_GH_BIN: gh, NO_COLOR: "1" },
+    env: { ...hermeticEnv(), PROPAGATE_SEARCH_ROOTS: root, PROPAGATE_STATE_DIR: stateDir, PROPAGATE_GH_BIN: gh, NO_COLOR: "1" },
   });
 }
 const plain = (s) => s.replace(/\x1b\[[0-9;]*m/g, "");
@@ -237,7 +238,7 @@ test("a gh that hangs cannot hang `backlog`: the refresh is bounded and the comm
     const t0 = Date.now();
     const r = spawnSync(process.execPath, [CLI, "backlog"], {
       encoding: "utf8", timeout: 55000,
-      env: { ...process.env, PROPAGATE_SEARCH_ROOTS: root, PROPAGATE_STATE_DIR: stateDir, PROPAGATE_GH_BIN: bin, NO_COLOR: "1" },
+      env: { ...hermeticEnv(), PROPAGATE_SEARCH_ROOTS: root, PROPAGATE_STATE_DIR: stateDir, PROPAGATE_GH_BIN: bin, NO_COLOR: "1" },
     });
     assert.ok(Date.now() - t0 < 50000, "the 20 s budget held; a broken bound would have waited the full minute");
     assert.equal(r.status, 0, r.stderr);
