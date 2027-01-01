@@ -1397,6 +1397,25 @@ and approving the prompt is the word. There is no escape. A repo that does not d
 - **Not seen:** `eval`, `xargs`, a script file, `cd` to a variable, a GraphQL query read from a file, the merges API
   (`repos/o/r/merges`), a `gh` alias, and a `push.default` that maps a feature branch onto main.
 
+## One local instance per project (propagate#645)
+
+A dev or production server start is refused when it would add a second listener for a project in the hub's port registry
+(`scripts/execution/ports.yml`, under `services:`), or names a port that is not that project's
+(`lib/guard/instance.mjs`, run by `hooks/background-guard.mjs`). Any session: it is a rule about the machine.
+
+- **Starts read:** `next dev|start`, `vite` (not `vite build`), `astro dev|preview`, `next-dev.sh`, `scripts/dev.sh`,
+  `scripts/dev-up.sh`, and a package script or launcher (`npm|pnpm|yarn|bun`, `npx`, `pnpm exec`) that runs one.
+- **The project** is the longest registry key whose directory holds the start's directory. A worktree uses its own key
+  if it has one, else its main checkout's; through `next-dev.sh` it must set `NEXT_DEV_FORCE_PORT=<registered port>`.
+- **Running** means a listener whose working directory is in the project or a worktree of it, on a port the registry
+  gives the project, or a known web server on a non-ephemeral port. Never claude, mongod, postgres or redis, never a
+  port of an `infra` or `test-only` entry. A start on the port already served is a restart, and is allowed.
+- **Ports:** any port of the project's key or its `#` siblings is accepted; with `.portlessrc` the port is not checked.
+- **Escape**, main session only: `# instance-ok: <why>`. A lane reports to the coordinator.
+- **Fails open**, with a row: no registry, fewer than 20 services, or no `lsof` answer in 1.5 s (`blind`); a project
+  not in the registry or a clone outside the hub (`warn`). Rows are `instance-check` in the guard log.
+- **Not seen:** `make dev`, `flutter run`, `portless`, other script files, a server a program starts itself.
+
 ## The background-guard log (propagate#294)
 
 `hooks/background-guard.mjs` (PreToolUse, Bash) appends one row per **`deny`**, per **`allow-bg`** (a backgrounded
@@ -1406,7 +1425,7 @@ through, see below) to `<state dir>/guard/YYYY-MM.jsonl`, the UTC month of the r
 - **Fields, exactly:** `{ts, session, event, rule, label, program, command_hash, timeout_ms}`.
   - `session`: the payload's `session_id`, or `null`.
   - `rule`: `timeout | heavy | shell-bg | sub-bg | bare-runner`, or a gotcha or sub-gate rule (`g72`, `g56`, `pgrep-loop`,
-    `sub-gate`), or `coordinator-edit` / `coordinator-bash` (#641) or `land-gate` (#644), each with the extra fields named in
+    `sub-gate`), or `coordinator-edit` / `coordinator-bash` (#641) `land-gate` (#644) or `instance-check` (#645), each with the extra fields named in
     its section.
   - `label`: from the fixed HEAVY or network table, `&` or `nohup` for `shell-bg`, else `null`.
   - `program`: the basename of the first word after every `NAME=value` prefix (`/usr/local/bin/npm` is `npm`, never a

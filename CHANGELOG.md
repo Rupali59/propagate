@@ -8,6 +8,7 @@ Releases v0.15.50 to v0.15.59 were backfilled once, from their tags' ranges (`gi
 
 ### Changed
 
+- hooks: a dev or production server start is now refused when the project already has one running on another port, or when the command names a port that is not the project's in the hub port registry. A restart on the same port is allowed; a main session can override one with `# instance-ok: <why>`. With no `scripts/execution/ports.yml` nothing is refused and a `blind` row is logged (#645)
 - hooks: landing on the `main` of a repo in the hub's deploy registry now needs the maintainer: a lane or background session is denied `gh pr merge`, a push to main, the merging `gh api` calls and the GitHub MCP merge and write tools, and a main session gets a permission prompt (also for `merge batch land --apply`). An existing install runs `/reload-plugins` to pick up the new MCP registration. With no hub or no `scripts/execution/deploy.yml` nothing is gated and a `blind` row is logged (#644)
 
 ### Fixed
