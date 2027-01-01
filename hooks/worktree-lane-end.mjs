@@ -27,14 +27,16 @@ async function main() {
     const { stateDir } = await import("../lib/core/paths.mjs");
     const state = stateDir();
     const { endLaneWorktree } = await import("../lib/worktrees/harness.mjs");
+    const { boundedRun, cleanupLane, DEADLINE_MS } = await import("../lib/lanes/cleanup.mjs");
+    const deadline = Date.now() + DEADLINE_MS;
+    const run = boundedRun(deadline);
     try {
       // #647: what the lane left in the worktrees it owns. Before the removal below, which may take the directory away.
-      const { cleanupLane } = await import("../lib/lanes/cleanup.mjs");
-      await cleanupLane({ input, stateDir: state });
+      await cleanupLane({ input, stateDir: state, run, deadline });
     } catch (e) {
       process.stderr.write(`worktree-lane-end: cleanup: ${e.message}\n`);
     }
-    endLaneWorktree({ input, stateDir: state });
+    endLaneWorktree({ input, stateDir: state, run });
   } catch (e) {
     process.stderr.write(`worktree-lane-end: ${e.message}\n`);
   }
