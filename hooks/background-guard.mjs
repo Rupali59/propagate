@@ -56,6 +56,10 @@
  * for a lane or a background session and an `ask` for a main session. Also registered for the GitHub MCP tools that
  * merge or write to main. No escape.
  *
+ * ONE INSTANCE PER PROJECT (propagate#645, lib/guard/instance.mjs): a dev or production server start that would add a
+ * second listener for a project in the hub port registry, or that names another port, is a deny. Escape, main session
+ * only: `# instance-ok: <why>`.
+ *
  * FAILS OPEN. An unreadable payload, or any bug here, exits 0 silently: a guard must not wedge the session.
  *
  * THE GUARD LOG (propagate#294). One row per `deny`, `ask`, `blind` or `warn` (gates), per `allow-bg` (a backgrounded main-session call that rule 1
@@ -78,6 +82,7 @@ import { stateDir as defaultStateDir } from "../lib/core/paths.mjs";
 import { isMain } from "../lib/core/is-main.mjs";
 import { ASSIGN, KEYWORDS, SHELLS, baseName, bashDashC, cdTarget, dirAfter, dropHeredocs, escapeOk, expandHome, programAt, shellHeredocs, shellOperand, shellSegments, skipFlags, stripQuotes } from "../lib/core/shell.mjs";
 import { isSubagent } from "../lib/core/subagent.mjs";
+import { launched, packageScript } from "../lib/core/launch.mjs";
 import { coordinatorBash } from "../lib/guard/coordinator.mjs";
 
 export { dropHeredocs }; // close-guard, create-guard and public-text-guard import it from here
@@ -280,20 +285,6 @@ const SCRIPT_MAX_BYTES = 64 * 1024;
 const NODE_VALUE_FLAGS = new Set(["-r", "--require", "--import", "--loader", "--experimental-loader", "--env-file", "-C", "--conditions", "--test-reporter", "--test-reporter-destination", "--test-name-pattern", "--test-skip-pattern", "--test-concurrency", "--test-timeout", "--test-shard"]);
 const READ_ONLY_FLAGS = new Set(["--version", "--help", "--list", "--listTests"]);
 
-/** After a launcher (npx, npm exec, pnpm [exec|dlx], yarn, bunx, bun x): the index of what it launches, else null. */
-function launched(w, i) {
-  const n = baseName(w[i]);
-  if (n === "npx" || n === "bunx") return skipFlags(w, i + 1, ["-p", "--package"]);
-  if (n === "npm" && (w[i + 1] === "exec" || w[i + 1] === "x")) return skipFlags(w, i + 2, ["-p", "--package", "-w", "--workspace"]);
-  if (n === "bun" && w[i + 1] === "x") return skipFlags(w, i + 2);
-  if (n === "pnpm" || n === "yarn") {
-    let j = skipFlags(w, i + 1, ["-C", "--dir", "--cwd", "--filter", "-F"]);
-    if (w[j] === "exec" || w[j] === "dlx" || (n === "yarn" && w[j] === "run")) j = skipFlags(w, j + 1);
-    return j;
-  }
-  return null;
-}
-
 /** Is `w[i…]` a test run by a known runner (read-only calls excluded)? */
 function isRunner(w, i) {
   const name = baseName(w[i] ?? "").replace(/(?<=.)@.*$/, "").replace(/[<>].*$/, "");
@@ -319,44 +310,6 @@ function nodeTests(w, i) {
     else if (!w[j].startsWith("-")) return w.some((x, k) => k > j && baseName(x) === "node" && nodeTests(w, k));
   }
   return false;
-}
-
-/** The `package.json` script a `npm|pnpm|yarn|bun` call would run, as `{body, dir}`, or null (anything unresolved fails open). */
-function packageScript(w, i, at) {
-  const pm = baseName(w[i]);
-  if (!["npm", "pnpm", "yarn", "bun"].includes(pm)) return null;
-  let dir = at, workspace = null;
-  const pos = [];
-  for (let j = i + 1; j < w.length && w[j] !== "--"; j++) {
-    const [flag, inline] = w[j].split(/=(.*)/s);
-    const value = () => inline ?? w[++j] ?? "";
-    if (["--prefix", "-C", "--dir", "--cwd"].includes(flag)) dir = path.resolve(dir, expandHome(value()));
-    else if (flag === "--workspace" || flag === "--filter" || flag === "-F" || (flag === "-w" && pm === "npm")) workspace = value();
-    else if (!w[j].startsWith("-")) pos.push(w[j]);
-  }
-  let name = null;
-  if (pos[0] === "run" || pos[0] === "run-script") name = pos[1];
-  else if (pm !== "bun" && (pos[0] === "t" || pos[0] === "tst")) name = "test";
-  else if (pm === "npm") name = pos[0] === "test" ? "test" : null;
-  else if (pm !== "bun" && !["exec", "dlx", "x"].includes(pos[0])) name = pos[0];
-  if (!name) return null;
-  if (workspace !== null) {
-    dir = path.resolve(dir, workspace);
-    if (!existsSync(path.join(dir, "package.json"))) return null;
-  }
-  try {
-    for (let n = 0; n < 40; n++) {
-      const f = path.join(dir, "package.json");
-      if (existsSync(f)) {
-        const body = JSON.parse(readFileSync(f, "utf8")).scripts?.[name];
-        return typeof body === "string" ? { body, dir } : null;
-      }
-      const up = path.dirname(dir);
-      if (up === dir) return null;
-      dir = up;
-    }
-  } catch { /* unreadable package.json: fail open */ }
-  return null;
 }
 
 /** The test runs of the shell script at `file`, unless it names test-queue. A read error fails open. */
@@ -482,6 +435,7 @@ const heavyMatch = async (command, load) => {
 // propagate#644: the gates after the command rules. Each module is imported only when this cheap text check says the
 // command could be one it gates, so a plain call pays one regex.
 const COULD_LAND = /\bgh\b[\s\S]*(?:merge|graphql)|\bgit\b[\s\S]*\bpush\b|\bbatch\s+land\b/;
+const COULD_START = /\b(?:next|vite|astro|next-dev\.sh|dev(?:-up)?\.sh)\b|\b(?:npm|pnpm|yarn|bun)\b[\s\S]*\b(?:dev|start|preview)\b/;
 const MCP_LANDS = /^mcp__github__(?:merge_pull_request|push_files|create_or_update_file)$/;
 
 /** `[{decision, reason, rule, extra, rows}]` of every gate that applies to this call, in order. */
@@ -491,6 +445,7 @@ async function runGates(input, env, stateDirPath) {
   const ctx = { env, stateDirPath: stateDirPath ?? defaultStateDir(), isSub: isSubagent(input) };
   const out = [];
   if (!bash || COULD_LAND.test(command)) out.push((await import("../lib/guard/land.mjs")).landGate(input, ctx));
+  if (bash && COULD_START.test(command)) out.push((await import("../lib/guard/instance.mjs")).instanceGate(input, ctx));
   return out;
 }
 
@@ -501,7 +456,7 @@ async function runGates(input, env, stateDirPath) {
  * fixed-table label or null. `ask` is a permission prompt (never together with `deny`); `rows` are further log rows.
  * Never any command text.
  *
- * ORDER (#644): the command rules, then the gates (land), which see lanes and main sessions, then the coordinator check
+ * ORDER (#644): the command rules, then the gates (land, instance), which see lanes and main sessions, then the coordinator check
  * (main session only). A deny from any of them wins over an ask.
  * @returns {Promise<{deny: boolean, ask?: boolean, reason?: string, hook?: string, event: string|null, rule?: string, label?: string|null, extra?: object, rows?: object[], escaped?: boolean}>}
  */
