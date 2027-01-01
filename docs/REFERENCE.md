@@ -2093,6 +2093,8 @@ A lane starts with no regard for disk or load unless something asks. `hooks/disp
 
 **Pruning dead records (#647, #634).** SubagentStart deletes each record whose parent session is gone, and each record with no parent fields that is older than 7 days, after releasing its test-queue units. Every prune is a row in `<state>/lanes/pruned.jsonl` with a verdict: `delete-failed` when a cost row exists for the agent (its stop fired), else `stop-never-fired`, plus any `lanes/errors.log` line naming it. A file that does not parse is left alone.
 
+**Lane-end cleanup (#647).** A lane OWNS a worktree only by record: a `lane-owns` row, written by the PostToolUse hook when the lane's own `worktree-new.sh` call prints `worktree ready: <path>`, or the harness `created` row. A worktree it merely mentions is never acted on. At SubagentStop, for each owned worktree, a `lane-leftovers` row in `<state>/worktrees.jsonl` lists up to 20 untracked repo-relative paths, the untracked count and the ignored count (`node_modules` and `.env*` excluded). Report only: deletion stays with a person or the cleaner.
+
 ```
 propagate lanes live [--json]
 propagate lanes wait --free N [--timeout S]

@@ -60,7 +60,9 @@ test("a clean finished subagent's worktree is removed, lock and branch with it, 
   assert.equal(existsSync(wt), false);
   assert.equal(git(f.repo, "branch", "--list", `worktree-agent-${AGENT}`).trim(), "");
   assert.ok(!git(f.repo, "worktree", "list", "--porcelain").includes(wt));
-  assert.deepEqual(f.records().map((x) => x.event), ["created", "removed"]);
+  // #647: the harness worktree is the lane's own, so its leftovers are reported (here: none) before it is removed.
+  assert.deepEqual(f.records().map((x) => x.event), ["created", "lane-leftovers", "removed"]);
+  assert.equal(f.records()[1].untracked_count, 0);
 });
 
 test("a dirty finished subagent's worktree is kept, still locked with a parseable reason", { tags: ["integration"] }, () => {
