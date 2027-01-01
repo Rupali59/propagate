@@ -125,7 +125,10 @@ test("SKILL_DIR points at the skill root, identified by a marker it must contain
  */
 test("no test builds a path from the RUNNER's HOME — read the real tree, never target it", { tags: ["config"] }, () => {
   const offenders = [];
+  // The one file that reads it: the helper that saves and restores it around a hermetic HOME (#668).
+  const saveRestore = new Set(["helpers/hermetic-env.mjs"]);
   for (const rel of TEST_FILES) {
+    if (saveRestore.has(rel)) continue;
     const src = readFileSync(path.join(TESTS_ROOT, rel), "utf8");
     // `HOME: home` (setting an isolated HOME for a child) is the correct
     // pattern and must not match. Only READING process.env.HOME to build a

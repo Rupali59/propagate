@@ -26,6 +26,7 @@ import { mkdtemp, mkdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const SKILL_DIR = fileURLToPath(new URL("../../", import.meta.url));
 const CLI_PATH = path.join(SKILL_DIR, "cli.mjs");
@@ -41,7 +42,7 @@ function run(root, args) {
     encoding: "utf8",
     // G10: PROPAGATE_STATE_DIR must move with PROPAGATE_SEARCH_ROOTS, or the
     // test writes metrics into the production state dir.
-    env: { ...process.env, PROPAGATE_SEARCH_ROOTS: root, PROPAGATE_STATE_DIR: root },
+    env: { ...hermeticEnv(), PROPAGATE_SEARCH_ROOTS: root, PROPAGATE_STATE_DIR: root },
   });
 }
 

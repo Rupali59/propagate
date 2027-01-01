@@ -17,6 +17,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const CLI_PATH = fileURLToPath(new URL("../../cli.mjs", import.meta.url));
 const EVENTS_LIB = fileURLToPath(new URL("../../lib/edges/events.mjs", import.meta.url));
@@ -65,7 +66,7 @@ console.log("ok");
 `;
   const result = spawnSync(process.execPath, ["--input-type=module", "-e", script], {
     encoding: "utf8",
-    env: { ...process.env, PROPAGATE_STATE_DIR: stateDir },
+    env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: stateDir },
   });
   assert.equal(result.status, 0, `pin subprocess failed: ${result.stderr}\n${result.stdout}`);
 }
@@ -131,7 +132,7 @@ function runCli(args, cwd, fixture) {
     cwd,
     encoding: "utf8",
     env: {
-      ...process.env,
+      ...hermeticEnv(),
       PROPAGATE_SEARCH_ROOTS: fixture.searchRoot,
       PROPAGATE_STATE_DIR: fixture.stateDir,
     },

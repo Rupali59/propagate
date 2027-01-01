@@ -20,6 +20,7 @@ import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { checkRulesAdjudicated } from "../../lib/rules/rules-check.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const HOOK = fileURLToPath(new URL("../../hooks/load-rules.mjs", import.meta.url));
 const CLI = fileURLToPath(new URL("../../cli.mjs", import.meta.url));
@@ -157,7 +158,7 @@ function scopedHome(f) {
 
 function hookCtx(f) {
   const env = {
-    ...process.env,
+    ...hermeticEnv(),
     HOME: scopedHome(f),
     PROPAGATE_SEARCH_ROOTS: f.hub,
     PROPAGATE_HEALTH_EXCEPTIONS_FILE: f.registryFile,
@@ -224,7 +225,7 @@ test("CLI: `rules check` exits 0 with the accepted reason and the coverage line;
   const f = fixture({ registry: REGISTRY_ACCEPTING, claudeMd: RESTATER });
   try {
     const env = {
-      ...process.env,
+      ...hermeticEnv(),
       HOME: scopedHome(f),
       PROPAGATE_SEARCH_ROOTS: f.hub,
       PROPAGATE_HEALTH_EXCEPTIONS_FILE: f.registryFile,
@@ -252,7 +253,7 @@ test("CLI: `rules check` exits 2 and says 'did not run' when the registry is mis
       encoding: "utf8",
       input: "",
       env: {
-        ...process.env,
+        ...hermeticEnv(),
         HOME: scopedHome(f),
         PROPAGATE_SEARCH_ROOTS: f.hub,
         PROPAGATE_HEALTH_EXCEPTIONS_FILE: f.registryFile,
@@ -280,7 +281,7 @@ test("doctor: an inert gotcha reports at WARN (!), and the exit status is unchan
       cwd: root,
       encoding: "utf8",
       input: "",
-      env: { ...process.env, PROPAGATE_SEARCH_ROOTS: root, PROPAGATE_STATE_DIR: root },
+      env: { ...hermeticEnv(), PROPAGATE_SEARCH_ROOTS: root, PROPAGATE_STATE_DIR: root },
     });
     rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
     return { status: r.status, out: (r.stdout + r.stderr).replace(/\x1B\[[0-9;]*m/g, "") };

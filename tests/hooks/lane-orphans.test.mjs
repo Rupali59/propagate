@@ -11,6 +11,7 @@ import path from "node:path";
 import { judge, reapOrphans } from "../../lib/lanes/orphans.mjs";
 import { registeredPorts } from "../../lib/lanes/ports.mjs";
 import { initUnderTmp } from "../helpers/tmp-git.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const HOOK = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "hooks", "worktree-lane-end.mjs");
 const scratch = realpathSync(mkdtempSync(path.join(tmpdir(), "lane-orphans-")));
@@ -134,14 +135,14 @@ const hasLsof = !spawnSync("lsof", ["-v"]).error || existsSync("/usr/sbin/lsof")
 
 /** A process whose parent exits at once, so it is reparented to pid 1. `code` runs in node. */
 async function orphan(cwd, code = "setInterval(()=>{},1e3)") {
-  const r = spawnSync("sh", ["-c", `"$0" -e "$1" >/dev/null 2>&1 </dev/null & echo $!`, process.execPath, code], { cwd, encoding: "utf8" });
+  const r = spawnSync("sh", ["-c", `"$0" -e "$1" >/dev/null 2>&1 </dev/null & echo $!`, process.execPath, code], { env: hermeticEnv(), cwd, encoding: "utf8" });
   const pid = Number(r.stdout.trim());
   spawned.push(pid);
   await pause(300);
   return pid;
 }
 const child = (cwd) => {
-  const c = spawn(process.execPath, ["-e", "setInterval(()=>{},1e3)"], { cwd, stdio: "ignore" });
+  const c = spawn(process.execPath, ["-e", "setInterval(()=>{},1e3)"], { env: hermeticEnv(), cwd, stdio: "ignore" });
   spawned.push(c.pid);
   return c.pid;
 };
@@ -179,7 +180,7 @@ test("at SubagentStop: the orphan in the owned worktree is gone; everything else
   mkdirSync(state);
   writeFileSync(path.join(state, "worktrees.jsonl"), JSON.stringify({ event: "lane-owns", agent_id: "lane1", worktree: wt, at: started, lane_started: started }) + "\n");
   const stop = (env) => {
-    const r = spawnSync(process.execPath, [HOOK], { input: JSON.stringify({ hook_event_name: "SubagentStop", agent_id: "lane1", session_id: "s" }), encoding: "utf8", env: { ...process.env, PROPAGATE_STATE_DIR: state, PROPAGATE_PORTS_FILE: portsFile, ...env } });
+    const r = spawnSync(process.execPath, [HOOK], { input: JSON.stringify({ hook_event_name: "SubagentStop", agent_id: "lane1", session_id: "s" }), encoding: "utf8", env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: state, PROPAGATE_PORTS_FILE: portsFile, ...env } });
     assert.equal(r.status, 0, r.stderr);
     assert.equal(r.stdout, "");
   };

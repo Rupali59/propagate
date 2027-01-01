@@ -8,6 +8,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSyn
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const DISPATCH = path.join(ROOT, "hooks", "dispatch-model.mjs");
@@ -37,7 +38,7 @@ function sandbox({ queue = { exit: 0, text: "granted" }, samples = "fresh", over
     const row = { t: new Date(Date.now() - age).toISOString(), ok: true, week_pct: 40, week_resets_at: new Date(Date.now() + 4 * DAY).toISOString(), cc_cost_week: 900 };
     writeFileSync(sampleFile, JSON.stringify(row) + "\n");
   }
-  const env = { ...process.env, PROPAGATE_STATE_DIR: state, PROPAGATE_TEST_QUEUE_BIN: bin, PROPAGATE_USAGE_WIDGET_DIR: widget, PROPAGATE_SAMPLES_PATH: sampleFile };
+  const env = { ...hermeticEnv(), PROPAGATE_STATE_DIR: state, PROPAGATE_TEST_QUEUE_BIN: bin, PROPAGATE_USAGE_WIDGET_DIR: widget, PROPAGATE_SAMPLES_PATH: sampleFile };
   const dispatch = (prompt, type = "general-purpose") => {
     const r = spawnSync(process.execPath, [DISPATCH], { input: JSON.stringify({ tool_name: "Agent", session_id: "sess-aaaa1111", cwd: root, tool_input: { description: "x", subagent_type: type, prompt } }), encoding: "utf8", env });
     const out = r.stdout.trim() ? JSON.parse(r.stdout).hookSpecificOutput : {};

@@ -13,6 +13,7 @@ import { canonicalUrl, firstUrl } from "../../lib/work/canonical.mjs";
 import { KINDS, syncKind } from "../../lib/work/sync.mjs";
 import { openDb } from "../../lib/work/db.mjs";
 import { enqueue, enqueueInTx, claim, ack, release, list, expire } from "../../lib/work/queue.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 // I4: any entry point that falls back to the real state dir fails loudly (ENOTDIR) instead of touching it.
 process.env.PROPAGATE_STATE_DIR = "/dev/null/work-tests-pass-a-dir";
@@ -397,7 +398,7 @@ test("sync C3: while the gh stub runs no sync event exists yet and another proce
       const syncEvents = db.prepare("SELECT COUNT(*) AS n FROM work_events WHERE op = 'enqueue' AND id <> (SELECT id FROM work_items WHERE scope = 'other/repo')").get().n;
       db.close();
       const t0 = Date.now();
-      const r = spawnSync(process.execPath, ["--input-type=module", "-e", child, dir], { encoding: "utf8", timeout: 20_000 });
+      const r = spawnSync(process.execPath, ["--input-type=module", "-e", child, dir], { env: hermeticEnv(), encoding: "utf8", timeout: 20_000 });
       probe = { syncEvents, ms: Date.now() - t0, status: r.status, out: r.stdout, err: r.stderr };
     },
   });

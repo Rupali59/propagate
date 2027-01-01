@@ -21,6 +21,7 @@ import {
   loadGitBackfillSidecarAt,
 } from "../../lib/core/git-context.mjs";
 import { appendRow, readLedger } from "../../lib/edges/ledger.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 function git(args, cwd) {
   return execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
@@ -36,7 +37,7 @@ async function makeTempRepo(prefix = "git-backfill-") {
 
 function commit(repo, filename, contents, message) {
   const fp = path.join(repo, filename);
-  execFileSync("bash", ["-c", `printf '%s' ${JSON.stringify(contents)} > ${JSON.stringify(fp)}`]);
+  execFileSync("bash", ["-c", `printf '%s' ${JSON.stringify(contents)} > ${JSON.stringify(fp)}`], { env: hermeticEnv() });
   git(["add", "."], repo);
   git(["commit", "-q", "-m", message], repo);
 }

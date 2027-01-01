@@ -20,6 +20,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const CLI_PATH = fileURLToPath(new URL("../../cli.mjs", import.meta.url));
 const EVENTS_LIB = fileURLToPath(new URL("../../lib/edges/events.mjs", import.meta.url));
@@ -61,7 +62,7 @@ sources:
 }
 
 function env(searchRoot, stateDir) {
-  return { ...process.env, PROPAGATE_SEARCH_ROOTS: searchRoot, PROPAGATE_STATE_DIR: stateDir };
+  return { ...hermeticEnv(), PROPAGATE_SEARCH_ROOTS: searchRoot, PROPAGATE_STATE_DIR: stateDir };
 }
 
 function runCli(args, envVars) {
@@ -101,7 +102,7 @@ console.log(JSON.stringify({ edge_id: eId, event }));
 `;
   const result = spawnSync(process.execPath, ["--input-type=module", "-e", realScript], {
     encoding: "utf8",
-    env: { ...process.env, PROPAGATE_STATE_DIR: stateDir },
+    env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: stateDir },
   });
   assert.equal(result.status, 0, `pin failed: ${result.stderr}\n${result.stdout}`);
   return JSON.parse(result.stdout.trim().split("\n").pop());
@@ -140,7 +141,7 @@ console.log(JSON.stringify({ edge_id: eId, event }));
 `;
   const result = spawnSync(process.execPath, ["--input-type=module", "-e", realScript], {
     encoding: "utf8",
-    env: { ...process.env, PROPAGATE_STATE_DIR: stateDir },
+    env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: stateDir },
   });
   assert.equal(result.status, 0, `pin (pre-provenance) failed: ${result.stderr}\n${result.stdout}`);
   return JSON.parse(result.stdout.trim().split("\n").pop());
@@ -214,7 +215,7 @@ import { toNodeId, edgeIdFor } from ${JSON.stringify(RECONCILE_LIB)};
 const nodeId = toNodeId(${JSON.stringify(path.join(fx.wsRoot, "a.txt"))});
 console.log(edgeIdFor(nodeId, ${JSON.stringify(path.join(fx.wsRoot, "b.txt"))}, ${JSON.stringify("why-cli fixture edge")}));
 `;
-    const idResult = spawnSync(process.execPath, ["--input-type=module", "-e", script], { encoding: "utf8" });
+    const idResult = spawnSync(process.execPath, ["--input-type=module", "-e", script], { env: hermeticEnv(), encoding: "utf8" });
     assert.equal(idResult.status, 0, idResult.stderr);
     const edgeIdValue = idResult.stdout.trim();
 
@@ -253,7 +254,7 @@ import { toNodeId, edgeIdFor } from ${JSON.stringify(RECONCILE_LIB)};
 const nodeId = toNodeId(${JSON.stringify(path.join(fx.wsRoot, "a.txt"))});
 console.log(edgeIdFor(nodeId, ${JSON.stringify(path.join(fx.wsRoot, "b.txt"))}, ${JSON.stringify("why-cli fixture edge")}));
 `;
-    const idResult = spawnSync(process.execPath, ["--input-type=module", "-e", script], { encoding: "utf8" });
+    const idResult = spawnSync(process.execPath, ["--input-type=module", "-e", script], { env: hermeticEnv(), encoding: "utf8" });
     const declaredEdgeId = idResult.stdout.trim();
 
     const noEventsRun = runCli(["why", declaredEdgeId, "--json"], env(fx.searchRoot, fx.stateDir));
@@ -335,7 +336,7 @@ console.log(JSON.stringify({ edge_id: eId }));
 `;
     const result = spawnSync(process.execPath, ["--input-type=module", "-e", script], {
       encoding: "utf8",
-      env: { ...process.env, PROPAGATE_STATE_DIR: fx.stateDir },
+      env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: fx.stateDir },
     });
     assert.equal(result.status, 0, result.stderr);
     const { edge_id } = JSON.parse(result.stdout.trim());

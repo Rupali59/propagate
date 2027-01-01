@@ -9,6 +9,7 @@ import path from "node:path";
 
 import { initUnderTmp } from "../helpers/tmp-git.mjs";
 import { ownedWorktrees, recordOwnership, sessionWorktrees } from "../../lib/worktrees/owner.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const HOOK = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "hooks", "agent-nudge.mjs");
 const scratch = realpathSync(mkdtempSync(path.join(tmpdir(), "lane-owns-")));
@@ -26,7 +27,7 @@ function fixture() {
   const add = (name) => { const wt = path.join(repo, ".claude", "worktrees", name); git(repo, "worktree", "add", "-q", "-b", name, wt); return wt; };
   const live = (id, started = new Date(Date.now() - 60000).toISOString()) => writeFileSync(path.join(state, "lanes", "live", `${id}.json`), JSON.stringify({ agent_id: id, started }));
   const post = (id, command, stdout, extra = {}) => {
-    const r = spawnSync(process.execPath, [HOOK], { input: JSON.stringify({ hook_event_name: "PostToolUse", tool_name: "Bash", session_id: "s1", ...(id ? { agent_id: id } : {}), tool_input: { command }, tool_response: { stdout }, cwd: repo, ...extra }), encoding: "utf8", env: { ...process.env, PROPAGATE_STATE_DIR: state } });
+    const r = spawnSync(process.execPath, [HOOK], { input: JSON.stringify({ hook_event_name: "PostToolUse", tool_name: "Bash", session_id: "s1", ...(id ? { agent_id: id } : {}), tool_input: { command }, tool_response: { stdout }, cwd: repo, ...extra }), encoding: "utf8", env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: state } });
     assert.equal(r.status, 0, r.stderr);
     assert.equal(r.stdout, "");
   };

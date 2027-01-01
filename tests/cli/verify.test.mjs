@@ -22,6 +22,7 @@ import { fileURLToPath } from "node:url";
 import YAML from "yaml";
 
 import { selectVerifyRows, divergedGuard, expectedStateAfter, computeVerifyAfterWrite } from "../../cli.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const CLI_PATH = fileURLToPath(new URL("../../cli.mjs", import.meta.url));
 
@@ -47,7 +48,7 @@ async function commitAll(dir, msg = "snapshot") {
 function runCli(argv, { searchRoot, stateDir }) {
   return spawnSync(process.execPath, [CLI_PATH, ...argv], {
     encoding: "utf8",
-    env: { ...process.env, PROPAGATE_SEARCH_ROOTS: searchRoot, PROPAGATE_STATE_DIR: stateDir },
+    env: { ...hermeticEnv(), PROPAGATE_SEARCH_ROOTS: searchRoot, PROPAGATE_STATE_DIR: stateDir },
   });
 }
 
@@ -823,7 +824,7 @@ test("readEvents: an old 11-key event (verbatim from the live store, less the re
     `;
     const result = spawnSync(process.execPath, ["--input-type=module", "-e", script], {
       encoding: "utf8",
-      env: { ...process.env, PROPAGATE_STATE_DIR: env.stateDir },
+      env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: env.stateDir },
     });
     assert.equal(result.status, 0, `subprocess failed: ${result.stderr}`);
     const out = JSON.parse(result.stdout.trim());

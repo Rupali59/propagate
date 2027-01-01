@@ -14,9 +14,10 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 import { COMMANDS, renderHelp, helpRequest } from "../../lib/core/commands.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const CLI = fileURLToPath(new URL("../../cli.mjs", import.meta.url));
-const run = (argv) => spawnSync(process.execPath, [CLI, ...argv], { encoding: "utf8" });
+const run = (argv) => spawnSync(process.execPath, [CLI, ...argv], { env: hermeticEnv(), encoding: "utf8" });
 
 test("EVERY COMMANDS entry answers `<cmd> --help` with exit 0 and its own name — derived, with a floor", { tags: ["integration"] }, () => {
   const names = Object.keys(COMMANDS);

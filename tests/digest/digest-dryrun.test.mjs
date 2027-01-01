@@ -28,6 +28,7 @@ import path from "node:path";
 
 import { refsUncommittedForTest, mirrorProtectionForTest } from "../../digest.mjs";
 import { assertUnderTmp } from "../helpers/tmp-git.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const DIGEST = readFileSync(path.join(REPO, "digest.mjs"), "utf8");
@@ -333,7 +334,7 @@ test("an unconfigured hub is a NAMED refusal, not an empty result", { tags: ["in
       ' process.stdout.write(JSON.stringify({ reason: r.reason, dest: r.dest, n: r.results.length })); })';
     const out = spawnSync(process.execPath, ["-e", script], {
       encoding: "utf8",
-      env: { ...process.env, PROPAGATE_STATE_DIR: emptyState },
+      env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: emptyState },
     });
     const parsed = JSON.parse(out.stdout || "{}");
     assert.equal(parsed.reason, "hub-root-unconfigured",

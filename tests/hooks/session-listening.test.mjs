@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 import { sessionListeners } from "../../lib/sessions/listening.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const HOOK = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "hooks", "session-end.mjs");
 const scratch = realpathSync(mkdtempSync(path.join(tmpdir(), "session-listening-")));
@@ -37,11 +38,11 @@ test("the hook writes one end record with the server under the session's cwd, an
   const cwd = path.join(scratch, "proj");
   const state = path.join(scratch, "state");
   mkdirSync(cwd);
-  const server = spawn(process.execPath, ["-e", 'const s=require("node:net").createServer().listen(0,()=>console.log(s.address().port))'], { cwd, stdio: ["ignore", "pipe", "ignore"] });
+  const server = spawn(process.execPath, ["-e", 'const s=require("node:net").createServer().listen(0,()=>console.log(s.address().port))'], { env: hermeticEnv(), cwd, stdio: ["ignore", "pipe", "ignore"] });
   spawned.push(server);
   const port = Number(await new Promise((r) => server.stdout.once("data", (d) => r(String(d)))));
   const t0 = Date.now();
-  const r = spawnSync(process.execPath, [HOOK], { input: JSON.stringify({ session_id: "s-listen", cwd }), encoding: "utf8", env: { ...process.env, PROPAGATE_STATE_DIR: state } });
+  const r = spawnSync(process.execPath, [HOOK], { input: JSON.stringify({ session_id: "s-listen", cwd }), encoding: "utf8", env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: state } });
   const ms = Date.now() - t0;
   assert.equal(r.status, 0);
   assert.equal(r.stdout, "");

@@ -20,6 +20,10 @@ import { ACT_CODES, CODES, fail } from "../../lib/sessions/errors.mjs";
 import { checkShape, readLive, rowKeyOf } from "../../lib/sessions/live.mjs";
 import { buildCheckouts, folderOf } from "../../lib/sessions/resolve.mjs";
 import { buildView, renderView } from "../../lib/sessions/view.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
+
+// This file calls into lib/ in-process, and what lib/ spawns inherits process.env: give it a hermetic HOME (#668).
+Object.assign(process.env, { HOME: hermeticEnv().HOME });
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const CLI = path.join(ROOT, "cli.mjs");
@@ -178,7 +182,7 @@ for (const f of FAILURES) {
 test("a missing claude binary is SESSION_READER_FAILED, through the real CLI process, exit 2", { tags: ["integration"] }, () => {
   const r = spawnSync(process.execPath, [CLI, "sessions"], {
     encoding: "utf8",
-    env: { ...process.env, PROPAGATE_CLAUDE_BIN: path.join(scratch, "does-not-exist"), PROPAGATE_STATE_DIR: fresh() },
+    env: { ...hermeticEnv(), PROPAGATE_CLAUDE_BIN: path.join(scratch, "does-not-exist"), PROPAGATE_STATE_DIR: fresh() },
   });
   assert.equal(r.status, 2, r.stderr);
   assert.match(r.stderr, /^SESSION_READER_FAILED: could not read claude agents \(.*ENOENT.*\)\. Next: /m);
@@ -190,7 +194,7 @@ test("`sessions role` is a registered command: the real CLI process accepts --sc
   // The first smoke of #530 found `unknown flag --scope`: lib/core/commands.mjs declares every command's flags, and an
   // in-process test of sessionsCmd never goes through it. This one spawns the real process.
   const stub = makeStub(fresh(), { fixture: [] });
-  const env = { ...process.env, PROPAGATE_CLAUDE_BIN: stub.bin, PROPAGATE_STATE_DIR: fresh() };
+  const env = { ...hermeticEnv(), PROPAGATE_CLAUDE_BIN: stub.bin, PROPAGATE_STATE_DIR: fresh() };
   for (const args of [["--scope", "propagate,hub"], ["--release"], ["--scope", "x", "--apply", "--json"]]) {
     const r = spawnSync(process.execPath, [CLI, "sessions", "role", "pid:1", "coordinator", ...args], { encoding: "utf8", env });
     assert.doesNotMatch(r.stderr, /unknown flag/, `${args.join(" ")}: ${r.stderr}`);

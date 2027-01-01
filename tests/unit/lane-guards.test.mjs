@@ -12,6 +12,7 @@ import { decide } from "../../hooks/dispatch-model.mjs";
 import { laneLimits, diskGuard } from "../../lib/lanes/guards.mjs";
 import { liveLanes, liveDir, registerLane } from "../../lib/lanes/live.mjs";
 import { lanesCmd } from "../../cli/lanes.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const HOOK = path.join(ROOT, "hooks", "lane-live.mjs");
@@ -106,7 +107,7 @@ test("guards are opt-in: decide without them is the pre-#463 behaviour", { tags:
 
 // ── the registry and its hook ────────────────────────────────────────────────────────────────────────────────────
 
-const runHook = (state, payload, raw) => spawnSync(process.execPath, [HOOK], { input: raw ?? JSON.stringify(payload), encoding: "utf8", env: { ...process.env, PROPAGATE_STATE_DIR: state } });
+const runHook = (state, payload, raw) => spawnSync(process.execPath, [HOOK], { input: raw ?? JSON.stringify(payload), encoding: "utf8", env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: state } });
 const start = (id, type = "general-purpose") => ({ hook_event_name: "SubagentStart", session_id: "sess-0001", agent_id: id, agent_type: type });
 
 test("registry: SubagentStart writes the entry, SubagentStop deletes it, leaving the directory empty", { tags: ["integration"] }, () => {

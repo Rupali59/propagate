@@ -14,6 +14,7 @@ import { isHeldCopy, readRolesCopy, roleLines, run as runHook, staleLines } from
 import { folderLabel, titleFor } from "../../hooks/session-title.mjs";
 import { isHeld, readRoles } from "../../lib/sessions/roles-read.mjs";
 import { assertUnderTmp } from "../helpers/tmp-git.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const HOOK = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "hooks", "session-guide.mjs");
 const scratch = realpathSync(mkdtempSync(path.join(tmpdir(), "roles-hook-")));
@@ -36,7 +37,7 @@ function stateWith({ held, holder = OTHER, scope = ["propagate", "hub"], name = 
   return state;
 }
 const startHook = (state, payload, env = {}) =>
-  spawnSync(process.execPath, [HOOK], { input: JSON.stringify(payload), encoding: "utf8", env: { ...process.env, PROPAGATE_STATE_DIR: state, PROPAGATE_HUB_ROOT: "", PROPAGATE_DAY_CLOSE_AUTO: "0", ...env } });
+  spawnSync(process.execPath, [HOOK], { input: JSON.stringify(payload), encoding: "utf8", env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: state, PROPAGATE_HUB_ROOT: "", PROPAGATE_DAY_CLOSE_AUTO: "0", ...env } });
 const ctxOf = (r) => JSON.parse(r.stdout).hookSpecificOutput.additionalContext;
 
 // ── parity: the hook's copy answers exactly what the library answers ───────────────────────────────────

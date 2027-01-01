@@ -29,6 +29,7 @@ import { fileURLToPath } from "node:url";
 import { randomUUID } from "node:crypto";
 
 import { gitDiffNames } from "../../cli.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const CLI_PATH = fileURLToPath(new URL("../../cli.mjs", import.meta.url));
 
@@ -59,7 +60,7 @@ function runCli(args, cwd) {
   return spawnSync(process.execPath, [CLI_PATH, "check", ...args], {
     cwd,
     encoding: "utf8",
-    env: { ...process.env, PROPAGATE_SEARCH_ROOTS: cwd },
+    env: { ...hermeticEnv(), PROPAGATE_SEARCH_ROOTS: cwd },
   });
 }
 

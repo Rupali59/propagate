@@ -26,6 +26,7 @@ import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const CLI_PATH = fileURLToPath(new URL("../../cli.mjs", import.meta.url));
 
@@ -60,7 +61,7 @@ async function makeWorkspace({ frozen, liveLines }) {
 function runDoctor(root) {
   return spawnSync("node", [CLI_PATH, "doctor", "--full"], {
     encoding: "utf8",
-    env: { ...process.env, PROPAGATE_SEARCH_ROOTS: root, PROPAGATE_STATE_DIR: root },
+    env: { ...hermeticEnv(), PROPAGATE_SEARCH_ROOTS: root, PROPAGATE_STATE_DIR: root },
   });
 }
 

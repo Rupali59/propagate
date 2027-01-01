@@ -13,6 +13,7 @@ import { workCmd } from "../../cli/work.mjs";
 import { openDb } from "../../lib/work/db.mjs";
 import { enqueue, claim, ack, release, expire } from "../../lib/work/queue.mjs";
 import { prune } from "../../lib/work/prune.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 // I4: any entry point that falls back to the real state dir fails loudly (ENOTDIR) instead of touching it.
 process.env.PROPAGATE_STATE_DIR = "/dev/null/work-tests-pass-a-dir";
@@ -205,7 +206,7 @@ process.stdin.on("end", () => { try { db.exec("ROLLBACK"); } catch {} process.ex
 test("a locked database: a WRITE subcommand is exit 2 WORK_STORE_UNREADABLE, while list still returns rows", { tags: ["integration"] }, async () => {
   const dir = tmp();
   await seed(dir, 2);
-  const child = spawn(process.execPath, ["--input-type=module", "-e", HOLDER, dir], { stdio: ["pipe", "pipe", "ignore"] });
+  const child = spawn(process.execPath, ["--input-type=module", "-e", HOLDER, dir], { env: hermeticEnv(), stdio: ["pipe", "pipe", "ignore"] });
   try {
     await new Promise((resolve, reject) => {
       const t = setTimeout(() => reject(new Error("holder never got ready")), 10_000);

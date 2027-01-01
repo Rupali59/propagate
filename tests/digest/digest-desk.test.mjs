@@ -25,6 +25,7 @@ import {
   computeDiff,
   formatDigest,
 } from "../../digest.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const REPO = fileURLToPath(new URL("../..", import.meta.url));
 const root = realpathSync(mkdtempSync(path.join(tmpdir(), "digest desk ")));
@@ -345,7 +346,7 @@ test("--install carries the four desk variables into the digest plist, only when
   const script = `import(${JSON.stringify(pathToFileURL(path.join(REPO, "lib", "core", "plist.mjs")).href)})`
     + ".then(async (m) => process.stdout.write((await m.writeDigestPlist()).path))";
   const install = (extra) => {
-    const env = { ...process.env, PROPAGATE_STATE_DIR: state, PROPAGATE_SEARCH_ROOTS: state };
+    const env = { ...hermeticEnv(), PROPAGATE_STATE_DIR: state, PROPAGATE_SEARCH_ROOTS: state };
     for (const k of KEYS) delete env[k];
     const r = spawnSync(process.execPath, ["-e", script], { encoding: "utf8", env: { ...env, ...extra } });
     assert.equal(r.status, 0, r.stderr);

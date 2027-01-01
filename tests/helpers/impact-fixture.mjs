@@ -11,12 +11,13 @@
 import { test } from "node:test";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
+import { hermeticEnv } from "./hermetic-env.mjs";
 
 const REPO = path.resolve(import.meta.dirname, "..", "..");
 const CHILD = 'require("node:fs").readFileSync(process.argv[1])';
 
 test("inherited env: the child records under this file", () => {
-  const r = spawnSync(process.execPath, ["-e", CHILD, path.join(REPO, "VERSION")], { encoding: "utf8" });
+  const r = spawnSync(process.execPath, ["-e", CHILD, path.join(REPO, "VERSION")], { env: hermeticEnv(), encoding: "utf8" });
   if (r.status !== 0) throw new Error(`child failed: ${r.stderr}`);
 });
 

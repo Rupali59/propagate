@@ -9,6 +9,7 @@ import path from "node:path";
 
 import { pruneDeadLanes } from "../../lib/lanes/prune.mjs";
 import { cleanerRow } from "../../lib/glance/cleaner.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const HOOK = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "hooks", "lane-live.mjs");
 
@@ -58,7 +59,7 @@ test("the SubagentStart hook prunes through the real test-queue release, and reg
   writeFileSync(bin, `#!/bin/sh\nprintf '%s\\n' "$*" >> "${log}"\n`);
   chmodSync(bin, 0o755);
   f.put("gone", { ...f.dead, holder: "lane-h2" });
-  const r = spawnSync(process.execPath, [HOOK], { input: JSON.stringify({ hook_event_name: "SubagentStart", agent_id: "fresh", agent_type: "x", session_id: "s" }), encoding: "utf8", env: { ...process.env, PROPAGATE_STATE_DIR: f.state, PROPAGATE_TEST_QUEUE_BIN: bin } });
+  const r = spawnSync(process.execPath, [HOOK], { input: JSON.stringify({ hook_event_name: "SubagentStart", agent_id: "fresh", agent_type: "x", session_id: "s" }), encoding: "utf8", env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: f.state, PROPAGATE_TEST_QUEUE_BIN: bin } });
   assert.equal(r.status, 0, r.stderr);
   assert.match(readFileSync(log, "utf8"), /release --holder lane-h2/);
   assert.deepEqual(f.names(), ["fresh.json"]);

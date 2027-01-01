@@ -39,6 +39,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { undiscoverableLedgersReport } from "../../cli/doctor.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const CLI_PATH = fileURLToPath(new URL("../../cli.mjs", import.meta.url));
 
@@ -131,7 +132,7 @@ function runDoctor(root, stateDir = root) {
     cwd: root,
     encoding: "utf8",
     // PROPAGATE_HUB_STATE: keep the private hub beside this checkout out of the run (#454).
-    env: { ...process.env, PROPAGATE_HUB_STATE: "absent", PROPAGATE_SEARCH_ROOTS: root, PROPAGATE_STATE_DIR: stateDir, HOME: root },
+    env: { ...hermeticEnv(), PROPAGATE_HUB_STATE: "absent", PROPAGATE_SEARCH_ROOTS: root, PROPAGATE_STATE_DIR: stateDir, HOME: root },
   });
 }
 

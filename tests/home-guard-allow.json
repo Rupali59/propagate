@@ -1,0 +1,4 @@
+{
+  "_note": "Children that may run with the real HOME (#668). Each entry: owner (test file), optional argv1, reason.",
+  "allow": []
+}

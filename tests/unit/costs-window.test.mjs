@@ -15,6 +15,7 @@ import path from "node:path";
 
 import { summarizeWindow, readCosts } from "../../lib/core/costs.mjs";
 import { costsCmd } from "../../cli/costs.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const dir = mkdtempSync(path.join(os.tmpdir(), "costs-window-"));
 function write(name, lines) {
@@ -191,7 +192,7 @@ test("an anchor present ONLY inside an earlier invocation is anchor-not-found, a
   const res = spawnSync(process.execPath, ["cli.mjs", "costs", "window", "--transcript", p, "--from", "anchor:QQQ", "--to", "anchor:x"], {
     cwd: path.resolve(import.meta.dirname, "../.."),
     encoding: "utf8",
-    env: { ...process.env, NODE_TEST_CONTEXT: "child" },
+    env: { ...hermeticEnv(), NODE_TEST_CONTEXT: "child" },
   });
   assert.equal(res.status, 2);
   assert.equal(res.stdout, "");

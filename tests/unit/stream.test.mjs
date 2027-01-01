@@ -38,6 +38,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { readCursor, writeCursor, foldWindow, refVintage } from "../../lib/report/stream.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const SKILL_DIR = fileURLToPath(new URL("../../", import.meta.url));
 const EVENTS_PATH = path.join(SKILL_DIR, "lib/edges/events.mjs");
@@ -89,7 +90,7 @@ async function runStream({ appends = [], rawLines = [], rawMalformed = null, sin
 
   const result = spawnSync(process.execPath, ["--input-type=module", "-e", script], {
     encoding: "utf8",
-    env: { ...process.env, PROPAGATE_STATE_DIR: stateDir },
+    env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: stateDir },
   });
   if (result.status !== 0) {
     await rm(stateDir, { recursive: true, force: true });

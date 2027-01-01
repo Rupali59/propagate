@@ -18,6 +18,7 @@ import { COMMANDS } from "../../lib/core/commands.mjs";
 import { REVIEW_FLAGS } from "../../lib/kb/review/cmd.mjs";
 import { drawSample } from "../../lib/kb/review/agree.mjs";
 import { buildReview } from "../fixtures/kb-review/build.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const CLI = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "cli.mjs");
 
@@ -45,7 +46,7 @@ test("#384: `kb review agree --record --rater --rater-kind --apply` through the 
   writeFileSync(f, JSON.stringify(answers));
   const r = spawnSync(process.execPath, [CLI, "kb", "review", "agree", fx.dir, "--record", f, "--rater", "second reviewer", "--rater-kind", "human", "--apply"], {
     encoding: "utf8",
-    env: { ...process.env, PROPAGATE_STATE_DIR: fx.state },
+    env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: fx.state },
     timeout: 60000,
   });
   assert.doesNotMatch(r.stderr, /unknown flag/, `the CLI refused a flag: ${r.stderr}`);

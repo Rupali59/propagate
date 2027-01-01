@@ -15,6 +15,7 @@ import { fold } from "../../lib/sessions/assoc.mjs";
 import { placeOf, guidance, run as runHook, readIndexCopy, readAcksCopy, broadcastFor, compose, CAP, readGlanceCopy, glanceLine, GLANCE_MAX } from "../../hooks/session-guide.mjs";
 import { readIndex, foldShown } from "../../lib/broadcast/index.mjs";
 import { readGlance, writeGlance, glancePath } from "../../lib/glance/store.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const HOOK = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "hooks", "session-guide.mjs");
 
@@ -49,7 +50,7 @@ function hook(f, payload, extraEnv = {}) {
     encoding: "utf8",
     // PROPAGATE_DAY_CLOSE_AUTO=0: this file is about the session block, not the day-close catch-up (propagate#339;
     // tests/hooks/session-guide-day-close.test.mjs covers that). rawCtx drops the one "day close:" line it leaves.
-    env: { ...process.env, PROPAGATE_STATE_DIR: f.state, PROPAGATE_CLAUDE_BIN: f.stub, PROPAGATE_HUB_ROOT: "", PROPAGATE_DAY_CLOSE_AUTO: "0", ...extraEnv },
+    env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: f.state, PROPAGATE_CLAUDE_BIN: f.stub, PROPAGATE_HUB_ROOT: "", PROPAGATE_DAY_CLOSE_AUTO: "0", ...extraEnv },
   });
 }
 /** The glance line (propagate#295) is the LAST line of every block; ctxOf asserts it is there and returns the rest. */
@@ -212,7 +213,7 @@ test("timing: the median of 10 process runs (the measured number is printed)", {
   const median = (a) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
   // Interleaved, so machine load (other suites running) hits the baseline and the hook alike.
   for (let i = 0; i < 10; i++) {
-    baseline.push(t(() => spawnSync(process.execPath, ["-e", "0"])));
+    baseline.push(t(() => spawnSync(process.execPath, ["-e", "0"], { env: hermeticEnv() })));
     times.push(t(() => hook(f, { session_id: "s1", cwd: path.join(f.ws, "web") })));
   }
   const m = median(times);

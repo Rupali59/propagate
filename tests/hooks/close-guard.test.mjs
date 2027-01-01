@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 
 import { decide, REQUIRED } from "../../hooks/close-guard.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const HOOK = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "hooks", "close-guard.mjs");
 const bash = (command) => ({ tool_name: "Bash", tool_input: { command } });
@@ -108,7 +109,7 @@ let n = 0;
 const answering = (answer) => stub(`gh-${n++}`, `process.stdout.write(${JSON.stringify(JSON.stringify(answer))});`);
 const failing = stub("gh-fail", `process.stderr.write("could not resolve host: api.github.com\\n"); process.exit(1);`);
 const run = (command, bin) => {
-  const r = spawnSync("node", [HOOK], { input: JSON.stringify(bash(command)), encoding: "utf8", env: { ...process.env, PROPAGATE_GH_BIN: bin } });
+  const r = spawnSync("node", [HOOK], { input: JSON.stringify(bash(command)), encoding: "utf8", env: { ...hermeticEnv(), PROPAGATE_GH_BIN: bin } });
   return { status: r.status, out: r.stdout.trim() ? JSON.parse(r.stdout)?.hookSpecificOutput : null };
 };
 
@@ -134,7 +135,7 @@ test("entry point: a gh that fails gives allow plus a warning, never a silent pa
 });
 
 test("entry point: garbage on stdin exits 0 silently", { tags: ["integration"] }, () => {
-  const r = spawnSync("node", [HOOK], { input: "not json", encoding: "utf8" });
+  const r = spawnSync("node", [HOOK], { env: hermeticEnv(), input: "not json", encoding: "utf8" });
   assert.equal(r.status, 0);
   assert.equal(r.stdout, "");
 });
@@ -169,7 +170,7 @@ test("entry point: with no repo in the command the read uses the payload cwd's r
   const log = path.join(dir, "gh-calls.log");
   const bin = stub("gh-cwd", `const a = process.argv.slice(2); require("node:fs").appendFileSync(${JSON.stringify(log)}, JSON.stringify({ a, cwd: process.cwd() }) + "\\n");
 if (a[0] === "repo") process.stdout.write("cwdowner/cwdrepo\\n"); else process.stdout.write(${JSON.stringify(JSON.stringify(issueAnswer(node())))});`);
-  const go = (command) => spawnSync("node", [HOOK], { input: JSON.stringify({ ...bash(command), cwd: dir }), encoding: "utf8", env: { ...process.env, PROPAGATE_GH_BIN: bin } });
+  const go = (command) => spawnSync("node", [HOOK], { input: JSON.stringify({ ...bash(command), cwd: dir }), encoding: "utf8", env: { ...hermeticEnv(), PROPAGATE_GH_BIN: bin } });
   go("gh issue close 7 -R someowner/somerepo");
   let calls = readFileSync(log, "utf8").trim().split("\n").map((l) => JSON.parse(l));
   assert.equal(calls.length, 1, "-R given: no `repo view`");

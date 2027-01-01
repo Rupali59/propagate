@@ -11,6 +11,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { boardCmd } from "../../cli/board.mjs";
 import { fail, fieldsFixture, itemFixture, makeBoardStub, ok } from "../helpers/board-gh-stub.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
+
+// This file calls into lib/ in-process, and what lib/ spawns inherits process.env: give it a hermetic HOME (#668).
+Object.assign(process.env, { HOME: hermeticEnv().HOME });
 
 const OWNER = "fake-owner";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -221,7 +225,7 @@ test("argument errors are exit 2 and call gh not at all", { tags: ["integration"
 
 test("end to end through cli.mjs: a dry run exits 1 on gaps, prints them, and writes nothing", { tags: ["integration"] }, () => {
   const stub = makeBoardStub(routes({ reads: [[gappy(1, 11, { Size: "S" })]] }));
-  const r = spawnSync(process.execPath, [path.join(ROOT, "cli.mjs"), "board", "fill", "--board", "901", "--owner", OWNER], { encoding: "utf8", env: { ...process.env, ...stub.env, PROPAGATE_STATE_DIR: mkdtempSync(path.join(tmpdir(), "bf-state-")), PROPAGATE_BOARD_DEFAULTS: "" } });
+  const r = spawnSync(process.execPath, [path.join(ROOT, "cli.mjs"), "board", "fill", "--board", "901", "--owner", OWNER], { encoding: "utf8", env: { ...hermeticEnv(), ...stub.env, PROPAGATE_STATE_DIR: mkdtempSync(path.join(tmpdir(), "bf-state-")), PROPAGATE_BOARD_DEFAULTS: "" } });
   assert.equal(r.status, 1, r.stderr);
   assert.match(r.stdout, /board 901: 1 items, 1 with a rule fill/);
   assert.match(r.stdout, /dry run: nothing was written/);

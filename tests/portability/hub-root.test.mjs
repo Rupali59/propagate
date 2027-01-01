@@ -35,6 +35,7 @@ import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -52,7 +53,7 @@ function readConfig(env = {}) {
   `;
   const out = execFileSync(process.execPath, ["--input-type=module", "-e", src], {
     encoding: "utf8",
-    env: { ...process.env, PROPAGATE_HUB_ROOT: "", PROPAGATE_SEARCH_ROOTS: "", ...env },
+    env: { ...hermeticEnv(), PROPAGATE_HUB_ROOT: "", PROPAGATE_SEARCH_ROOTS: "", ...env },
   });
   return JSON.parse(out.trim().split("\n").pop());
 }
@@ -185,7 +186,7 @@ test("`setup --hub` persists hubRoot, and the reader resolves it back", { tags: 
 
   execFileSync(process.execPath, [path.join(REPO, "cli.mjs"), "setup", "--roots", hub, "--hub", hub], {
     encoding: "utf8",
-    env: { ...process.env, PROPAGATE_STATE_DIR: state, PROPAGATE_HUB_ROOT: "", PROPAGATE_SEARCH_ROOTS: "" },
+    env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: state, PROPAGATE_HUB_ROOT: "", PROPAGATE_SEARCH_ROOTS: "" },
   });
 
   const c = readConfig({ PROPAGATE_STATE_DIR: state });
@@ -201,7 +202,7 @@ test("setup refuses a hub that does not exist, rather than writing a config that
   assert.throws(
     () => execFileSync(process.execPath, [path.join(REPO, "cli.mjs"), "setup", "--roots", hub, "--hub", missing], {
       encoding: "utf8", stdio: "pipe",
-      env: { ...process.env, PROPAGATE_STATE_DIR: state, PROPAGATE_HUB_ROOT: "", PROPAGATE_SEARCH_ROOTS: "" },
+      env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: state, PROPAGATE_HUB_ROOT: "", PROPAGATE_SEARCH_ROOTS: "" },
     }),
     (e) => e.status !== 0,
     "a nonexistent hub must be a non-zero refusal",

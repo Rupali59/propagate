@@ -20,6 +20,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { loadSidecar, SidecarError } from "../../lib/edges/frontmatter.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const CLI_PATH = fileURLToPath(new URL("../../cli.mjs", import.meta.url));
 
@@ -199,7 +200,7 @@ function runDoctor(root) {
     // G10: one override moves all the paths together — doctor now writes
     // metrics.jsonl every run, so PROPAGATE_STATE_DIR must move with
     // PROPAGATE_SEARCH_ROOTS or this pollutes the real production file.
-    env: { ...process.env, PROPAGATE_SEARCH_ROOTS: root, PROPAGATE_STATE_DIR: root },
+    env: { ...hermeticEnv(), PROPAGATE_SEARCH_ROOTS: root, PROPAGATE_STATE_DIR: root },
   });
 }
 

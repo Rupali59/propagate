@@ -20,12 +20,13 @@ import * as plistModule from "../../lib/core/plist.mjs";
 import { renderMonitorPlist, MONITOR_LABEL, DIGEST_LABEL } from "../../lib/core/plist.mjs";
 import { Reporter } from "../../lib/report/doctor/reporter.mjs";
 import { checkScheduledJobs, defaultRunner } from "../../lib/report/doctor/scheduled-jobs.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const REPO_ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const HELPER = path.join(REPO_ROOT, "tests/helpers/plist-generate.mjs");
 
 function generate(stateDir, wsRoot) {
-  const env = { ...process.env, PROPAGATE_STATE_DIR: stateDir, PROPAGATE_SEARCH_ROOTS: stateDir };
+  const env = { ...hermeticEnv(), PROPAGATE_STATE_DIR: stateDir, PROPAGATE_SEARCH_ROOTS: stateDir };
   for (const k of ["PROPAGATE_LABEL", "PROPAGATE_MONITOR_LABEL", "PROPAGATE_DIGEST_LABEL"]) delete env[k];
   const r = spawnSync(process.execPath, [HELPER, JSON.stringify([{ name: "fake", root: wsRoot }])], { encoding: "utf8", env });
   assert.equal(r.status, 0, `helper failed: ${r.stderr}`);

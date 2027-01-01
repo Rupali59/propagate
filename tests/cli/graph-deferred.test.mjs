@@ -19,6 +19,7 @@ import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const CLI_PATH = fileURLToPath(new URL("../../cli.mjs", import.meta.url));
 const git = (args, cwd) => execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
@@ -26,7 +27,7 @@ const git = (args, cwd) => execFileSync("git", args, { cwd, encoding: "utf8" }).
 function runCli(argv, { searchRoot, stateDir, cwd }) {
   return spawnSync(process.execPath, [CLI_PATH, ...argv], {
     encoding: "utf8", cwd,
-    env: { ...process.env, PROPAGATE_SEARCH_ROOTS: searchRoot, PROPAGATE_STATE_DIR: stateDir },
+    env: { ...hermeticEnv(), PROPAGATE_SEARCH_ROOTS: searchRoot, PROPAGATE_STATE_DIR: stateDir },
   });
 }
 

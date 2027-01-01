@@ -19,6 +19,7 @@ import { fileURLToPath } from "node:url";
 import { gateReleaseTag } from "../../lib/core/release.mjs";
 import { planAliases, listVersionTags, legacyTagsYaml } from "../../lib/core/release-tags.mjs";
 import { lastTag, tagVersion } from "../../lib/core/release-git.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SCRIPT = path.join(HERE, "..", "..", "scripts", "release-tag-aliases.mjs");
@@ -45,7 +46,7 @@ function repoWith(spec) {
   return { dir, shas };
 }
 const refs = (dir) => g(dir, "for-each-ref", "refs/tags", "--format=%(refname) %(objecttype) %(objectname)");
-const script = (dir, ...args) => spawnSync(process.execPath, [SCRIPT, "--repo", dir, ...args], { encoding: "utf8" });
+const script = (dir, ...args) => spawnSync(process.execPath, [SCRIPT, "--repo", dir, ...args], { env: hermeticEnv(), encoding: "utf8" });
 
 test("alias script: a dry run (the default) reports the plan and changes no ref", { tags: ["integration"] }, () => {
   const { dir } = repoWith([["v0.1.0", 0, false], ["v0.1.1", 1, true], ["v0.2.0", 2, false]]);

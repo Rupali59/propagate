@@ -2,6 +2,7 @@
  * lib/work/db.mjs and errors.mjs (propagate#150, Task 1). Every test makes its own mkdtemp dir (R17): none touches the
  * real state dir or another test file's.
  */
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -107,7 +108,7 @@ test("opening prints no ExperimentalWarning (R6), and a different warning still 
   const dir = tmp();
   const r = spawnSync(process.execPath, ["-e",
     `import(${JSON.stringify(DB_URL)}).then(m => { m.openDb(${JSON.stringify(dir)}).db.close(); process.emitWarning("kept", "ExperimentalWarning"); })`,
-  ], { encoding: "utf8" });
+  ], { env: hermeticEnv(), encoding: "utf8" });
   assert.equal(r.status, 0, r.stderr);
   assert.doesNotMatch(r.stderr, /SQLite/);
   // Only the SQLite one is dropped: the unrelated ExperimentalWarning raised after the import still reaches stderr.
@@ -189,7 +190,7 @@ const BARRIER_CHILD = `
 function runBarrier(dir, n = 3) {
   const start = Date.now() + 400;
   return Promise.all(Array.from({ length: n }, () => new Promise((resolve) => {
-    const c = spawn(process.execPath, ["--input-type=module", "-e", BARRIER_CHILD, DB_URL, dir, String(start)]);
+    const c = spawn(process.execPath, ["--input-type=module", "-e", BARRIER_CHILD, DB_URL, dir, String(start)], { env: hermeticEnv() });
     let out = "";
     c.stdout.on("data", (d) => { out += d; });
     c.on("close", (code) => resolve({ code, out: out.trim() }));
@@ -310,7 +311,7 @@ test("openDbReadOnly: reads rows while a writer in another process holds BEGIN I
     console.log("locked");
     process.stdin.resume();
     process.stdin.on("end", () => { db.exec("ROLLBACK"); db.close(); });
-  `]);
+  `], { env: hermeticEnv() });
   try {
     await new Promise((res, rej) => { child.stdout.once("data", res); child.on("error", rej); });
     const t0 = performance.now();

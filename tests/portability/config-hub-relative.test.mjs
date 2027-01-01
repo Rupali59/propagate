@@ -9,13 +9,14 @@ import { mkdtempSync, writeFileSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const HELPER = path.join(path.dirname(fileURLToPath(import.meta.url)), "../helpers/print-resolved-config.mjs");
 
 function load(yaml) {
   const state = mkdtempSync(path.join(tmpdir(), "prop-485-"));
   writeFileSync(path.join(state, "config.yml"), yaml);
-  const env = { ...process.env, PROPAGATE_STATE_DIR: state };
+  const env = { ...hermeticEnv(), PROPAGATE_STATE_DIR: state };
   for (const k of Object.keys(env)) if (/^PROPAGATE_(HUB_ROOT|SEARCH_ROOTS|PORTS_FILE|DEPLOY_FILE)$/.test(k)) delete env[k];
   const r = spawnSync(process.execPath, [HELPER], { env, encoding: "utf8" });
   assert.equal(r.status, 0, r.stderr);

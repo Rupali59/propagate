@@ -17,6 +17,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { buildReleaseRecord, persistReleaseCheck, recordReleaseCheck, readReleaseChecks, RELEASE_CHECKS_FILE } from "../../lib/core/release-record.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const SKILL_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const CLI = path.join(SKILL_DIR, "cli.mjs");
@@ -33,7 +34,7 @@ function sandbox() {
   const state = path.join(root, "state");
   mkdirSync(home); mkdirSync(state);
   const run = (args, over = {}) => {
-    const env = { ...process.env, PATH: bin + path.delimiter + process.env.PATH, HOME: home, PROPAGATE_STATE_DIR: state, PROPAGATE_UPGRADE_PATH_SKIP: "release-record test: the real tags are not exercised from the unit suite", ...over };
+    const env = { ...hermeticEnv(), PATH: bin + path.delimiter + process.env.PATH, HOME: home, PROPAGATE_STATE_DIR: state, PROPAGATE_UPGRADE_PATH_SKIP: "release-record test: the real tags are not exercised from the unit suite", ...over };
     delete env.NODE_TEST_CONTEXT;
     return spawnSync(process.execPath, [CLI, ...args], { encoding: "utf8", env, timeout: 120000 });
   };

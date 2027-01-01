@@ -25,6 +25,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, wr
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const CLI = fileURLToPath(new URL("../../cli.mjs", import.meta.url));
 
@@ -79,7 +80,7 @@ if (a === "repo" && b === "view") {
 function git(dir, ...args) {
   const r = spawnSync("git", ["-c", "commit.gpgsign=false", "-C", dir, ...args], {
     encoding: "utf8",
-    env: { ...process.env, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" },
+    env: { ...hermeticEnv(), GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" },
   });
   assert.equal(r.status, 0, `git ${args.join(" ")}: ${r.stderr}`);
 }
@@ -124,7 +125,7 @@ function scenario({ registers, control = {}, config = null, nested = null }) {
   const run = (argv, extraEnv = {}) =>
     spawnSync(process.execPath, [CLI, "tasks", ...argv], {
       encoding: "utf8",
-      env: { ...process.env, PROPAGATE_HUB_ROOT: hub, PROPAGATE_SEARCH_ROOTS: hub, PROPAGATE_STATE_DIR: state, PROPAGATE_GH_BIN: gh, PROPAGATE_TASKS_THROTTLE_MS: "0", NO_COLOR: "1", ...extraEnv },
+      env: { ...hermeticEnv(), PROPAGATE_HUB_ROOT: hub, PROPAGATE_SEARCH_ROOTS: hub, PROPAGATE_STATE_DIR: state, PROPAGATE_GH_BIN: gh, PROPAGATE_TASKS_THROTTLE_MS: "0", NO_COLOR: "1", ...extraEnv },
     });
   const calls = () => (existsSync(path.join(root, "gh.log")) ? readFileSync(path.join(root, "gh.log"), "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)) : []);
   const writes = () => calls().filter((c) => (c[0] === "issue" && c[1] === "create") || (c[0] === "label" && c[1] === "create") || (c[0] === "project" && c[1] === "item-add"));
@@ -143,7 +144,7 @@ const REG = "propagation/state/alpha/TODOS.md";
 
 function parsed(file) {
   // the project's own reader, run in a child so the test sees what `backlog` would see
-  const r = spawnSync(process.execPath, ["-e", `import("${new URL("../../lib/report/backlog.mjs", import.meta.url).href}").then((m)=>{const fs=require("fs");const p=m.parseTodoLikeFile(fs.readFileSync(process.argv[1],"utf8"),process.argv[1]);console.log(JSON.stringify({format:p.format,delegatedTo:p.delegatedTo,open:p.open}))})`, file], { encoding: "utf8" });
+  const r = spawnSync(process.execPath, ["-e", `import("${new URL("../../lib/report/backlog.mjs", import.meta.url).href}").then((m)=>{const fs=require("fs");const p=m.parseTodoLikeFile(fs.readFileSync(process.argv[1],"utf8"),process.argv[1]);console.log(JSON.stringify({format:p.format,delegatedTo:p.delegatedTo,open:p.open}))})`, file], { env: hermeticEnv(), encoding: "utf8" });
   assert.equal(r.status, 0, r.stderr);
   return JSON.parse(r.stdout);
 }
@@ -347,7 +348,7 @@ const HO_TEXT = [
 ].join("\n");
 
 function hoParse(file) {
-  const r = spawnSync(process.execPath, ["-e", `import("${new URL("../../lib/report/handovers.mjs", import.meta.url).href}").then((m)=>{const p=m.parseHandovers(process.argv[1]);console.log(JSON.stringify(p.sections.map((s)=>({t:s.title,s:s.status,m:s.moved}))))})`, file], { encoding: "utf8" });
+  const r = spawnSync(process.execPath, ["-e", `import("${new URL("../../lib/report/handovers.mjs", import.meta.url).href}").then((m)=>{const p=m.parseHandovers(process.argv[1]);console.log(JSON.stringify(p.sections.map((s)=>({t:s.title,s:s.status,m:s.moved}))))})`, file], { env: hermeticEnv(), encoding: "utf8" });
   assert.equal(r.status, 0, r.stderr);
   return JSON.parse(r.stdout);
 }

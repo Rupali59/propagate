@@ -44,6 +44,7 @@ import { fileURLToPath } from "node:url";
 import { docsCmd, guessKind } from "../../cli/docs.mjs";
 import { KINDS, kindOf } from "../../lib/report/doc-kind.mjs";
 import { REFERENCE_BODY_MARK, REFERENCE_FOOTER_MARK, bodyHash } from "../../lib/report/doc-reference.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const CLI_PATH = fileURLToPath(new URL("../../cli.mjs", import.meta.url));
 
@@ -506,7 +507,7 @@ test("MUTATION CHECK: an unknown --doctrine kind that happens to be real (case m
 test("cli.mjs docs --doctrine design --json (real subprocess): argv reaches docsCmd, JSON-only stdout, exit 0", { tags: ["integration"] }, () => {
   const res = spawnSync(process.execPath, [CLI_PATH, "docs", "--doctrine", "design", "--json"], {
     encoding: "utf8",
-    env: { ...process.env, PROPAGATE_STATE_DIR: "/tmp/propagate-docs-cmd-test-unused" },
+    env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: "/tmp/propagate-docs-cmd-test-unused" },
     timeout: 30000,
   });
   assert.equal(res.status, 0, res.stderr);
@@ -517,7 +518,7 @@ test("cli.mjs docs --doctrine design --json (real subprocess): argv reaches docs
 test("cli.mjs docs --doctrine bogus --json (real subprocess): exit 2, JSON error on stdout", { tags: ["integration"] }, () => {
   const res = spawnSync(process.execPath, [CLI_PATH, "docs", "--doctrine", "bogus-kind", "--json"], {
     encoding: "utf8",
-    env: { ...process.env, PROPAGATE_STATE_DIR: "/tmp/propagate-docs-cmd-test-unused" },
+    env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: "/tmp/propagate-docs-cmd-test-unused" },
     timeout: 30000,
   });
   assert.equal(res.status, 2);
@@ -534,7 +535,7 @@ test("cli.mjs docs --reference --check --json (real subprocess, read-only): argv
   // what this command exists to report, not a fact this test should pin.
   const res = spawnSync(process.execPath, [CLI_PATH, "docs", "--reference", "--check", "--json"], {
     encoding: "utf8",
-    env: { ...process.env, PROPAGATE_STATE_DIR: "/tmp/propagate-docs-cmd-test-unused" },
+    env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: "/tmp/propagate-docs-cmd-test-unused" },
     timeout: 30000,
   });
   assert.ok([0, 1].includes(res.status), `expected current(0) or stale(1), got ${res.status}: ${res.stdout} ${res.stderr}`);

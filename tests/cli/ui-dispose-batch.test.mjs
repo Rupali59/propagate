@@ -31,6 +31,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { validateBatchWrite, validateEdgesBatch, observedRefusal } from "../../cli/ui.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const UI_URL = pathToFileURL(fileURLToPath(new URL("../../cli/ui.mjs", import.meta.url))).href;
 const EVENTS_URL = pathToFileURL(fileURLToPath(new URL("../../lib/edges/events.mjs", import.meta.url))).href;
@@ -68,7 +69,7 @@ function runBatchDispose(stateDir, scenario) {
   `;
   const r = spawnSync(process.execPath, ["--input-type=module", "-e", code], {
     encoding: "utf8",
-    env: { ...process.env, PROPAGATE_STATE_DIR: stateDir },
+    env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: stateDir },
   });
   if (r.status !== 0) throw new Error(`batch-dispose runner failed (exit ${r.status}):\n${r.stdout}\n${r.stderr}`);
   return JSON.parse(r.stdout.trim());
@@ -257,7 +258,7 @@ function runEdgesDispose(stateDir, scenario) {
   `;
   const r = spawnSync(process.execPath, ["--input-type=module", "-e", code], {
     encoding: "utf8",
-    env: { ...process.env, PROPAGATE_STATE_DIR: stateDir },
+    env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: stateDir },
   });
   if (r.status !== 0) throw new Error(`edges-dispose runner failed (exit ${r.status}):\n${r.stdout}\n${r.stderr}`);
   return JSON.parse(r.stdout.trim());

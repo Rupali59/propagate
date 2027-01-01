@@ -27,12 +27,13 @@ import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const HELPER_PATH = fileURLToPath(new URL("../helpers/print-config-paths.mjs", import.meta.url));
 const CLI_PATH = fileURLToPath(new URL("../../cli.mjs", import.meta.url));
 
 function runHelper(env) {
-  const merged = { ...process.env, ...env };
+  const merged = { ...hermeticEnv(), ...env };
   for (const [k, v] of Object.entries(env)) if (v === undefined) delete merged[k];
   const result = spawnSync(process.execPath, [HELPER_PATH], { encoding: "utf8", env: merged });
   assert.equal(result.status, 0, `helper subprocess failed: ${result.stderr}`);
@@ -40,7 +41,7 @@ function runHelper(env) {
 }
 
 function runCli(argv, env) {
-  return spawnSync(process.execPath, [CLI_PATH, ...argv], { encoding: "utf8", env: { ...process.env, ...env } });
+  return spawnSync(process.execPath, [CLI_PATH, ...argv], { encoding: "utf8", env: { ...hermeticEnv(), ...env } });
 }
 
 test("CROSS_LEDGER_JSONL resolves to the ROOT path when no propagation/ file exists (the inert default)", { tags: ["integration"] }, async (t) => {

@@ -16,6 +16,10 @@ import { buildDayClose, renderDayClose, dayDetailQuery } from "../../lib/report/
 import { guideLine, lastCloseRecord } from "../../lib/report/day-close-auto.mjs";
 import { ghFetcher } from "../../cli/sprint.mjs";
 import { assertUnderTmp } from "../helpers/tmp-git.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
+
+// This file calls into lib/ in-process, and what lib/ spawns inherits process.env: give it a hermetic HOME (#668).
+Object.assign(process.env, { HOME: hermeticEnv().HOME });
 
 const NOW = new Date(2026, 10, 12, 10, 0, 0).getTime();
 const DAY = 24 * 60 * 60 * 1000;

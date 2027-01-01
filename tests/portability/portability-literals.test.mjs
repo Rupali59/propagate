@@ -29,6 +29,7 @@ import { mkdtempSync, writeFileSync, chmodSync, rmSync, readFileSync, existsSync
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -37,7 +38,7 @@ function evalIn(code, env = {}) {
   const r = spawnSync(process.execPath, ["--input-type=module", "-e", code], {
     cwd: REPO,
     encoding: "utf8",
-    env: { ...process.env, ...env },
+    env: { ...hermeticEnv(), ...env },
   });
   if (r.status !== 0) throw new Error(`child failed (${r.status}): ${r.stderr}`);
   return (r.stdout ?? "").trim();

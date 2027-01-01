@@ -11,6 +11,7 @@ import { respond as respondEdit } from "../../hooks/coordinator-guard.mjs";
 import { decide, respond as respondBash } from "../../hooks/background-guard.mjs";
 import { computeGlance } from "../../lib/glance/compute.mjs";
 import { bashWrites } from "../../lib/guard/coordinator.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const HOOKS = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "hooks");
 const tmp = (p = "coord-") => mkdtempSync(path.join(tmpdir(), p));
@@ -87,7 +88,7 @@ test("~/.claude/dev-mods is guarded without a checkout", { tags: ["integration"]
   const home = tmp("coord-home-");
   // the hook binary with its own HOME: the decision reads os.homedir(), and this process's environment is never changed
   const run = (file) => {
-    const r = spawnSync(process.execPath, [path.join(HOOKS, "coordinator-guard.mjs")], { input: JSON.stringify(edit(file)), encoding: "utf8", env: { ...process.env, HOME: home, PROPAGATE_STATE_DIR: path.join(home, "state") } });
+    const r = spawnSync(process.execPath, [path.join(HOOKS, "coordinator-guard.mjs")], { input: JSON.stringify(edit(file)), encoding: "utf8", env: { ...hermeticEnv(), HOME: home, PROPAGATE_STATE_DIR: path.join(home, "state") } });
     assert.equal(r.status, 0, r.stderr);
     return r.stdout ? JSON.parse(r.stdout).hookSpecificOutput.permissionDecision : null;
   };
@@ -213,7 +214,7 @@ test("the glance does not count a coordinator deny as 'not re-run'", { tags: ["i
 test("live: the hook binaries over stdin", { tags: ["integration"] }, () => {
   const state = tmp("coord-state-");
   const run = (hook, input) => {
-    const r = spawnSync(process.execPath, [path.join(HOOKS, hook)], { input: JSON.stringify(input), encoding: "utf8", env: { ...process.env, PROPAGATE_STATE_DIR: state, CI: "1" } });
+    const r = spawnSync(process.execPath, [path.join(HOOKS, hook)], { input: JSON.stringify(input), encoding: "utf8", env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: state, CI: "1" } });
     assert.equal(r.status, 0, r.stderr);
     return r.stdout ? JSON.parse(r.stdout).hookSpecificOutput.permissionDecision : null;
   };

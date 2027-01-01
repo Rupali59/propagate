@@ -23,6 +23,7 @@ import { REPO, listTestFiles, readSize, membershipDrift, afterMergeRefusal } fro
 import { closure } from "../../scripts/test-impact/static.mjs";
 import { selectTests } from "../../scripts/test-impact/affected.mjs";
 import { readRecordings } from "../../scripts/test-impact/map.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const RECORDER = path.join(REPO, "scripts", "test-impact", "record.mjs");
 const AFFECTED = path.join(REPO, "scripts", "test-impact", "affected.mjs");
@@ -157,7 +158,7 @@ test("floors: the static graph and the recorded graph have not gone blind", { ta
 
 function recorded(nodeArgs, extraEnv = {}) {
   const dir = mkdtempSync(path.join(os.tmpdir(), "testimpact-selftest-"));
-  const env = { ...process.env, ...extraEnv, TESTIMPACT_DIR: dir, NODE_OPTIONS: `--import ${RECORDER}` };
+  const env = { ...hermeticEnv(), ...extraEnv, TESTIMPACT_DIR: dir, NODE_OPTIONS: `--import ${RECORDER}` };
   // This test may itself be running under the recorder (map.mjs): those would make the
   // inner run look like a child of ours, and node:test would refuse to nest a runner.
   delete env.TESTIMPACT_OWNER;
@@ -192,7 +193,7 @@ test("recorder: silent, writes only its own file, and is a no-op without TESTIMP
 
   // Off: no TESTIMPACT_DIR means nothing is created and nothing is printed.
   const probe = mkdtempSync(path.join(os.tmpdir(), "testimpact-off-"));
-  const env = { ...process.env, NODE_OPTIONS: `--import ${RECORDER}` };
+  const env = { ...hermeticEnv(), NODE_OPTIONS: `--import ${RECORDER}` };
   delete env.TESTIMPACT_DIR;
   const off = spawnSync(process.execPath, ["-e", `require("node:fs").readFileSync(${JSON.stringify(path.join(REPO, "VERSION"))})`], { cwd: probe, env, encoding: "utf8" });
   assert.equal(off.status, 0);
@@ -299,7 +300,7 @@ test("after-merge: refuses off main, on a detached HEAD and on a dirty tree; all
 test("after-merge CLI: refuses before running the suite when HEAD is not on main (the checkout's own branch, read-only)", { tags: ["integration"] }, (t) => {
   const b = spawnSync("git", ["-C", REPO, "symbolic-ref", "--short", "-q", "HEAD"], { encoding: "utf8" }).stdout.trim();
   if (b === "main" || b === "master" || b === "") return t.skip("run on a feature branch only: on main the command would run the suite");
-  const r = spawnSync(process.execPath, [path.join(REPO, "scripts", "test-impact", "map.mjs"), "--after-merge"], { cwd: REPO, encoding: "utf8", timeout: 60000 });
+  const r = spawnSync(process.execPath, [path.join(REPO, "scripts", "test-impact", "map.mjs"), "--after-merge"], { env: hermeticEnv(), cwd: REPO, encoding: "utf8", timeout: 60000 });
   assert.equal(r.status, 1);
   assert.match(r.stderr, /--after-merge refused: HEAD is on/);
 });
@@ -353,14 +354,14 @@ test("affected CLI: an empty map file produces the full-suite message and runs n
   writeFileSync(file, "{}");
   const r = spawnSync(process.execPath, [AFFECTED, "--files", "lib/core/config.mjs", "--list"], {
     cwd: REPO,
-    env: { ...process.env, TEST_IMPACT_MAP: file },
+    env: { ...hermeticEnv(), TEST_IMPACT_MAP: file },
     encoding: "utf8",
   });
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, /^selected ALL · full suite · map missing or empty/);
   const missing = spawnSync(process.execPath, [AFFECTED, "--files", "lib/core/config.mjs", "--list"], {
     cwd: REPO,
-    env: { ...process.env, TEST_IMPACT_MAP: path.join(dir, "nope.json") },
+    env: { ...hermeticEnv(), TEST_IMPACT_MAP: path.join(dir, "nope.json") },
     encoding: "utf8",
   });
   assert.match(missing.stdout, /map missing or empty/);
@@ -397,7 +398,7 @@ test("recorder: an unowned npm process leaves no record, an owned one still does
   const fakeNpm = path.join(dir, "npm-cli.js");
   writeFileSync(fakeNpm, `require("fs").readFileSync(${JSON.stringify(path.join(REPO, "package.json"))});\n`);
   const run = (out, owner) => {
-    const env = { ...process.env, TESTIMPACT_DIR: out, NODE_OPTIONS: `--import ${path.join(REPO, "scripts", "test-impact", "record.mjs")}` };
+    const env = { ...hermeticEnv(), TESTIMPACT_DIR: out, NODE_OPTIONS: `--import ${path.join(REPO, "scripts", "test-impact", "record.mjs")}` };
     delete env.TESTIMPACT_OWNER;
     delete env.NODE_TEST_CONTEXT;
     if (owner) env.TESTIMPACT_OWNER = owner;

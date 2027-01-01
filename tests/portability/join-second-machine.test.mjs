@@ -15,6 +15,7 @@ import { fileURLToPath } from "node:url";
 import { Reporter } from "../../lib/report/doctor/reporter.mjs";
 import { checkConfigPaths, checkDurableRecords, foreignHome } from "../../lib/report/doctor/config-paths.mjs";
 import { BUNDLE_SET } from "../../lib/machine/bundle.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const CLI = path.join(ROOT, "cli.mjs");
@@ -22,7 +23,7 @@ const HELPER = path.join(ROOT, "tests/helpers/print-resolved-config.mjs");
 const tmp = (p) => realpathSync(mkdtempSync(path.join(tmpdir(), p)));
 
 function env(home, extra = {}) {
-  const e = { ...process.env, HOME: home, PROPAGATE_STATE_DIR: path.join(home, ".propagate"), ...extra };
+  const e = { ...hermeticEnv(), HOME: home, PROPAGATE_STATE_DIR: path.join(home, ".propagate"), ...extra };
   for (const k of ["PROPAGATE_HUB_ROOT", "PROPAGATE_SEARCH_ROOTS", "PROPAGATE_PORTS_FILE", "PROPAGATE_DEPLOY_FILE"]) delete e[k];
   return e;
 }

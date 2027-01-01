@@ -24,6 +24,7 @@ import { mkdtempSync, writeFileSync, rmSync, existsSync, readFileSync } from "no
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const CLI = path.join(REPO, "cli.mjs");
@@ -32,7 +33,7 @@ const strip = (s) => s.replace(/\x1b\[[0-9;]*m/g, "");
 function run(mode, { remoteVersion, extraEnv = {} } = {}) {
   const dir = mkdtempSync(path.join(tmpdir(), "propagate-notice-"));
   try {
-    const env = { ...process.env, PROPAGATE_STATE_DIR: dir, ...extraEnv };
+    const env = { ...hermeticEnv(), PROPAGATE_STATE_DIR: dir, ...extraEnv };
     if (remoteVersion !== undefined) {
       const f = path.join(dir, "remote-version");
       writeFileSync(f, `${remoteVersion}\n`);
@@ -80,6 +81,6 @@ test("the check script is present and executable — the wiring has something to
   // silence — which is also what "up to date" looks like.
   const script = path.join(REPO, "scripts", "propagate-update-check");
   assert.ok(existsSync(script), "scripts/propagate-update-check must exist");
-  const r = spawnSync(script, [], { encoding: "utf8", env: { ...process.env, PROPAGATE_UPDATE_CHECK: "off" } });
+  const r = spawnSync(script, [], { encoding: "utf8", env: { ...hermeticEnv(), PROPAGATE_UPDATE_CHECK: "off" } });
   assert.equal(r.status, 0, "must exit 0 even when disabled");
 });

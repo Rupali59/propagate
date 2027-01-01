@@ -27,6 +27,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const LIB = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "lib", "core", "config.mjs");
 
@@ -55,7 +56,7 @@ function loadConfig({ configYml, env = {}, mkTree } = {}) {
     // succeeds while warning on stderr looks silent. That cost a false failure on
     // the malformed-YAML case, which warns exactly as intended.
     const r = spawnSync(process.execPath, ["--input-type=module", "-e", code], {
-      env: { ...process.env, HOME: home, PROPAGATE_STATE_DIR: stateDir, ...env },
+      env: { ...hermeticEnv(), HOME: home, PROPAGATE_STATE_DIR: stateDir, ...env },
       encoding: "utf8",
     });
     const stderr = r.stderr ?? "";
@@ -121,7 +122,7 @@ test("env beats file — existing invocations keep their behaviour", { tags: ["i
       process.stdout.write(JSON.stringify(m.WORKSPACES.map((w) => w.name))))`;
     const out = execFileSync(process.execPath, ["--input-type=module", "-e", code], {
       env: {
-        ...process.env,
+        ...hermeticEnv(),
         HOME: home2,
         PROPAGATE_STATE_DIR: stateDir,
         PROPAGATE_SEARCH_ROOTS: path.join(home2, "from-env"),

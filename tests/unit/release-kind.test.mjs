@@ -14,6 +14,7 @@ import { fileURLToPath } from "node:url";
 import { classify, bumpKind, checkBump, applyToChangelog, renderBody, hasVersion } from "../../lib/core/release-kind.mjs";
 import { gateReleaseKind } from "../../lib/core/release.mjs";
 import { commitMsgHook, releaseNotesCmd } from "../../cli/release-kind.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const HOOK = path.join(ROOT, ".githooks", "commit-msg");
@@ -48,7 +49,7 @@ function stageVersion(dir, v) {
 function runHook(dir, message, env = {}) {
   const msg = path.join(dir, ".git", "COMMIT_EDITMSG");
   writeFileSync(msg, message + "\n");
-  const e = { ...process.env, ...env };
+  const e = { ...hermeticEnv(), ...env };
   if (!("PROPAGATE_SKIP_RELEASE_KIND" in env)) delete e.PROPAGATE_SKIP_RELEASE_KIND;
   return spawnSync(HOOK, [msg], { cwd: dir, encoding: "utf8", env: e });
 }
@@ -198,11 +199,11 @@ test("hook: through a real `git commit`, the refusal blocks the commit and nothi
     chmodSync(path.join(hooks, "commit-msg"), 0o755);
     stageVersion(dir, "0.1.1");
     const before = git(dir, "rev-parse", "HEAD");
-    const r = spawnSync("git", ["-c", `core.hooksPath=${hooks}`, "commit", "-q", "-m", "feat: a feature"], { cwd: dir, encoding: "utf8" });
+    const r = spawnSync("git", ["-c", `core.hooksPath=${hooks}`, "commit", "-q", "-m", "feat: a feature"], { cwd: dir, encoding: "utf8", env: hermeticEnv() });
     assert.notEqual(r.status, 0);
     assert.match(r.stderr, /release-kind: REFUSED/);
     assert.equal(git(dir, "rev-parse", "HEAD"), before, "no commit was made");
-    const ok = spawnSync("git", ["-c", `core.hooksPath=${hooks}`, "commit", "-q", "-m", "fix: a repair"], { cwd: dir, encoding: "utf8" });
+    const ok = spawnSync("git", ["-c", `core.hooksPath=${hooks}`, "commit", "-q", "-m", "fix: a repair"], { cwd: dir, encoding: "utf8", env: hermeticEnv() });
     assert.equal(ok.status, 0, ok.stderr);
   } finally { done(dir); done(hooks); }
 });

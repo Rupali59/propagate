@@ -10,6 +10,7 @@ import { mkdtempSync, writeFileSync, readFileSync, existsSync, mkdirSync, utimes
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const HOOK = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "hooks", "plan-goal.mjs");
 
@@ -64,7 +65,7 @@ function sandbox({ goals = GOALS, now = ENFORCED } = {}) {
     run(event, extraEnv = {}) {
       // The Surface gate is forced ON here (PROPAGATE_PLAN_SURFACE_GATE) so these tests do not depend on whether the
       // machine running them declares a hub. The off-switch tests below pass `null` to remove a key from the env.
-      const env = { ...process.env, HOME: home, PROPAGATE_STATE_DIR: state, PROPAGATE_GOALS_FILES: goals === null ? path.join(root, "absent.md") : goalsFile, PROPAGATE_PLAN_GATE_NOW: now, PROPAGATE_PLAN_SURFACE_GATE: "on", ...extraEnv };
+      const env = { ...hermeticEnv(), HOME: home, PROPAGATE_STATE_DIR: state, PROPAGATE_GOALS_FILES: goals === null ? path.join(root, "absent.md") : goalsFile, PROPAGATE_PLAN_GATE_NOW: now, PROPAGATE_PLAN_SURFACE_GATE: "on", ...extraEnv };
       for (const k of Object.keys(env)) if (env[k] === null) delete env[k];
       const r = spawnSync("node", [HOOK], { input: JSON.stringify(event), encoding: "utf8", env });
       assert.equal(r.status, 0, `the hook always exits 0: ${r.stderr}`);
@@ -207,7 +208,7 @@ test("plansDirectory in settings.json redirects the plan lookup", { tags: ["inte
 });
 
 test("a payload that is not JSON exits 0 silently", { tags: ["integration"] }, () => {
-  const r = spawnSync("node", [HOOK], { input: "not json", encoding: "utf8" });
+  const r = spawnSync("node", [HOOK], { env: hermeticEnv(), input: "not json", encoding: "utf8" });
   assert.equal(r.status, 0);
   assert.equal(r.stdout, "");
 });

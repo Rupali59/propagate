@@ -19,12 +19,13 @@ import {
   decide, extractMarker, timeoutNote,
   LIVE_SMOKE_RE, LIVE_SMOKE_REASON_RE, LANE_CHECKS_RE, LANE_CHECKS_REASON_RE, LANE_CAP_REASON_RE, MODEL_REASON_RE, DISK_REASON_RE, DESIGN_STEP_RE, DESIGN_STEP_REASON_RE,
 } from "../../hooks/dispatch-model.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const GIB = 1024 ** 3;
 const NOW = new Date();
 const git = (cwd, ...args) => {
-  const r = spawnSync("git", args, { cwd, encoding: "utf8", env: { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@example.com", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@example.com" } });
+  const r = spawnSync("git", args, { cwd, encoding: "utf8", env: { ...hermeticEnv(), GIT_CONFIG_GLOBAL: "/dev/null", GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@example.com", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@example.com" } });
   assert.equal(r.status, 0, `git ${args.join(" ")}: ${r.stderr}`);
   return r.stdout;
 };
@@ -313,7 +314,7 @@ test("live smoke, isolated: the CLI's brief for a propagate and a non-propagate 
     writeFileSync(path.join(fx.stateDir, "day", "items.json"), JSON.stringify({ generatedAt: NOW.toISOString(), items: { [fx.ref]: { model: "sonnet" } } }));
     mkdirSync(path.join(fx.stateDir, "lanes", "live"), { recursive: true });
     const env = {
-      ...process.env, PROPAGATE_HUB_ROOT: fx.hub, PROPAGATE_STATE_DIR: fx.stateDir, PROPAGATE_GH_BIN: gh, PROPAGATE_SAMPLES_PATH: samples,
+      ...hermeticEnv(), PROPAGATE_HUB_ROOT: fx.hub, PROPAGATE_STATE_DIR: fx.stateDir, PROPAGATE_GH_BIN: gh, PROPAGATE_SAMPLES_PATH: samples,
       PROPAGATE_USAGE_WIDGET_DIR: path.join(fx.hub, "widget"), PROPAGATE_TEST_QUEUE_BIN: "/usr/bin/true",
     };
     const args = [path.join(ROOT, "cli.mjs"), "brief", fx.ref, "--repo", fx.repo, "--tasks", fx.tasks, "--units", "2", ...(name === "propagate" ? ["--live-smoke", "node cli.mjs brief --help"] : [])];
@@ -488,7 +489,7 @@ test("preamble: live smoke, isolated: the CLI's brief with a state-dir preamble 
   chmodSync(gh, 0o755);
   mkdirSync(path.join(fx.stateDir, "lanes", "live"), { recursive: true });
   const env = {
-    ...process.env, PROPAGATE_HUB_ROOT: fx.hub, PROPAGATE_STATE_DIR: fx.stateDir, PROPAGATE_GH_BIN: gh, PROPAGATE_SAMPLES_PATH: samples,
+    ...hermeticEnv(), PROPAGATE_HUB_ROOT: fx.hub, PROPAGATE_STATE_DIR: fx.stateDir, PROPAGATE_GH_BIN: gh, PROPAGATE_SAMPLES_PATH: samples,
     PROPAGATE_USAGE_WIDGET_DIR: path.join(fx.hub, "widget"), PROPAGATE_TEST_QUEUE_BIN: "/usr/bin/true",
   };
   const b = spawnSync(process.execPath, [path.join(ROOT, "cli.mjs"), "brief", fx.ref, "--repo", fx.repo, "--tasks", fx.tasks, "--units", "2", "--live-smoke", "node cli.mjs brief --help"], { cwd: fx.coord, env, encoding: "utf8" });

@@ -7,11 +7,12 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const HOOK = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "hooks", "lane-live.mjs");
 const run = (payload) => {
   const state = mkdtempSync(path.join(tmpdir(), "lane-live-gbrain-"));
-  const r = spawnSync(process.execPath, [HOOK], { input: JSON.stringify(payload), encoding: "utf8", env: { ...process.env, PROPAGATE_STATE_DIR: state } });
+  const r = spawnSync(process.execPath, [HOOK], { input: JSON.stringify(payload), encoding: "utf8", env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: state } });
   return { status: r.status, raw: r.stdout, out: r.stdout.trim() ? JSON.parse(r.stdout) : null };
 };
 const start = (type, id) => ({ hook_event_name: "SubagentStart", session_id: "sess-0001", agent_id: id, agent_type: type });

@@ -16,6 +16,10 @@ import { makeFixture, g } from "../helpers/merge-batch-fixture.mjs";
 import { build, dryRun, gate, land, landPreflight, planBatch, loadBatch, unionConflicts } from "../../lib/merge/batch.mjs";
 import { mergeCmd } from "../../cli/merge.mjs";
 import { readGate } from "../../lib/report/waiting.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
+
+// This file calls into lib/ in-process, and what lib/ spawns inherits process.env: give it a hermetic HOME (#668).
+Object.assign(process.env, { HOME: hermeticEnv().HOME });
 
 const REPO = "o/r";
 const run = (cmd, args, { cwd, capture } = {}) => {
@@ -297,7 +301,7 @@ test("unionConflicts keeps both sides in order and refuses a leftover marker", {
 
 test("the CLI: a bad invocation exits 2 with usage, through cli.mjs and through mergeCmd", { tags: ["integration"] }, async () => {
   const cli = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "cli.mjs");
-  const r = spawnSync(process.execPath, [cli, "merge", "batch", "abc"], { encoding: "utf8", env: { ...process.env, PROPAGATE_STATE_DIR: tmpdir() } });
+  const r = spawnSync(process.execPath, [cli, "merge", "batch", "abc"], { encoding: "utf8", env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: tmpdir() } });
   assert.equal(r.status, 2);
   assert.match(r.stderr, /merge: usage/);
   const errs = [];

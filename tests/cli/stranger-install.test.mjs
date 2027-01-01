@@ -28,6 +28,7 @@ import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const CLI = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "cli.mjs");
 const strip = (s) => s.replace(/\x1b\[[0-9;]*m/g, "");
@@ -79,7 +80,7 @@ function strangerMachine() {
   git(wsRoot, ["commit", "-q", "-m", "init"]);
 
   const env = {
-    ...process.env,
+    ...hermeticEnv(),
     HOME: home,
     PROPAGATE_STATE_DIR: path.join(home, ".propagate"),
     // A stranger's clone has no private hub beside it; this checkout may (#454).

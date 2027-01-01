@@ -16,6 +16,7 @@ import { planInstructionGate, applyPlan, insertGate, scriptCallsGate, ownerOfRem
 import { hooksCmd } from "../../cli/hooks.mjs";
 import { checkHooks } from "../../lib/report/doctor/hooks.mjs";
 import { Reporter } from "../../lib/report/doctor/reporter.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const git = (cwd, ...a) => execFileSync("git", ["-C", cwd, ...a], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 
@@ -238,7 +239,7 @@ test("the hook snippet: passes through exit 0/2, blocks on 1, skips with a notic
       const hook = path.join(w.dir, "hook.sh");
       writeFileSync(hook, `#!/bin/sh\n${GATE_SNIPPET}exit 0\n`);
       try {
-        const o = execFileSync("sh", [hook], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, HOME: w.dir, PROPAGATE_CLI: cliPath, ...extraEnv } });
+        const o = execFileSync("sh", [hook], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], env: { ...hermeticEnv(), HOME: w.dir, PROPAGATE_CLI: cliPath, ...extraEnv } });
         return { code: 0, out: o };
       } catch (e) { return { code: e.status, err: String(e.stderr) }; }
     };
@@ -261,7 +262,7 @@ test("the snippet as the LAST thing in a hook still exits 0 on a pass (no traili
       writeFileSync(f, `process.exit(${code});\n`);
       const hook = path.join(w.dir, "last.sh");
       writeFileSync(hook, `#!/bin/sh\necho earlier step\n${GATE_SNIPPET}`);
-      try { execFileSync("sh", [hook], { stdio: "pipe", env: { ...process.env, HOME: w.dir, PROPAGATE_CLI: f } }); return 0; } catch (e) { return e.status; }
+      try { execFileSync("sh", [hook], { stdio: "pipe", env: { ...hermeticEnv(), HOME: w.dir, PROPAGATE_CLI: f } }); return 0; } catch (e) { return e.status; }
     };
     assert.equal(run(0), 0, "a passing gate at the end of a hook must not block the commit");
     assert.equal(run(2), 0, "could-not-judge is allowed");
@@ -280,7 +281,7 @@ test("the hook resolves the installed plugin from installed_plugins.json (no rel
     const hook = path.join(w.dir, "hook.sh");
     writeFileSync(hook, `#!/bin/sh\n${GATE_SNIPPET}exit 0\n`);
     let status = 0;
-    try { execFileSync("sh", [hook], { stdio: "pipe", env: { ...process.env, HOME: w.dir, PROPAGATE_CLI: "" } }); } catch (e) { status = e.status; }
+    try { execFileSync("sh", [hook], { stdio: "pipe", env: { ...hermeticEnv(), HOME: w.dir, PROPAGATE_CLI: "" } }); } catch (e) { status = e.status; }
     assert.equal(status, 1, "the plugin's cli.mjs was found and its exit 1 blocked");
   } finally { w.clean(); }
 });
@@ -364,10 +365,10 @@ test("the hook resolves propagate from the directory marketplace before a stale 
     const line = GATE_SNIPPET.split("\n").find((l) => l.includes("known_marketplaces.json"));
     assert.ok(line, "the snippet must consult known_marketplaces.json");
     const js = line.slice(line.indexOf("node -e '") + "node -e '".length, line.lastIndexOf("'"));
-    const out = execFileSync(process.execPath, ["-e", js], { env: { ...process.env, HOME: home }, encoding: "utf8" });
+    const out = execFileSync(process.execPath, ["-e", js], { env: { ...hermeticEnv(), HOME: home }, encoding: "utf8" });
     assert.equal(out, `OK ${path.join(live, "cli.mjs")}`);
     rmSync(path.join(home, ".claude", "plugins", "known_marketplaces.json"));
-    const fallback = execFileSync(process.execPath, ["-e", js], { env: { ...process.env, HOME: home }, encoding: "utf8" });
+    const fallback = execFileSync(process.execPath, ["-e", js], { env: { ...hermeticEnv(), HOME: home }, encoding: "utf8" });
     assert.equal(fallback, `OK ${path.join(stale, "cli.mjs")}`, "with no directory marketplace it falls back to installPath");
   } finally { rmSync(home, { recursive: true, force: true }); }
 });
@@ -399,14 +400,14 @@ function resolveIn(home) {
   const line = GATE_SNIPPET.split("\n").find((l) => l.includes("known_marketplaces.json"));
   assert.ok(line, "the snippet must consult known_marketplaces.json");
   const js = line.slice(line.indexOf("node -e '") + "node -e '".length, line.lastIndexOf("'"));
-  return execFileSync(process.execPath, ["-e", js], { env: { ...process.env, HOME: home }, encoding: "utf8" });
+  return execFileSync(process.execPath, ["-e", js], { env: { ...hermeticEnv(), HOME: home }, encoding: "utf8" });
 }
 
 /** Runs the whole snippet as a hook; returns {status, stderr}. */
 function runHook(home) {
   const hook = path.join(home, "hook.sh");
   writeFileSync(hook, `#!/bin/sh\n${GATE_SNIPPET}exit 0\n`);
-  const r = spawnSync("sh", [hook], { encoding: "utf8", env: { ...process.env, HOME: home, PROPAGATE_CLI: "" } });
+  const r = spawnSync("sh", [hook], { encoding: "utf8", env: { ...hermeticEnv(), HOME: home, PROPAGATE_CLI: "" } });
   return { status: r.status, stderr: r.stderr };
 }
 

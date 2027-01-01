@@ -11,6 +11,7 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 import { openDb } from "../../lib/work/db.mjs";
 import { enqueueInTx } from "../../lib/work/queue.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 // I4: any entry point that falls back to the real state dir fails loudly (ENOTDIR) instead of touching it.
 process.env.PROPAGATE_STATE_DIR = "/dev/null/work-tests-pass-a-dir";
@@ -56,7 +57,7 @@ process.stdout.write(JSON.stringify(ids));
 
 function run(dir, session, startAt, mode = "spin") {
   return new Promise((resolve, reject) => {
-    const p = spawn(process.execPath, ["--input-type=module", "-e", CHILD, dir, session, String(startAt), mode], { stdio: ["ignore", "pipe", "pipe"], timeout: 60_000, killSignal: "SIGKILL" });
+    const p = spawn(process.execPath, ["--input-type=module", "-e", CHILD, dir, session, String(startAt), mode], { env: hermeticEnv(), stdio: ["ignore", "pipe", "pipe"], timeout: 60_000, killSignal: "SIGKILL" });
     let out = "", err = "";
     p.stdout.on("data", (d) => (out += d));
     p.stderr.on("data", (d) => (err += d));

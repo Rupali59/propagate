@@ -24,6 +24,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync } from "nod
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -37,7 +38,7 @@ function evalIn(code, env = {}) {
   const r = spawnSync(process.execPath, ["--input-type=module", "-e", code], {
     cwd: REPO,
     encoding: "utf8",
-    env: { ...process.env, ...env },
+    env: { ...hermeticEnv(), ...env },
   });
   return { status: r.status, stdout: (r.stdout ?? "").trim(), stderr: r.stderr ?? "" };
 }
@@ -506,7 +507,7 @@ test("importing paths.mjs alone is close to the cost of importing node:path, not
     const r = spawnSync(process.execPath, ["--input-type=module", "-e", code], {
       cwd: REPO,
       encoding: "utf8",
-      env: { ...process.env, ...env },
+      env: { ...hermeticEnv(), ...env },
     });
     assert.equal(r.status, 0, r.stderr);
     return Number(r.stdout.trim());

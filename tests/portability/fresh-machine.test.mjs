@@ -29,6 +29,7 @@ import { renderConfig } from "../../lib/core/setup.mjs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const CLI = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "cli.mjs");
 
@@ -37,7 +38,7 @@ function runIsolated(args, { searchRoots } = {}) {
   const home = mkdtempSync(path.join(tmpdir(), "propagate-fresh-"));
   try {
     const env = {
-      ...process.env,
+      ...hermeticEnv(),
       HOME: home,
       PROPAGATE_STATE_DIR: path.join(home, ".propagate"),
     };
@@ -225,7 +226,7 @@ test("an UNCONFIGURED cross-repo allowlist is not a doctor failure", { tags: ["i
   const home = mkdtempSync(path.join(tmpdir(), "propagate-xallow-"));
   try {
     const stateDir = path.join(home, ".propagate");
-    const env = { ...process.env, HOME: home, PROPAGATE_STATE_DIR: stateDir };
+    const env = { ...hermeticEnv(), HOME: home, PROPAGATE_STATE_DIR: stateDir };
     const run = (args) => {
       const r = spawnSync(process.execPath, [CLI, ...args], { env, encoding: "utf8" });
       return strip(`${r.stdout ?? ""}${r.stderr ?? ""}`);

@@ -14,6 +14,7 @@ import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { SECRET_FILES } from "../../lib/machine/secrets.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const CLI = path.join(import.meta.dirname, "../../cli.mjs");
 const tmp = (p) => mkdtempSync(path.join(tmpdir(), `secrets-${p}-`));
@@ -50,7 +51,7 @@ function snapshot(dir) {
 }
 
 function run(stateDir, args, { bin, pathOnly } = {}) {
-  const env = { ...process.env, PROPAGATE_STATE_DIR: stateDir };
+  const env = { ...hermeticEnv(), PROPAGATE_STATE_DIR: stateDir };
   if (pathOnly) env.PATH = pathOnly;
   else if (bin) env.PATH = `${bin}:${process.env.PATH}`;
   return spawnSync(process.execPath, [CLI, "machine", "secrets", ...args], { env, encoding: "utf8", timeout: 60000 });

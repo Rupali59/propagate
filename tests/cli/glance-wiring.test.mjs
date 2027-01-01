@@ -19,6 +19,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { COMMANDS } from "../../lib/core/commands.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const CLI = fileURLToPath(new URL("../../cli.mjs", import.meta.url));
 const plain = (s) => s.replace(/\x1b\[[0-9;]*m/g, "");
@@ -34,7 +35,7 @@ function fixture() {
   mkdirSync(state);
   const run = (args) => spawnSync(process.execPath, [CLI, ...args], {
     encoding: "utf8", timeout: 200000,
-    env: { ...process.env, PROPAGATE_STATE_DIR: state, PROPAGATE_SEARCH_ROOTS: ws, PROPAGATE_GH_BIN: gh, PROPAGATE_NOTIFIED: path.join(dir, "notified.jsonl"), PROPAGATE_MONITOR_LOG: path.join(dir, "monitor.log"), NO_COLOR: "1" },
+    env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: state, PROPAGATE_SEARCH_ROOTS: ws, PROPAGATE_GH_BIN: gh, PROPAGATE_NOTIFIED: path.join(dir, "notified.jsonl"), PROPAGATE_MONITOR_LOG: path.join(dir, "monitor.log"), NO_COLOR: "1" },
   });
   return { dir, state, run, glance: path.join(state, "glance.json") };
 }

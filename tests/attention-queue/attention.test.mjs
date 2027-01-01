@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 
 import { append, markHandled, pending, pop, queueFile, readEvents } from "../../scripts/attention-queue/queue.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const HOOK = path.join(ROOT, "scripts/attention-queue/hook.mjs");
@@ -36,7 +37,7 @@ const psStub = (dir, tty) => {
   return bin;
 };
 const cli = (args, env, dir) =>
-  spawnSync("node", [CLI, "attention", ...args], { encoding: "utf8", env: { ...process.env, PROPAGATE_STATE_DIR: dir, ...env }, timeout: 30000 });
+  spawnSync("node", [CLI, "attention", ...args], { encoding: "utf8", env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: dir, ...env }, timeout: 30000 });
 const entry = (id, tty) => ({ session_id: id, tty, cwd: "/w/proj", message: "needs input" });
 const at = (n) => new Date(Date.UTC(2026, 0, 1, 0, 0, n));
 
@@ -68,7 +69,7 @@ test("queue: pop skips an entry whose tty is not live and reports it", { tags: [
 
 test("hook: a Notification payload appends one entry with the tty from ps; agent_type and garbage append nothing", { tags: ["integration"] }, () => {
   const dir = tmp();
-  const env = { ...process.env, PROPAGATE_STATE_DIR: dir, PROPAGATE_PS_BIN: psStub(dir, "ttys007") };
+  const env = { ...hermeticEnv(), PROPAGATE_STATE_DIR: dir, PROPAGATE_PS_BIN: psStub(dir, "ttys007") };
   const run = (stdin) => spawnSync("node", [HOOK], { input: stdin, encoding: "utf8", env, timeout: 15000 });
   const base = { session_id: "s1", hook_event_name: "Notification", message: "needs input", notification_type: "idle_prompt", cwd: "/w/proj" };
   assert.equal(run(JSON.stringify(base)).status, 0);

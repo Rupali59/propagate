@@ -1,5 +1,6 @@
 // background-guard (propagate#224): rule:background-long-runs and rule:delegation-criteria §3 as a PreToolUse check.
 // Inputs are literal payloads, never built through a helper that could only express valid ones.
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -190,7 +191,7 @@ for (const [input, why] of ALLOW) {
 }
 
 // Always a throwaway state dir: a deny now appends a guard-log row, which must never land in a real ~/.propagate.
-const run = (stdin) => spawnSync(process.execPath, [HOOK], { input: stdin, encoding: "utf8", env: { ...process.env, PROPAGATE_STATE_DIR: mkdtempSync(path.join(tmpdir(), "guard-run-")) } });
+const run = (stdin) => spawnSync(process.execPath, [HOOK], { input: stdin, encoding: "utf8", env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: mkdtempSync(path.join(tmpdir(), "guard-run-")) } });
 
 test("real process: a denied payload prints the deny JSON and exits 0", { tags: ["integration"] }, () => {
   const r = run(JSON.stringify(main("npm test")));
@@ -232,7 +233,7 @@ import { computeGlance } from "../../lib/glance/compute.mjs";
 
 const ROW_KEYS = ["command_hash", "event", "label", "program", "rule", "session", "timeout_ms", "ts"];
 const tmpState = () => mkdtempSync(path.join(tmpdir(), "guard-log-"));
-const runIn = (stateDir, stdin) => spawnSync(process.execPath, [HOOK], { input: stdin, encoding: "utf8", env: { ...process.env, PROPAGATE_STATE_DIR: stateDir } });
+const runIn = (stateDir, stdin) => spawnSync(process.execPath, [HOOK], { input: stdin, encoding: "utf8", env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: stateDir } });
 const guardBytes = (stateDir) => {
   const d = path.join(stateDir, "guard");
   if (!existsSync(d)) return "";
@@ -545,7 +546,7 @@ test("fail-open: a malformed payload allows, and a payload with a non-string com
 // ── propagate#428 (E3): test-queue gates are HEAVY, lanes are not ────────────────────────────────────────────────────
 import { mkdirSync as mkdirSyncE3 } from "node:fs";
 const at = (cwd, payload) => ({ ...payload, cwd });
-const hookOut = (payload) => { const r = spawnSync(process.execPath, [HOOK], { input: JSON.stringify(payload), encoding: "utf8", env: { ...process.env, PROPAGATE_STATE_DIR: mkdtempSync(path.join(tmpdir(), "tq-state-")) } }); return r.stdout ? JSON.parse(r.stdout) : null; };
+const hookOut = (payload) => { const r = spawnSync(process.execPath, [HOOK], { input: JSON.stringify(payload), encoding: "utf8", env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: mkdtempSync(path.join(tmpdir(), "tq-state-")) } }); return r.stdout ? JSON.parse(r.stdout) : null; };
 
 for (const c of ["test-queue run --profile gate -- npm test", "test-queue run --profile=full -- npm test", "test-queue run -- npm test --profile gate", "propagate test-queue run --profile gate -- x", "scripts/test.sh gate", "bash tool/test.sh full", "./scripts/test.sh full"]) {
   test(`E3: main-session foreground gate is denied, backgrounded is allowed: ${c}`, async () => {

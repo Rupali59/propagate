@@ -17,6 +17,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const CLI_PATH = fileURLToPath(new URL("../../cli.mjs", import.meta.url));
 
@@ -24,7 +25,7 @@ function runCli(argv, stateDir) {
   return spawnSync(process.execPath, [CLI_PATH, ...argv], {
     encoding: "utf8",
     env: {
-      ...process.env,
+      ...hermeticEnv(),
       PROPAGATE_STATE_DIR: stateDir,
       PROPAGATE_SEARCH_ROOTS: stateDir, // no workspaces needed for this assertion
     },

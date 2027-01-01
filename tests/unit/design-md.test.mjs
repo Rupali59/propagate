@@ -14,6 +14,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const ROOT = path.join(import.meta.dirname, "../..");
 const doc = readFileSync(path.join(ROOT, "DESIGN.md"), "utf8");
@@ -21,7 +22,7 @@ const doc = readFileSync(path.join(ROOT, "DESIGN.md"), "utf8");
 test("DESIGN.md's first fenced sh block runs and derives every semantic token", { tags: ["integration"] }, () => {
   const m = /```sh\n([\s\S]*?)\n```/.exec(doc);
   assert.ok(m, "DESIGN.md has no ```sh block — the derivation instruction is gone, not passing");
-  const r = spawnSync("bash", ["-c", m[1]], { cwd: ROOT, encoding: "utf8", timeout: 60000 });
+  const r = spawnSync("bash", ["-c", m[1]], { env: hermeticEnv(), cwd: ROOT, encoding: "utf8", timeout: 60000 });
   assert.equal(r.status, 0, `the derivation command failed: ${(r.stderr || "").split("\n")[0]}`);
   const rows = r.stdout.trim().split("\n").filter((l) => l.startsWith("--"));
   // Floor, not an exact count: the block prints one row per token it lists.

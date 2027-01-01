@@ -23,6 +23,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const REPO_ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const HELPER_REL = "tests/helpers/plist-generate.mjs";
@@ -35,7 +36,7 @@ function runHelper(helperAbsPath, stateDir, workspaces) {
   const result = spawnSync(process.execPath, [helperAbsPath, JSON.stringify(workspaces)], {
     encoding: "utf8",
     env: {
-      ...process.env,
+      ...hermeticEnv(),
       PROPAGATE_STATE_DIR: stateDir,
       PROPAGATE_SEARCH_ROOTS: stateDir, // harmless empty dir; discovery finds nothing real
       PROPAGATE_DESK_CHECK: undefined, PROPAGATE_DESK_ARGS: undefined, PROPAGATE_DESK_RUNNER: undefined, PROPAGATE_DESK_TIMEOUT_MS: undefined,

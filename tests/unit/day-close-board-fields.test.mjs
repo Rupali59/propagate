@@ -11,6 +11,10 @@ import { dayCmd } from "../../cli/day.mjs";
 import { boardFieldsRow, readBoardFields, summariseBoardFields } from "../../lib/board/day-row.mjs";
 import { collectWaiting, renderWaiting } from "../../lib/report/waiting.mjs";
 import { fail, fieldsFixture, itemFixture, makeBoardStub, ok } from "../helpers/board-gh-stub.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
+
+// This file calls into lib/ in-process, and what lib/ spawns inherits process.env: give it a hermetic HOME (#668).
+Object.assign(process.env, { HOME: hermeticEnv().HOME });
 
 const OWNER = "fake-owner";
 const full = (id, n) => itemFixture({ id, number: n, v: { Status: "Ready", Size: "S", Priority: "P2", Goal: "G1", Model: "Sonnet" } });

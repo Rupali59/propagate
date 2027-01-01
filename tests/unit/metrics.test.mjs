@@ -29,6 +29,7 @@ import {
   readLastMetricsRecord,
   trimMetricsFile,
 } from "../../lib/report/metrics.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const CLI_PATH = fileURLToPath(new URL("../../cli.mjs", import.meta.url));
 
@@ -116,7 +117,7 @@ test("doctor writes metrics.jsonl under PROPAGATE_STATE_DIR, not the production 
   const result = spawnSync(process.execPath, [CLI_PATH, "doctor", "--full"], {
     cwd: root,
     encoding: "utf8",
-    env: { ...process.env, PROPAGATE_SEARCH_ROOTS: root, PROPAGATE_STATE_DIR: stateDir },
+    env: { ...hermeticEnv(), PROPAGATE_SEARCH_ROOTS: root, PROPAGATE_STATE_DIR: stateDir },
   });
 
   const metricsPath = path.join(stateDir, "metrics.jsonl");

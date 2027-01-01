@@ -9,6 +9,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { checkCurator } from "../../scripts/check-curator.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const SCRIPT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "scripts", "check-curator.mjs");
 const dir = mkdtempSync(path.join(os.tmpdir(), "check-curator-"));
@@ -83,7 +84,7 @@ test("CLI exit codes: 0 pass, 1 refused, 1 empty, 2 unreadable", { tags: ["integ
   const run = (obj) => {
     const f = path.join(dir, "p.json");
     writeFileSync(f, typeof obj === "string" ? obj : JSON.stringify(obj));
-    return spawnSync(process.execPath, [SCRIPT, f], { encoding: "utf8" }).status;
+    return spawnSync(process.execPath, [SCRIPT, f], { env: hermeticEnv(), encoding: "utf8" }).status;
   };
   assert.equal(run({ root: dir, claims: [claim()] }), 0);
   assert.equal(run({ root: dir, claims: [claim({ claim: "x" })] }), 1);

@@ -12,6 +12,7 @@ import { mkdtempSync, writeFileSync, symlinkSync, readFileSync, realpathSync, mk
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { hermeticEnv, withHermeticHome } from "../helpers/hermetic-env.mjs";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -29,7 +30,7 @@ function served() {
   const gh = path.join(dir, "gh-stub");
   writeFileSync(gh, "#!/bin/sh\necho 'gh stub called: the test seeded visibility, this must not run' >&2\nexit 97\n");
   chmodSync(gh, 0o755);
-  const env = { ...process.env, PROPAGATE_STATE_DIR: state, PROPAGATE_GH_BIN: gh, CLAUDE_PLUGIN_ROOT: link };
+  const env = { ...hermeticEnv(), PROPAGATE_STATE_DIR: state, PROPAGATE_GH_BIN: gh, CLAUDE_PLUGIN_ROOT: link };
   delete env.NODE_TEST_CONTEXT;
   return { dir, link, env };
 }
@@ -125,7 +126,7 @@ test("every script registered in hooks.json is a converted entry point or declar
 test("hooks fire on the served path (doctor check): fires through the symlink, and reports silence as a failure", { tags: ["integration"] }, async () => {
   const { servedHookProbe } = await import("../../lib/report/doctor/delivery.mjs");
   const s = served();
-  const ok = servedHookProbe(s.link);
+  const ok = await withHermeticHome(() => servedHookProbe(s.link));
   assert.equal(ok.fires, true, ok.detail);
   // A served root whose hook is silent: a copy of handshake-guard with the direct-run check broken the #577 way.
   const broken = path.join(s.dir, "broken");
@@ -136,7 +137,7 @@ test("hooks fire on the served path (doctor check): fires through the symlink, a
   writeFileSync(path.join(broken, "hooks", "handshake-guard.mjs"), src);
   const brokenLink = path.join(s.dir, "broken-served");
   symlinkSync(broken, brokenLink);
-  const bad = servedHookProbe(brokenLink);
+  const bad = await withHermeticHome(() => servedHookProbe(brokenLink));
   assert.equal(bad.fires, false, "a hook that exits 0 with no output must not read as firing");
   assert.match(bad.detail, /NO output/);
 });

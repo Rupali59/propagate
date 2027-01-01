@@ -19,6 +19,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 
 import { summarizeTranscript, readingAt, buildCostRow } from "../../lib/core/costs.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const HOOK = path.resolve("hooks/subagent-cost.mjs");
 const BACKFILL = path.resolve("scripts/costs-backfill.mjs");
@@ -73,7 +74,7 @@ function sampleLine(t, over = {}) {
 
 function env(dir, extra = {}) {
   return {
-    ...process.env,
+    ...hermeticEnv(),
     PROPAGATE_STATE_DIR: path.join(dir, "state"),
     PROPAGATE_SAMPLES_PATH: path.join(dir, "samples.jsonl"),
     ...extra,

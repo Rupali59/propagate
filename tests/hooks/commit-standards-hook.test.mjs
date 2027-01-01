@@ -7,6 +7,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -16,7 +17,7 @@ const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", ".
 const FAKE_NAME = "Zorblax Fixture Corp";
 
 function git(cwd, args, env = {}) {
-  return spawnSync("git", args, { cwd, encoding: "utf8", env: { ...process.env, ...env } });
+  return spawnSync("git", args, { cwd, encoding: "utf8", env: hermeticEnv(env) });
 }
 
 function makeRepo(dropKindsStep = false) {

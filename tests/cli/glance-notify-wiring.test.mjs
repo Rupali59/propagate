@@ -18,6 +18,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync, chmodSync, readFileSync,
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const CLI = path.join(ROOT, "cli.mjs");
@@ -36,7 +37,7 @@ function fixture() {
   const notifier = path.join(dir, "notifier");
   writeFileSync(notifier, `#!/bin/sh\nf=$(mktemp "${rec}/call.XXXXXX")\nprintf '%s\\0' "$@" > "$f"\n`);
   chmodSync(notifier, 0o755);
-  const env = { ...process.env, HOME: home, PROPAGATE_STATE_DIR: state, PROPAGATE_SEARCH_ROOTS: ws, PROPAGATE_GH_BIN: gh, PROPAGATE_NOTIFIER: notifier, PROPAGATE_NOTIFIED: path.join(dir, "notified.jsonl"), PROPAGATE_MONITOR_LOG: path.join(dir, "monitor.log"), NO_COLOR: "1" };
+  const env = { ...hermeticEnv(), HOME: home, PROPAGATE_STATE_DIR: state, PROPAGATE_SEARCH_ROOTS: ws, PROPAGATE_GH_BIN: gh, PROPAGATE_NOTIFIER: notifier, PROPAGATE_NOTIFIED: path.join(dir, "notified.jsonl"), PROPAGATE_MONITOR_LOG: path.join(dir, "monitor.log"), NO_COLOR: "1" };
   const run = (args) => spawnSync(process.execPath, [CLI, ...args], { encoding: "utf8", timeout: 240000, env });
   // notify() spawns the notifier detached and returns at once (#462), so the CLI can exit before the recorder has
   // written. Every recorder was spawned before the CLI exited, so it is either still running or finished: wait until

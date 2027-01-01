@@ -6,9 +6,10 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const CLI = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "cli.mjs");
-const ENV = { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@example.com", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@example.com", PROPAGATE_STATE_DIR: mkdtempSync(path.join(tmpdir(), "pf-state-")) };
+const ENV = { ...hermeticEnv(), GIT_CONFIG_GLOBAL: "/dev/null", GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@example.com", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@example.com", PROPAGATE_STATE_DIR: mkdtempSync(path.join(tmpdir(), "pf-state-")) };
 for (const k of ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_PREFIX", "GIT_COMMON_DIR", "VIRTUAL_ENV", "PYTHONPATH", "VERCEL_ORG_ID", "VERCEL_PROJECT_ID"]) delete ENV[k];
 const sh = (cmd, args, cwd) => spawnSync(cmd, args, { cwd, encoding: "utf8", env: ENV });
 const git = (cwd, ...a) => { const r = sh("git", a, cwd); assert.equal(r.status, 0, r.stderr); };

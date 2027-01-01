@@ -18,6 +18,7 @@ import { fileURLToPath } from "node:url";
 import { migrateRefs } from "../../lib/refs/migrate-refs.mjs";
 import { planRecord, applyRecord, reconcileOutsidePrunes, openPruneIncomplete, PRUNE_CODES } from "../../lib/refs/record-pruned.mjs";
 import { readLifecycle } from "../../lib/refs/snapshot.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const CLI = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "cli.mjs");
 const EV = '{"cherry":"-"}';
@@ -56,7 +57,7 @@ async function fixture(t) {
 const stateDirs = [];
 function cli(args) {
   const state = mkdtemp_sync();
-  return spawnSync("node", [CLI, "refs", "record-pruned", ...args], { encoding: "utf8", env: { ...process.env, PROPAGATE_STATE_DIR: state } });
+  return spawnSync("node", [CLI, "refs", "record-pruned", ...args], { encoding: "utf8", env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: state } });
 }
 function mkdtemp_sync() {
   const d = execFileSync("mktemp", ["-d"], { encoding: "utf8" }).trim();

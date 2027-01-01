@@ -14,6 +14,7 @@ import { fileURLToPath } from "node:url";
 import { bashTarget, decide, gitCall, targetOf } from "../../hooks/broadcast-gate.mjs";
 import { remind } from "../../hooks/broadcast-remind.mjs";
 import { initUnderTmp } from "../helpers/tmp-git.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const REPO = path.resolve(fileURLToPath(import.meta.url), "..", "..", "..");
 const GATE = path.join(REPO, "hooks", "broadcast-gate.mjs");
@@ -128,7 +129,7 @@ test("reminder: lists each unacknowledged child with the ack command; silent whe
 
 test("real stdin run: the gate prints a deny for an Edit in the child's repo, and nothing after the ack", { tags: ["integration"] }, () => {
   const s = state({ ageMs: 1000 });
-  const run = (input) => spawnSync(process.execPath, [GATE], { input: JSON.stringify(input), encoding: "utf8", env: { ...process.env, PROPAGATE_STATE_DIR: s, PROPAGATE_HUB_ROOT: "" } });
+  const run = (input) => spawnSync(process.execPath, [GATE], { input: JSON.stringify(input), encoding: "utf8", env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: s, PROPAGATE_HUB_ROOT: "" } });
   const before = run(edit(path.join(a, "x.js")));
   assert.equal(before.status, 0);
   const out = JSON.parse(before.stdout);
@@ -138,7 +139,7 @@ test("real stdin run: the gate prints a deny for an Edit in the child's repo, an
   const gh = path.join(root, "gh-stub");
   writeFileSync(gh, `#!/bin/sh\ncase "$1 $2" in\n  "repo view") printf '%s' '{"visibility":"PRIVATE"}' ;;\n  "issue view") printf '%s' '{"comments":[]}' ;;\n  "issue comment") exit 0 ;;\n  *) echo unexpected >&2; exit 9 ;;\nesac\n`);
   chmodSync(gh, 0o755);
-  const ack = spawnSync(process.execPath, [path.join(REPO, "cli.mjs"), "broadcast", "ack", "acme/a#11", "will do it; nothing waits"], { cwd: a, encoding: "utf8", env: { ...process.env, PROPAGATE_STATE_DIR: s, PROPAGATE_GH_BIN: gh, CLAUDE_CODE_SESSION_ID: "sess-1", NO_COLOR: "1" } });
+  const ack = spawnSync(process.execPath, [path.join(REPO, "cli.mjs"), "broadcast", "ack", "acme/a#11", "will do it; nothing waits"], { cwd: a, encoding: "utf8", env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: s, PROPAGATE_GH_BIN: gh, CLAUDE_CODE_SESSION_ID: "sess-1", NO_COLOR: "1" } });
   assert.equal(ack.status, 0, ack.stderr + ack.stdout);
   const after = run(edit(path.join(a, "x.js")));
   assert.equal(after.status, 0);

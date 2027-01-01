@@ -21,6 +21,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const CLI_PATH = fileURLToPath(new URL("../../cli.mjs", import.meta.url));
 
@@ -87,7 +88,7 @@ async function cleanup({ searchRoot, stateDir }) {
 test("cli reconcile: one invocation appends exactly one run record", { tags: ["integration"] }, async () => {
   const fx = await makeFixtureWorkspace();
   try {
-    const envVars = { ...process.env, PROPAGATE_SEARCH_ROOTS: fx.searchRoot, PROPAGATE_STATE_DIR: fx.stateDir };
+    const envVars = { ...hermeticEnv(), PROPAGATE_SEARCH_ROOTS: fx.searchRoot, PROPAGATE_STATE_DIR: fx.stateDir };
     const result = runCli(["reconcile", "--all", "--json"], envVars);
     assert.equal(result.status, 0, `reconcile failed: ${result.stderr}`);
 
@@ -105,7 +106,7 @@ test("cli reconcile: one invocation appends exactly one run record", { tags: ["i
 test("cli reconcile: a second invocation appends a second run record, not overwriting the first", { tags: ["integration"] }, async () => {
   const fx = await makeFixtureWorkspace();
   try {
-    const envVars = { ...process.env, PROPAGATE_SEARCH_ROOTS: fx.searchRoot, PROPAGATE_STATE_DIR: fx.stateDir };
+    const envVars = { ...hermeticEnv(), PROPAGATE_SEARCH_ROOTS: fx.searchRoot, PROPAGATE_STATE_DIR: fx.stateDir };
     runCli(["reconcile", "--all", "--json"], envVars);
     runCli(["reconcile", "--all", "--json"], envVars);
 
@@ -125,7 +126,7 @@ test("cli reconcile: does not break reconcile.mjs's read-only contract — recon
     // files. The run record living under $STATE_DIR/runs is a CALLER
     // effect, not a reconcile() effect — this asserts the boundary held.
     const before = await readFile(path.join(fx.wsRoot, ".propagates.yml"), "utf8");
-    const envVars = { ...process.env, PROPAGATE_SEARCH_ROOTS: fx.searchRoot, PROPAGATE_STATE_DIR: fx.stateDir };
+    const envVars = { ...hermeticEnv(), PROPAGATE_SEARCH_ROOTS: fx.searchRoot, PROPAGATE_STATE_DIR: fx.stateDir };
     runCli(["reconcile", "--all", "--json"], envVars);
     const after = await readFile(path.join(fx.wsRoot, ".propagates.yml"), "utf8");
     assert.equal(before, after);

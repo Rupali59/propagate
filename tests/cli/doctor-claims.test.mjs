@@ -22,6 +22,7 @@ import { mkdtemp, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const CLI_PATH = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "cli.mjs");
 const strip = (t) => t.replace(/\x1B\[[0-9;]*m/g, "");
@@ -62,7 +63,7 @@ function runDoctor(root) {
     encoding: "utf8",
     // GOTCHAS G10: one override moves all the paths together. Without
     // PROPAGATE_STATE_DIR this would append to the real metrics.jsonl.
-    env: { ...process.env, PROPAGATE_SEARCH_ROOTS: root, PROPAGATE_STATE_DIR: root },
+    env: { ...hermeticEnv(), PROPAGATE_SEARCH_ROOTS: root, PROPAGATE_STATE_DIR: root },
   });
 }
 
@@ -155,7 +156,7 @@ test("doctor warns when blocks are unanswerable — the branch that means the ma
     const started = spawnSync(process.execPath, [CLI_PATH, "claims", "answer", doc, "start"], {
       cwd: root,
       encoding: "utf8",
-      env: { ...process.env, PROPAGATE_SEARCH_ROOTS: root, PROPAGATE_STATE_DIR: root },
+      env: { ...hermeticEnv(), PROPAGATE_SEARCH_ROOTS: root, PROPAGATE_STATE_DIR: root },
     });
     assert.equal(started.status, 0, `claims answer start must succeed:\n${started.stdout}${started.stderr}`);
 

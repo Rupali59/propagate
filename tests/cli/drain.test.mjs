@@ -25,6 +25,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { readLedger } from "../../lib/edges/ledger.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const CLI_PATH = fileURLToPath(new URL("../../cli.mjs", import.meta.url));
 
@@ -58,7 +59,7 @@ function runDrain(args, root) {
   return spawnSync(process.execPath, [CLI_PATH, "drain", ...args], {
     cwd: root,
     encoding: "utf8",
-    env: { ...process.env, PROPAGATE_SEARCH_ROOTS: root },
+    env: { ...hermeticEnv(), PROPAGATE_SEARCH_ROOTS: root },
   });
 }
 

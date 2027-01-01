@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 
 import { decide, settle, respond, targets, linesOf, takeFailures } from "../../hooks/create-guard.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const HOOK = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "hooks", "create-guard.mjs");
 const bash = (command, extra = {}) => ({ tool_name: "Bash", tool_input: { command }, cwd: "/fake/cwd", ...extra });
@@ -303,7 +304,7 @@ function stub(answers) {
   chmodSync(bin, 0o755);
   return { bin, log };
 }
-const run = (input, bin) => spawnSync(process.execPath, [HOOK], { input: typeof input === "string" ? input : JSON.stringify(input), encoding: "utf8", env: { ...process.env, PROPAGATE_GH_BIN: bin, PROPAGATE_STATE_DIR: mkdtempSync(path.join(tmpdir(), "cgs-")) } });
+const run = (input, bin) => spawnSync(process.execPath, [HOOK], { input: typeof input === "string" ? input : JSON.stringify(input), encoding: "utf8", env: { ...hermeticEnv(), PROPAGATE_GH_BIN: bin, PROPAGATE_STATE_DIR: mkdtempSync(path.join(tmpdir(), "cgs-")) } });
 
 test("spawned hook: a real-shaped PreToolUse payload with no fields is denied, and only a read reaches gh", { tags: ["integration"] }, () => {
   const g = stub(`echo '{"data":{"repository":{"projectsV2":{"nodes":[{"number":901,"title":"fake","closed":false,"owner":{"login":"fake-owner"}}]}}}}'`);

@@ -23,6 +23,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const MAKE_PUBLIC = path.join(REPO_ROOT, "scripts", "make-public.mjs");
@@ -42,7 +43,7 @@ function harness(dirNames, map) {
 
 function runCheck({ stateDir, searchRoots }) {
   const env = {
-    ...process.env,
+    ...hermeticEnv(),
     PROPAGATE_STATE_DIR: stateDir,
     PROPAGATE_SEARCH_ROOTS: searchRoots,
   };

@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 
 import { respond } from "../../hooks/background-guard.mjs";
 import { yamlSection } from "../../lib/guard/registry.mjs";
+import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
 const HOOK = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "hooks", "background-guard.mjs");
 const tmp = (p = "land-") => mkdtempSync(path.join(tmpdir(), p));
@@ -208,7 +209,7 @@ test("a Vercel checkout the registry does not name is a warn row, not a decision
 
 test("the hook binary over stdin prints the ask", { tags: ["integration"] }, () => {
   const state = newState();
-  const r = spawnSync(process.execPath, [HOOK], { input: JSON.stringify(main("gh pr merge 5")), encoding: "utf8", env: { ...process.env, PROPAGATE_STATE_DIR: state, PROPAGATE_HUB_ROOT: "" } });
+  const r = spawnSync(process.execPath, [HOOK], { input: JSON.stringify(main("gh pr merge 5")), encoding: "utf8", env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: state, PROPAGATE_HUB_ROOT: "" } });
   assert.equal(JSON.parse(r.stdout).hookSpecificOutput.permissionDecision, "ask");
   rmSync(state, { recursive: true, force: true });
 });
