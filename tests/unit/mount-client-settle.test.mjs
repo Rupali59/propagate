@@ -79,9 +79,9 @@ test("a fetch that NEVER resolves fails loudly, and names what was pending", { t
   // The failing case. Without it this is a loop that might simply always exit
   // early, and every test above would still pass.
   await assert.rejects(
-    () => mountClient({ inbox: new Promise(() => {}), timeoutMs: 120 }),
+    () => mountClient({ inbox: new Promise(() => {}), timeoutMs: 50 }),
     (err) => {
-      assert.match(err.message, /did not settle within 120ms/);
+      assert.match(err.message, /did not settle within 50ms/);
       assert.match(err.message, /fetch\(es\) still in flight/, "the message must say WHY it gave up");
       assert.match(err.message, /\/api\/inbox/, "and which endpoint was outstanding");
       return true;
@@ -93,7 +93,7 @@ test("the timeout message carries the last DOM signature, not just a duration", 
   // rule:discernment-checks §2. A timeout that says only "timed out" sends the next
   // reader back to guessing at durations, which is where PR-008 started.
   await assert.rejects(
-    () => mountClient({ inbox: new Promise(() => {}), timeoutMs: 120 }),
+    () => mountClient({ inbox: new Promise(() => {}), timeoutMs: 50 }),
     /Last DOM signature/,
   );
 });

@@ -40,7 +40,7 @@ test("machinery: a source that returns no numeric count is an error, not a count
 
 test("machinery: the six run in parallel, not one after another", { tags: ["unit"] }, async () => {
   let running = 0, peak = 0;
-  const slow = (k) => async () => { running += 1; peak = Math.max(peak, running); await new Promise((r) => setTimeout(r, 20)); running -= 1; return { count: 1, label: k, top: "" }; };
+  const slow = (k) => async () => { running += 1; peak = Math.max(peak, running); await new Promise(setImmediate); running -= 1; return { count: 1, label: k, top: "" }; };
   await computeMachinery(Object.fromEntries(MACHINERY_KEYS.map((k) => [k, slow(k)])));
   assert.equal(peak, 6);
 });
@@ -61,7 +61,7 @@ test("machinery: inside the TTL the cache returns the SAME object and does not r
 
 test("machinery: two concurrent first requests share one computation", { tags: ["unit"] }, async () => {
   let calls = 0;
-  const m = createMachinery({ sources: sources({ goals: async () => { calls += 1; await new Promise((r) => setTimeout(r, 10)); return { count: 1, label: "g", top: "" }; } }) });
+  const m = createMachinery({ sources: sources({ goals: async () => { calls += 1; await new Promise(setImmediate); return { count: 1, label: "g", top: "" }; } }) });
   const [a, b] = await Promise.all([m.read(), m.read()]);
   assert.equal(a, b);
   assert.equal(calls, 1);

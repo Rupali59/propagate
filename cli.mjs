@@ -2747,7 +2747,7 @@ async function journalCmd() {
   }
 }
 
-async function backlogCmd() {
+export async function backlogCmd({ refreshDeadlineMs = 20_000 } = {}) {
   const { backlog, repoSegments, filterByAffects, groupForBrief, priorityCaveat, BRIEF_TRUNC } = await import("./lib/report/backlog.mjs");
   const { refreshTrackers, formatAge } = await import("./lib/tasks/tracker.mjs");
   // HUB_ROOT is used by --brief's path shortener. Imported HERE, not borrowed
@@ -2762,11 +2762,10 @@ async function backlogCmd() {
   // old opt-in flag and now means what the default means. backlog() itself never spawns gh; THIS command
   // is one of the three refreshers (with the monitor and the dashboard's button).
   const offline = process.argv.includes("--offline");
-  const BACKLOG_REFRESH_DEADLINE_MS = 20_000;
   let refresh = null;
   if (!offline && (result.totals.delegated ?? []).length) {
     try {
-      refresh = await refreshTrackers({ delegated: result.totals.delegated, deadlineMs: BACKLOG_REFRESH_DEADLINE_MS });
+      refresh = await refreshTrackers({ delegated: result.totals.delegated, deadlineMs: refreshDeadlineMs });
     } catch (e) {
       refresh = { ok: false, fetched: 0, failed: 0, skipped: 0, unsupported: 0, deadlineHit: false, wrote: false, error: `refresh threw: ${String(e?.message ?? e)}` };
     }
@@ -2918,7 +2917,7 @@ async function backlogCmd() {
       const bits = [`${rf.fetched} fetched`];
       if (rf.failed) bits.push(`${rf.failed} failed`);
       if (rf.skipped) bits.push(`${rf.skipped} not attempted (deadline)`);
-      console.log(`  ${DIM}GitHub refresh: ${bits.join(", ")} — read through the REST API, ${Math.round(BACKLOG_REFRESH_DEADLINE_MS / 1000)}s budget${RESET}`);
+      console.log(`  ${DIM}GitHub refresh: ${bits.join(", ")} — read through the REST API, ${Math.round(refreshDeadlineMs / 1000)}s budget${RESET}`);
     }
     if (tt.stale) {
       console.log(`  ${YELLOW}${tt.stale} tracker(s) are showing a previous read (STALE)${RESET}`);

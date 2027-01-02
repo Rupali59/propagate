@@ -80,7 +80,7 @@ test("exit 0 carrying could_not is a could-not-run, not clean", { tags: ["unit"]
 });
 
 test("timeout reads could not run, not silence", { tags: ["unit"] }, async () => {
-  const { lines } = await run(stub("slow.sh", `sleep 5`), 300);
+  const { lines } = await run(stub("slow.sh", `exec sleep 5`), 50);
   assert.equal(lines.length, 1);
   assert.match(lines[0], /^could not run: timed out/);
 });

@@ -126,8 +126,8 @@ for (const kind of ["credentials", "store_suspended", "schema_mismatch", "timeou
 
 test("a script that outlives the timeout reads as timeout", { tags: ["integration"] }, async () => {
   const s = stub(EMPTY, { body: "exec sleep 5" });
-  const { lines } = await run(s.script, { env: { PROPAGATE_DESK_TIMEOUT_MS: "300" } });
-  assert.match(lines[0], /— timeout: timed out after 0\.3s$/);
+  const { lines } = await run(s.script, { env: { PROPAGATE_DESK_TIMEOUT_MS: "100" } });
+  assert.match(lines[0], /— timeout: timed out after 0\.1s$/);
 });
 
 test("the runner is prepended, not passed through a shell", { tags: ["integration"] }, async () => {

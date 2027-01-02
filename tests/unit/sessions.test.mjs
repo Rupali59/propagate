@@ -151,7 +151,7 @@ test("rowKeyOf is (kind, id || sessionId, pid), and sessionId alone is not a key
 // failure table: each way the reader can fail -> a typed code and exit 2, never an empty list
 const FAILURES = [
   { name: "non-zero exit", cfg: { code: 3, stderr: "boom\n", raw: "" }, code: "SESSION_READER_FAILED", what: /exit 3: boom/ },
-  { name: "timeout", cfg: { sleepMs: 3000, fixture: FIXTURE }, code: "SESSION_READER_FAILED", what: /timed out/, timeoutMs: 300 },
+  { name: "timeout", cfg: { sleepMs: 3000, fixture: FIXTURE }, code: "SESSION_READER_FAILED", what: /timed out/, timeoutMs: 100 },
   { name: "bad JSON", cfg: { raw: "not json" }, code: "SESSION_READER_FAILED", what: /not JSON/ },
   { name: "an object instead of an array", cfg: { raw: '{"sessions":[]}' }, code: "SESSION_SHAPE_UNKNOWN", what: /expected an array/ },
   { name: "a row with no cwd", cfg: { fixture: [{ kind: "interactive", sessionId: "s" }] }, code: "SESSION_SHAPE_UNKNOWN", what: /no string `cwd` \(keys: kind,sessionId\)/ },

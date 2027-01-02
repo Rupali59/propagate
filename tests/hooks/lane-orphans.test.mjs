@@ -131,6 +131,15 @@ test("intent is written before the signal, outcome after; with no lsof or ps, no
 const git = (cwd, ...a) => execFileSync("git", ["-C", cwd, "-c", "user.email=t@example.test", "-c", "user.name=t", "-c", "commit.gpgsign=false", ...a], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+/** Wait for a condition, not for a duration. */
+async function until(cond, what, limitMs = 10_000) {
+  for (const t0 = Date.now(); !(await cond()); await pause(20)) assert.ok(Date.now() - t0 < limitMs, `timed out waiting for ${what}`);
+}
+const ps = (pid, field) => spawnSync("ps", ["-o", `${field}=`, "-p", String(pid)], { encoding: "utf8" }).stdout.trim();
+const listening = async (port) => {
+  const net = await import("node:net");
+  return new Promise((r) => { const c = net.connect(port, () => { c.destroy(); r(true); }); c.on("error", () => r(false)); });
+};
 const hasLsof = !spawnSync("lsof", ["-v"]).error || existsSync("/usr/sbin/lsof");
 
 /** A process whose parent exits at once, so it is reparented to pid 1. `code` runs in node. */
@@ -138,7 +147,9 @@ async function orphan(cwd, code = "setInterval(()=>{},1e3)") {
   const r = spawnSync("sh", ["-c", `"$0" -e "$1" >/dev/null 2>&1 </dev/null & echo $!`, process.execPath, code], { env: hermeticEnv(), cwd, encoding: "utf8" });
   const pid = Number(r.stdout.trim());
   spawned.push(pid);
-  await pause(300);
+  const parent = spawnSync("ps", ["-o", "ppid=", "-p", String(pid)], { encoding: "utf8" }).stdout.trim();
+  // `sh` has already exited (spawnSync returned), so the child is reparented; where it is not pid 1 the test skips.
+  assert.ok(parent, `orphan ${pid} is not running`);
   return pid;
 }
 const child = (cwd) => {
@@ -165,16 +176,18 @@ test("at SubagentStop: the orphan in the owned worktree is gone; everything else
   const unowned = add("feat-10");
 
   const older = await orphan(wt);
-  await pause(1500);
-  const started = new Date(Math.floor(Date.now() / 1000) * 1000).toISOString();
-  await pause(1100);
+  // `ps` reports start times in whole seconds, so the lane starts in the second after `older` did.
+  const since = Date.parse(ps(older, "lstart")) + 1000;
+  assert.ok(Number.isFinite(since), "could not read the start time of `older`");
+  const started = new Date(since).toISOString();
+  await until(() => Date.now() >= since, "the next wall-clock second");
   const victim = await orphan(wt);
   if (Number(spawnSync("ps", ["-o", "ppid=", "-p", String(victim)], { encoding: "utf8" }).stdout) !== 1) return t.skip("orphans are not reparented to pid 1 here");
   const outside = await orphan(repo);
   const mentioned = await orphan(unowned);
   const parented = child(wt);
   const server = await orphan(wt, `require("node:net").createServer().listen(${port});setInterval(()=>{},1e3)`);
-  await pause(500);
+  await until(() => listening(port), "the server to listen");
 
   const state = path.join(scratch, "state");
   mkdirSync(state);
@@ -190,7 +203,8 @@ test("at SubagentStop: the orphan in the owned worktree is gone; everything else
   assert.match(rowsOf(state)[0].verdict, /lsof unavailable/);
 
   stop({});
-  await pause(300);
+  // The hook has already waited out its own grace; init may still have to reap the zombie.
+  await until(() => !alive(victim), "the orphan to be gone");
   assert.equal(alive(victim), false, `the orphan should be gone: ${JSON.stringify(rowsOf(state))}`);
   for (const [what, pid] of Object.entries({ older, outside, mentioned, parented, server })) assert.ok(alive(pid), `${what} must still be running`);
   const rows = rowsOf(state).filter((r) => r.pid === victim);

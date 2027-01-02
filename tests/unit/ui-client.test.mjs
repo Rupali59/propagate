@@ -338,7 +338,7 @@ test("verdict buttons are disabled while evidence loads, and enabled when it lan
     const id = JSON.parse(c.body).edge_id;
     return id === "b" ? gate.then(() => evidenceFor("b")) : evidenceFor(id);
   } } });
-  await sleep(200);   // past the 150ms debounce, so the request is genuinely outstanding
+  await m.settle();   // past the debounce, so the request is genuinely outstanding
   assert.equal(m.fetches.filter((f) => f.path === "/api/evidence").length, 1, "the held request should be the only one so far");
   const held = byTag(byClass(m.app, "disp")[0], "button");
   assert.ok(held.length > 0 && held.every((b) => b.disabled === true || b.getAttribute("disabled") !== null), "buttons must be disabled while the evidence is loading");
@@ -1029,18 +1029,21 @@ test("a stale response is ignored: the LATEST refresh wins even when an older on
   // The first refresh is slow and old; the second is fast and new. Without the
   // load number the slow one resolves last and paints the old data back.
   //
-  // THE SLOW ONE IS BUILT WHEN IT IS ASKED FOR. The first version of this created
-  // the promise at the top of the test, so its 60ms timer had long expired by the time
-  // the refresh ran, "slow" resolved instantly and in order, and removing the guard
-  // left the test green. Found by mutating the guard (M14) -- a test that cannot go red
+  // THE SLOW ONE IS RELEASED BY THE TEST, after the newer answer has landed. The first version of this created
+  // the promise at the top of the test with a timer, which had long expired by the time
+  // the refresh ran: "slow" resolved in order, and removing the guard left the test green. Found by mutating the guard (M14) -- a test that cannot go red
   // for the reason it names.
   const old = { ...INBOX, declared: 111 };
   const fresh = { ...INBOX, declared: 222 };
-  const m = await mount({ inbox: undefined, routes: { "/api/inbox": (c) =>
-    (c.n === 1 ? INBOX : c.n === 2 ? new Promise((r) => setTimeout(() => r(old), 80)) : fresh) } });
+  let releaseOld;
+  const m = await mount({ inbox: undefined, untracked: ["/api/inbox"], routes: { "/api/inbox": (c) =>
+    (c.n === 1 ? INBOX : c.n === 2 ? new Promise((r) => { releaseOld = () => r(old); }) : fresh) } });
   const refresh = btnText(m.app, /^refresh$/);
   click(refresh);                 // n=2, slow, old
   click(refresh);                 // n=3, fast, new
+  await m.settle();
+  assert.match(textOf(byClass(m.app, "sum")[0]), /222/, "the newer response has landed");
+  releaseOld();                   // now the older one arrives, last
   await m.settle();
   assert.deepEqual(m.fetches.filter((f) => f.path === "/api/inbox").map((f) => f.n), [1, 2, 3], "both refreshes must have been issued");
   assert.match(textOf(byClass(m.app, "sum")[0]), /222/, "the older response overwrote the newer one");
@@ -2357,7 +2360,9 @@ test("Phase 2 machinery: the pure model gives every tile a destination or a reas
 
 const nodeHead = (app, re) => byClass(app, "nhead").find((n) => re.test(textOf(n)));
 const tickedCount = (app) => ticks(app).filter((b) => b.checked).length;
-const HOLD_PASSED_MS = 250;   // speedUp divides the 5 s hold by 100, so 50 ms; five times that has passed
+// speedUp divides the 5 s hold by 100, so 50 ms. Timers fire in expiry order, so a sleep longer than the hold, started
+// after it, always returns after the hold would have fired.
+const HOLD_PASSED_MS = 80;
 
 test("Phase 3: a node header ticks every edge of its node and opens the bulk panel, and sends NOTHING by itself", { tags: ["unit"] }, async () => {
   const m = await mount();

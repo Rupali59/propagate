@@ -283,7 +283,6 @@ test("reconcile — a deferred event after the last pin is surfaced but does not
       downstreamAbs: abs("p.txt"),
       why: "deferred-surfacing pairing",
     });
-    await new Promise((r) => setTimeout(r, 5));
     const deferResult = defer({
       stateDir,
       sourceAbs: abs("o.txt"),

@@ -129,7 +129,7 @@ test("a gh that never answers is killed: the tracker reads `unreadable: timed ou
     // a held bound costs well under a second, a broken one costs a minute (G53 -- widen the signal, not the budget).
     const slow = scriptGh(dir, "exec sleep 60");
     const t0 = Date.now();
-    const r = await refreshTrackers({ delegated: [{ file: "f", delegatedTo: ISSUES }], gh: slow.bin, stateDir, perCallMs: 1200, deadlineMs: 20000 });
+    const r = await refreshTrackers({ delegated: [{ file: "f", delegatedTo: ISSUES }], gh: slow.bin, stateDir, perCallMs: 50, deadlineMs: 20000 });
     const took = Date.now() - t0;
     assert.ok(took < 15000, `the refresh must not wait out the child (took ${took} ms)`);
     assert.equal(r.failed, 1);
@@ -143,22 +143,23 @@ test("a gh that never answers is killed: the tracker reads `unreadable: timed ou
 
 test("the TOTAL deadline bounds the whole refresh: a tracker not reached is `not attempted`, and its previous rows stay (stale)", { tags: ["unit"] }, async () => {
   const stateDir = tmp("tracker-state-");
-  const dir = tmp("tracker-gh-");
   try {
     const delegated = [{ file: "a", delegatedTo: "https://github.com/o/one/issues" }, { file: "b", delegatedTo: "https://github.com/o/two/issues" }];
     // Seed the cache with a good read of both, then break the network.
     await refreshTrackers({ delegated, stateDir, gh: recordingGh({ "o/one": ok([issue(1)]), "o/two": ok([issue(2)]) }).gh });
-    const slow = scriptGh(dir, "exec sleep 60");
-    const t0 = Date.now();
-    // parallel 1 + deadline 500 ms: the first call burns the budget, the second never starts.
-    const r = await refreshTrackers({ delegated, gh: slow.bin, stateDir, parallel: 1, perCallMs: 60000, deadlineMs: 1200 });
-    assert.ok(Date.now() - t0 < 15000);
+    // An injected clock: the first call uses up the whole budget it was given, so the second is never started.
+    let clock = Date.now();
+    const asked = [];
+    const gh = async (args, ms) => {
+      asked.push(args);
+      clock += ms;
+      return { status: null, stdout: "", stderr: "", timedOut: true };
+    };
+    const r = await refreshTrackers({ delegated, gh, stateDir, parallel: 1, perCallMs: 60000, deadlineMs: 1200, now: () => clock });
     assert.equal(r.deadlineHit, true);
     assert.equal(r.failed + r.skipped, 2);
     assert.equal(r.skipped, 1);
-    // `skipped` above is the signal. The script's own log is a corroboration only: macOS can take several hundred ms to
-    // exec a script it has just seen written, so the first call may be killed before it logs anything.
-    assert.ok(slow.calls().length <= 1, "the second tracker was not even attempted");
+    assert.equal(asked.length, 1, "the second tracker was not even attempted");
     const c = readTrackerCache({ stateDir });
     for (const e of Object.values(c.entries)) {
       assert.equal(e.status, "unreadable");
@@ -166,7 +167,7 @@ test("the TOTAL deadline bounds the whole refresh: a tracker not reached is `not
       assert.equal(e.issues.length, 1);
     }
     assert.ok(Object.values(c.entries).some((e) => /not attempted/.test(e.reason)));
-  } finally { done(stateDir, dir); }
+  } finally { done(stateDir); }
 });
 
 test("pagination: two pages (100 + 30) are one tracker of 130, and the request asks for 100 per page with --paginate", { tags: ["unit"] }, async () => {

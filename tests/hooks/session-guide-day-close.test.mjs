@@ -74,13 +74,15 @@ test("two concurrent SessionStarts start ONE run (the lock)", { tags: ["integrat
   f.put({ ...base, date: EARLIER, caughtUpDate: EARLIER });
   const one = () => new Promise((res) => {
     const c = spawn(process.execPath, [HOOK], { env: f.env(), stdio: ["pipe", "pipe", "ignore"] });
+    let out = "";
     c.stdin.end(payload);
-    c.on("close", res);
-    c.stdout.resume();
+    c.stdout.on("data", (d) => { out += d; });
+    c.on("close", () => res(out));
   });
-  await Promise.all([one(), one(), one()]);
+  const lines = await Promise.all([one(), one(), one()]);
+  // A start is announced by the hook that made it, before it exits: counting those lines needs no wait.
+  assert.equal(lines.filter((l) => /catch-up started in the background/.test(l)).length, 1, lines.join("\n"));
   await settle(f);
-  await new Promise((r) => setTimeout(r, 300));
   assert.equal(f.started().length, 1, `three sessions, expected one run:\n${f.started().join("\n")}`);
   reap(f);
 });
@@ -100,13 +102,14 @@ test("the hook returns within its budget with the run still going", { tags: ["in
   reap(f);
 });
 
-test("off switch: PROPAGATE_DAY_CLOSE_AUTO=0 and the config key start nothing and say so", { tags: ["integration"] }, async () => {
+test("off switch: PROPAGATE_DAY_CLOSE_AUTO=0 and the config key start nothing and say so", { tags: ["integration"] }, () => {
   const f = fixture();
   f.put({ ...base, date: EARLIER, caughtUpDate: EARLIER });
   const a = runHook(f, { PROPAGATE_DAY_CLOSE_AUTO: "0" });
   writeFileSync(path.join(f.state, "config.yml"), "dayCloseAuto: false\n");
   const b = runHook(f);
-  await new Promise((r) => setTimeout(r, 300));
+  // startCatchUp takes the lock before it spawns, so no lock file means nothing was started.
+  assert.equal(existsSync(lockPath(f.state)), false);
   assert.equal(f.started().length, 0);
   assert.match(ctx(a), /day close: auto catch-up is off \(PROPAGATE_DAY_CLOSE_AUTO=0\)/);
   assert.match(ctx(b), /day close: auto catch-up is off \(config\.yml dayCloseAuto is off\)/);
