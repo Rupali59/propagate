@@ -3,15 +3,18 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { respond } from "../../hooks/background-guard.mjs";
+import { EPIC_BRANCH, conforms } from "../../lib/core/branch-names.mjs";
+import { landGate } from "../../lib/guard/land.mjs";
 import { yamlSection } from "../../lib/guard/registry.mjs";
 import { hermeticEnv } from "../helpers/hermetic-env.mjs";
 
+process.env.HOME = hermeticEnv().HOME; // the fake gh inherits this process's env (#668)
 const HOOK = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "hooks", "background-guard.mjs");
 const tmp = (p = "land-") => mkdtempSync(path.join(tmpdir(), p));
 const put = (root, rel, text) => {
@@ -57,7 +60,28 @@ const newState = (hub = HUB) => {
   writeFileSync(path.join(s, "config.yml"), `hubRoot: "${hub}"\n`);
   return s;
 };
-const env = { CI: "1" };
+// A fake gh: `map` is selector ("" for none) -> base name, or "__exit" | "__garbage" | "__sleep". Unlisted is main.
+const ghStub = (map = {}) => {
+  const dir = tmp("land-gh-");
+  const bin = path.join(dir, "gh.cjs");
+  writeFileSync(path.join(dir, "map.json"), JSON.stringify(map));
+  writeFileSync(bin, `#!${process.execPath}
+const fs = require("node:fs"), path = require("node:path");
+const argv = process.argv.slice(2);
+fs.appendFileSync(path.join(__dirname, "calls.jsonl"), JSON.stringify({ argv, cwd: process.cwd() }) + "\\n");
+const map = JSON.parse(fs.readFileSync(path.join(__dirname, "map.json"), "utf8"));
+const base = map[argv[2].startsWith("--") ? "" : argv[2]] ?? "main";
+if (base === "__exit") process.exit(1);
+else if (base === "__garbage") process.stdout.write("not json");
+else if (base === "__sleep") setTimeout(() => {}, 20000);
+else process.stdout.write(JSON.stringify({ baseRefName: base }));
+`);
+  chmodSync(bin, 0o755);
+  const log = path.join(dir, "calls.jsonl");
+  const calls = () => (existsSync(log) ? readFileSync(log, "utf8").trim().split("\n").map((l) => JSON.parse(l)) : []);
+  return { bin, calls };
+};
+const env = { CI: "1", PROPAGATE_GH_BIN: ghStub().bin };
 const rows = (dir) => (existsSync(path.join(dir, "guard")) ? readdirSync(path.join(dir, "guard")).flatMap((f) => readFileSync(path.join(dir, "guard", f), "utf8").trim().split("\n")).map((l) => JSON.parse(l)) : []);
 
 async function run(input, { state = newState(), extra = {} } = {}) {
@@ -209,7 +233,144 @@ test("a Vercel checkout the registry does not name is a warn row, not a decision
 
 test("the hook binary over stdin prints the ask", { tags: ["integration"] }, () => {
   const state = newState();
-  const r = spawnSync(process.execPath, [HOOK], { input: JSON.stringify(main("gh pr merge 5")), encoding: "utf8", env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: state, PROPAGATE_HUB_ROOT: "" } });
+  const r = spawnSync(process.execPath, [HOOK], { input: JSON.stringify(main("gh pr merge 5")), encoding: "utf8", env: { ...hermeticEnv(), PROPAGATE_STATE_DIR: state, PROPAGATE_HUB_ROOT: "", PROPAGATE_GH_BIN: env.PROPAGATE_GH_BIN } });
   assert.equal(JSON.parse(r.stdout).hookSpecificOutput.permissionDecision, "ask");
   rmSync(state, { recursive: true, force: true });
+});
+
+// propagate#671: `gh pr merge` into an epic branch is not a landing on main.
+const EPIC = "epic/12-foo";
+const withStub = (s) => ({ extra: { PROPAGATE_GH_BIN: s.bin } });
+const bothStub = async (s, command, cwd = APP) => [(await run(lane(command, cwd), withStub(s))).decision, (await run(main(command, cwd), withStub(s))).decision];
+const epicAll = () => ghStub({ "": EPIC, 5: EPIC, 7: EPIC, 8: EPIC, 9: EPIC, 10: EPIC, "feat/y": EPIC, "https://github.com/Owner/App/pull/7": EPIC });
+const events = (r) => r.log.map((x) => [x.event, x.why]);
+
+test("T1: a merge into an epic base is allowed, with an allow-epic row and the merge's own lookup", { tags: ["integration"] }, async () => {
+  const s = epicAll();
+  assert.deepEqual(await bothStub(s, "gh pr merge 7 --squash"), SILENT);
+  const r = await run(lane("gh pr merge 7 --squash"), withStub(s));
+  assert.deepEqual(events(r), [["allow-epic", undefined]]);
+  assert.ok(!JSON.stringify(r.log).includes(EPIC) && !JSON.stringify(r.log).includes(HUB));
+  assert.deepEqual(s.calls()[0], { argv: ["pr", "view", "7", "--json", "baseRefName"], cwd: realpathSync(APP) });
+});
+
+test("T2: a main or master base is gated exactly as before, with no extra row", { tags: ["integration"] }, async () => {
+  for (const base of ["main", "master"]) {
+    const s = ghStub({ 7: base });
+    assert.deepEqual(await bothStub(s, "gh pr merge 7"), GATED, base);
+    assert.deepEqual(events(await run(lane("gh pr merge 7"), withStub(s))), [["deny", undefined]], base);
+  }
+});
+
+test("T3: any other base is gated", { tags: ["integration"] }, async () => {
+  for (const base of ["feat/x", "epic/foo", "epic/12-Foo", "develop"]) {
+    const s = ghStub({ 7: base });
+    assert.deepEqual(await bothStub(s, "gh pr merge 7"), GATED, base);
+    assert.ok(s.calls().length, base);
+  }
+});
+
+test("T4: every spelling of a merge into an epic base is looked up the way gh will merge it", { tags: ["integration"] }, async () => {
+  const link = "https://github.com/Owner/App/pull/7";
+  const cases = [
+    ["gh pr merge -R Owner/App 7", APP, ["7"], ["-R", "Owner/App"]],
+    ["gh pr merge --repo=owner/app 7", APP, ["7"], ["-R", "owner/app"]],
+    [`gh pr merge ${link}`, TOOL, [link], []],
+    ["GH_REPO=Owner/App gh pr merge 7", TOOL, ["7"], ["-R", "Owner/App"]],
+    ["gh pr -R Owner/App merge 7", TOOL, ["7"], ["-R", "Owner/App"]],
+    ["gh pr merge feat/y", APP, ["feat/y"], []],
+    ["gh pr merge --squash", WT, [], []],
+    ["gh pr merge -sd 7", APP, ["7"], []],
+    ["gh pr merge -R Owner/Unknown 7", TOOL, ["7"], ["-R", "Owner/Unknown"]],
+  ];
+  for (const [command, cwd, sel, flag] of cases) {
+    const s = epicAll();
+    assert.deepEqual(await bothStub(s, command, cwd), SILENT, command);
+    assert.deepEqual(s.calls()[0], { argv: ["pr", "view", ...sel, "--json", "baseRefName", ...flag], cwd: realpathSync(cwd) }, command);
+  }
+});
+
+test("T5: a failed lookup is gated, with a warn row saying why", { tags: ["integration"] }, async () => {
+  for (const [extra, why] of [[{ PROPAGATE_GH_BIN: ghStub({ 7: "__exit" }).bin }, "exit"], [{ PROPAGATE_GH_BIN: ghStub({ 7: "__garbage" }).bin }, "unparsable"],
+    [{ PROPAGATE_GH_BIN: path.join(tmp(), "no-gh") }, "enoent"]]) {
+    const l = await run(lane("gh pr merge 7"), { extra });
+    assert.equal(l.decision, "deny", why);
+    assert.deepEqual(events(l), [["deny", undefined], ["warn", `base lookup ${why}`]], why);
+    assert.equal((await run(main("gh pr merge 7"), { extra })).decision, "ask", why);
+  }
+  const slow = { ...env, PROPAGATE_GH_BIN: ghStub({ 7: "__sleep" }).bin };
+  const r = landGate(main("gh pr merge 7"), { env: slow, stateDirPath: newState(), lookupMs: 200 });
+  assert.deepEqual([r.decision, r.rows.map((x) => x.extra.why)], ["ask", ["base lookup timeout"]]);
+});
+
+test("T6: a lookup that throws is gated, never the gate's fail-open", { tags: ["integration"] }, () => {
+  const baseLookup = () => { throw new Error("boom"); };
+  const r = landGate(main("gh pr merge 7"), { env, stateDirPath: newState(), baseLookup });
+  assert.deepEqual([r.decision, r.rows.map((x) => [x.event, x.extra.why])], ["ask", [["warn", "base lookup error"]]]);
+});
+
+test("T7: the gh binary comes from the hook's env, not from the command's assignments", { tags: ["integration"] }, async () => {
+  const s = epicAll();
+  assert.deepEqual(await bothStub(s, "PROPAGATE_GH_BIN=/nonexistent gh pr merge 7"), SILENT);
+  assert.equal(s.calls().length, 2);
+});
+
+test("T8: another gh call in the command could move the base, so there is no exemption", { tags: ["integration"] }, async () => {
+  for (const c of ["gh pr edit 7 --base main && gh pr merge 7", "gh pr merge 7; gh api -X PATCH repos/Owner/App/pulls/7 -f base=main", "gh pr checkout 8 && gh pr merge"]) {
+    assert.deepEqual(await bothStub(epicAll(), c), GATED, c);
+  }
+});
+
+test("T9: --auto, GH_HOST and another host are gated", { tags: ["integration"] }, async () => {
+  for (const c of ["gh pr merge 7 --auto", "gh pr merge --auto=true 7", "GH_HOST=x gh pr merge 7", "export GH_HOST=x; gh pr merge 7", "gh pr merge -R example.test/Owner/App 7"]) {
+    assert.deepEqual(await bothStub(epicAll(), c), GATED, c);
+  }
+});
+
+test("T10: two merges are allowed only when both bases are epic", { tags: ["integration"] }, async () => {
+  assert.deepEqual(await bothStub(ghStub({ 7: EPIC, 8: "main" }), "gh pr merge 7 && gh pr merge 8"), GATED);
+  assert.deepEqual(await bothStub(epicAll(), "gh pr merge 7 && gh pr merge 8"), SILENT);
+  assert.deepEqual(await bothStub(epicAll(), "gh pr merge 7 && git push origin main"), GATED);
+});
+
+test("T11: nothing is looked up for a repo that does not deploy, or for a push", { tags: ["integration"] }, async () => {
+  const s = epicAll();
+  assert.deepEqual(await bothStub(s, "gh pr merge 7", TOOL), SILENT);
+  assert.deepEqual(await bothStub(s, "git push origin main"), GATED);
+  assert.deepEqual(s.calls(), []);
+});
+
+test("T12: gh api and MCP merges stay gated whatever the base", { tags: ["integration"] }, async () => {
+  const s = epicAll();
+  for (const c of ["gh api -X PUT repos/Owner/App/pulls/7/merge", "gh api graphql -f query='mutation { mergePullRequest(input: {}) { clientMutationId } }'"]) {
+    assert.deepEqual(await bothStub(s, c), GATED, c);
+  }
+  const mcp = { tool_name: "mcp__github__merge_pull_request", session_id: "aaaaaaaa-1", cwd: TOOL, tool_input: { owner: "Owner", repo: "App", pullNumber: 7 } };
+  assert.equal((await run(mcp, withStub(s))).decision, "ask");
+  assert.deepEqual(s.calls(), []);
+});
+
+test("T13: a background session merging into an epic base is not denied", { tags: ["integration"] }, async () => {
+  const state = newState();
+  put(state, "sessions/assoc.jsonl", JSON.stringify({ event: "created", rowKey: "background:aaaaaaaa:1" }) + "\n");
+  assert.equal((await run(main("gh pr merge 7"), { state, ...withStub(epicAll()) })).decision, null);
+});
+
+test("T14: a fourth merge in one command is past the lookup cap, so the command is gated", { tags: ["integration"] }, async () => {
+  const s = epicAll();
+  assert.deepEqual(await bothStub(s, "gh pr merge 5; gh pr merge 7; gh pr merge 8"), SILENT);
+  assert.deepEqual(await bothStub(s, "gh pr merge 5; gh pr merge 7; gh pr merge 8; gh pr merge 9"), GATED);
+});
+
+test("T15: the epic shape is one exported rule, and an epic branch still conforms", { tags: ["integration"] }, () => {
+  assert.ok(EPIC_BRANCH.test(EPIC) && conforms(EPIC));
+  assert.ok(!EPIC_BRANCH.test("epic/foo"));
+});
+
+test("T16: a merge whose target cannot be told for sure is gated", { tags: ["integration"] }, async () => {
+  // gh reads `-sb 7 10` as body "7", PR 10; `-st 7 10` likewise. A branch switch moves what a bare merge means.
+  for (const c of ["gh pr merge -sb 7 10", "gh pr merge -st 7", "gh pr merge 7 10", "git switch feat/x && gh pr merge", "git checkout feat/x; gh pr merge --squash", "gh pr merge $(echo 7) --squash"]) {
+    assert.deepEqual(await bothStub(ghStub({ "": EPIC, 7: EPIC, 10: "main", $: "__exit" }), c), GATED, c);
+  }
+  assert.deepEqual(await bothStub(epicAll(), "git fetch && gh pr merge 7"), SILENT, "a numbered merge is unmoved by git");
 });

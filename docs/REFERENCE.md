@@ -1387,15 +1387,23 @@ and approving the prompt is the word. There is no escape. A repo that does not d
 - **Gated:** `gh pr merge` (with `-R`, `--repo`, a PR URL or `GH_REPO`), `gh api` on `pulls/<n>/merge` or a
   `mergePullRequest` mutation, `git push` that writes `main` or `master` (`--all`, `--mirror`, and a bare push on main
   included; `-n` exempt), `merge batch land --apply`, and the MCP tools `merge_pull_request`, `push_files` and
-  `create_or_update_file` (the last two only when the branch is main or master). A merge into an epic branch of a
-  deploying repo is asked too.
+  `create_or_update_file` (the last two only when the branch is main or master).
+- **An epic base is allowed (#671), for `gh pr merge` only.** The gate asks `gh pr view <selector> --json baseRefName`
+  with the merge's own selector, repo flag and directory (5 s limit, only for a repo that deploys or cannot be
+  classified). A base of the form `epic/<issue>-<slug>` is allowed; the epic's own merge to main is still gated. Any
+  other base is gated. So are: a lookup that fails or times out, `--auto`, a command that runs any other `gh` call,
+  `GH_HOST` or a repo on another host, a fourth merge in one command, a merge whose selector cannot be read for sure
+  (an extra word, or a value flag inside a short cluster such as `-st`), and a merge with no selector in a command
+  that also runs `git`. `gh api` and MCP merges are gated whatever the base.
 - **A named repo nothing here can classify is treated as deploying.** The cwd is never used in its place.
 - **Fails open.** A missing registry, or fewer than 3 repos derived from it, decides nothing and writes a `blind` row.
   A checkout with `.vercel/project.json` that the registry does not name writes a `warn` row.
-- **Log:** rows `land-gate` (`ask`, `deny`, `blind`, `warn`) in the guard log below, with `repo_rel` (the registry key),
-  `tool` for an MCP call, and `why`.
+- **Log:** rows `land-gate` (`ask`, `deny`, `allow-epic`, `blind`, `warn`) in the guard log below, with `repo_rel` (the
+  registry key), `tool` for an MCP call, and `why`. A failed base lookup is a `warn` row whose `why` is
+  `base lookup timeout`, `enoent`, `exit`, `unparsable` or `error`.
 - **Not seen:** `eval`, `xargs`, a script file, `cd` to a variable, a GraphQL query read from a file, the merges API
-  (`repos/o/r/merges`), a `gh` alias, and a `push.default` that maps a feature branch onto main.
+  (`repos/o/r/merges`), a `gh` alias, a `push.default` that maps a feature branch onto main, and a base changed by
+  another call between the epic lookup and the merge.
 
 ## One local instance per project (propagate#645)
 
