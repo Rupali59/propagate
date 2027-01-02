@@ -1,0 +1,948 @@
+{
+  "capturedAt": "8abd376",
+  "registrations": [
+    {
+      "guard": "gotcha-guard",
+      "matcher": "Bash",
+      "if": null,
+      "args": ""
+    },
+    {
+      "guard": "rule-guard",
+      "matcher": "Bash",
+      "if": "Bash(*vercel*)",
+      "args": "--for vercel"
+    },
+    {
+      "guard": "rule-guard",
+      "matcher": "Bash",
+      "if": "Bash(*doppler*)",
+      "args": "--for doppler"
+    },
+    {
+      "guard": "agent-guard",
+      "matcher": "Bash|Write|Edit|NotebookEdit|Read|Grep|Glob|WebFetch|WebSearch",
+      "if": null,
+      "args": ""
+    },
+    {
+      "guard": "background-guard",
+      "matcher": "Bash",
+      "if": null,
+      "args": ""
+    },
+    {
+      "guard": "broadcast-gate",
+      "matcher": "Bash",
+      "if": "Bash(*git commit*)",
+      "args": "--for commit"
+    },
+    {
+      "guard": "broadcast-gate",
+      "matcher": "Bash",
+      "if": "Bash(*git push*)",
+      "args": "--for push"
+    },
+    {
+      "guard": "broadcast-gate",
+      "matcher": "Bash",
+      "if": "Bash(*git -C*)",
+      "args": "--for git-c"
+    },
+    {
+      "guard": "broadcast-gate",
+      "matcher": "Bash",
+      "if": "Bash(*gh pr create*)",
+      "args": "--for pr-create"
+    },
+    {
+      "guard": "broadcast-gate",
+      "matcher": "Bash",
+      "if": "Bash(*gh pr merge*)",
+      "args": "--for pr-merge"
+    },
+    {
+      "guard": "broadcast-gate",
+      "matcher": "Bash",
+      "if": "Bash(*merge batch land*)",
+      "args": "--for merge-land"
+    }
+  ],
+  "rows": [
+    {
+      "name": "ls",
+      "expect": "silent",
+      "by": [],
+      "payload": {
+        "session_id": "aaaaaaaa-0659",
+        "hook_event_name": "PreToolUse",
+        "tool_name": "Bash",
+        "cwd": "<FIX>/hub/ws/a",
+        "tool_input": {
+          "command": "ls"
+        }
+      },
+      "outputs": {
+        "agent-guard": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "background-guard": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "broadcast-gate": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "rule-guard": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "gotcha-guard": {
+          "exit": 0,
+          "stdout": ""
+        }
+      }
+    },
+    {
+      "name": "git-status",
+      "expect": "silent",
+      "by": [],
+      "payload": {
+        "session_id": "aaaaaaaa-0659",
+        "hook_event_name": "PreToolUse",
+        "tool_name": "Bash",
+        "cwd": "<FIX>/hub/ws/a",
+        "tool_input": {
+          "command": "git status"
+        }
+      },
+      "outputs": {
+        "agent-guard": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "background-guard": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "broadcast-gate": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "rule-guard": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "gotcha-guard": {
+          "exit": 0,
+          "stdout": ""
+        }
+      }
+    },
+    {
+      "name": "no-pager-commit",
+      "expect": "fires",
+      "by": [
+        "broadcast-gate"
+      ],
+      "payload": {
+        "session_id": "aaaaaaaa-0659",
+        "hook_event_name": "PreToolUse",
+        "tool_name": "Bash",
+        "cwd": "<FIX>/hub/ws/a",
+        "tool_input": {
+          "command": "git --no-pager commit -m x"
+        }
+      },
+      "outputs": {
+        "agent-guard": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "background-guard": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "broadcast-gate": {
+          "exit": 0,
+          "stdout": "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"propagate broadcast-gate: acme/a has 1 unacknowledged broadcast item. Acknowledge before editing, committing or pushing here:\\n- acme/a#11 \\\"Fixture broadcast\\\"\\n  propagate broadcast ack acme/a#11 \\\"<one line: what you will do, and what waits for the user>\\\"  (or --declined \\\"<reason>\\\")\\nIf a child is already closed, run `propagate broadcast status` (not gated, one query) to refresh the list.\"}}"
+        },
+        "rule-guard": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "gotcha-guard": {
+          "exit": 0,
+          "stdout": ""
+        }
+      }
+    },
+    {
+      "name": "config-commit",
+      "expect": "fires",
+      "by": [
+        "broadcast-gate"
+      ],
+      "payload": {
+        "session_id": "aaaaaaaa-0659",
+        "hook_event_name": "PreToolUse",
+        "tool_name": "Bash",
+        "cwd": "<FIX>/hub/ws/a",
+        "tool_input": {
+          "command": "git -c core.editor=true commit -m x"
+        }
+      },
+      "outputs": {
+        "agent-guard": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "background-guard": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "broadcast-gate": {
+          "exit": 0,
+          "stdout": "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"propagate broadcast-gate: acme/a has 1 unacknowledged broadcast item. Acknowledge before editing, committing or pushing here:\\n- acme/a#11 \\\"Fixture broadcast\\\"\\n  propagate broadcast ack acme/a#11 \\\"<one line: what you will do, and what waits for the user>\\\"  (or --declined \\\"<reason>\\\")\\nIf a child is already closed, run `propagate broadcast status` (not gated, one query) to refresh the list.\"}}"
+        },
+        "rule-guard": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "gotcha-guard": {
+          "exit": 0,
+          "stdout": ""
+        }
+      }
+    },
+    {
+      "name": "double-space-push",
+      "expect": "fires",
+      "by": [
+        "broadcast-gate"
+      ],
+      "payload": {
+        "session_id": "aaaaaaaa-0659",
+        "hook_event_name": "PreToolUse",
+        "tool_name": "Bash",
+        "cwd": "<FIX>/hub/ws/a",
+        "tool_input": {
+          "command": "git  push"
+        }
+      },
+      "outputs": {
+        "agent-guard": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "background-guard": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "broadcast-gate": {
+          "exit": 0,
+          "stdout": "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"propagate broadcast-gate: acme/a has 1 unacknowledged broadcast item. Acknowledge before editing, committing or pushing here:\\n- acme/a#11 \\\"Fixture broadcast\\\"\\n  propagate broadcast ack acme/a#11 \\\"<one line: what you will do, and what waits for the user>\\\"  (or --declined \\\"<reason>\\\")\\nIf a child is already closed, run `propagate broadcast status` (not gated, one query) to refresh the list.\"}}"
+        },
+        "rule-guard": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "gotcha-guard": {
+          "exit": 0,
+          "stdout": ""
+        }
+      }
+    },
+    {
+      "name": "tab-push",
+      "expect": "fires",
+      "by": [
+        "broadcast-gate"
+      ],
+      "payload": {
+        "session_id": "aaaaaaaa-0659",
+        "hook_event_name": "PreToolUse",
+        "tool_name": "Bash",
+        "cwd": "<FIX>/hub/ws/a",
+        "tool_input": {
+          "command": "git\tpush"
+        }
+      },
+      "outputs": {
+        "agent-guard": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "background-guard": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "broadcast-gate": {
+          "exit": 0,
+          "stdout": "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"propagate broadcast-gate: acme/a has 1 unacknowledged broadcast item. Acknowledge before editing, committing or pushing here:\\n- acme/a#11 \\\"Fixture broadcast\\\"\\n  propagate broadcast ack acme/a#11 \\\"<one line: what you will do, and what waits for the user>\\\"  (or --declined \\\"<reason>\\\")\\nIf a child is already closed, run `propagate broadcast status` (not gated, one query) to refresh the list.\"}}"
+        },
+        "rule-guard": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "gotcha-guard": {
+          "exit": 0,
+          "stdout": ""
+        }
+      }
+    },
+    {
+      "name": "double-space-pr-create",
+      "expect": "fires",
+      "by": [
+        "broadcast-gate"
+      ],
+      "payload": {
+        "session_id": "aaaaaaaa-0659",
+        "hook_event_name": "PreToolUse",
+        "tool_name": "Bash",
+        "cwd": "<FIX>/hub/ws/a",
+        "tool_input": {
+          "command": "gh  pr create --fill"
+        }
+      },
+      "outputs": {
+        "agent-guard": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "background-guard": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "broadcast-gate": {
+          "exit": 0,
+          "stdout": "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"propagate broadcast-gate: acme/a has 1 unacknowledged broadcast item. Acknowledge before editing, committing or pushing here:\\n- acme/a#11 \\\"Fixture broadcast\\\"\\n  propagate broadcast ack acme/a#11 \\\"<one line: what you will do, and what waits for the user>\\\"  (or --declined \\\"<reason>\\\")\\nIf a child is already closed, run `propagate broadcast status` (not gated, one query) to refresh the list.\"}}"
+        },
+        "rule-guard": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "gotcha-guard": {
+          "exit": 0,
+          "stdout": ""
+        }
+      }
+    },
+    {
+      "name": "commit",
+      "expect": "fires",
+      "by": [
+        "broadcast-gate"
+      ],
+      "payload": {
+        "session_id": "aaaaaaaa-0659",
+        "hook_event_name": "PreToolUse",
+        "tool_name": "Bash",
+        "cwd": "<FIX>/hub/ws/a",
+        "tool_input": {
+          "command": "git commit -m x"
+        }
+      },
+      "outputs": {
+        "agent-guard": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "background-guard": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "broadcast-gate": {
+          "exit": 0,
+          "stdout": "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"propagate broadcast-gate: acme/a has 1 unacknowledged broadcast item. Acknowledge before editing, committing or pushing here:\\n- acme/a#11 \\\"Fixture broadcast\\\"\\n  propagate broadcast ack acme/a#11 \\\"<one line: what you will do, and what waits for the user>\\\"  (or --declined \\\"<reason>\\\")\\nIf a child is already closed, run `propagate broadcast status` (not gated, one query) to refresh the list.\"}}"
+        },
+        "rule-guard": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "gotcha-guard": {
+          "exit": 0,
+          "stdout": ""
+        }
+      }
+    },
+    {
+      "name": "push",
+      "expect": "fires",
+      "by": [
+        "broadcast-gate"
+      ],
+      "payload": {
+        "session_id": "aaaaaaaa-0659",
+        "hook_event_name": "PreToolUse",
+        "tool_name": "Bash",
+        "cwd": "<FIX>/hub/ws/a",
+        "tool_input": {
+          "command": "git push"
+        }
+      },
+      "outputs": {
+        "agent-guard": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "background-guard": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "broadcast-gate": {
+          "exit": 0,
+          "stdout": "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"propagate broadcast-gate: acme/a has 1 unacknowledged broadcast item. Acknowledge before editing, committing or pushing here:\\n- acme/a#11 \\\"Fixture broadcast\\\"\\n  propagate broadcast ack acme/a#11 \\\"<one line: what you will do, and what waits for the user>\\\"  (or --declined \\\"<reason>\\\")\\nIf a child is already closed, run `propagate broadcast status` (not gated, one query) to refresh the list.\"}}"
+        },
+        "rule-guard": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "gotcha-guard": {
+          "exit": 0,
+          "stdout": ""
+        }
+      }
+    },
+    {
+      "name": "vercel-deploy",
+      "expect": "fires",
+      "by": [
+        "rule-guard"
+      ],
+      "payload": {
+        "session_id": "aaaaaaaa-0659",
+        "hook_event_name": "PreToolUse",
+        "tool_name": "Bash",
+        "cwd": "<FIX>/hub/ws/a",
+        "tool_input": {
+          "command": "vercel deploy"
+        }
+      },
+      "outputs": {
+        "agent-guard": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "background-guard": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "broadcast-gate": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "rule-guard": {
+          "exit": 0,
+          "stdout": "{\"systemMessage\":\"rule · deploy\\n  Fixture rule deploy.\\n  Second line.\\n  — ~/.claude/rules/deploy.md\",\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"additionalContext\":\"rule · deploy\\n  Fixture rule deploy.\\n  Second line.\\n  — ~/.claude/rules/deploy.md\"}}"
+        },
+        "gotcha-guard": {
+          "exit": 0,
+          "stdout": ""
+        }
+      }
+    },
+    {
+      "name": "doppler-set",
+      "expect": "fires",
+      "by": [
+        "rule-guard"
+      ],
+      "payload": {
+        "session_id": "aaaaaaaa-0659",
+        "hook_event_name": "PreToolUse",
+        "tool_name": "Bash",
+        "cwd": "<FIX>/hub/ws/a",
+        "tool_input": {
+          "command": "doppler secrets set X"
+        }
+      },
+      "outputs": {
+        "agent-guard": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "background-guard": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "broadcast-gate": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "rule-guard": {
+          "exit": 0,
+          "stdout": "{\"systemMessage\":\"rule · doppler\\n  Fixture rule doppler.\\n  Second line.\\n  — ~/.claude/rules/doppler.md\",\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"additionalContext\":\"rule · doppler\\n  Fixture rule doppler.\\n  Second line.\\n  — ~/.claude/rules/doppler.md\"}}"
+        },
+        "gotcha-guard": {
+          "exit": 0,
+          "stdout": ""
+        }
+      }
+    },
+    {
+      "name": "agent-shaped-trigger",
+      "expect": "fires",
+      "by": [
+        "rule-guard"
+      ],
+      "payload": {
+        "session_id": "aaaaaaaa-0659",
+        "hook_event_name": "PreToolUse",
+        "tool_name": "Bash",
+        "cwd": "<FIX>/hub/ws/a",
+        "tool_input": {
+          "command": "grep \"Agent model=opus\" notes.txt"
+        }
+      },
+      "outputs": {
+        "agent-guard": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "background-guard": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "broadcast-gate": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "rule-guard": {
+          "exit": 0,
+          "stdout": "{\"systemMessage\":\"rule · routing\\n  Fixture rule routing.\\n  Second line.\\n  — ~/.claude/rules/routing.md\",\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"additionalContext\":\"rule · routing\\n  Fixture rule routing.\\n  Second line.\\n  — ~/.claude/rules/routing.md\"}}"
+        },
+        "gotcha-guard": {
+          "exit": 0,
+          "stdout": ""
+        }
+      }
+    },
+    {
+      "name": "rule-hit",
+      "expect": "fires",
+      "by": [
+        "rule-guard"
+      ],
+      "payload": {
+        "session_id": "aaaaaaaa-0659",
+        "hook_event_name": "PreToolUse",
+        "tool_name": "Bash",
+        "cwd": "<FIX>/hub/ws/a",
+        "tool_input": {
+          "command": "terraform destroy"
+        }
+      },
+      "outputs": {
+        "agent-guard": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "background-guard": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "broadcast-gate": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "rule-guard": {
+          "exit": 0,
+          "stdout": "{\"systemMessage\":\"rule · teardown\\n  Fixture rule teardown.\\n  Second line.\\n  — ~/.claude/rules/teardown.md\",\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"additionalContext\":\"rule · teardown\\n  Fixture rule teardown.\\n  Second line.\\n  — ~/.claude/rules/teardown.md\"}}"
+        },
+        "gotcha-guard": {
+          "exit": 0,
+          "stdout": ""
+        }
+      }
+    },
+    {
+      "name": "shell-ampersand",
+      "expect": "fires",
+      "by": [
+        "background-guard"
+      ],
+      "payload": {
+        "session_id": "aaaaaaaa-0659",
+        "hook_event_name": "PreToolUse",
+        "tool_name": "Bash",
+        "cwd": "<FIX>/hub/ws/a",
+        "tool_input": {
+          "command": "sleep 1 &"
+        }
+      },
+      "outputs": {
+        "agent-guard": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "background-guard": {
+          "exit": 0,
+          "stdout": "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"propagate background-guard: a shell `&` backgrounds the command out of the harness's sight: use run_in_background, not `&`; a shell `&` gets no completion notice.\"}}"
+        },
+        "broadcast-gate": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "rule-guard": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "gotcha-guard": {
+          "exit": 0,
+          "stdout": ""
+        }
+      }
+    },
+    {
+      "name": "heavy-foreground",
+      "expect": "fires",
+      "by": [
+        "background-guard"
+      ],
+      "payload": {
+        "session_id": "aaaaaaaa-0659",
+        "hook_event_name": "PreToolUse",
+        "tool_name": "Bash",
+        "cwd": "<FIX>/hub/ws/a",
+        "tool_input": {
+          "command": "propagate doctor"
+        }
+      },
+      "outputs": {
+        "agent-guard": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "background-guard": {
+          "exit": 0,
+          "stdout": "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"propagate background-guard: `doctor (without --quick)` takes minutes: re-run with run_in_background: true and keep working; the harness re-invokes you on exit (rule:background-long-runs).\"}}"
+        },
+        "broadcast-gate": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "rule-guard": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "gotcha-guard": {
+          "exit": 0,
+          "stdout": ""
+        }
+      }
+    },
+    {
+      "name": "long-timeout",
+      "expect": "fires",
+      "by": [
+        "background-guard"
+      ],
+      "payload": {
+        "session_id": "aaaaaaaa-0659",
+        "hook_event_name": "PreToolUse",
+        "tool_name": "Bash",
+        "cwd": "<FIX>/hub/ws/a",
+        "tool_input": {
+          "command": "ls -la",
+          "timeout": 300000
+        }
+      },
+      "outputs": {
+        "agent-guard": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "background-guard": {
+          "exit": 0,
+          "stdout": "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"propagate background-guard: a foreground timeout of 300000 ms (>= 120000) holds the turn: re-run with run_in_background: true (rule:background-long-runs).\"}}"
+        },
+        "broadcast-gate": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "rule-guard": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "gotcha-guard": {
+          "exit": 0,
+          "stdout": ""
+        }
+      }
+    },
+    {
+      "name": "research-agent-write",
+      "expect": "fires",
+      "by": [
+        "agent-guard"
+      ],
+      "payload": {
+        "session_id": "aaaaaaaa-0659",
+        "hook_event_name": "PreToolUse",
+        "tool_name": "Bash",
+        "cwd": "<FIX>/hub/ws/a",
+        "agent_id": "lane-1",
+        "agent_type": "edge-settler",
+        "tool_input": {
+          "command": "echo x > notes.txt"
+        }
+      },
+      "outputs": {
+        "agent-guard": {
+          "exit": 0,
+          "stdout": "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"propagate read-only agent edge-settler: a `>` redirection writes a file. Report what you would run; the parent decides.\"}}"
+        },
+        "background-guard": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "broadcast-gate": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "rule-guard": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "gotcha-guard": {
+          "exit": 0,
+          "stdout": ""
+        }
+      }
+    },
+    {
+      "name": "coordinator-sed",
+      "expect": "fires",
+      "by": [
+        "background-guard"
+      ],
+      "payload": {
+        "session_id": "aaaaaaaa-0659",
+        "hook_event_name": "PreToolUse",
+        "tool_name": "Bash",
+        "cwd": "<FIX>/hub/ws/a",
+        "tool_input": {
+          "command": "sed -i.bak s/a/b/ src/x.js"
+        }
+      },
+      "outputs": {
+        "agent-guard": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "background-guard": {
+          "exit": 0,
+          "stdout": "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"propagate coordinator-guard: this command writes code (src/x.js): a main session coordinates and a lane writes the code (rule:model-routing, rule:delegation-criteria). Brief one: propagate brief <owner/repo#N> --repo <dir> --tasks <file> --units N. For one deliberate exception (a verification mutation) add `# coordinator-ok: <why>`; a repo with no lanes can add .coordinator-off.\"}}"
+        },
+        "broadcast-gate": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "rule-guard": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "gotcha-guard": {
+          "exit": 0,
+          "stdout": ""
+        }
+      }
+    },
+    {
+      "name": "land-gate-ask",
+      "expect": "fires",
+      "by": [
+        "background-guard",
+        "gotcha-guard"
+      ],
+      "payload": {
+        "session_id": "aaaaaaaa-0659",
+        "hook_event_name": "PreToolUse",
+        "tool_name": "Bash",
+        "cwd": "<FIX>/hub/ws/d",
+        "tool_input": {
+          "command": "git push origin main"
+        }
+      },
+      "outputs": {
+        "agent-guard": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "background-guard": {
+          "exit": 0,
+          "stdout": "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"ask\",\"permissionDecisionReason\":\"propagate land-gate: this lands on the main of a deploying repo (ws/d): it needs the maintainer's word, and approving this prompt is the word.\"}}"
+        },
+        "broadcast-gate": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "rule-guard": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "gotcha-guard": {
+          "exit": 0,
+          "stdout": "{\"systemMessage\":\"gotcha · G1 · Pushing main here deploys\\n  **Instead:** push a branch and open a pull request.\\n  full entry: <FIX>/hub/ws/d/GOTCHAS.md#G1\\n\",\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"additionalContext\":\"gotcha · G1 · Pushing main here deploys\\n  **Instead:** push a branch and open a pull request.\\n  full entry: <FIX>/hub/ws/d/GOTCHAS.md#G1\\n\"}}"
+        }
+      }
+    },
+    {
+      "name": "bad-branch",
+      "expect": "fires",
+      "by": [
+        "background-guard"
+      ],
+      "payload": {
+        "session_id": "aaaaaaaa-0659",
+        "hook_event_name": "PreToolUse",
+        "tool_name": "Bash",
+        "cwd": "<FIX>/hub/ws/d",
+        "tool_input": {
+          "command": "git checkout -b Bad_Name"
+        }
+      },
+      "outputs": {
+        "agent-guard": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "background-guard": {
+          "exit": 0,
+          "stdout": "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"additionalContext\":\"propagate: branch `Bad_Name` does not follow <type>/<issue>-<slug> (rule:branch-and-worktree-names). Create it with scripts/worktree-new.sh, which takes only conforming names, or rename it with `git branch -m`. A repo with its own prefixes lists them in .branch-names at its root. (escape: # branch-ok: why)\"}}"
+        },
+        "broadcast-gate": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "rule-guard": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "gotcha-guard": {
+          "exit": 0,
+          "stdout": ""
+        }
+      }
+    },
+    {
+      "name": "deny-plus-bad-branch",
+      "expect": "fires",
+      "by": [
+        "background-guard",
+        "broadcast-gate"
+      ],
+      "payload": {
+        "session_id": "aaaaaaaa-0659",
+        "hook_event_name": "PreToolUse",
+        "tool_name": "Bash",
+        "cwd": "<FIX>/hub/ws/a",
+        "tool_input": {
+          "command": "git commit -m x && git checkout -b Bad_Name"
+        }
+      },
+      "outputs": {
+        "agent-guard": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "background-guard": {
+          "exit": 0,
+          "stdout": "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"additionalContext\":\"propagate: branch `Bad_Name` does not follow <type>/<issue>-<slug> (rule:branch-and-worktree-names). Create it with scripts/worktree-new.sh, which takes only conforming names, or rename it with `git branch -m`. A repo with its own prefixes lists them in .branch-names at its root. (escape: # branch-ok: why)\"}}"
+        },
+        "broadcast-gate": {
+          "exit": 0,
+          "stdout": "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"propagate broadcast-gate: acme/a has 1 unacknowledged broadcast item. Acknowledge before editing, committing or pushing here:\\n- acme/a#11 \\\"Fixture broadcast\\\"\\n  propagate broadcast ack acme/a#11 \\\"<one line: what you will do, and what waits for the user>\\\"  (or --declined \\\"<reason>\\\")\\nIf a child is already closed, run `propagate broadcast status` (not gated, one query) to refresh the list.\"}}"
+        },
+        "rule-guard": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "gotcha-guard": {
+          "exit": 0,
+          "stdout": ""
+        }
+      }
+    },
+    {
+      "name": "gotcha-hit",
+      "expect": "fires",
+      "by": [
+        "gotcha-guard"
+      ],
+      "payload": {
+        "session_id": "aaaaaaaa-0659",
+        "hook_event_name": "PreToolUse",
+        "tool_name": "Bash",
+        "cwd": "<FIX>/hub/ws/d",
+        "tool_input": {
+          "command": "rm -rf dist"
+        }
+      },
+      "outputs": {
+        "agent-guard": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "background-guard": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "broadcast-gate": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "rule-guard": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "gotcha-guard": {
+          "exit": 0,
+          "stdout": "{\"systemMessage\":\"gotcha · G2 · Deleting dist breaks the loaded build\\n  Rebuild instead. No remedy line, so the whole body is delivered.\\n  — <FIX>/hub/ws/d/GOTCHAS.md\\n\",\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"additionalContext\":\"gotcha · G2 · Deleting dist breaks the loaded build\\n  Rebuild instead. No remedy line, so the whole body is delivered.\\n  — <FIX>/hub/ws/d/GOTCHAS.md\\n\"}}"
+        }
+      }
+    },
+    {
+      "name": "second-instance",
+      "expect": "fires",
+      "by": [
+        "background-guard"
+      ],
+      "payload": {
+        "session_id": "aaaaaaaa-0659",
+        "hook_event_name": "PreToolUse",
+        "tool_name": "Bash",
+        "cwd": "<FIX>/hub/ws/b",
+        "tool_input": {
+          "command": "next dev -p <PORT_ALT>"
+        }
+      },
+      "outputs": {
+        "agent-guard": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "background-guard": {
+          "exit": 0,
+          "stdout": "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"propagate instance-check: ws/b already has a running instance (pid <PID>, port <PORT>, in ws/b) and this starts another on port <PORT_ALT>. If it is not yours, report it; do not stop it; hot reload covers edits (escape: # instance-ok: why).\"}}"
+        },
+        "broadcast-gate": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "rule-guard": {
+          "exit": 0,
+          "stdout": ""
+        },
+        "gotcha-guard": {
+          "exit": 0,
+          "stdout": ""
+        }
+      }
+    }
+  ]
+}
