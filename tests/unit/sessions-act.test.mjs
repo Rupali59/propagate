@@ -35,7 +35,6 @@ const fresh = () => {
   mkdirSync(dir, { recursive: true });
   return dir;
 };
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /**
  * The claude stub. Per invocation it appends {argv, cwd} to calls.log, then by argv[0]:
@@ -310,11 +309,12 @@ test("new --apply: two concurrent applies with a pause between `approved` and th
   const state = fresh();
   const stub = makeStub(fresh(), {});
   const w = world();
-  const pause = { afterApproved: () => sleep(1200) };
-  const [a, b] = await Promise.all([
-    run([...NEW, "--apply", "--json"], { state, stub, w, createOpts: pause, concurrent: true }),
-    run([...NEW, "--apply", "--json"], { state, stub, w, createOpts: pause, concurrent: true }),
-  ]);
+  // The winner holds `approved` until the other apply has returned, so the overlap is certain and costs no fixed wait.
+  let release;
+  const held = new Promise((r) => { release = r; });
+  const pause = { afterApproved: () => held };
+  const one = () => run([...NEW, "--apply", "--json"], { state, stub, w, createOpts: pause, concurrent: true }).finally(release);
+  const [a, b] = await Promise.all([one(), one()]);
   process.env.PROPAGATE_CLAUDE_BIN = DEAD_BIN;
   assert.equal(stub.bgs().length, 1, "exactly one spawn");
   const codes = [a, b].map((t) => t.code).sort();
@@ -345,7 +345,7 @@ test("new --apply: no id printed and 2 same-name rows is SESSION_ID_UNKNOWN; exa
 
 test("new --apply: a launch past the timeout is SESSION_LAUNCH_TIMEOUT and the lock is released", { tags: ["integration"] }, async () => {
   const state = fresh();
-  const t = await run([...NEW, "--apply", "--json"], { state, cfg: { sleepMs: 4000 }, createOpts: { launchTimeoutMs: 400 } });
+  const t = await run([...NEW, "--apply", "--json"], { state, cfg: { sleepMs: 4000 }, createOpts: { launchTimeoutMs: 150 } });
   assert.equal(t.code, 1);
   assert.equal(t.json.code, "SESSION_LAUNCH_TIMEOUT");
   assert.deepEqual(t.json.side_effects, ["a session may have started"]);
@@ -475,19 +475,25 @@ function startTarget() {
   return { child, pid: child.pid, exited, alive, cleanup: () => child.kill("SIGKILL") };
 }
 const IA = (pid, over) => ({ pid, kind: "interactive", cwd: "/w/acme/repo-a", sessionId: "44444444-dddd-4ddd-8ddd-444444444444", name: "ia-lane", status: "busy", startedAt: Date.now() - 60000, ...over });
-const FORCE_FAST = { waitMs: 800, pollMs: 100 };
+const FORCE_FAST = { waitMs: 800, pollMs: 25 };
+
+/** FORCE_FAST with the signal recorded instead of sent, so "0 signals" is read from the calls, not waited for. */
+function spyKill() {
+  const signals = [];
+  return { signals, opts: { ...FORCE_FAST, kill: (pid, sig) => signals.push([pid, sig]) } };
+}
 
 test("force, dry run: no signal, the target is still alive, only the read reaches claude, assoc.jsonl is untouched", { tags: ["integration"] }, async () => {
   const target = startTarget();
   try {
     const state = fresh();
     const stub = makeStub(fresh(), { agents: [IA(target.pid)] });
-    const t = await run(["stop", `pid:${target.pid}`, "--force", "--json"], { state, stub, deleteOpts: FORCE_FAST });
+    const spy = spyKill();
+    const t = await run(["stop", `pid:${target.pid}`, "--force", "--json"], { state, stub, deleteOpts: spy.opts });
     assert.equal(t.code, 0, t.text);
     assert.equal(t.json.dryRun, true);
     assert.equal(t.json.signal, "SIGTERM");
-    await sleep(150);
-    assert.ok(target.alive(), "0 signals sent");
+    assert.deepEqual(spy.signals, [], "0 signals sent");
     assert.deepEqual(stub.acts(), []);
     assert.equal(snap(state), null);
   } finally {
@@ -495,14 +501,14 @@ test("force, dry run: no signal, the target is still alive, only the read reache
   }
 });
 
-test("force --apply: the target gets SIGTERM and is gone; `stop-requested` precedes `stopped`", { tags: ["integration"] }, async () => {
+test("force --apply: the target gets SIGTERM and is gone; `stop-requested` precedes `stopped`", { tags: ["integration"], timeout: 30_000 }, async () => {
   const target = startTarget();
   try {
     const state = fresh();
     const stub = makeStub(fresh(), { agents: [IA(target.pid)], requireAlive: true });
     const t = await run(["stop", `pid:${target.pid}`, "--force", "--apply", "--json"], { state, stub, deleteOpts: FORCE_FAST });
     assert.equal(t.code, 0, t.text);
-    assert.equal(await Promise.race([target.exited, sleep(2000).then(() => "alive")]), null, "the child exited on a signal");
+    assert.equal(await target.exited, null, "the child exited on a signal");
     assert.equal(target.child.signalCode, "SIGTERM", "SIGTERM, not SIGKILL");
     assert.deepEqual(events(state).map((e) => e.event), ["stop-requested", "stopped"]);
     assert.deepEqual(stub.acts(), [], "force never runs claude stop");
@@ -517,12 +523,12 @@ test("force: the pid now belongs to a different session: SESSION_PID_CHANGED, 0 
     const state = fresh();
     // read 1 (selection): the target. read 2 (the re-check before the signal): same pid, a different sessionId.
     const stub = makeStub(fresh(), { agentsSeq: [[IA(target.pid)], [IA(target.pid, { sessionId: "55555555-eeee-4eee-8eee-555555555555" })]] });
-    const t = await run(["stop", `pid:${target.pid}`, "--force", "--apply", "--json"], { state, stub, deleteOpts: FORCE_FAST });
+    const spy = spyKill();
+    const t = await run(["stop", `pid:${target.pid}`, "--force", "--apply", "--json"], { state, stub, deleteOpts: spy.opts });
     assert.equal(t.code, 1);
     assert.equal(t.json.code, "SESSION_PID_CHANGED");
     assert.match(t.json.what, /0 signals were sent/);
-    await sleep(300);
-    assert.ok(target.alive(), "0 signals sent: the target is alive");
+    assert.deepEqual(spy.signals, [], "0 signals sent");
     assert.deepEqual(events(state).map((e) => e.event), ["stop-requested", "stop-aborted"]);
   } finally {
     target.cleanup();
@@ -533,10 +539,10 @@ test("force: the pid vanished from the list before the signal is also SESSION_PI
   const target = startTarget();
   try {
     const stub = makeStub(fresh(), { agentsSeq: [[IA(target.pid)], []] });
-    const t = await run(["stop", `pid:${target.pid}`, "--force", "--apply", "--json"], { stub, deleteOpts: FORCE_FAST });
+    const spy = spyKill();
+    const t = await run(["stop", `pid:${target.pid}`, "--force", "--apply", "--json"], { stub, deleteOpts: spy.opts });
     assert.equal(t.json.code, "SESSION_PID_CHANGED");
-    await sleep(200);
-    assert.ok(target.alive());
+    assert.deepEqual(spy.signals, []);
   } finally {
     target.cleanup();
   }
@@ -547,13 +553,13 @@ test("force: the current session (CLAUDE_CODE_SESSION_ID) is refused SESSION_SEL
   try {
     const state = fresh();
     const stub = makeStub(fresh(), { agents: [IA(target.pid), IA(process.pid, { sessionId: "66666666-ffff-4fff-8fff-666666666666", name: "this-test" })] });
-    const own = await run(["stop", `pid:${target.pid}`, "--force", "--apply", "--json"], { state, stub, env: { CLAUDE_CODE_SESSION_ID: "44444444-dddd-4ddd-8ddd-444444444444" }, deleteOpts: FORCE_FAST });
+    const spy = spyKill();
+    const own = await run(["stop", `pid:${target.pid}`, "--force", "--apply", "--json"], { state, stub, env: { CLAUDE_CODE_SESSION_ID: "44444444-dddd-4ddd-8ddd-444444444444" }, deleteOpts: spy.opts });
     assert.equal(own.code, 1);
     assert.equal(own.json.code, "SESSION_SELF");
-    const me = await run(["stop", `pid:${process.pid}`, "--force", "--apply", "--json"], { state, stub, env: {}, deleteOpts: FORCE_FAST });
+    const me = await run(["stop", `pid:${process.pid}`, "--force", "--apply", "--json"], { state, stub, env: {}, deleteOpts: spy.opts });
     assert.equal(me.json.code, "SESSION_SELF");
-    await sleep(200);
-    assert.ok(target.alive(), "0 signals sent");
+    assert.deepEqual(spy.signals, [], "0 signals sent");
     assert.equal(snap(state), null, "a refusal before the intent writes nothing");
   } finally {
     target.cleanup();
@@ -565,7 +571,7 @@ test("force: a target that stays listed after SIGTERM is SESSION_STILL_PRESENT (
   try {
     const state = fresh();
     const stub = makeStub(fresh(), { agents: [IA(target.pid)] }); // no requireAlive: the list keeps showing it
-    const t = await run(["stop", `pid:${target.pid}`, "--force", "--apply", "--json"], { state, stub, deleteOpts: FORCE_FAST });
+    const t = await run(["stop", `pid:${target.pid}`, "--force", "--apply", "--json"], { state, stub, deleteOpts: { ...FORCE_FAST, waitMs: 150 } });
     assert.equal(t.code, 1);
     assert.equal(t.json.code, "SESSION_STILL_PRESENT");
     assert.deepEqual(t.json.side_effects, ["SIGTERM was sent"]);

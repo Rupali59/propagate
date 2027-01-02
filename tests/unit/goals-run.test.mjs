@@ -1,7 +1,7 @@
 // goals allow / check-done (propagate#55): approved Derived-by commands run, a pass writes Resolved.
 // Every guard here has a test that goes red when the guard is removed: the untrusted canary (drop the
 // trust check), the byte-identical dry run (drop the --apply guard), and the fence test (drop fence-awareness).
-// @size medium — spawns bash, and one case waits out a 300 ms timeout; run when affected
+// @size medium — spawns bash, and one case kills a real process tree at a 300 ms timeout; run when affected
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync, readFileSync, existsSync } from "node:fs";
@@ -116,7 +116,8 @@ test("a timeout kills the command's children too, not only bash", { tags: ["inte
 });
 
 test("a timeout is unmet and says so", { tags: ["integration"] }, () => {
-  const r = runDerived("sleep 5", dir, { timeout: 200 });
+  // The real kill is covered by the test above; here only the verdict for a timed-out spawn matters.
+  const r = runDerived("sleep 5", dir, { timeout: 200, spawn: () => ({ error: { code: "ETIMEDOUT" }, stdout: "", stderr: "" }) });
   assert.equal(r.met, false);
   assert.match(r.reason, /timed out/);
 });

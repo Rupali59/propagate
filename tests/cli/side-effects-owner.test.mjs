@@ -86,18 +86,25 @@ function site(name, body, { extraAssert } = {}) {
 site("notify via osascript", (s) => `
   const { notify } = await import(${U("lib/report/notify.mjs")});
   await notify("t", "b", { notifier: ${JSON.stringify(path.join(s.dir, "absent"))} });
-  await new Promise((r) => setTimeout(r, 400));
 `, { extraAssert: (s, r, off) => { if (off) assert.match(r.stderr, SKIP); } });
 
 site("notify via terminal-notifier", (s) => `
+  // The notifier is spawned detached and notify() returns on the spawn, so its exit is awaited here: no spawn means
+  // nothing to await, and a spawn that slipped past the guard is waited for before the record is read.
+  const { createRequire, syncBuiltinESMExports } = await import("node:module");
+  const cp = createRequire(${U("package.json")})("node:child_process");
+  const spawn = cp.spawn;
+  const exited = [];
+  cp.spawn = (...a) => {
+    const c = spawn(...a);
+    exited.push(new Promise((r) => { c.once("exit", r); c.once("error", r); }));
+    c.unref = () => {};
+    return c;
+  };
+  syncBuiltinESMExports();
   const { notify } = await import(${U("lib/report/notify.mjs")});
   await notify("t", "b", { notifier: ${JSON.stringify(s.stub)} });
-  // The stub is detached, so its record lands after notify() returns. Poll for it (up to 10s, 25ms steps) instead of a
-  // fixed sleep. Under sideEffects false the record never appears, so the OFF case waits a short fixed time instead.
-  const fs = await import("node:fs");
-  const deadline = Date.now() + (${JSON.stringify(s.off)} ? 600 : 10000);
-  while (Date.now() < deadline && !(fs.existsSync(${JSON.stringify(s.record)}) && fs.readFileSync(${JSON.stringify(s.record)}, "utf8").trim())) await new Promise((r) => setTimeout(r, 25));
-  if (!${JSON.stringify(s.off)} && !fs.existsSync(${JSON.stringify(s.record)})) { console.error("timed out after 10s waiting for the detached stub to write its record"); process.exit(3); }
+  await Promise.all(exited);
 `);
 
 const ROUTE = { kind: "issue-comment", repo: "o/r", issue: 1, body: "hello", head: "a".repeat(40) };

@@ -83,12 +83,11 @@ test("mintEventId — two ids minted in the same millisecond differ", { tags: ["
   assert.equal(ids.size, 500, "all 500 rapid-fire ids must be unique");
 });
 
-test("mintEventId — ids sort in creation order across different milliseconds", { tags: ["integration"] }, async () => {
-  const first = mintEventId();
-  await new Promise((r) => setTimeout(r, 5));
-  const second = mintEventId();
-  await new Promise((r) => setTimeout(r, 5));
-  const third = mintEventId();
+test("mintEventId — ids sort in creation order across different milliseconds", { tags: ["integration"] }, () => {
+  const t = Date.now();
+  const first = mintEventId(t);
+  const second = mintEventId(t + 1);
+  const third = mintEventId(t + 2);
 
   const sorted = [first, second, third].slice().sort();
   assert.deepEqual(sorted, [first, second, third]);

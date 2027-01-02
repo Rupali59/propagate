@@ -170,7 +170,7 @@ test("checkGraphMcpStatus: a corrupt cache file is ignored, not thrown", { tags:
 
 // ---------------------------------------------------------------------------
 // End-to-end layer: real `doctor` subprocess, real execSync + timeout wiring,
-// against a stubbed `claude` binary on PATH that sleeps past the 2s bound.
+// against a stubbed `claude` binary on PATH that records every call.
 // ---------------------------------------------------------------------------
 
 /** Build a throwaway workspace doctor can run against without touching the real tree. */
@@ -183,13 +183,13 @@ async function makeWorkspace() {
   return root;
 }
 
-/** A fake `claude` binary on PATH that sleeps well past doctor's 2s timeout bound. */
-async function makeSlowClaudeStub() {
+/** A fake `claude` binary on PATH that records each call. doctor must make none (see the test below). */
+async function makeRecordingClaudeStub() {
   const binDir = await mkdtemp(path.join(tmpdir(), "graph-e2e-bin-"));
   const stubPath = path.join(binDir, "claude");
   await writeFile(
     stubPath,
-    "#!/bin/sh\necho x >> \"$(dirname \"$0\")/calls\"\nsleep 60\necho 'code-review-graph  ✓ Connected'\n",
+    "#!/bin/sh\necho x >> \"$(dirname \"$0\")/calls\"\necho 'code-review-graph  ✓ Connected'\n",
     "utf8",
   );
   await chmod(stubPath, 0o755);
@@ -200,17 +200,14 @@ function runDoctor(root, { binDir, stateDir } = {}) {
   const env = { ...hermeticEnv(), PROPAGATE_SEARCH_ROOTS: root };
   if (binDir) env.PATH = `${binDir}:${process.env.PATH}`;
   if (stateDir) env.PROPAGATE_STATE_DIR = stateDir;
-  // 90s, deliberately far above the 60s stub sleep. This cap is NOT the assertion —
-  // it is only a runaway guard. When it was 20s it became the confound: under load,
-  // a doctor with an INTACT bound was killed at 22s and the test reported a broken
-  // bound. A harness timeout that can fire during normal operation is indistinguishable
-  // from the failure it is meant to surface.
+  // 90s is a runaway guard, NOT the assertion: a harness timeout that can fire during normal operation (20s did,
+  // under load) is indistinguishable from the failure it is meant to surface.
   return spawnSync(process.execPath, [CLI_PATH, "doctor", "--full"], { cwd: root, encoding: "utf8", env, timeout: 90_000 });
 }
 
 test("doctor: never invokes `claude` at all — the subprocess is gone, not merely bounded", { tags: ["integration"] }, async () => {
   const root = await makeWorkspace();
-  const binDir = await makeSlowClaudeStub();
+  const binDir = await makeRecordingClaudeStub();
   const stateDir = await mkdtemp(path.join(tmpdir(), "graph-e2e-state-"));
   try {
     // REPLACES "a hung `claude mcp list` is bounded to ~2s" (N16, closed

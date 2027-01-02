@@ -482,9 +482,12 @@ test("close: tops up to 3 Ready per board", { tags: ["component"] }, async () =>
 
 test("close: 0 open boards is exit 2 'gone blind' and no write", { tags: ["component"] }, async () => {
   const f = fetcher({ boards: [] });
-  const r = await buildDayClose({ goalFiles: GOALS, sampleRows: goodRows(), now: NOW, widget: widget(), fetcher: f, apply: true });
+  const s = sleeps();
+  const r = await buildDayClose({ goalFiles: GOALS, sampleRows: goodRows(), now: NOW, widget: widget(), fetcher: f, apply: true, sleep: s.fn });
   assert.equal(r.exit, 2);
   assert.match(r.reason, /gone blind/);
+  // The refusal reads as a rate limit, so it is retried once after the injected wait.
+  assert.deepEqual(s.log, [RETRY_DELAY_MS]);
   assert.equal(f.writes.length, 0);
 });
 
@@ -988,7 +991,7 @@ test("T-O1 dayCmd open: a glance that throws leaves the exit code and output unc
 // persistent (recorded, never silenced). `sleep` is injected so no test waits.
 
 import { readBoardRead, writeBoardRead, buildBoardRead } from "../../lib/report/day.mjs";
-import { readLastClose, lockPath, acquireLock, closeTextPath } from "../../lib/report/day-close-auto.mjs";
+import { readLastClose, lockPath, acquireLock, closeTextPath, RETRY_DELAY_MS } from "../../lib/report/day-close-auto.mjs";
 
 const FAIL_CLASSES = [
   { name: "rate-limited", msg: "You have exceeded a secondary rate limit", kind: "rate-limited", label: "rate-limited" },

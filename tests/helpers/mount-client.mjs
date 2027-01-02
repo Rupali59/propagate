@@ -70,11 +70,14 @@ export async function mountClient({ inbox, routes = {}, hash = "#ready", reduced
   let pendingTimers = 0;
   const ids = new Map();
   const trackedSetTimeout = (fn, ms, ...rest) => {
-    // SPEED-UP: the undo hold is five real seconds, and a test that must see the
-    // write land would otherwise sleep for it. Delays of a second or more are
-    // divided by 100, which keeps every ORDERING (a 150ms debounce still lands
-    // before a 5s hold) while making the hold 50ms. Off by default.
-    if (speedUp && typeof ms === "number" && ms >= 1000) ms = ms / 100;
+    // NO REAL WAITS (#668). Delays of 100..999 ms (debounce 150, bump 400) are divided by 10. A delay of a second or
+    // more is a hold or a flash: with `speedUp` it is divided by 100 (the 5 s undo hold becomes 50 ms, still after the
+    // debounce, so every ordering holds); without it the timer is NEVER fired, which is what a test that reads the
+    // "copied" flash wants, and it is not counted as pending.
+    if (typeof ms === "number" && ms >= 1000) {
+      if (!speedUp) return Symbol("held-timer");
+      ms = ms / 100;
+    } else if (typeof ms === "number" && ms >= 100) ms = ms / 10;
     pendingTimers += 1;
     let done = false;
     const id = setTimeout(() => {
@@ -227,10 +230,13 @@ export async function mountClient({ inbox, routes = {}, hash = "#ready", reduced
     // writing one.
     while (inFlight.size > 0 && Date.now() <= deadline) {
       const left = Math.max(1, deadline - Date.now());
+      let bound;
       await Promise.race([
         Promise.allSettled([...inFlight]),
-        new Promise((r) => setTimeout(r, left)),
+        new Promise((r) => { bound = setTimeout(r, left); }),
       ]);
+      // Cleared, or an unused deadline keeps the process alive until it fires.
+      clearTimeout(bound);
     }
     // A macrotask tick drains every pending microtask first, so Preact's
     // scheduled re-render — and any rAF, which this realm maps to setTimeout(0) —

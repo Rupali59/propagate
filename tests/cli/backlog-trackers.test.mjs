@@ -24,6 +24,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, writeFileSync, existsSync, rmSync, chmodSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { fileURLToPath } from "node:url";
 
 import { parseGithubIssuesUrl, readDelegatedTrackers, TRACKER_LIMIT } from "../../lib/report/backlog.mjs";
@@ -235,12 +236,14 @@ test("a gh that hangs cannot hang `backlog`: the refresh is bounded and the comm
     const bin = path.join(root, `gh-${n}`);
     writeFileSync(bin, "#!/bin/sh\nexec sleep 60\n");
     chmodSync(bin, 0o755);
+    // The real backlog command in its own process, with its refresh budget passed as the option so no test waits out 20 s.
+    const script = `const { backlogCmd } = await import(${JSON.stringify(pathToFileURL(CLI).href)}); await backlogCmd({ refreshDeadlineMs: 300 });`;
     const t0 = Date.now();
-    const r = spawnSync(process.execPath, [CLI, "backlog"], {
+    const r = spawnSync(process.execPath, ["--input-type=module", "-e", script], {
       encoding: "utf8", timeout: 55000,
       env: { ...hermeticEnv(), PROPAGATE_SEARCH_ROOTS: root, PROPAGATE_STATE_DIR: stateDir, PROPAGATE_GH_BIN: bin, NO_COLOR: "1" },
     });
-    assert.ok(Date.now() - t0 < 50000, "the 20 s budget held; a broken bound would have waited the full minute");
+    assert.ok(Date.now() - t0 < 12000, `the 300 ms budget held; the default budget is 15 s a call and a broken bound waits the full minute (took ${Date.now() - t0} ms)`);
     assert.equal(r.status, 0, r.stderr);
     assert.match(plain(r.stdout), /unreadable — timed out after /);
     assert.doesNotMatch(plain(r.stdout), /\+ 0 open/);
