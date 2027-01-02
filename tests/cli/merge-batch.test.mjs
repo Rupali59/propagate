@@ -243,7 +243,8 @@ test("mergeable not yet computed: land polls, then proceeds; a PR that stays unk
   const b = builtAndGated(f, [1, 2, 3]);
   f.setDb((d) => { d.mergeableNullFor = { 1: 1000 }; });
   let t = 0;
-  const stuck = land({ ...ctx(f), id: b.id, apply: true, sleep: () => { t += 2000; }, clock: () => t });
+  // A 20 s step reaches the 60 s bound in a few polls; each poll spawns the gh stub (#668).
+  const stuck = land({ ...ctx(f), id: b.id, apply: true, sleep: () => { t += 20_000; }, clock: () => t });
   assert.equal(stuck.code, 1);
   assert.match(stuck.lines.join("\n"), /did not compute mergeable within 60 s/);
   assert.equal(f.writeCalls().filter((c) => c.includes("PUT")).length, 0, "nothing merged while mergeable was unknown");

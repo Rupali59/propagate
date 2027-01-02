@@ -43,8 +43,10 @@ function sandbox() {
 
 const lines = (f) => readFileSync(f, "utf8").split("\n").filter(Boolean);
 
-test("release --check appends exactly one line with every gate, matching what it printed (--json), and a second run appends a second", { tags: ["integration"] }, () => {
+// One run that records and one whose write fails: each is a full gate run (~9 s), and the second's control is the first.
+test("release --check appends one line with every gate, matching what it printed; a failed write changes neither the exit code nor the verdict", { tags: ["integration"] }, () => {
   const sb = sandbox();
+  const bad = sandbox();
   try {
     assert.equal(existsSync(sb.file), false, "nothing recorded before the run");
     const r = sb.run(["release", "--check", "--json"]);
@@ -61,11 +63,17 @@ test("release --check appends exactly one line with every gate, matching what it
     assert.deepEqual(rec.gates.map((g) => g.status), printed.gates.map((g) => g.status));
     for (const g of rec.gates) assert.ok(typeof (g.detail ?? g.reason) === "string" && (g.detail ?? g.reason).length > 0, `${g.name} carries its detail or reason`);
     assert.equal("raw" in rec.gates[0], false, "gate output is not stored");
-    // human mode records too, and appends.
-    const h = sb.run(["release", "--check"]);
-    assert.equal(h.status, r.status);
-    assert.equal(lines(sb.file).length, 2, "append-only: one line per run");
-  } finally { rm(sb.root); }
+
+    // PROPAGATE_STATE_DIR names a regular file, so `<it>/release-checks.jsonl` cannot be created (ENOTDIR).
+    writeFileSync(path.join(bad.root, "afile"), "x");
+    const f = bad.run(["release", "--check", "--json"], { PROPAGATE_STATE_DIR: path.join(bad.root, "afile") });
+    assert.equal(f.status, r.status, "exit code unchanged by a failed write");
+    const failed = JSON.parse(f.stdout);
+    assert.equal(failed.overall, printed.overall);
+    assert.deepEqual(failed.gates.map((g) => g.status), printed.gates.map((g) => g.status), "same gates, same statuses");
+    assert.match(f.stderr, /warning: could not record this release check in .*release-checks\.jsonl: /);
+    assert.equal(existsSync(path.join(bad.root, "afile", RELEASE_CHECKS_FILE)), false);
+  } finally { rm(sb.root); rm(bad.root); }
 });
 
 test("a usage error (no --check) writes nothing to the state dir", { tags: ["integration"] }, () => {
@@ -80,23 +88,6 @@ test("a usage error (no --check) writes nothing to the state dir", { tags: ["int
     assert.deepEqual(readdirSync(sb.state).filter((f) => f === RELEASE_CHECKS_FILE), []);
     assert.ok(before.every((f) => f !== RELEASE_CHECKS_FILE));
   } finally { rm(sb.root); }
-});
-
-test("a failed write warns and changes neither the exit code nor the printed verdict", { tags: ["integration"] }, () => {
-  const ok = sandbox();
-  const bad = sandbox();
-  try {
-    const control = ok.run(["release", "--check", "--json"]);
-    // PROPAGATE_STATE_DIR names a regular file, so `<it>/release-checks.jsonl` cannot be created (ENOTDIR).
-    writeFileSync(path.join(bad.root, "afile"), "x");
-    const r = bad.run(["release", "--check", "--json"], { PROPAGATE_STATE_DIR: path.join(bad.root, "afile") });
-    assert.equal(r.status, control.status, "exit code unchanged by a failed write");
-    const a = JSON.parse(control.stdout), b = JSON.parse(r.stdout);
-    assert.equal(b.overall, a.overall);
-    assert.deepEqual(b.gates.map((g) => g.status), a.gates.map((g) => g.status), "same gates, same statuses");
-    assert.match(r.stderr, /warning: could not record this release check in .*release-checks\.jsonl: /);
-    assert.equal(existsSync(path.join(bad.root, "afile", RELEASE_CHECKS_FILE)), false);
-  } finally { rm(ok.root); rm(bad.root); }
 });
 
 test("persistReleaseCheck: an unwritable dir is a warning and { ok:false }, never a throw; detail strings are stored whole", { tags: ["integration"] }, () => {
@@ -121,6 +112,8 @@ test("persistReleaseCheck: an unwritable dir is a warning and { ok:false }, neve
     assert.equal("raw" in back.checks[0].gates[0], false);
     assert.equal(back.checks[0].gates[1].reason, "no identity map");
     assert.deepEqual(buildReleaseRecord(result, { version: "1.2.3" }), back.checks[0]);
+    persistReleaseCheck(result, { stateDir: path.join(root, "fresh", "nested"), version: "1.2.3" });
+    assert.equal(readReleaseChecks({ stateDir: path.join(root, "fresh", "nested") }).checks.length, 2, "append-only: one line per run");
     assert.throws(() => recordReleaseCheck(result, { stateDir: path.join(root, "afile") }), "recordReleaseCheck itself throws; only the wrapper swallows");
   } finally { rm(root); }
 });

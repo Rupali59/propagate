@@ -102,6 +102,13 @@ function targets() {
   return files;
 }
 
+/**
+ * An identifier being called. The lookbehind is load-bearing: it rejects `ns.name(`, which is a namespace call and
+ * always fine (without it every `lc.promote(` reports, and a scan that cries wolf gets ignored). A lookbehind rather
+ * than a consumed character, so `outer(inner(` yields both names.
+ */
+const CALLED = /(?<![.\w$])([A-Za-z_$][\w$]*)\s*\(/g;
+
 /** Unqualified calls to `exports` that `src` never binds. */
 function bareCalls(src, exports) {
   const bound = boundNames(src);
@@ -110,13 +117,9 @@ function bareCalls(src, exports) {
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     if (/^\s*(\*|\/\/)/.test(line)) continue; // comment
-    for (const name of exports) {
-      if (bound.has(name)) continue;
-      // `[^.\w$]` is the load-bearing part: it rejects `ns.name(`, which is a
-      // namespace call and always fine. Without it every `lc.promote(` and
-      // `gi.buildModel(` reports, and a scan that cries wolf gets ignored.
-      const re = new RegExp(`(^|[^.\\w$])${name}\\s*\\(`);
-      if (re.test(line)) found.push({ line: i + 1, name, text: line.trim().slice(0, 100) });
+    // The called identifiers of the line, once, then a set lookup: one RegExp per line × export cost 58 s (#668).
+    for (const name of new Set(Array.from(line.matchAll(CALLED), (m) => m[1]))) {
+      if (exports.has(name) && !bound.has(name)) found.push({ line: i + 1, name, text: line.trim().slice(0, 100) });
     }
   }
   return found;
@@ -141,6 +144,9 @@ test("the scan CAN fail — a synthetic bare reference is detected", { tags: ["u
   const hits = bareCalls(synthetic, EXPORTS);
   assert.equal(hits.length, 1, `the scan failed to flag a deliberate bare call to ${victim}`);
   assert.equal(hits[0].name, victim);
+
+  // A call nested directly in another call's parentheses is seen too.
+  assert.equal(bareCalls(`const x = outer(${victim}(1));\n`, EXPORTS).length, 1, "a nested bare call must report");
 
   // And it must NOT flag the qualified form, or it would be unusable.
   assert.equal(bareCalls(`const x = ns.${victim}(1);\n`, EXPORTS).length, 0, "a namespace call must not report");
