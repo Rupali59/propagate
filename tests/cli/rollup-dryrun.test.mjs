@@ -55,20 +55,28 @@
  * (e.g. `--check`'s branch somehow falling through to the writer).
  */
 
-import { test } from "node:test";
+import { test, after } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, rm, mkdir, writeFile } from "node:fs/promises";
-import { existsSync, readFileSync } from "node:fs";
+import { mkdtemp, rm, mkdir, writeFile, readdir, symlink } from "node:fs/promises";
+import { existsSync, readFileSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-import { renderRollup, rollup } from "../../lib/report/rollup.mjs";
-import { hermeticEnv } from "../helpers/hermetic-env.mjs";
+import { hermeticEnv, OPERATOR_VARS } from "../helpers/hermetic-env.mjs";
 
 const CLI_PATH = fileURLToPath(new URL("../../cli.mjs", import.meta.url));
 const ROLLUP_MJS_PATH = fileURLToPath(new URL("../../cli/rollup.mjs", import.meta.url));
+
+// The population runs in-process (#668): lib/ resolves the search root and HOME at import, so both are set first and
+// one tree is emptied between fixtures. An in-process rollup() with the real HOME scanned ~/.claude for 13 s.
+const searchRoot = mkdtempSync(path.join(tmpdir(), "rollup-dryrun-root-"));
+const ENV = hermeticEnv({ PROPAGATE_SEARCH_ROOTS: searchRoot });
+for (const k of OPERATOR_VARS) delete process.env[k];
+Object.assign(process.env, ENV);
+const { rollupCmd } = await import("../../cli/rollup.mjs");
+after(() => rm(searchRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }));
 
 /** Distinguishable from "empty string" and from "file exists" — see header. */
 const ABSENT = Symbol.for("propagate:rollup-test:absent");
@@ -77,124 +85,96 @@ function snap(p) {
   return existsSync(p) ? readFileSync(p) : ABSENT;
 }
 
-async function scopedRoots() {
-  const searchRoot = await mkdtemp(path.join(tmpdir(), "rollup-dryrun-root-"));
-  const stateDir = await mkdtemp(path.join(tmpdir(), "rollup-dryrun-state-"));
-  return { searchRoot, stateDir };
+async function emptyTree() {
+  for (const n of await readdir(searchRoot)) await rm(path.join(searchRoot, n), { recursive: true, force: true });
 }
 
-function runCli(argv, { searchRoot, stateDir }) {
-  return spawnSync(process.execPath, [CLI_PATH, ...argv], {
-    encoding: "utf8",
-    env: { ...hermeticEnv(), PROPAGATE_SEARCH_ROOTS: searchRoot, PROPAGATE_STATE_DIR: stateDir },
-  });
+/** `propagate rollup <args>` without the process: the function cli.mjs calls, with its output captured. */
+async function runCmd(args) {
+  const out = [], err = [];
+  const { log, error } = console;
+  console.log = (...a) => out.push(a.join(" "));
+  console.error = (...a) => err.push(a.join(" "));
+  try {
+    return { status: await rollupCmd(args), stdout: out.join("\n"), stderr: err.join("\n") };
+  } finally {
+    console.log = log;
+    console.error = error;
+  }
 }
 
 // Every `--dry-run` invocation the CLI is asked to support, per the plan's
 // own loop verbatim (Verification §1).
 const FLAG_COMBOS = [[], ["--json"], ["--force"], ["--check"], ["--json", "--force"]];
 
+/** What `rollup --check` answers for each state. Asserted on every build, so a fixture cannot drift into another. */
+const CHECK_EXIT = { absent: 2, current: 0, stale: 1, "hand-edited": 3 };
+
 /**
- * Build one of the four fixture states inside `searchRoot`/`stateDir` and
- * return the artifact path. Each builder calls the REAL `rollup()` /
- * `renderRollup()` (never a hand-rolled stand-in for the real render), so a
- * "current" or "stale" fixture is byte-for-byte what the tool itself would
- * produce — the only way "stale" can be trusted to mean what a live run
- * would actually see as different.
+ * Build one of the four fixture states in the emptied tree and return the
+ * artifact path. Each builder calls the REAL `rollupCmd` (never a hand-rolled
+ * stand-in for the real render), so a "current" or "stale" fixture is
+ * byte-for-byte what the tool itself would produce.
+ *
+ * The tree holds one real workspace with an open item. Without an input the
+ * footer has no rows and reads as malformed, so "current" and "stale" would
+ * both be the "hand-edited" state under another name (#668).
  */
-async function buildFixture(state, { searchRoot, stateDir }) {
+async function buildFixture(state) {
+  await emptyTree();
   const artifact = path.join(searchRoot, "ECOSYSTEM.md");
+  const workspace = path.join(searchRoot, "alpha");
+  const register = path.join(workspace, "propagation", "state", "workspace", "STATE.md");
+  await mkdir(path.dirname(register), { recursive: true });
+  await writeFile(path.join(workspace, ".propagates.yml"), "workspace: true\nsources: {}\n");
+  await writeFile(register, "# alpha\n\n## Now (in flight)\n\n- something open\n");
 
-  if (state === "absent") return artifact;
-
-  if (state === "current") {
-    const r = runCli(["rollup"], { searchRoot, stateDir });
+  if (state !== "absent") {
+    const r = await runCmd([]);
     assert.equal(r.status, 0, `fixture setup: real rollup write failed: ${r.stdout}${r.stderr}`);
-    assert.ok(existsSync(artifact), "fixture setup: rollup did not create the artifact");
-    return artifact;
   }
-
   if (state === "stale") {
-    // Render once against a tree that HAS a project (so the footer carries
-    // a real, non-trivial input), write it, then change what that input
-    // resolves to — a second, DIFFERENT owner project appears — without
-    // touching the artifact. The file on disk stays self-consistent (its
-    // own footer matches its own body) while no longer matching what a
-    // fresh derivation would produce, which is the actual definition of
-    // "stale" this tool uses (see `compareInputs` in lib/report/rollup.mjs).
-    const projectDir = path.join(searchRoot, "demo-project", "propagation", "state", "workspace");
-    await mkdir(projectDir, { recursive: true });
-    await writeFile(path.join(projectDir, "STATE.md"), "# demo — v1\n\nOpen: nothing yet.\n");
-    const r1 = runCli(["rollup"], { searchRoot, stateDir });
-    assert.equal(r1.status, 0, `fixture setup: first rollup write failed: ${r1.stdout}${r1.stderr}`);
+    // Move the INPUT on and leave the artifact alone: self-consistent, but no longer what a fresh run derives.
     const before = readFileSync(artifact);
-    await writeFile(path.join(projectDir, "STATE.md"), "# demo — v2\n\nOpen: a new item.\n");
-    const after = snap(artifact);
-    assert.deepEqual(after, before, "fixture setup: editing the INPUT must not touch the artifact itself");
-    // Sanity: the underlying derivation really did change, or this fixture
-    // is not testing staleness at all (rule:discernment-checks §1 — a check
-    // that cannot fail is worse than no check).
-    const fresh = rollup({ searchRoots: [searchRoot] });
-    const freshText = renderRollup(fresh);
-    assert.notEqual(freshText, before.toString("utf8"), "fixture setup: the fixture is not actually stale — inputs did not change the render");
-    return artifact;
+    await writeFile(register, "# alpha\n\n## Now (in flight)\n\n- something open\n- a new item\n");
+    assert.deepEqual(snap(artifact), before, "fixture setup: editing the INPUT must not touch the artifact itself");
   }
-
   if (state === "hand-edited") {
-    const r = runCli(["rollup"], { searchRoot, stateDir });
-    assert.equal(r.status, 0, `fixture setup: real rollup write failed: ${r.stdout}${r.stderr}`);
     const original = readFileSync(artifact, "utf8");
-    assert.match(original, /## Coverage/, "fixture setup: expected render shape not found — update this fixture if renderRollup's shape changes");
     const edited = original.replace("## Coverage", "## Coverage (edited by hand, not by propagate)");
     assert.notEqual(edited, original, "fixture setup: the replace() must actually change the text");
     await writeFile(artifact, edited);
-    return artifact;
   }
 
-  throw new Error(`unknown fixture state: ${state}`);
+  const check = await runCmd(["--check"]);
+  assert.equal(check.status, CHECK_EXIT[state], `fixture setup: not in the ${state} state: ${check.stdout}${check.stderr}`);
+  return artifact;
 }
 
 for (const state of ["absent", "current", "stale", "hand-edited"]) {
   test(`--dry-run never writes ECOSYSTEM.md — fixture: ${state}`, async () => {
-    const roots = await scopedRoots();
-    try {
-      const artifact = await buildFixture(state, roots);
-      for (const extra of FLAG_COMBOS) {
-        const before = snap(artifact);
-        const argv = ["rollup", "--dry-run", ...extra];
-        const r = runCli(argv, roots);
-        const after = snap(artifact);
-        assert.deepEqual(
-          after,
-          before,
-          `[${state}] \`${argv.join(" ")}\` must not write ${artifact} — before/after snapshots differ ` +
-            `(exit ${r.status}; stdout: ${r.stdout.slice(0, 300)}; stderr: ${r.stderr.slice(0, 300)})`,
-        );
-      }
-    } finally {
-      await rm(roots.searchRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
-      await rm(roots.stateDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+    const artifact = await buildFixture(state);
+    for (const extra of FLAG_COMBOS) {
+      const before = snap(artifact);
+      const argv = ["--dry-run", ...extra];
+      const r = await runCmd(argv);
+      assert.deepEqual(
+        snap(artifact),
+        before,
+        `[${state}] \`rollup ${argv.join(" ")}\` must not write ${artifact} — before/after snapshots differ ` +
+          `(exit ${r.status}; stdout: ${r.stdout.slice(0, 300)}; stderr: ${r.stderr.slice(0, 300)})`,
+      );
     }
   });
 }
 
-test("absent fixture specifically: a zero-byte file is a DIFFERENT value from ABSENT and must not appear", { tags: ["integration"] }, async () => {
-  // Belt-and-suspenders on the "absent" case above: assert directly that no
-  // file — zero-byte or otherwise — exists at the artifact path after every
-  // combination, not merely that snap() before/after matched (which an
-  // unguarded write producing the SAME zero bytes twice could not catch,
-  // if snap() were reading only a boolean rather than content+existence).
-  const roots = await scopedRoots();
-  try {
-    const artifact = path.join(roots.searchRoot, "ECOSYSTEM.md");
-    for (const extra of FLAG_COMBOS) {
-      runCli(["rollup", "--dry-run", ...extra], roots);
-      assert.equal(existsSync(artifact), false, `\`rollup --dry-run ${extra.join(" ")}\` created ${artifact} where none should exist`);
-    }
-  } finally {
-    await rm(roots.searchRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
-    await rm(roots.stateDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
-  }
+test("spawned: `rollup --dry-run --force` through cli.mjs leaves a stale artifact byte-identical", { tags: ["integration"] }, async () => {
+  const artifact = await buildFixture("stale");
+  const before = snap(artifact);
+  const r = spawnSync(process.execPath, [CLI_PATH, "rollup", "--dry-run", "--force"], { encoding: "utf8", env: ENV });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /## Coverage/, "the dry run must have rendered, or it proves nothing");
+  assert.deepEqual(snap(artifact), before);
 });
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -265,7 +245,7 @@ test("mutating the dry-run guard makes the safety tests fail, for the stated rea
   // stand-in for the module under test, which would test the copy and not
   // the guard.
   const tmpRepo = await mkdtemp(path.join(tmpdir(), "rollup-mutation-"));
-  const roots = await scopedRoots();
+  await emptyTree();
   try {
     const commandsDir = path.join(tmpRepo, "cli");
     await mkdir(commandsDir, { recursive: true });
@@ -274,10 +254,9 @@ test("mutating the dry-run guard makes the safety tests fail, for the stated rea
       path.join(commandsDir, "ansi.mjs"),
       readFileSync(fileURLToPath(new URL("../../cli/ansi.mjs", import.meta.url)), "utf8"),
     );
-    const { symlink } = await import("node:fs/promises");
     await symlink(fileURLToPath(new URL("../../lib", import.meta.url)), path.join(tmpRepo, "lib"));
 
-    const artifact = path.join(roots.searchRoot, "ECOSYSTEM.md");
+    const artifact = path.join(searchRoot, "ECOSYSTEM.md");
     const before = snap(artifact);
     // Invoke the MUTATED command module directly — never through cli.mjs's
     // own dispatch, which would import the real, unmutated cli/rollup.mjs.
@@ -291,7 +270,7 @@ test("mutating the dry-run guard makes the safety tests fail, for the stated rea
     );
     const r = spawnSync(process.execPath, [invokePath], {
       encoding: "utf8",
-      env: { ...hermeticEnv(), PROPAGATE_SEARCH_ROOTS: roots.searchRoot, PROPAGATE_STATE_DIR: roots.stateDir },
+      env: ENV,
     });
     const after = snap(artifact);
     assert.notDeepEqual(
@@ -303,7 +282,5 @@ test("mutating the dry-run guard makes the safety tests fail, for the stated rea
     );
   } finally {
     await rm(tmpRepo, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
-    await rm(roots.searchRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
-    await rm(roots.stateDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
   }
 });

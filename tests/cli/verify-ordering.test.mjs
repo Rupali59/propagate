@@ -31,7 +31,7 @@ import { makeChain, runCli, storeSnapshot, cleanup } from "../helpers/verify-fix
 // The guard
 // ---------------------------------------------------------------------------
 
-test("verify refuses an edge whose source is itself unsettled, and exits 3", { tags: ["integration"] }, async (t) => {
+test("verify refuses an edge whose source is itself unsettled: exit 3, named once, as text and as --json, nothing written", { tags: ["integration"] }, async (t) => {
   const { env, searchRoot, stateDir, edgeAB, edgeBC } = await makeChain();
   t.after(() => cleanup(searchRoot, stateDir));
 
@@ -41,13 +41,23 @@ test("verify refuses an edge whose source is itself unsettled, and exits 3", { t
   assert.equal(edgeBC.state, "CLEAN", "fixture: B->C is CLEAN — only its ANCESTOR is unsettled");
 
   const snap = storeSnapshot(stateDir);
-  const r = runCli(["verify", "--edge", edgeBC.edge_id, "--disposition", "propagated", "--apply"], env);
+  const argv = ["verify", "--edge", edgeBC.edge_id, "--disposition", "propagated", "--apply"];
+  const r = runCli(argv, env);
 
   // FAILING INPUT: remove the guard block from verifyCmd — this becomes exit 0
   // and the store grows. Verified red against that edit.
   assert.equal(r.status, 3, `expected exit 3, got ${r.status}: ${r.stdout}${r.stderr}`);
   assert.match(r.stderr, /OUT OF ORDER/);
   assert.match(r.stderr, /A\.md/, "the blocking upstream must be NAMED, not just counted");
+  assert.equal((r.stderr.match(/is itself/g) || []).length, 1, "one source, one block — repetition buries the signal");
+
+  const j = runCli([...argv, "--json"], env);
+  assert.equal(j.status, 3);
+  const parsed = JSON.parse(j.stdout.trim());
+  assert.equal(parsed.error, "out-of-order");
+  assert.equal(parsed.override, "--out-of-order");
+  assert.equal(parsed.offenders.length, 1);
+  assert.ok(parsed.offenders[0].blockedBy.length >= 1);
   assert.equal(storeSnapshot(stateDir), snap, "a refused verify must write nothing");
 });
 
@@ -60,15 +70,6 @@ test("--out-of-order overrides the guard", { tags: ["integration"] }, async (t) 
     env,
   );
   assert.equal(r.status, 0, `expected the override to proceed: ${r.stderr}`);
-});
-
-test("a root edge is never blocked", { tags: ["integration"] }, async (t) => {
-  const { env, searchRoot, stateDir, edgeAB } = await makeChain();
-  t.after(() => cleanup(searchRoot, stateDir));
-
-  // A has no inbound edge, so A->B can never be out of order.
-  const r = runCli(["verify", "--edge", edgeAB.edge_id, "--disposition", "propagated", "--apply"], env);
-  assert.equal(r.status, 0, `a root edge must verify freely: ${r.stderr}`);
 });
 
 test("deferred bypasses the guard; wontfix and baselined do not", { tags: ["integration"] }, async (t) => {
@@ -85,28 +86,6 @@ test("deferred bypasses the guard; wontfix and baselined do not", { tags: ["inte
     const r = runCli(["verify", "--edge", edgeBC.edge_id, "--disposition", d, "--reason", "x", "--apply"], env);
     assert.equal(r.status, 3, `${d} pins content and MUST be guarded (got ${r.status})`);
   }
-});
-
-test("the guard reports one upstream block per source, not once per selected edge", { tags: ["integration"] }, async (t) => {
-  const { env, searchRoot, stateDir, edgeBC } = await makeChain();
-  t.after(() => cleanup(searchRoot, stateDir));
-
-  const r = runCli(["verify", "--edge", edgeBC.edge_id, "--disposition", "propagated", "--apply"], env);
-  const occurrences = (r.stderr.match(/is itself/g) || []).length;
-  assert.equal(occurrences, 1, "one source, one block — repetition buries the signal");
-});
-
-test("--json emits a machine-readable out-of-order envelope and still exits 3", { tags: ["integration"] }, async (t) => {
-  const { env, searchRoot, stateDir, edgeBC } = await makeChain();
-  t.after(() => cleanup(searchRoot, stateDir));
-
-  const r = runCli(["verify", "--edge", edgeBC.edge_id, "--disposition", "propagated", "--apply", "--json"], env);
-  assert.equal(r.status, 3);
-  const parsed = JSON.parse(r.stdout.trim());
-  assert.equal(parsed.error, "out-of-order");
-  assert.equal(parsed.override, "--out-of-order");
-  assert.equal(parsed.offenders.length, 1);
-  assert.ok(parsed.offenders[0].blockedBy.length >= 1);
 });
 
 // ---------------------------------------------------------------------------
@@ -143,19 +122,21 @@ test("the dry run predicts a refusal instead of promising a write", { tags: ["in
   //
   // FAILING INPUT: drop dryValidateEvent from the preview — the refusal
   // disappears and the dry run promises a write that --apply would reject.
+  const snap = storeSnapshot(stateDir);
   const r = runCli(["verify", "--edge", edgeAB.edge_id, "--disposition", "wontfix"], env);
-  assert.equal(storeSnapshot(stateDir), storeSnapshot(stateDir));
+  assert.equal(storeSnapshot(stateDir), snap);
   assert.match(r.stdout, /refused/, "the preview must show the refusal");
   assert.match(r.stdout, /requires field "reason"/, "and must give events.mjs's own reason verbatim");
 });
 
-test("--apply is what actually writes", { tags: ["integration"] }, async (t) => {
+test("a root edge is never blocked, and --apply is what actually writes", { tags: ["integration"] }, async (t) => {
   const { env, searchRoot, stateDir, edgeAB } = await makeChain();
   t.after(() => cleanup(searchRoot, stateDir));
 
+  // A has no inbound edge, so A->B can never be out of order.
   const before = storeSnapshot(stateDir);
   const r = runCli(["verify", "--edge", edgeAB.edge_id, "--disposition", "propagated", "--apply"], env);
-  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.status, 0, `a root edge must verify freely: ${r.stderr}`);
   const after = storeSnapshot(stateDir);
   assert.notEqual(after, before, "--apply must write");
   assert.ok(after.length > before.length, "and the store must grow, not be rewritten");
